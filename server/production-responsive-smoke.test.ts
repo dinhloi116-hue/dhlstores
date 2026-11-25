@@ -9,6 +9,7 @@ describe("production responsive smoke checker", () => {
     expect(script).toContain('bundle.includes("lg:hidden")');
     expect(script).toContain('bundle.includes("lg:block")');
     expect(script).toContain('bundle.includes("max-lg:inset-x-0")');
+    expect(script).toContain('bundle.includes("IMAGE UPDATING")');
     expect(script).toContain('"/products?type=physical"');
     expect(script).toContain('"/product/fifa-asean-cup-2026-patch-tay?from_webdev=1"');
     expect(script).toContain('"/wholesale"');
