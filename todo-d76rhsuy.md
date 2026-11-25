@@ -15,3 +15,4 @@
 - [x] Kiểm tra header cache-control production: HTML trả `no-cache, no-store, must-revalidate`; asset dùng tên hash sau build.
 - [x] Rà các điểm gãy responsive chính ở tablet 768–1023px và mobile 390px.
 - [x] Thêm script tự động kiểm tra cache header và header responsive trên production.
+- [x] Thêm lệnh purge Cloudflare fail-closed (`pnpm purge:cloudflare-cache`), yêu cầu token và zone ID qua biến môi trường, không lưu credential trong mã nguồn.

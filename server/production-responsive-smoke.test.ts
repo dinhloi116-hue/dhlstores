@@ -17,4 +17,14 @@ describe("production responsive smoke checker", () => {
     expect(script).toContain('["desktop", [1280, 900]]');
     expect(script).toContain("scrollWidth > window.innerWidth + 1");
   });
+
+  it("provides a fail-closed Cloudflare purge command without embedding credentials", () => {
+    const script = readFileSync(new URL("../scripts/purge-cloudflare-cache.mjs", import.meta.url), "utf8");
+
+    expect(script).toContain("CLOUDFLARE_API_TOKEN");
+    expect(script).toContain("CLOUDFLARE_ZONE_ID");
+    expect(script).toContain("purge_everything: true");
+    expect(script).toContain("no purge request was sent");
+    expect(script).not.toContain("Bearer ey");
+  });
 });
