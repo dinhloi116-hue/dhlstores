@@ -16,3 +16,7 @@
 - [x] Rà các điểm gãy responsive chính ở tablet 768–1023px và mobile 390px.
 - [x] Thêm script tự động kiểm tra cache header và header responsive trên production.
 - [x] Thêm lệnh purge Cloudflare fail-closed (`pnpm purge:cloudflare-cache`), yêu cầu token và zone ID qua biến môi trường, không lưu credential trong mã nguồn.
+
+## Sửa ô ảnh trống trên storefront production — 2026-11-25
+- [ ] Thay việc ẩn ảnh lỗi bằng placeholder DHL rõ ràng trên trang chủ và danh mục.
+- [ ] Chạy hồi quy, TypeScript, build và kiểm tra lại production sau phát hành.
