@@ -137,6 +137,7 @@ async function inspectProduction() {
   assert(bundle.includes("lg:hidden"), "Production bundle does not contain compact lg:hidden header");
   assert(bundle.includes("lg:block"), "Production bundle does not contain desktop lg header");
   assert(bundle.includes("max-lg:inset-x-0"), "Production bundle does not contain tablet cart-sheet max-lg rule");
+  assert(bundle.includes("IMAGE UPDATING"), "Production bundle does not contain the product-image fallback marker");
 
   const port = await getFreePort();
   const profile = await mkdtemp(`${tmpdir()}/dhl-responsive-smoke-`);
