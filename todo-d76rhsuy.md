@@ -20,3 +20,9 @@
 ## Sửa ô ảnh trống trên storefront production — 2026-11-25
 - [x] Thay việc ẩn ảnh lỗi bằng placeholder DHL rõ ràng trên trang chủ và danh mục.
 - [x] Chạy hồi quy, TypeScript, build và kiểm tra lại production sau phát hành.
+
+## Tối giản ProductDetail mobile theo Shopee — 2026-11-25
+- [x] Thu gọn khoảng cách, gallery và thumbnail để ưu tiên ảnh sản phẩm trên màn hình điện thoại.
+- [x] Ẩn các khối thao tác/bảng thông tin trùng lặp trên mobile, giữ đầy đủ bản desktop.
+- [x] Giữ luồng SKU, số lượng, giao hàng và thanh đáy Chat/Thêm giỏ/Mua ngay không bị che.
+- [x] Bổ sung hồi quy source-level; test mục tiêu 43/43, TypeScript và build production đạt.
