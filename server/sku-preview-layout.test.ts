@@ -83,6 +83,19 @@ describe("public SKU inventory presentation", () => {
     expect(source).toContain('lg:col-span-5');
   });
 
+  it("keeps the mobile product page focused on gallery, purchase details and one bottom action bar", () => {
+    const source = readFileSync(new URL("../client/src/pages/ProductDetail.tsx", import.meta.url), "utf8");
+
+    expect(source).toContain("py-3 sm:py-10");
+    expect(source).toContain("h-14 w-14 shrink-0");
+    expect(source).toContain('hidden lg:block">{skuBatchSelector}</div>');
+    expect(source).toContain("hidden min-h-[8.25rem]");
+    expect(source).toContain("hidden gap-2 sm:grid sm:grid-cols-2 lg:grid");
+    expect(source).toContain("fixed inset-x-0 bottom-16");
+    expect(source).toContain("Giao hàng");
+    expect(source).toContain("Chọn phiên bản & xem tồn kho");
+  });
+
   it("shows a synchronized desktop zoom pane and mobile image dialog", () => {
     const source = readFileSync(new URL("../client/src/pages/ProductDetail.tsx", import.meta.url), "utf8");
 
@@ -293,7 +306,7 @@ describe("public SKU inventory presentation", () => {
     expect(source).toContain("SKU duy nhất · chọn số lượng");
     expect(source).toContain("product.type === \"physical\" && variants.length > 1");
     expect(source).toContain("{variants.length > 1 && !isHdFootballProduct ? <><div className=\"relative z-10 mt-3");
-    expect(source).toContain("{skuBatchSelector && <div className=\"mt-6\">{skuBatchSelector}</div>}");
+    expect(source).toContain('skuBatchSelector && <div className="mt-6 hidden lg:block">{skuBatchSelector}</div>');
     expect(source).toContain("<div className=\"space-y-2 p-2 sm:p-3\">");
     expect(source).toContain("rounded-xl border px-3 py-3 transition-all duration-200");
     expect(source).toContain("col-span-2 min-w-0 max-w-full flex flex-wrap items-center");
@@ -446,9 +459,9 @@ describe("public SKU inventory presentation", () => {
 
     expect(productSource).toContain("contents lg:col-span-7 lg:block");
     expect(productSource).toContain("order-1 grid gap-3");
-    expect(productSource).toContain("flex max-w-full gap-2 overflow-x-auto");
-    expect(productSource).toContain("order-2 space-y-5");
-    expect(productSource).toContain("text-[1.8rem] leading-[1.12]");
+    expect(productSource).toContain("flex max-w-full gap-1.5 overflow-x-auto");
+    expect(productSource).toContain("order-2 space-y-3");
+    expect(productSource).toContain("text-[1.75rem] leading-none");
     expect(catalogSource).toContain("grid grid-cols-2 gap-3");
     expect(catalogSource).toContain("rounded-2xl shadow-sm");
     expect(catalogSource).toContain("text-[17px] text-center");
