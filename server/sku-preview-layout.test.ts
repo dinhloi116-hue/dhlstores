@@ -514,3 +514,29 @@ describe("storefront preview responsive header", () => {
     expect(source).toContain("className=\"lg:hidden max-h-[calc(100vh-5rem)]");
   });
 });
+
+describe("product URL compatibility and friendly not found states", () => {
+  it("redirects the retired FIFA slug to the current product slug before showing a 404", () => {
+    const source = readFileSync(new URL("../client/src/pages/ProductDetail.tsx", import.meta.url), "utf8");
+
+    expect(source).toContain("LEGACY_PRODUCT_SLUG_REDIRECTS");
+    expect(source).toContain('"fifa-asean-cup-2026-patch-tay"');
+    expect(source).toContain('"patch-ui-nhiet-aff-cup-2026-asean-hyundai-cup-logo-tay-ao-bong-da-vai-det-co-keo-san"');
+    expect(source).toContain("setLocation(`/product/${legacySlug}${window.location.search}`)");
+    expect(source).toContain("const lookupSlug = legacySlug || slug");
+  });
+
+  it("shows featured product suggestions for missing product and site routes", () => {
+    const productSource = readFileSync(new URL("../client/src/pages/ProductDetail.tsx", import.meta.url), "utf8");
+    const notFoundSource = readFileSync(new URL("../client/src/pages/NotFound.tsx", import.meta.url), "utf8");
+
+    expect(productSource).toContain("const featuredProducts");
+    expect(productSource).toContain("Sản phẩm nổi bật gợi ý");
+    expect(productSource).toContain("Không tìm thấy sản phẩm");
+    expect(productSource).toContain("featuredProducts.map");
+    expect(notFoundSource).toContain("const featuredProducts");
+    expect(notFoundSource).toContain("Sản phẩm nổi bật");
+    expect(notFoundSource).toContain('href={`/product/${product.slug}`}');
+    expect(notFoundSource).toContain("Về trang chủ");
+  });
+});

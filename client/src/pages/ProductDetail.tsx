@@ -5,7 +5,7 @@ import AssetVisual from "@/components/AssetVisual";
 import { CustomerHelpCard } from "@/components/CustomerHelpCard";
 import { trpc } from "@/lib/trpc";
 import { addRecentProduct, getComparedProductIds, toggleComparedProduct } from "@/lib/customer-tools";
-import { useRoute, Link } from "wouter";
+import { useLocation, useRoute, Link } from "wouter";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { startLogin } from "@/const";
 import { translations, getClientLanguage, setSelectedLanguage, Language } from "@/lib/i18n";
@@ -18,6 +18,10 @@ import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { ShoppingBag, Download, ShieldCheck, ArrowLeft, Home, Clock3, Sparkles, Tag, Zap, CheckCircle2, QrCode, MapPin, Star, Ruler, ZoomIn, WalletCards, Heart, Scale, BellRing, Loader2, MessageCircle, Truck } from "lucide-react";
 import { toast } from "sonner";
+
+const LEGACY_PRODUCT_SLUG_REDIRECTS: Record<string, string> = {
+  "fifa-asean-cup-2026-patch-tay": "patch-ui-nhiet-aff-cup-2026-asean-hyundai-cup-logo-tay-ao-bong-da-vai-det-co-keo-san",
+};
 
 function formatVariantOptions(variant: { size?: string; color?: string; attributes?: string }) {
   return [variant.size && `Size: ${variant.size}`, variant.color && `Màu: ${variant.color}`, ...(variant.attributes || "").split(/\n|;/).map(item => item.trim()).filter(Boolean)].filter(Boolean).join(" · ") || "Phiên bản chuẩn";
@@ -95,6 +99,14 @@ export default function ProductDetail() {
   const [, singularParams] = useRoute("/product/:slug");
   const [, pluralParams] = useRoute("/products/:slug");
   const slug = singularParams?.slug || pluralParams?.slug || "";
+  const [, setLocation] = useLocation();
+  const legacySlug = LEGACY_PRODUCT_SLUG_REDIRECTS[slug];
+  const lookupSlug = legacySlug || slug;
+
+  useEffect(() => {
+    if (!legacySlug) return;
+    setLocation(`/product/${legacySlug}${window.location.search}`);
+  }, [legacySlug, setLocation]);
 
   const { isAuthenticated } = useAuth();
   const utils = trpc.useUtils();
@@ -111,7 +123,7 @@ export default function ProductDetail() {
 
   const t = translations[lang];
 
-  const productQuery = trpc.store.productBySlug.useQuery({ slug }, { enabled: !!slug, retry: false });
+  const productQuery = trpc.store.productBySlug.useQuery({ slug: lookupSlug }, { enabled: !!lookupSlug, retry: false });
   const product = productQuery.data;
   const productName = product ? catalogName(product, lang) : "";
   const productDescription = product ? catalogDescription(product, lang) : "";
@@ -149,7 +161,7 @@ export default function ProductDetail() {
     schema.textContent = JSON.stringify(youtubeVideo ? { ...jsonLd, subjectOf: { "@type": "VideoObject", name: `${productName} — ${lang === "en" ? "product video" : "video giới thiệu"}`, description, thumbnailUrl: youtubeVideo.thumbnailUrl, embedUrl: youtubeVideo.embedUrl, contentUrl: youtubeVideo.watchUrl, uploadDate: new Date(product.createdAt).toISOString() } } : jsonLd);
     return () => { schema?.remove(); };
   }, [product, productName, productDescription, youtubeVideo?.id]);
-  const productsQuery = trpc.store.products.useQuery({}, { enabled: Boolean(product?.id), staleTime: 60_000 });
+  const productsQuery = trpc.store.products.useQuery({}, { staleTime: 60_000 });
   const variantsQuery = trpc.store.productVariants.useQuery({ productId: product?.id || 1 }, { enabled: Boolean(product?.id) });
   const wholesaleTiersQuery = trpc.store.productWholesaleTiers.useQuery({ productId: product?.id || 1 }, { enabled: Boolean(product?.id) });
   const reviewsQuery = trpc.store.productReviews.useQuery({ productId: product?.id || 1 }, { enabled: Boolean(product?.id) });
@@ -241,6 +253,7 @@ export default function ProductDetail() {
     const all = productsQuery.data || [];
     return all.filter(candidate => candidate.id !== product.id && (candidate.categoryId === product.categoryId || candidate.type === product.type)).slice(0, 4);
   }, [product, productsQuery.data]);
+  const featuredProducts = useMemo(() => (productsQuery.data || []).filter(candidate => candidate.id !== product?.id && candidate.featured).slice(0, 4), [product?.id, productsQuery.data]);
   const normalizeOptionName = (name: string) => /kích\s*(cỡ|thước)|size/i.test(name) ? "Kích cỡ" : name.trim();
   const optionGroups = Array.from(new Set(sortedVariants.flatMap(variant => getVariantOptions(variant)).map(option => normalizeOptionName(option.name)))).map(name => ({ name, values: Array.from(new Set(sortedVariants.flatMap(variant => getVariantOptions(variant)).filter(option => normalizeOptionName(option.name) === name).map(option => option.value))) }));
   const selectedOptionValues = new Map(getVariantOptions(selectedVariant || {}).map(option => [normalizeOptionName(option.name), option.value]));
@@ -429,7 +442,13 @@ export default function ProductDetail() {
   if (productQuery.isError || !product) {
     return (
       <StoreLayout>
-        <div className="mx-auto max-w-2xl px-4 py-20 sm:py-28"><div className="relative overflow-hidden rounded-2xl border border-slate-800 bg-[#0b1220] p-8 text-center text-white shadow-xl sm:p-12"><div className="pointer-events-none absolute inset-0 opacity-30 [background-image:linear-gradient(rgba(255,255,255,.08)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,.08)_1px,transparent_1px)] [background-size:24px_24px]" /><div className="relative"><p className="text-[10px] font-black uppercase tracking-[0.22em] text-sky-300">DHL Stores · Resource Library</p><div className="mx-auto mt-5 grid h-16 w-16 place-items-center rounded-2xl bg-white/10 text-3xl font-black text-sky-300">404</div><h2 className="mt-5 text-2xl font-black uppercase tracking-tight sm:text-3xl">{lang === 'vi' ? 'Không tìm thấy tài nguyên' : 'Resource not found'}</h2><p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-slate-300">{lang === 'vi' ? 'Liên kết có thể đã thay đổi hoặc sản phẩm đã được gỡ khỏi kho. Hãy quay lại danh mục để chọn tài nguyên khác.' : 'This link may have changed or the resource may have been removed. Return to the library to choose another resource.'}</p><Link href="/products"><Button className="mt-7 bg-sky-500 px-5 font-black text-slate-950 hover:bg-sky-400"><Home className="mr-2 h-4 w-4" />{lang === 'vi' ? 'Quay lại kho tài nguyên' : 'Back to library'}</Button></Link></div></div></div>
+        <main className="mx-auto max-w-6xl px-4 py-12 sm:py-16">
+          <section className="relative overflow-hidden rounded-2xl border border-slate-800 bg-[#0b1220] p-7 text-center text-white shadow-xl sm:p-10">
+            <div className="pointer-events-none absolute inset-0 opacity-30 [background-image:linear-gradient(rgba(255,255,255,.08)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,.08)_1px,transparent_1px)] [background-size:24px_24px]" />
+            <div className="relative"><p className="text-[10px] font-black uppercase tracking-[0.22em] text-sky-300">DHL Stores · Resource Library</p><div className="mx-auto mt-4 grid h-16 w-16 place-items-center rounded-2xl bg-white/10 text-3xl font-black text-sky-300">404</div><h1 className="mt-5 text-2xl font-black uppercase tracking-tight sm:text-3xl">{lang === 'vi' ? 'Không tìm thấy sản phẩm' : 'Product not found'}</h1><p className="mx-auto mt-3 max-w-xl text-sm leading-relaxed text-slate-300">{lang === 'vi' ? 'Liên kết có thể đã thay đổi hoặc sản phẩm đã được gỡ khỏi kho. Bạn có thể quay lại danh mục hoặc chọn một sản phẩm nổi bật bên dưới.' : 'This link may have changed or the product may have been removed. Return to the library or choose a featured product below.'}</p><Link href="/products"><Button className="mt-6 bg-sky-500 px-5 font-black text-slate-950 hover:bg-sky-400"><Home className="mr-2 h-4 w-4" />{lang === 'vi' ? 'Quay lại kho tài nguyên' : 'Back to library'}</Button></Link></div>
+          </section>
+          {featuredProducts.length > 0 && <section className="mt-8" aria-label={lang === 'vi' ? 'Sản phẩm nổi bật gợi ý' : 'Featured product suggestions'}><div className="mb-3 flex items-end justify-between gap-3"><div><p className="text-[10px] font-black uppercase tracking-[0.18em] text-sky-700">DHL Stores</p><h2 className="mt-1 text-xl font-black text-slate-900">{lang === 'vi' ? 'Có thể bạn sẽ thích' : 'You may also like'}</h2></div><Link href="/products" className="text-xs font-black text-sky-700 hover:text-sky-900">{lang === 'vi' ? 'Xem tất cả' : 'View all'} →</Link></div><div className="grid grid-cols-2 gap-3 sm:grid-cols-4">{featuredProducts.map(suggestion => <Link key={suggestion.id} href={`/product/${suggestion.slug}`} className="group min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm transition hover:-translate-y-0.5 hover:border-sky-300 hover:shadow-md"><div className="aspect-square overflow-hidden bg-slate-50">{suggestion.image ? <img src={getPublicImageUrl(suggestion.image)} alt={catalogName(suggestion, lang)} loading="lazy" decoding="async" className="h-full w-full object-contain transition duration-200 group-hover:scale-105" /> : <div className="grid h-full place-items-center text-xs font-black text-sky-500">DHL</div>}</div><div className="p-3"><p className="line-clamp-2 text-xs font-black leading-snug text-slate-900 group-hover:text-sky-700">{catalogName(suggestion, lang)}</p><p className="mt-1 text-xs font-black text-sky-700">{formatLocalizedPrice(Number(suggestion.price), lang, suggestion.priceUsd)}</p></div></Link>)}</div></section>}
+        </main>
       </StoreLayout>
     );
   }
