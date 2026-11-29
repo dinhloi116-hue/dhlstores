@@ -1,0 +1,223 @@
+{
+  "schemaVersion": "2026-11-29.1",
+  "publish": false,
+  "status": "draft_awaiting_admin_approval",
+  "importSurface": "website_admin_catalog",
+  "importMode": "one_parent_many_variants",
+  "product": {
+    "parentSku": "PATCH-WC-2014-2026-18MAU",
+    "name": "Patch FIFA World Cup 2014–2026 – Giải thưởng, Legacy và Match 1000 – 18 mẫu",
+    "slug": "patch-fifa-world-cup-2014-2026-giai-thuong-legacy-match1000",
+    "categorySlug": "si",
+    "orderOnly": true,
+    "isActive": false,
+    "priceVnd": 30000,
+    "description": "Bộ sưu tập 18 patch World Cup. Mỗi mẫu là một phân loại riêng; 14 SKU cũ và 4 SKU bổ sung. Chưa xác minh sản phẩm FIFA cấp phép."
+  },
+  "wholesaleTiers": [
+    {
+      "minQuantity": 2,
+      "unitPriceVnd": 27000
+    },
+    {
+      "minQuantity": 10,
+      "unitPriceVnd": 13000
+    },
+    {
+      "minQuantity": 25,
+      "unitPriceVnd": 9000
+    },
+    {
+      "minQuantity": 50,
+      "unitPriceVnd": 7000
+    }
+  ],
+  "variants": [
+    {
+      "sku": "PATCH-WC-2014-BEST-GOALKEEPER",
+      "optionName": "Mẫu",
+      "optionValue": "2014 Găng vàng - Neuer",
+      "imageFileName": "PATCH-WC-2014-BEST-GOALKEEPER_FINAL_1x1.jpg",
+      "costPriceVnd": 4100,
+      "priceVnd": 30000,
+      "stock": 0,
+      "needsCostVerification": false
+    },
+    {
+      "sku": "PATCH-WC-2014-TOP-SCORER",
+      "optionName": "Mẫu",
+      "optionValue": "2014 Giày vàng - James",
+      "imageFileName": "PATCH-WC-2014-TOP-SCORER_FINAL_1x1.jpg",
+      "costPriceVnd": 4100,
+      "priceVnd": 30000,
+      "stock": 0,
+      "needsCostVerification": false
+    },
+    {
+      "sku": "PATCH-WC-2018-BEST-GOALKEEPER",
+      "optionName": "Mẫu",
+      "optionValue": "2018 Găng vàng - Courtois",
+      "imageFileName": "PATCH-WC-2018-BEST-GOALKEEPER_FINAL_1x1.jpg",
+      "costPriceVnd": 4100,
+      "priceVnd": 30000,
+      "stock": 0,
+      "needsCostVerification": false
+    },
+    {
+      "sku": "PATCH-WC-2018-BEST-PLAYER",
+      "optionName": "Mẫu",
+      "optionValue": "2018 QB vàng - Modric",
+      "imageFileName": "PATCH-WC-2018-BEST-PLAYER_FINAL_1x1.jpg",
+      "costPriceVnd": 4100,
+      "priceVnd": 30000,
+      "stock": 0,
+      "needsCostVerification": false
+    },
+    {
+      "sku": "PATCH-WC-2018-TOP-SCORER",
+      "optionName": "Mẫu",
+      "optionValue": "2018 Giày vàng - Kane",
+      "imageFileName": "PATCH-WC-2018-TOP-SCORER_FINAL_1x1.jpg",
+      "costPriceVnd": 4100,
+      "priceVnd": 30000,
+      "stock": 0,
+      "needsCostVerification": false
+    },
+    {
+      "sku": "PATCH-WC-2022-BEST-GOALKEEPER",
+      "optionName": "Mẫu",
+      "optionValue": "2022 Găng vàng - Martinez",
+      "imageFileName": "PATCH-WC-2022-BEST-GOALKEEPER_FINAL_1x1.jpg",
+      "costPriceVnd": 4100,
+      "priceVnd": 30000,
+      "stock": 0,
+      "needsCostVerification": false
+    },
+    {
+      "sku": "PATCH-WC-2022-TOP-SCORER",
+      "optionName": "Mẫu",
+      "optionValue": "2022 Giày vàng - Mbappe",
+      "imageFileName": "PATCH-WC-2022-TOP-SCORER_FINAL_1x1.jpg",
+      "costPriceVnd": 4100,
+      "priceVnd": 30000,
+      "stock": 0,
+      "needsCostVerification": false
+    },
+    {
+      "sku": "PATCH-WC-2026-DEBUT",
+      "optionName": "Mẫu",
+      "optionValue": "2026 Debut",
+      "imageFileName": "PATCH-WC-2026-DEBUT_FINAL_1x1.jpg",
+      "costPriceVnd": 4100,
+      "priceVnd": 30000,
+      "stock": 0,
+      "needsCostVerification": false
+    },
+    {
+      "sku": "PATCH-WC-2026-LEGACY-MESSI",
+      "optionName": "Mẫu",
+      "optionValue": "2026 Legacy - Messi",
+      "imageFileName": "PATCH-WC-2026-LEGACY-MESSI_FINAL_1x1.jpg",
+      "costPriceVnd": 4100,
+      "priceVnd": 30000,
+      "stock": 0,
+      "needsCostVerification": false
+    },
+    {
+      "sku": "PATCH-WC-2026-LEGACY-MODRIC",
+      "optionName": "Mẫu",
+      "optionValue": "2026 Legacy - Modric",
+      "imageFileName": "PATCH-WC-2026-LEGACY-MODRIC_FINAL_1x1.jpg",
+      "costPriceVnd": 4100,
+      "priceVnd": 30000,
+      "stock": 0,
+      "needsCostVerification": false
+    },
+    {
+      "sku": "PATCH-WC-2026-LEGACY-NAGATOMO",
+      "optionName": "Mẫu",
+      "optionValue": "2026 Legacy - Nagatomo",
+      "imageFileName": "PATCH-WC-2026-LEGACY-NAGATOMO_FINAL_1x1.jpg",
+      "costPriceVnd": 4100,
+      "priceVnd": 30000,
+      "stock": 0,
+      "needsCostVerification": false
+    },
+    {
+      "sku": "PATCH-WC-2026-LEGACY-NEUER",
+      "optionName": "Mẫu",
+      "optionValue": "2026 Legacy - Neuer",
+      "imageFileName": "PATCH-WC-2026-LEGACY-NEUER_FINAL_1x1.jpg",
+      "costPriceVnd": 4100,
+      "priceVnd": 30000,
+      "stock": 0,
+      "needsCostVerification": false
+    },
+    {
+      "sku": "PATCH-WC-2026-LEGACY-OCHOA",
+      "optionName": "Mẫu",
+      "optionValue": "2026 Legacy - Ochoa",
+      "imageFileName": "PATCH-WC-2026-LEGACY-OCHOA_FINAL_1x1.jpg",
+      "costPriceVnd": 4100,
+      "priceVnd": 30000,
+      "stock": 0,
+      "needsCostVerification": false
+    },
+    {
+      "sku": "PATCH-WC-2026-LEGACY-RONALDO",
+      "optionName": "Mẫu",
+      "optionValue": "2026 Legacy - Ronaldo",
+      "imageFileName": "PATCH-WC-2026-LEGACY-RONALDO_FINAL_1x1.jpg",
+      "costPriceVnd": 4100,
+      "priceVnd": 30000,
+      "stock": 0,
+      "needsCostVerification": false
+    },
+    {
+      "sku": "PATCH-WC-2014-2022-BEST-PLAYER-FLOCK",
+      "optionName": "Mẫu",
+      "optionValue": "2014+2022 Messi - Nhung",
+      "imageFileName": "PATCH-WC-2014-2022-BEST-PLAYER-FLOCK_FINAL_1x1.jpg",
+      "costPriceVnd": 4100,
+      "priceVnd": 30000,
+      "stock": 0,
+      "needsCostVerification": true
+    },
+    {
+      "sku": "PATCH-WC-2014-BEST-PLAYER-FABRIC",
+      "optionName": "Mẫu",
+      "optionValue": "2014 Messi - Vải mịn",
+      "imageFileName": "PATCH-WC-2014-BEST-PLAYER-FABRIC_FINAL_1x1.jpg",
+      "costPriceVnd": 4100,
+      "priceVnd": 30000,
+      "stock": 0,
+      "needsCostVerification": true
+    },
+    {
+      "sku": "PATCH-WC-2022-BEST-PLAYER-FABRIC",
+      "optionName": "Mẫu",
+      "optionValue": "2022 Messi - Vải mịn",
+      "imageFileName": "PATCH-WC-2022-BEST-PLAYER-FABRIC_FINAL_1x1.jpg",
+      "costPriceVnd": 4100,
+      "priceVnd": 30000,
+      "stock": 0,
+      "needsCostVerification": true
+    },
+    {
+      "sku": "PATCH-WC-1000TH-MATCH-FLOCK",
+      "optionName": "Mẫu",
+      "optionValue": "2026 Match 1000 Nhật-Tunisia",
+      "imageFileName": "PATCH-WC-1000TH-MATCH-FLOCK_FINAL_1x1.jpg",
+      "costPriceVnd": 4100,
+      "priceVnd": 30000,
+      "stock": 0,
+      "needsCostVerification": true
+    }
+  ],
+  "notes": [
+    "Tài liệu STAGING: không tự import database, không tự đăng website.",
+    "Ảnh JPEG đang trong Drive sản phẩm; không đặt các URL Drive riêng tư vào repo công khai.",
+    "Giá vốn 4 SKU mới cần xác minh 1688 trước khi duyệt.",
+    "Import Excel có 18 dòng và một alias/parent. Chỉ quản trị viên mới xác nhận nhập vào DB."
+  ]
+}
