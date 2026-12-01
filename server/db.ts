@@ -4,6 +4,7 @@ import { drizzle } from "drizzle-orm/mysql2";
 import { InsertUser, adminActivity, balanceLedger, cartItems, categories, customerFavorites, customerFeedback, discountCodes, inventoryMovements, mediaAssets, orderItems as orderItemsTable, orders as ordersTable, orderTrackingEvents as orderTrackingEventsTable, paymentTransactions, productDownloadLinks, productOptionGroups, productReviews, productVariants, productWholesaleTiers, products, restockSubscriptions, sapoSyncEvents, sapoVariantMappings, shippingAddresses, siteSettings, supportConversations, supportMessages, users, visitorEvents, walletTopups, walletWithdrawals } from "../drizzle/schema";
 import { ENV } from './_core/env';
 import { getStorePromotion } from '../shared/store-promotions';
+import { sendOrderConfirmationEmail } from './order-confirmation-email';
 
 let _db: ReturnType<typeof drizzle> | null = null;
 let lastDatabaseFailureAt = 0;
@@ -149,6 +150,9 @@ export interface OrderType {
   discountCode?: string | null;
   discountAmount?: string;
   paymentConfirmedAt?: Date | null;
+  customerEmail?: string | null;
+  confirmationEmailClaimedAt?: Date | null;
+  confirmationEmailSentAt?: Date | null;
   shippingName?: string | null;
   shippingPhone?: string | null;
   shippingAddress?: string | null;
@@ -478,7 +482,7 @@ type MemoryCustomerFavorite = { id: number; userId: number; productId: number; c
 type MemoryRestockSubscription = { id: number; userId: number; productId: number; variantId: number; status: "active" | "ready" | "cancelled"; readyAt: Date | null; createdAt: Date; updatedAt: Date };
 let memoryCustomerFavorites: MemoryCustomerFavorite[] = [];
 let memoryRestockSubscriptions: MemoryRestockSubscription[] = [];
-const memoryProcessedTransactions = new Set<string>();
+const memoryProcessedTransactions = new Map<string, number>();
 const memoryDownloadLinks = new Map<number, string>();
 const memoryMediaAssets: Array<{ id: number; fileName: string; storageKey: string; url: string; mimeType: string; sizeBytes: number; createdAt: Date }> = [];
 let nextCartId = 1;
@@ -687,7 +691,7 @@ export async function upsertUser(user: InsertUser): Promise<void> {
       passwordHash: user.passwordHash ?? null,
       name: user.name || "Khách hàng DHL",
       avatarUrl: user.avatarUrl ?? null,
-      email: user.email || "user@dhlstores.vn",
+      email: user.email || (user.loginMethod === "guest" ? null : "user@dhlstores.vn"),
       emailVerified: user.emailVerified ?? false,
       loginMethod: user.loginMethod || "manus",
       role: user.openId === ENV.ownerOpenId ? "owner" : "user",
@@ -1386,7 +1390,7 @@ export async function reviewWalletWithdrawal(input: { withdrawalId: number; acti
 export async function payOrderWithWalletBalance(userId: number, orderId: number) {
   const connection = await getDb();
   if (connection) {
-    return connection.transaction(async transaction => {
+    const result = await connection.transaction(async transaction => {
       const order = (await transaction.select().from(ordersTable).where(and(eq(ordersTable.id, orderId), eq(ordersTable.userId, userId), eq(ordersTable.paymentStatus, "pending"), eq(ordersTable.status, "pending"), eq(ordersTable.isDeleted, false))).limit(1))[0];
       if (!order) throw new Error("ORDER_NOT_PENDING");
       const amount = Number(order.totalAmount);
@@ -1400,6 +1404,8 @@ export async function payOrderWithWalletBalance(userId: number, orderId: number)
       if (order.discountCode) await transaction.update(discountCodes).set({ usedCount: sql`${discountCodes.usedCount} + 1` }).where(eq(discountCodes.code, order.discountCode));
       return { paymentStatus: "paid" as const, paymentMethod: "wallet_balance" as const, paymentReference: `WALLET-${order.orderCode}`, paymentConfirmedAt: paidAt, status: order.hasPhysicalItems ? "processing" as const : "completed" as const, balance: String(user.balance) };
     });
+    await safeNotifyOrderPaidEmail(orderId);
+    return result;
   }
   const order = memoryOrders.find(candidate => candidate.id === orderId && candidate.userId === userId && candidate.paymentStatus === "pending" && candidate.status === "pending" && !candidate.isDeleted);
   const user = memoryUsers.find(candidate => candidate.id === userId);
@@ -1417,6 +1423,7 @@ export async function payOrderWithWalletBalance(userId: number, orderId: number)
     const discount = memoryDiscountCodes.find(candidate => candidate.code === order.discountCode);
     if (discount) discount.usedCount += 1;
   }
+  await safeNotifyOrderPaidEmail(orderId);
   return { paymentStatus: "paid" as const, paymentMethod: "wallet_balance" as const, paymentReference: order.paymentReference, paymentConfirmedAt: paidAt, status: order.status, balance: user.balance };
 }
 
@@ -2535,6 +2542,7 @@ export async function createOrder(userId: number, data: {
   internationalPricing?: boolean;
   items: Array<{ productId: number; quantity: number; price: number; variantId?: number; attributes?: string; fulfillmentMode?: 'in_stock' | 'preorder' }>;
   discountCode?: string;
+  customerEmail?: string;
   shipping?: { name: string; phone: string; address: string; note?: string };
   clearCart?: boolean;
   inventoryPerformedByUserId?: number;
@@ -2611,6 +2619,7 @@ export async function createOrder(userId: number, data: {
       const inserted = await transaction.insert(ordersTable).values({
         userId, orderCode, totalAmount: verifiedTotal.toFixed(2), status: "pending", paymentStatus: "pending", paymentMethod: hasPhysicalItems ? "techcombank_manual" : "sepay_vietqr",
         discountCode: discount.code, discountAmount: totalDiscountAmount.toFixed(2),
+        customerEmail: data.customerEmail?.trim().toLowerCase() || null,
         shippingName: data.shipping?.name ?? null, shippingPhone: data.shipping?.phone ?? null, shippingAddress: data.shipping?.address ?? null, shippingNote: data.shipping?.note ?? null,
         shippingMethod: hasPhysicalItems ? shipping.code : null, shippingFee: shipping.fee.toFixed(2), shippingWeightGrams, hasPhysicalItems, hasPreorderItems, preorderDiscountAmount: preorderDiscountAmount.toFixed(2), preorderEstimatedDays: hasPreorderItems ? "7–10 ngày" : null,
       });
@@ -2638,6 +2647,7 @@ export async function createOrder(userId: number, data: {
   const orderId = nextOrderId++;
   memoryOrders.unshift({
     id: orderId, userId, orderCode, totalAmount: verifiedTotal.toString(), status: "pending", paymentStatus: "pending", paymentMethod: hasPhysicalItems ? "techcombank_manual" : "sepay_vietqr", discountCode: discount.code, discountAmount: totalDiscountAmount.toFixed(2),
+    customerEmail: data.customerEmail?.trim().toLowerCase() || null, confirmationEmailClaimedAt: null, confirmationEmailSentAt: null,
     shippingName: data.shipping?.name ?? null, shippingPhone: data.shipping?.phone ?? null, shippingAddress: data.shipping?.address ?? null, shippingNote: data.shipping?.note ?? null,
     shippingMethod: hasPhysicalItems ? shipping.code : null, shippingFee: shipping.fee.toFixed(2), shippingWeightGrams, hasPhysicalItems, hasPreorderItems, preorderDiscountAmount: preorderDiscountAmount.toFixed(2), preorderEstimatedDays: hasPreorderItems ? "7–10 ngày" : null, trackingStage: "ordered", trackingUrl: null, isDeleted: false, createdAt: new Date(),
   });
@@ -2652,12 +2662,72 @@ export function getSpxShippingFee(totalWeightGrams: number) {
   return 10_000 + billableKg * 10_000;
 }
 
+async function notifyOrderPaidEmail(orderId: number) {
+  const connection = await getDb();
+  const now = new Date();
+  if (connection) {
+    const staleClaim = new Date(now.getTime() - 10 * 60 * 1_000);
+    const claimed = await connection.update(ordersTable).set({ confirmationEmailClaimedAt: now }).where(and(
+      eq(ordersTable.id, orderId), eq(ordersTable.paymentStatus, "paid"), eq(ordersTable.isDeleted, false),
+      sql`${ordersTable.confirmationEmailSentAt} IS NULL AND (${ordersTable.confirmationEmailClaimedAt} IS NULL OR ${ordersTable.confirmationEmailClaimedAt} < ${staleClaim})`,
+    ));
+    if (Number(claimed[0]?.affectedRows ?? 0) !== 1) return;
+  } else {
+    const order = memoryOrders.find(item => item.id === orderId && item.paymentStatus === "paid" && !item.isDeleted);
+    if (!order || order.confirmationEmailSentAt || (order.confirmationEmailClaimedAt && order.confirmationEmailClaimedAt.getTime() > now.getTime() - 10 * 60 * 1_000)) return;
+    order.confirmationEmailClaimedAt = now;
+  }
+  try {
+    const order = (await getOrders(undefined, true)).find(item => item.id === orderId);
+    if (!order || order.paymentStatus !== "paid") {
+      if (connection) await connection.update(ordersTable).set({ confirmationEmailClaimedAt: null }).where(eq(ordersTable.id, orderId));
+      return;
+    }
+    const customer = (await getAllUsers()).find(user => user.id === order.userId);
+    const email = order.customerEmail || customer?.email;
+    if (!email) {
+      console.warn(`[Order email] Đơn ${order.orderCode} chưa có email người nhận.`);
+      if (connection) await connection.update(ordersTable).set({ confirmationEmailClaimedAt: null }).where(eq(ordersTable.id, orderId));
+      else { const memoryOrder = memoryOrders.find(item => item.id === orderId); if (memoryOrder) memoryOrder.confirmationEmailClaimedAt = null; }
+      return;
+    }
+    const sent = await sendOrderConfirmationEmail({
+      orderCode: order.orderCode, createdAt: order.createdAt, totalAmount: order.totalAmount, paymentMethod: order.paymentMethod, customerEmail: email,
+      shippingName: order.shippingName, shippingPhone: order.shippingPhone, shippingAddress: order.shippingAddress, shippingNote: order.shippingNote,
+      shippingFee: order.shippingFee, hasPhysicalItems: order.hasPhysicalItems,
+      items: (order.items || []).map(item => ({ name: item.product?.name || `Sản phẩm #${item.productId}`, sku: item.product?.slug, variantLabel: item.variantLabel, quantity: item.quantity, price: item.price })),
+    });
+    if (connection) {
+      await connection.update(ordersTable).set({ confirmationEmailSentAt: sent ? now : null, confirmationEmailClaimedAt: null }).where(eq(ordersTable.id, orderId));
+    } else {
+      const memoryOrder = memoryOrders.find(item => item.id === orderId);
+      if (memoryOrder) { memoryOrder.confirmationEmailSentAt = sent ? now : null; memoryOrder.confirmationEmailClaimedAt = null; }
+    }
+  } catch (error) {
+    console.error(`[Order email] Không thể xử lý email đơn #${orderId}:`, error);
+    if (connection) await connection.update(ordersTable).set({ confirmationEmailClaimedAt: null }).where(eq(ordersTable.id, orderId));
+    else { const memoryOrder = memoryOrders.find(item => item.id === orderId); if (memoryOrder) memoryOrder.confirmationEmailClaimedAt = null; }
+  }
+}
+
+async function safeNotifyOrderPaidEmail(orderId: number) {
+  try {
+    await notifyOrderPaidEmail(orderId);
+  } catch (error) {
+    console.error(`[Order email] Bỏ qua lỗi notification đơn #${orderId} để không ảnh hưởng thanh toán:`, error);
+  }
+}
 /** Xác nhận đơn hàng vật lý bằng tay khi khách chuyển vào QR Techcombank không kèm nội dung đối soát. */
 export async function confirmManualPayment(orderId: number, confirmedByUserId: number) {
   const confirmationReference = `MANUAL-${orderId}-${Date.now()}`;
   const connection = await getDb();
   if (connection) {
-    return connection.transaction(async transaction => {
+    const existingPaid = (await connection.select().from(ordersTable).where(and(eq(ordersTable.id, orderId), eq(ordersTable.paymentStatus, "paid"), eq(ordersTable.hasPhysicalItems, true), eq(ordersTable.isDeleted, false))).limit(1))[0];
+    if (existingPaid) {
+      await safeNotifyOrderPaidEmail(orderId);
+      return { success: true, orderId, paymentStatus: "paid" as const, alreadyProcessed: true };
+    }
+    const result = await connection.transaction(async transaction => {
       const rows = await transaction.select().from(ordersTable).where(and(eq(ordersTable.id, orderId), eq(ordersTable.status, "pending"), eq(ordersTable.paymentStatus, "pending"), eq(ordersTable.hasPhysicalItems, true), eq(ordersTable.isDeleted, false))).limit(1);
       const order = rows[0];
       if (!order) throw new Error("ORDER_NOT_PENDING");
@@ -2679,8 +2749,15 @@ export async function confirmManualPayment(orderId: number, confirmedByUserId: n
       if (order.discountCode) await transaction.update(discountCodes).set({ usedCount: sql`${discountCodes.usedCount} + 1` }).where(eq(discountCodes.code, order.discountCode));
       return { success: true, orderId: order.id, paymentStatus: "paid" as const };
     });
+    await safeNotifyOrderPaidEmail(orderId);
+    return result;
   }
   const order = memoryOrders.find(item => item.id === orderId && !item.isDeleted && item.hasPhysicalItems && item.status === "pending" && item.paymentStatus === "pending");
+  const existingPaid = memoryOrders.find(item => item.id === orderId && !item.isDeleted && item.hasPhysicalItems && item.paymentStatus === "paid");
+  if (existingPaid) {
+    await safeNotifyOrderPaidEmail(orderId);
+    return { success: true, orderId, paymentStatus: "paid" as const, alreadyProcessed: true };
+  }
   if (!order) throw new Error("ORDER_NOT_PENDING");
   order.status = order.hasPhysicalItems ? "processing" : "completed";
   order.paymentStatus = "paid";
@@ -2690,6 +2767,7 @@ export async function confirmManualPayment(orderId: number, confirmedByUserId: n
     const code = memoryDiscountCodes.find(item => item.code === order.discountCode);
     if (code) code.usedCount += 1;
   }
+  await safeNotifyOrderPaidEmail(orderId);
   return { success: true, orderId: order.id, paymentStatus: "paid" as const };
 }
 
@@ -2980,7 +3058,10 @@ export async function confirmSePayPayment(input: {
       eq(paymentTransactions.provider, "sepay"),
       eq(paymentTransactions.providerTransactionId, input.providerTransactionId),
     )).limit(1);
-    if (duplicate[0]) return { success: true, alreadyProcessed: true };
+    if (duplicate[0]) {
+      await safeNotifyOrderPaidEmail(duplicate[0].orderId);
+      return { success: true, alreadyProcessed: true };
+    }
 
     const pendingOrders = await connection.select().from(ordersTable).where(and(eq(ordersTable.paymentStatus, "pending"), eq(ordersTable.status, "pending"), eq(ordersTable.isDeleted, false)));
     const matchedOrder = pendingOrders.find(order =>
@@ -3010,11 +3091,16 @@ export async function confirmSePayPayment(input: {
     }).where(and(eq(ordersTable.id, matchedOrder.id), eq(ordersTable.paymentStatus, "pending"), eq(ordersTable.status, "pending")));
     if (Number(confirmed[0]?.affectedRows ?? 0) !== 1) return { success: false, reason: "No matching pending order" };
     if (matchedOrder.discountCode) await connection.update(discountCodes).set({ usedCount: sql`${discountCodes.usedCount} + 1` }).where(eq(discountCodes.code, matchedOrder.discountCode));
+    await safeNotifyOrderPaidEmail(matchedOrder.id);
     return { success: true };
   }
 
   const duplicateKey = `sepay:${input.providerTransactionId}`;
-  if (memoryProcessedTransactions.has(duplicateKey)) return { success: true, alreadyProcessed: true };
+  const duplicateOrderId = memoryProcessedTransactions.get(duplicateKey);
+  if (duplicateOrderId) {
+    await safeNotifyOrderPaidEmail(duplicateOrderId);
+    return { success: true, alreadyProcessed: true };
+  }
   const matchedOrder = memoryOrders.find(order =>
     !order.isDeleted &&
     !order.hasPhysicalItems &&
@@ -3025,7 +3111,7 @@ export async function confirmSePayPayment(input: {
   );
   if (!matchedOrder) return { success: false, reason: "No matching pending order" };
 
-  memoryProcessedTransactions.add(duplicateKey);
+  memoryProcessedTransactions.set(duplicateKey, matchedOrder.id);
   matchedOrder.status = matchedOrder.hasPhysicalItems ? "processing" : "completed";
   matchedOrder.paymentStatus = "paid";
   matchedOrder.paymentReference = input.paymentReference || input.providerTransactionId;
@@ -3034,6 +3120,7 @@ export async function confirmSePayPayment(input: {
     const code = memoryDiscountCodes.find(item => item.code === matchedOrder.discountCode);
     if (code) code.usedCount += 1;
   }
+  await safeNotifyOrderPaidEmail(matchedOrder.id);
   return { success: true };
 }
 

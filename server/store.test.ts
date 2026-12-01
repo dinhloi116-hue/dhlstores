@@ -1,8 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { vi } from "vitest";
 import { appRouter } from "./routers";
-import { bulkSetInventory, confirmManualPayment, confirmSePayPayment, createProduct, createProductVariant, DOWNLOAD_ACCESS_WINDOW_MS, getInstantDownloadsForOrder, getPaidDownloadsForUser, getProductVariants, getSpxShippingFee, isDownloadAccessActive, replaceProductWholesaleTiers, saveProductDownloadLink } from "./db";
+import { bulkSetInventory, confirmManualPayment, confirmSePayPayment, createProduct, createProductVariant, DOWNLOAD_ACCESS_WINDOW_MS, getInstantDownloadsForOrder, getOrders, getOrCreateGuestUser, getPaidDownloadsForUser, getProductVariants, getSpxShippingFee, isDownloadAccessActive, replaceProductWholesaleTiers, saveProductDownloadLink } from "./db";
 import type { TrpcContext } from "./_core/context";
+import { ENV } from "./_core/env";
 
 function createOwnerContext(): TrpcContext {
   return { ...createMockContext(), user: { ...createMockContext().user!, role: "owner" as const } };
@@ -24,6 +25,7 @@ function createMockContext(): TrpcContext {
 
   return {
     user,
+    guestToken: "b".repeat(48),
     req: {
       protocol: "https",
       headers: {},
@@ -33,6 +35,32 @@ function createMockContext(): TrpcContext {
     } as TrpcContext["res"],
   };
 }
+
+function createGuestContext(token = "a".repeat(48)): TrpcContext {
+  return { ...createMockContext(), user: null, guestToken: token };
+}
+
+function mockResend(status = 200) {
+  const previousApiKey = ENV.resendApiKey;
+  const previousFromEmail = ENV.resendFromEmail;
+  ENV.resendApiKey = "re_test_order_confirmation";
+  ENV.resendFromEmail = "DHL Stores <no-reply@example.com>";
+  const fetchMock = vi.fn(async (..._args: any[]) => new Response(JSON.stringify({ id: "email-test" }), { status }));
+  vi.stubGlobal("fetch", fetchMock);
+  return {
+    fetchMock,
+    restore: () => {
+      ENV.resendApiKey = previousApiKey;
+      ENV.resendFromEmail = previousFromEmail;
+      vi.unstubAllGlobals();
+    },
+  };
+}
+
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
 
 describe("DHL Stores Digital Hub API & Checkout Flow", () => {
   it("fetches digital and physical categories successfully", async () => {
@@ -356,5 +384,80 @@ describe("DHL Stores Digital Hub API & Checkout Flow", () => {
 
     const latePayment = await confirmSePayPayment({ providerTransactionId: `sepay-expired-${checkout.orderId}`, transferAmount: checkout.totalAmount, transferContent: `SEVQR ${checkout.orderCode}`, gateway: "VietinBank", paymentReference: "EXPIRED-TEST" });
     expect(latePayment).toEqual({ success: false, reason: "No matching pending order" });
+  });
+
+  it("requires and snapshots an email for guest checkout while keeping the order pending", async () => {
+    const guestToken = `a${Date.now().toString(16)}${"c".repeat(32)}`.slice(0, 48);
+    const caller = appRouter.createCaller(createGuestContext(guestToken));
+
+    await expect(caller.store.checkout({ totalAmount: 0, items: [{ productId: 1, quantity: 1, price: 0 }] })).rejects.toMatchObject({ code: "BAD_REQUEST" });
+
+    const checkout = await caller.store.checkout({ totalAmount: 0, email: "  guest.order@example.com  ", items: [{ productId: 1, quantity: 1, price: 0 }] });
+    const guest = await getOrCreateGuestUser(guestToken);
+    const order = (await getOrders(guest.id)).find(item => item.id === checkout.orderId);
+
+    expect(order).toMatchObject({ customerEmail: "guest.order@example.com", paymentStatus: "pending", confirmationEmailSentAt: null });
+  });
+
+  it("sends one paid-order confirmation through SePay with order details and never on pending", async () => {
+    const resend = mockResend();
+    const guestToken = `d${Date.now().toString(16)}${"e".repeat(32)}`.slice(0, 48);
+    const caller = appRouter.createCaller(createGuestContext(guestToken));
+    const checkout = await caller.store.quickCheckout({ email: "paid.guest@example.com", item: { productId: 1, quantity: 1 } });
+
+    expect(resend.fetchMock).not.toHaveBeenCalled();
+    await expect(confirmSePayPayment({ providerTransactionId: `email-sepay-${checkout.orderId}`, transferAmount: checkout.totalAmount, transferContent: `SEVQR ${checkout.orderCode}`, gateway: "VietinBank", paymentReference: `EMAIL-SEPAY-${checkout.orderId}` })).resolves.toEqual({ success: true });
+    expect(resend.fetchMock).toHaveBeenCalledTimes(1);
+
+    const requestBody = JSON.parse(String(resend.fetchMock.mock.calls[0]?.[1]?.body));
+    expect(requestBody.to).toEqual(["paid.guest@example.com"]);
+    expect(requestBody.subject).toContain(checkout.orderCode);
+    expect(requestBody.html).toContain(checkout.orderCode);
+    expect(requestBody.html).toContain("Bộ Font Số Áo Đấu Premier League");
+    expect(requestBody.text).toContain("TỔNG THANH TOÁN: 250.000 đ");
+
+    await expect(confirmSePayPayment({ providerTransactionId: `email-sepay-${checkout.orderId}`, transferAmount: checkout.totalAmount, transferContent: `SEVQR ${checkout.orderCode}`, gateway: "VietinBank", paymentReference: `EMAIL-SEPAY-${checkout.orderId}` })).resolves.toMatchObject({ success: true, alreadyProcessed: true });
+    expect(resend.fetchMock).toHaveBeenCalledTimes(1);
+    resend.restore();
+  });
+
+  it("includes physical shipping summary and does not duplicate a manual confirmation email", async () => {
+    const resend = mockResend();
+    const suffix = `email-manual-${Date.now().toString(36)}`;
+    const product = await createProduct({ name: `Áo xác nhận email ${suffix}`, slug: `ao-xac-nhan-email-${suffix}`, description: "Fixture email", price: "120000", categoryId: 11, image: "generated:email-manual", stock: 3, featured: false, isActive: true });
+    const caller = appRouter.createCaller(createMockContext());
+    const checkout = await caller.store.checkout({ totalAmount: 0, email: "manual.guest@example.com", items: [{ productId: product!.id, quantity: 1, price: 0 }], shipping: { name: "Nguyễn Khách Email", phone: "0901234567", address: "123 Đường Email, Huế", note: "Gọi trước khi giao" } });
+
+    await expect(confirmManualPayment(checkout.orderId, 1)).resolves.toMatchObject({ success: true, paymentStatus: "paid" });
+    expect(resend.fetchMock).toHaveBeenCalledTimes(1);
+    const requestBody = JSON.parse(String(resend.fetchMock.mock.calls[0]?.[1]?.body));
+    expect(requestBody.html).toContain("Nguyễn Khách Email");
+    expect(requestBody.html).toContain("123 Đường Email, Huế");
+    expect(requestBody.text).toContain("Gọi trước khi giao");
+
+    await expect(confirmManualPayment(checkout.orderId, 1)).resolves.toMatchObject({ success: true, alreadyProcessed: true });
+    expect(resend.fetchMock).toHaveBeenCalledTimes(1);
+    resend.restore();
+  });
+
+  it("keeps payment successful when Resend fails, clears the claim, and retries safely on a repeated webhook", async () => {
+    const resend = mockResend(500);
+    const guestToken = `f${Date.now().toString(16)}${"1".repeat(32)}`.slice(0, 48);
+    const caller = appRouter.createCaller(createGuestContext(guestToken));
+    const checkout = await caller.store.quickCheckout({ email: "retry.guest@example.com", item: { productId: 1, quantity: 1 } });
+    const webhook = { providerTransactionId: `email-retry-${checkout.orderId}`, transferAmount: checkout.totalAmount, transferContent: `SEVQR ${checkout.orderCode}`, gateway: "VietinBank", paymentReference: `EMAIL-RETRY-${checkout.orderId}` };
+
+    await expect(confirmSePayPayment(webhook)).resolves.toEqual({ success: true });
+    expect(resend.fetchMock).toHaveBeenCalledTimes(1);
+    const guest = await getOrCreateGuestUser(guestToken);
+    const failedOrder = (await getOrders(guest.id)).find(item => item.id === checkout.orderId);
+    expect(failedOrder).toMatchObject({ paymentStatus: "paid", confirmationEmailClaimedAt: null, confirmationEmailSentAt: null });
+
+    resend.fetchMock.mockImplementationOnce(async (..._args: any[]) => new Response(JSON.stringify({ id: "email-retry-success" }), { status: 200 }));
+    await expect(confirmSePayPayment(webhook)).resolves.toMatchObject({ success: true, alreadyProcessed: true });
+    expect(resend.fetchMock).toHaveBeenCalledTimes(2);
+    const retriedOrder = (await getOrders(guest.id)).find(item => item.id === checkout.orderId);
+    expect(retriedOrder?.confirmationEmailSentAt).toBeInstanceOf(Date);
+    resend.restore();
   });
 });

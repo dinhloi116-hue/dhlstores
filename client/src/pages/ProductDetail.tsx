@@ -109,7 +109,7 @@ export default function ProductDetail() {
     setLocation(`/product/${legacySlug}${window.location.search}`);
   }, [legacySlug, setLocation]);
 
-  const { isAuthenticated } = useAuth();
+  const { user, isAuthenticated } = useAuth();
   const utils = trpc.useUtils();
 
   const [lang, setLang] = useState<Language>(getClientLanguage());
@@ -199,7 +199,7 @@ export default function ProductDetail() {
   const [paymentMethod, setPaymentMethod] = useState<"wallet_balance" | "qr">("qr");
   const [inlinePayment, setInlinePayment] = useState<InlinePayment | null>(null);
   const [inlinePaymentExpired, setInlinePaymentExpired] = useState(false);
-  const [inlineShipping, setInlineShipping] = useState({ name: "", phone: "", address: "", note: "" });
+  const [inlineShipping, setInlineShipping] = useState({ email: "", name: "", phone: "", address: "", note: "" });
   const [inlineProvince, setInlineProvince] = useState("");
   const [inlineWard, setInlineWard] = useState("");
   const [inlineDetailAddress, setInlineDetailAddress] = useState("");
@@ -298,6 +298,9 @@ export default function ProductDetail() {
   const walletQuery = trpc.store.walletSummary.useQuery(undefined, { enabled: isAuthenticated });
   const walletBalance = Number(walletQuery.data?.balance || 0);
   const savedAddresses = savedAddressesQuery.data || [];
+  useEffect(() => {
+    if (user?.email && !inlineShipping.email) setInlineShipping(current => ({ ...current, email: user.email || "" }));
+  }, [user?.email, inlineShipping.email]);
   const selectedAdminProvince = adminProvinces.find(item => item.tentinhmoi === inlineProvince);
   const adminWards = selectedAdminProvince?.phuongxa || [];
   const updateInlineAddress = (province: string, ward: string, detail: string) => {
@@ -494,11 +497,12 @@ export default function ProductDetail() {
   };
 
   const createInlinePayment = () => {
-    if (product.type === "physical" && (!inlineShipping.name || !inlineShipping.phone || !inlineShipping.address)) return toast.error("Vui lòng điền đủ thông tin nhận hàng trước khi thanh toán.");
+    if (!inlineShipping.email.trim()) return toast.error(lang === "vi" ? "Vui lòng nhập email nhận xác nhận thanh toán." : "Please enter an email for payment confirmation."); if (product.type === "physical" && (!inlineShipping.name || !inlineShipping.phone || !inlineShipping.address)) return toast.error("Vui lòng điền đủ thông tin nhận hàng trước khi thanh toán.");
     if (paymentMethod === "wallet_balance" && walletBalance < (unitPrice * directPurchaseQuantity) + estimatedSpxFee) return toast.error("Số dư ví không đủ cho đơn hàng này.");
     quickCheckoutMutation.mutate({
       item: { productId: product.id, quantity: directPurchaseQuantity, variantId: selectedVariantId || undefined, fulfillmentMode: product.type === "physical" ? fulfillmentMode : undefined },
-      shipping: product.type === "physical" ? inlineShipping : undefined,
+      email: inlineShipping.email.trim(),
+      shipping: product.type === "physical" ? { name: inlineShipping.name, phone: inlineShipping.phone, address: inlineShipping.address, note: inlineShipping.note } : undefined,
       paymentMethod: paymentMethod === "wallet_balance" ? "wallet_balance" : undefined,
       internationalPricing: lang === "en",
     });
@@ -813,6 +817,8 @@ export default function ProductDetail() {
 	            <DialogDescription className="text-left text-xs text-slate-500">{lang === "vi" ? "Chọn số dư ví hoặc QR chuyển khoản để hoàn tất đơn. Bạn có thể nhập số lượng trực tiếp ở bước mua hàng." : "Choose wallet balance or bank-transfer QR to complete your order. You can enter the quantity directly here."}</DialogDescription>
           </DialogHeader>
           {!inlinePayment ? <div className="space-y-4">
+
+            <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-4"><label className="text-xs font-black uppercase tracking-wide text-amber-900">{lang === "vi" ? "Email nhận xác nhận thanh toán" : "Email for payment confirmation"}<input required type="email" value={inlineShipping.email} onChange={event => setInlineShipping(current => ({ ...current, email: event.target.value }))} className="mt-2 h-10 w-full rounded-lg border border-amber-200 bg-white px-3 text-sm font-normal" placeholder="you@example.com" /><span className="mt-1 block text-[11px] font-normal text-amber-800">{lang === "vi" ? "Chỉ gửi sau khi thanh toán thành công." : "Sent only after payment succeeds."}</span></label></div>
 
             {product.type === "physical" && <div className="space-y-3 rounded-xl border border-emerald-200 bg-emerald-50/60 p-4">
               <div className="flex items-start gap-2"><MapPin className="mt-0.5 h-4 w-4 text-emerald-700" /><div><p className="text-xs font-black uppercase tracking-wide text-emerald-800">{lang === "vi" ? "Địa chỉ nhận hàng" : "Shipping address"}</p><p className="mt-1 text-[11px] text-emerald-700">{lang === "vi" ? "Bạn vẫn ở nguyên trang sản phẩm khi tạo QR." : "You can stay on this product page while creating the QR."}</p></div></div>

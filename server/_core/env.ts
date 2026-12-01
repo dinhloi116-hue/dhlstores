@@ -15,4 +15,6 @@ export const ENV = {
   sepayAccountNumber: process.env.SEPAY_ACCOUNT_NUMBER ?? "",
   sepayAccountHolder: process.env.SEPAY_ACCOUNT_HOLDER ?? "",
   sepayWebhookApiKey: process.env.SEPAY_WEBHOOK_API_KEY ?? "",
+  resendApiKey: process.env.RESEND_API_KEY ?? "",
+  resendFromEmail: process.env.RESEND_FROM_EMAIL ?? "",
 };

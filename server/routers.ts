@@ -550,6 +550,7 @@ export const appRouter = router({
           fulfillmentMode: z.enum(["in_stock", "preorder"]).optional(),
         })),
         discountCode: z.string().trim().max(64).optional(),
+        email: z.string().trim().email("Email nhận xác nhận không hợp lệ").optional(),
         paymentMethod: z.enum(["sepay_vietqr", "wallet_balance"]).optional(),
         shipping: z.object({
           name: z.string().trim().min(2).max(255),
@@ -560,7 +561,9 @@ export const appRouter = router({
       }))
       .mutation(async ({ ctx, input }) => {
         const user = await resolveStoreUser(ctx);
-        const order = await db.createOrder(user.id, input);
+        const customerEmail = input.email || user.email || undefined;
+        if (!customerEmail) throw new TRPCError({ code: "BAD_REQUEST", message: "Vui lòng nhập email để nhận xác nhận thanh toán." });
+        const order = await db.createOrder(user.id, { ...input, customerEmail });
         if (input.paymentMethod === "wallet_balance") {
           const payment = await db.payOrderWithWalletBalance(user.id, order.orderId);
           return { ...order, ...payment, qrUrl: null, paymentFlow: "wallet_balance" as const };
@@ -576,12 +579,15 @@ export const appRouter = router({
       .input(z.object({
         item: z.object({ productId: z.number().int().positive(), quantity: z.number().int().positive().max(99), variantId: z.number().int().positive().optional(), attributes: z.string().max(255).optional(), fulfillmentMode: z.enum(["in_stock", "preorder"]).optional() }),
         internationalPricing: z.boolean().optional(),
+        email: z.string().trim().email("Email nhận xác nhận không hợp lệ").optional(),
         shipping: z.object({ name: z.string().trim().min(2).max(255), phone: z.string().trim().min(8).max(64), address: z.string().trim().min(5).max(2000), note: z.string().trim().max(2000).optional() }).optional(),
         paymentMethod: z.enum(["sepay_vietqr", "wallet_balance"]).optional(),
       }))
       .mutation(async ({ ctx, input }) => {
         const user = await resolveStoreUser(ctx);
-        const order = await db.createOrder(user.id, { totalAmount: 0, internationalPricing: input.internationalPricing, items: [{ ...input.item, price: 0 }], shipping: input.shipping, clearCart: false });
+        const customerEmail = input.email || user.email || undefined;
+        if (!customerEmail) throw new TRPCError({ code: "BAD_REQUEST", message: "Vui lòng nhập email để nhận xác nhận thanh toán." });
+        const order = await db.createOrder(user.id, { totalAmount: 0, customerEmail, internationalPricing: input.internationalPricing, items: [{ ...input.item, price: 0 }], shipping: input.shipping, clearCart: false });
         if (input.paymentMethod === "wallet_balance") {
           const payment = await db.payOrderWithWalletBalance(user.id, order.orderId);
           return { ...order, ...payment, qrUrl: null, paymentFlow: "wallet_balance" as const };
