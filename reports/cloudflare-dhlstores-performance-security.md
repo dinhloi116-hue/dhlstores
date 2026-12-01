@@ -9,9 +9,9 @@
 
 ## Kết luận thực tế
 
-Worker reverse proxy đang hoạt động ổn định trên custom domain. Production trả `200` cho apex, `200` cho health endpoint, `200` cho hai asset chính, và `308` từ `www` về apex. HTML vẫn được đánh dấu `no-cache, no-store, must-revalidate`; health endpoint có `cache-control: no-store`; asset JS/CSS có `cache-control: max-age=7776000`.
+Worker reverse proxy đang hoạt động ổn định trên custom domain. Production trả `200` cho apex, `200` cho health endpoint, `200` cho asset JS/CSS hiện tại, và `308` từ `www` về apex. HTML vẫn được đánh dấu `no-cache, no-store, must-revalidate`; health endpoint có `cache-control: no-store`; asset JS/CSS hiện tại có `cache-control: max-age=7776000`.
 
-Không có bằng chứng đủ tin cậy rằng việc cache HTML hoặc cache asset trực tiếp trong Worker đã cải thiện tốc độ. Hai thử nghiệm cache trước đó đều không tạo được cache hit ổn định, vì vậy mã explicit cache đã được rollback và không tiếp tục áp dụng `Cache Everything` cho toàn site. Thời gian phản hồi sau rollback vẫn dao động rất lớn, nên chưa thể tuyên bố đã tối ưu TTFB.
+Chưa có bằng chứng đủ tin cậy rằng cache edge đã tăng hit ratio hoặc làm giảm TTFB. `CF-Cache-Status` không xuất hiện trong các response kiểm tra; asset vẫn đi qua Worker và có TTFB dao động vài giây. Vì vậy chưa bật cache HTML/API/session/cart/checkout và chưa tuyên bố cache hit hay TTFB đã được cải thiện.
 
 ## 1. Kiến trúc reverse proxy
 
@@ -143,21 +143,21 @@ Lý do không tiếp tục tạo Cache Rule là cần phân biệt cache áp d�
 PRODUCTION_URL=https://dhlstores.com node scripts/production-responsive-smoke.mjs
 ```
 
-Smoke test đã kiểm tra các route chính ở mobile, tablet và desktop. Kết quả thất bại tại route:
+Smoke test đã được cập nhật để đợi redirect, header và `#product-purchase-actions` render xong trước khi đo. Bản kiểm tra production mới nhất đã pass bốn route ở ba viewport: mobile `390×844`, tablet `863×1013` và desktop `1280×900`.
 
-```text
-/product/fifa-asean-cup-2026-patch-tay?from_webdev=1
-```
+Route FIFA trước đó overflow vì nút mobile `Mua ngay & chọn giao hàng` kế thừa `whitespace-nowrap` và không có `min-w-0`. Ở viewport rộng `390px`, nút có `right≈488px`, làm `scrollWidth` lớn hơn viewport. Bản sửa thêm `min-w-0`, `max-w-full`, `whitespace-normal`, `break-words` và căn giữa nội dung trên nút. Sau deploy, route FIFA trả `scrollWidth=390` ở mobile và `863` ở tablet; không còn offender.
 
-Lỗi được phát hiện:
+Smoke test cũng ghi danh sách phần tử vượt viewport khi thất bại, tránh bỏ sót lỗi do dữ liệu sản phẩm render bất đồng bộ.
 
-```text
-mobile/tablet has horizontal overflow
-```
+## 9. Đo lại production sau bản sửa
 
-Đây là lỗi responsive của giao diện sản phẩm, không phải lỗi Worker proxy. Cần xử lý riêng bằng cách tìm phần tử vượt `document.documentElement.scrollWidth`, sau đó chạy lại smoke test trước khi tuyên bố toàn bộ responsive production đã đạt.
+Đo trực tiếp bằng `curl` sau deploy cho thấy HTML trang chủ có `last-modified: Tue, 01 Dec 2026 17:30:24 GMT`, HSTS và `x-dhl-proxy: cloudflare-worker`. Ba lần đo trang chủ cho TTFB khoảng `1.96–2.49s`, tổng thời gian `2.17–2.49s`; trang chi tiết FIFA có TTFB khoảng `2.00–2.06s`, tổng thời gian `2.21–2.30s`.
 
-## 9. Khuyến nghị tiếp theo
+Asset hiện tại được HTML tham chiếu là JS `index-Db_ydEBI.js` và CSS `index-DJF9yIKm.css`. Cả hai trả `200`, `cache-control: max-age=7776000`, HSTS và `x-dhl-proxy`; JS có `content-length: 643678` và CSS `187083`. Không thấy `cf-cache-status` hoặc `age`, nên các số đo này chỉ xác nhận response và header từ production, không chứng minh edge hit.
+
+Health endpoint vẫn trả `200` với `no-store`. `www` vẫn trả `308` về apex. Route `/products?type=physical` còn trả `301` chuẩn hóa thành `/products/?type=physical`; đây là redirect route normalization, không phải lỗi cache, nhưng có thể loại bỏ một round-trip bằng cách dùng URL có dấu `/` ở các liên kết nội bộ.
+
+## 10. Khuyến nghị tiếp theo
 
 Ưu tiên hiện tại không phải bật cache HTML. Cần truy nguyên TTFB cao ở origin hoặc ở chuỗi Worker → Manus bằng request tracing và log thời gian từng hop. Có thể tiếp tục cache asset immutable ở tầng phục vụ static nếu đo được hit ratio thật, nhưng chỉ sau khi xác minh bằng header/analytics phù hợp; không nên dùng `Cache Everything` cho route có session, cart, checkout hoặc dữ liệu cá nhân.
 
