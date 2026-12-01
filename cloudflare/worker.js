@@ -1,14 +1,5 @@
 const ORIGIN_HOST = "cuahangtoit-9a4r8wsz.manus.space";
 const PRIMARY_HOST = "dhlstores.com";
-const STATIC_ASSET_CACHE_TTL = 60 * 60 * 24 * 7;
-
-function isPublicStaticAsset(url) {
-  return (
-    (url.pathname.startsWith("/assets/") &&
-      /\.(?:css|js|map|woff2?|ttf|otf|png|jpe?g|webp|svg|ico)$/i.test(url.pathname)) ||
-    url.pathname === "/favicon.ico"
-  );
-}
 
 function rewriteLocation(location, incomingUrl) {
   if (!location) return location;
@@ -29,24 +20,8 @@ function rewriteLocation(location, incomingUrl) {
 }
 
 export default {
-  async fetch(request, env, ctx) {
+  async fetch(request) {
     const incomingUrl = new URL(request.url);
-    const shouldCacheAsset =
-      (request.method === "GET" || request.method === "HEAD") &&
-      isPublicStaticAsset(incomingUrl);
-
-    if (shouldCacheAsset) {
-      const cachedResponse = await caches.default.match(request);
-      if (cachedResponse) {
-        const cachedHeaders = new Headers(cachedResponse.headers);
-        cachedHeaders.set("x-dhl-cache", "HIT");
-        return new Response(cachedResponse.body, {
-          status: cachedResponse.status,
-          statusText: cachedResponse.statusText,
-          headers: cachedHeaders,
-        });
-      }
-    }
 
     // Keep one canonical hostname.
     if (incomingUrl.hostname === `www.${PRIMARY_HOST}`) {
@@ -85,14 +60,6 @@ export default {
       headers,
       body: request.method === "GET" || request.method === "HEAD" ? undefined : request.body,
       redirect: "manual",
-      ...(shouldCacheAsset
-        ? {
-            cf: {
-              cacheEverything: true,
-              cacheTtl: STATIC_ASSET_CACHE_TTL,
-            },
-          }
-        : {}),
     });
 
     let upstreamResponse;
@@ -132,17 +99,10 @@ export default {
 
     responseHeaders.set("x-dhl-proxy", "cloudflare-worker");
 
-    const response = new Response(upstreamResponse.body, {
+    return new Response(upstreamResponse.body, {
       status: upstreamResponse.status,
       statusText: upstreamResponse.statusText,
       headers: responseHeaders,
     });
-
-    if (shouldCacheAsset && upstreamResponse.ok) {
-      response.headers.set("x-dhl-cache", "MISS");
-      ctx.waitUntil(caches.default.put(request, response.clone()));
-    }
-
-    return response;
   },
 };
