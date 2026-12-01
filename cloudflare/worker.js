@@ -1,5 +1,14 @@
 const ORIGIN_HOST = "cuahangtoit-9a4r8wsz.manus.space";
 const PRIMARY_HOST = "dhlstores.com";
+const STATIC_ASSET_CACHE_TTL = 60 * 60 * 24 * 7;
+
+function isPublicStaticAsset(url) {
+  return (
+    (url.pathname.startsWith("/assets/") &&
+      /\.(?:css|js|map|woff2?|ttf|otf|png|jpe?g|webp|svg|ico)$/i.test(url.pathname)) ||
+    url.pathname === "/favicon.ico"
+  );
+}
 
 function rewriteLocation(location, incomingUrl) {
   if (!location) return location;
@@ -60,6 +69,15 @@ export default {
       headers,
       body: request.method === "GET" || request.method === "HEAD" ? undefined : request.body,
       redirect: "manual",
+      ...((request.method === "GET" || request.method === "HEAD") &&
+      isPublicStaticAsset(incomingUrl)
+        ? {
+            cf: {
+              cacheEverything: true,
+              cacheTtl: STATIC_ASSET_CACHE_TTL,
+            },
+          }
+        : {}),
     });
 
     let upstreamResponse;
