@@ -29,8 +29,24 @@ function rewriteLocation(location, incomingUrl) {
 }
 
 export default {
-  async fetch(request) {
+  async fetch(request, env, ctx) {
     const incomingUrl = new URL(request.url);
+    const shouldCacheAsset =
+      (request.method === "GET" || request.method === "HEAD") &&
+      isPublicStaticAsset(incomingUrl);
+
+    if (shouldCacheAsset) {
+      const cachedResponse = await caches.default.match(request);
+      if (cachedResponse) {
+        const cachedHeaders = new Headers(cachedResponse.headers);
+        cachedHeaders.set("x-dhl-cache", "HIT");
+        return new Response(cachedResponse.body, {
+          status: cachedResponse.status,
+          statusText: cachedResponse.statusText,
+          headers: cachedHeaders,
+        });
+      }
+    }
 
     // Keep one canonical hostname.
     if (incomingUrl.hostname === `www.${PRIMARY_HOST}`) {
@@ -69,8 +85,7 @@ export default {
       headers,
       body: request.method === "GET" || request.method === "HEAD" ? undefined : request.body,
       redirect: "manual",
-      ...((request.method === "GET" || request.method === "HEAD") &&
-      isPublicStaticAsset(incomingUrl)
+      ...(shouldCacheAsset
         ? {
             cf: {
               cacheEverything: true,
@@ -117,10 +132,17 @@ export default {
 
     responseHeaders.set("x-dhl-proxy", "cloudflare-worker");
 
-    return new Response(upstreamResponse.body, {
+    const response = new Response(upstreamResponse.body, {
       status: upstreamResponse.status,
       statusText: upstreamResponse.statusText,
       headers: responseHeaders,
     });
+
+    if (shouldCacheAsset && upstreamResponse.ok) {
+      response.headers.set("x-dhl-cache", "MISS");
+      ctx.waitUntil(caches.default.put(request, response.clone()));
+    }
+
+    return response;
   },
 };
