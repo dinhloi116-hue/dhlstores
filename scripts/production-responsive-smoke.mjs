@@ -76,12 +76,25 @@ function createCdpClient(webSocketUrl) {
   };
 }
 
-async function waitForPageLoad(cdp) {
+async function waitForPageLoad(cdp, url) {
+  const expectedPath = new URL(url).pathname;
   await cdp.send("Runtime.evaluate", {
     expression: `new Promise(resolve => {
-      const finish = () => setTimeout(resolve, 1800);
-      if (document.readyState === "complete") finish();
-      else window.addEventListener("load", finish, { once: true });
+      const expectedPath = ${JSON.stringify(expectedPath)};
+      const pathReady = () => location.pathname === expectedPath || (expectedPath === "/products" && location.pathname === "/products/");
+      const isProductPage = expectedPath.includes("/product/");
+      const deadline = Date.now() + 8_000;
+      const finish = () => {
+        clearInterval(timer);
+        Promise.resolve(document.fonts?.ready).finally(() => setTimeout(resolve, 500));
+      };
+      const timer = setInterval(() => {
+        const productReady = !isProductPage || Boolean(document.querySelector("#product-purchase-actions"));
+        const layoutReady = document.querySelectorAll("header").length >= 2;
+        if ((pathReady() && document.readyState === "complete" && layoutReady && productReady) || Date.now() >= deadline) finish();
+      }, 100);
+      if (pathReady() && document.readyState === "complete" && document.querySelectorAll("header").length >= 2 && (!isProductPage || document.querySelector("#product-purchase-actions"))) finish();
+      else window.addEventListener("load", () => undefined, { once: true });
     })`,
     awaitPromise: true,
   });
@@ -95,7 +108,7 @@ async function inspectViewport(cdp, width, height, url) {
     mobile: false,
   });
   await cdp.send("Page.navigate", { url });
-  await waitForPageLoad(cdp);
+  await waitForPageLoad(cdp, url);
   const result = await cdp.send("Runtime.evaluate", {
     awaitPromise: true,
     returnByValue: true,
@@ -114,6 +127,23 @@ async function inspectViewport(cdp, width, height, url) {
         headers,
         scrollWidth: document.documentElement.scrollWidth,
         overflowX: document.documentElement.scrollWidth > window.innerWidth + 1,
+        overflowOffenders: Array.from(document.querySelectorAll("body *"))
+          .map(element => {
+            const rect = element.getBoundingClientRect();
+            const style = getComputedStyle(element);
+            return {
+              tag: element.tagName,
+              id: element.id,
+              className: String(element.className).slice(0, 180),
+              left: Math.round(rect.left),
+              right: Math.round(rect.right),
+              width: Math.round(rect.width),
+              whiteSpace: style.whiteSpace,
+              text: (element.textContent || "").trim().replace(/\\s+/g, " ").slice(0, 100),
+            };
+          })
+          .filter(element => element.left < -1 || element.right > window.innerWidth + 1 || element.width > window.innerWidth + 1)
+          .slice(0, 10),
       };
     })()`,
   });
@@ -172,7 +202,7 @@ async function inspectProduction() {
       const routeViewports = viewports[route];
       assert(routeViewports.mobile.compactVisible && !routeViewports.mobile.desktopVisible, `${route}: mobile header breakpoint is incorrect`);
       assert(routeViewports.tablet.compactVisible && !routeViewports.tablet.desktopVisible, `${route}: tablet header breakpoint is incorrect`);
-      assert(!routeViewports.mobile.overflowX && !routeViewports.tablet.overflowX, `${route}: mobile/tablet has horizontal overflow`);
+      assert(!routeViewports.mobile.overflowX && !routeViewports.tablet.overflowX, `${route}: mobile/tablet has horizontal overflow; mobile offenders=${JSON.stringify(routeViewports.mobile.overflowOffenders)}; tablet offenders=${JSON.stringify(routeViewports.tablet.overflowOffenders)}`);
       assert(!routeViewports.desktop.compactVisible && routeViewports.desktop.desktopVisible, `${route}: desktop header breakpoint is incorrect`);
     }
 
