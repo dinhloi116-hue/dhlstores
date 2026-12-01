@@ -1,5 +1,5 @@
 import { and, desc, eq, gte, inArray, lte, ne, sql } from "drizzle-orm";
-import { randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
+import { createHash, randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
 import { drizzle } from "drizzle-orm/mysql2";
 import { InsertUser, adminActivity, balanceLedger, cartItems, categories, customerFavorites, customerFeedback, discountCodes, inventoryMovements, mediaAssets, orderItems as orderItemsTable, orders as ordersTable, orderTrackingEvents as orderTrackingEventsTable, paymentTransactions, productDownloadLinks, productOptionGroups, productReviews, productVariants, productWholesaleTiers, products, restockSubscriptions, sapoSyncEvents, sapoVariantMappings, shippingAddresses, siteSettings, supportConversations, supportMessages, users, visitorEvents, walletTopups, walletWithdrawals } from "../drizzle/schema";
 import { ENV } from './_core/env';
@@ -710,6 +710,18 @@ export async function getUserByOpenId(openId: string) {
   enforceMemoryOwnerOnlyRoles();
   const found = memoryUsers.find(u => u.openId === openId);
   return found;
+}
+
+/** Resolve a browser guest session to an internal user row without credentials. */
+export async function getOrCreateGuestUser(token: string) {
+  if (!/^[a-f0-9]{32,96}$/.test(token)) throw new Error("INVALID_GUEST_SESSION");
+  const openId = `guest:${createHash("sha256").update(token).digest("hex").slice(0, 55)}`;
+  const existing = await getUserByOpenId(openId);
+  if (existing) return existing;
+  await upsertUser({ openId, name: "Khách DHL Stores", loginMethod: "guest", emailVerified: false });
+  const created = await getUserByOpenId(openId);
+  if (!created) throw new Error("GUEST_SESSION_CREATE_FAILED");
+  return created;
 }
 
 export async function updateUserAvatar(userId: number, avatarUrl: string | null) {
@@ -2357,7 +2369,6 @@ function assertMinimumOrderQuantity(product: ProductType, quantity: number) {
 
 export async function addToCart(userId: number, productId: number, quantity: number, variantId?: number, attributes?: string, fulfillmentMode: 'in_stock' | 'preorder' = 'in_stock') {
   const product = await getProductById(productId);
-  if (product?.orderOnly) fulfillmentMode = "preorder";
   if (!product || product.isActive === false) throw new Error("Sản phẩm hiện không khả dụng");
   if (fulfillmentMode === 'preorder' && product.type !== 'physical') throw new Error("Order trước chỉ áp dụng cho hàng vật lý");
   let variant: ProductVariantType | undefined;
@@ -2412,7 +2423,6 @@ export async function addManyToCart(userId: number, productId: number, requested
   if (items.length === 0) throw new Error("Hãy chọn ít nhất một SKU để thêm vào giỏ");
 
   const product = await getProductById(productId);
-  if (product?.orderOnly) fulfillmentMode = "preorder";
   if (!product || product.isActive === false) throw new Error("Sản phẩm hiện không khả dụng");
   if (fulfillmentMode === 'preorder' && product.type !== 'physical') throw new Error("Order trước chỉ áp dụng cho hàng vật lý");
   assertMinimumOrderQuantity(product, items.reduce((total, item) => total + item.quantity, 0));
@@ -2471,9 +2481,8 @@ export async function updateCartItem(userId: number, cartItemId: number, quantit
     }
     const product = await getProductById(item.productId);
     if (!product || product.isActive === false) throw new Error("Sản phẩm hiện không khả dụng");
-    const nextFulfillmentMode = requestedFulfillmentMode ?? item.fulfillmentMode;
+    const nextFulfillmentMode = 'in_stock' as const;
     assertMinimumOrderQuantity(product, quantity);
-    if (nextFulfillmentMode === 'preorder' && product.type !== 'physical') throw new Error("Order trước chỉ áp dụng cho hàng vật lý");
     const variant = item.variantId ? (await getProductVariants(item.productId)).find(candidate => candidate.id === item.variantId) : undefined;
     if (product.type === "physical" && item.variantId && !variant) throw new Error("Biến thể sản phẩm hiện không khả dụng");
     if (nextFulfillmentMode === 'in_stock' && variant && variant.stock < quantity) throw new Error("Biến thể đã chọn không đủ tồn kho");
@@ -2487,10 +2496,9 @@ export async function updateCartItem(userId: number, cartItemId: number, quantit
       memoryCart = memoryCart.filter(i => i.id !== cartItemId || i.userId !== userId);
     } else {
       const product = await getProductById(item.productId);
-      const nextFulfillmentMode = requestedFulfillmentMode ?? item.fulfillmentMode;
+      const nextFulfillmentMode = 'in_stock' as const;
       if (!product || product.isActive === false) throw new Error("Sản phẩm hiện không khả dụng");
-      if (nextFulfillmentMode === 'preorder' && product.type !== 'physical') throw new Error("Order trước chỉ áp dụng cho hàng vật lý");
-      assertMinimumOrderQuantity(product, quantity);
+        assertMinimumOrderQuantity(product, quantity);
       const variant = item.variantId ? (await getProductVariants(item.productId)).find(candidate => candidate.id === item.variantId) : undefined;
       if (product.type === "physical" && item.variantId && !variant) throw new Error("Biến thể sản phẩm hiện không khả dụng");
       if (nextFulfillmentMode === 'in_stock' && variant && variant.stock < quantity) throw new Error("Biến thể đã chọn không đủ tồn kho");
@@ -2543,13 +2551,12 @@ export async function createOrder(userId: number, data: {
     const variants = product.type === "physical" ? await getProductVariants(product.id) : [];
     const variant = item.variantId ? variants.find(candidate => candidate.id === item.variantId) : undefined;
     if (product.type === "physical" && variants.length > 0 && !variant) throw new Error("Hãy chọn biến thể hợp lệ cho hàng vật lý");
-    const fulfillmentMode = product.orderOnly ? "preorder" : (item.fulfillmentMode ?? 'in_stock');
+    const fulfillmentMode = 'in_stock' as const;
     assertMinimumOrderQuantity(product, quantityByProduct.get(product.id) ?? item.quantity);
-    if (fulfillmentMode === 'preorder' && product.type !== 'physical') throw new Error("Order trước chỉ áp dụng cho hàng vật lý");
     const wholesaleTier = product.type === "physical" ? selectWholesaleTier(await getProductWholesaleTiers(product.id), quantityByProduct.get(product.id) ?? item.quantity) : undefined;
     const baseImmediatePrice = Number(wholesaleTier?.unitPrice ?? product.price) + Number(variant?.priceAdjustment ?? 0);
     const immediatePrice = data.internationalPricing ? baseImmediatePrice * 2 : baseImmediatePrice;
-    const finalPrice = fulfillmentMode === 'preorder' ? immediatePrice * 0.9 : immediatePrice;
+    const finalPrice = immediatePrice;
     return {
       productId: product.id,
       quantity: item.quantity,
@@ -2575,7 +2582,7 @@ export async function createOrder(userId: number, data: {
     if (claim.availableStock < claim.quantity) throw new Error("Sản phẩm hoặc biến thể đã chọn không đủ tồn kho");
   }
   const hasPhysicalItems = verifiedItems.some(item => item.isPhysical);
-  const hasPreorderItems = verifiedItems.some(item => item.fulfillmentMode === 'preorder');
+  const hasPreorderItems = false;
   if (hasPhysicalItems && (!data.shipping?.name || !data.shipping.phone || !data.shipping.address)) throw new Error("Vui lòng điền đủ thông tin nhận hàng");
   const shippingWeightGrams = verifiedItems.reduce((sum, item) => sum + (item.isPhysical ? item.weightGrams * item.quantity : 0), 0);
   const totalQuantity = verifiedItems.reduce((sum, item) => sum + item.quantity, 0);

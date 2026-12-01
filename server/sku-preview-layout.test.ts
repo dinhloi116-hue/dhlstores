@@ -126,9 +126,9 @@ describe("public SKU inventory presentation", () => {
     expect(source).toContain('aria-label={`Giảm số lượng ${formatVariantOptions(variant)}`}');
     expect(source).toContain('aria-label={`Tăng số lượng ${formatVariantOptions(variant)}`}');
     expect(source).toContain('Kho: {variant.stock}');
-    expect(source).toContain('Kho: {isOrderOnly ? "Full kho Order" : outOfStock ? "Hết" : variant.stock}');
+    expect(source).toContain('Kho: {outOfStock ? "Hết" : variant.stock}');
     expect(source).toContain('variant.stock < 10 ? "text-rose-700" : "text-emerald-800"');
-    expect(source).toContain('title="Hàng đặt trước, dự kiến giao trong 7–10 ngày"');
+    expect(source).not.toContain("Hàng đặt trước, dự kiến giao trong 7–10 ngày");
     expect(source).toContain('const nextQuantity = Math.min(max, rawQuantity === 0 ? 0 : Math.max(isWholesale ? minimumOrderQuantity : 1, rawQuantity));');
     expect(source).toContain('onClick={event => event.stopPropagation()}');
     expect(source).toContain('clientY - previewHeight - 16');
@@ -273,11 +273,9 @@ describe("public SKU inventory presentation", () => {
   it("keeps fulfillment choice in checkout instead of the SKU selection panel", () => {
     const source = readFileSync(new URL("../client/src/pages/ProductDetail.tsx", import.meta.url), "utf8");
 
-    expect(source).toContain('id="checkout-fulfillment-title"');
-    expect(source).toContain("Chọn cách xử lý đơn trước khi nhập địa chỉ và thanh toán.");
-    expect(source).toContain("Chọn phiên bản & xem tồn kho");
-    expect(source).not.toContain("Bước 1 · Chọn phiên bản & xem tồn kho");
-    expect(source).not.toContain('rounded-full bg-[#0875e1] text-[11px] font-black text-white">2</span>');
+    expect(source).not.toContain('id="checkout-fulfillment-title"');
+    expect(source).not.toContain("Chọn cách xử lý đơn trước khi nhập địa chỉ và thanh toán.");
+    expect(source).toContain("Mua ngay & chọn giao hàng");
     expect(source).not.toContain("Chọn hình thức mua trước");
   });
 
@@ -491,12 +489,12 @@ describe("HD football purchase selector", () => {
     expect(source).toContain("Reference size guide");
     expect(source).toContain("Height (cm)");
     expect(source).toContain("145–155");
-    expect(source).toContain("Out-of-stock sizes can still be ordered");
-    expect(source).toContain("const orderableHd = isHdFootballProduct;");
-    expect(source).toContain("const max = isOrderOnly || orderableHd ? 999 : isPreorder ? 99 : Math.max(0, variant.stock);");
+    expect(source).toContain("Out-of-stock sizes cannot be purchased");
+    expect(source).not.toContain("const orderableHd = isHdFootballProduct;");
+    expect(source).toContain("Math.max(0, variant.stock)");
     expect(source).toContain("https://zalo.me/0963898871");
-    expect(source).toContain("Đặt hàng qua Zalo");
-    expect(source).toContain("Order via Zalo");
+    expect(source).toContain("Nhắn Zalo");
+    expect(source).toContain("WhatsApp");
   });
 });
 

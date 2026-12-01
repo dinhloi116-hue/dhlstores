@@ -1,6 +1,17 @@
-
 ## Tương thích URL sản phẩm và 404 thân thiện — 2026-11-27
 - [x] Tự động chuyển slug FIFA cũ sang slug sản phẩm hiện tại, tránh 404 từ liên kết cũ.
 - [x] Kiểm tra ProductDetail bằng slug hiện tại và bổ sung trạng thái lỗi sản phẩm có gợi ý sản phẩm nổi bật.
 - [x] Nâng cấp trang 404 toàn site với nút điều hướng và danh sách sản phẩm nổi bật.
 - [x] Viết/chạy hồi quy, TypeScript, build, responsive smoke và push GitHub main.
+
+## Skeleton loading cho trang chủ và FIFA — 2026-12-02
+- [x] Thêm skeleton loading cho các vùng chính của trang chủ trong lúc products/categories còn đang tải.
+- [x] Thay spinner trang chi tiết FIFA bằng skeleton giữ đúng cấu trúc gallery và vùng mua hàng.
+- [x] Bổ sung hồi quy source-level, chạy TypeScript, build và responsive smoke trên production.
+
+## Guest checkout và storefront không Order/preorder — 2026-12-02
+- [x] Cho phép guest tạo session cookie HttpOnly, dùng giỏ hàng và checkout không cần đăng nhập.
+- [x] Đơn mới luôn dùng tồn kho thực tế và `in_stock`; giữ field legacy để đọc lịch sử cũ.
+- [x] Giữ QR/SePay, xác nhận thanh toán và chỉ mở link tải digital sau khi paid/đúng guest session.
+- [x] Bỏ nhãn và lựa chọn Order/preorder khỏi storefront; thêm nút Nhắn Zalo và WhatsApp tới `+84963898871`.
+- [x] Bổ sung regression tests, TypeScript, production build, diff check và responsive smoke.

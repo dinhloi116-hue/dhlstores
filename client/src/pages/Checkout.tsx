@@ -50,7 +50,7 @@ export default function Checkout() {
   }, []);
 
   const t = translations[lang];
-  const cartQuery = trpc.store.cart.useQuery(undefined, { enabled: isAuthenticated });
+  const cartQuery = trpc.store.cart.useQuery();
   const removeCartItem = trpc.store.removeFromCart.useMutation({
     onSuccess: async () => { await cartQuery.refetch(); toast.success(lang === "vi" ? "Đã xóa sản phẩm khỏi giỏ hàng" : "Item removed from cart"); },
     onError: error => toast.error(error.message),
@@ -61,7 +61,7 @@ export default function Checkout() {
   });
   const cartItems = cartQuery.data || [];
   const physicalProductIds = useMemo(() => Array.from(new Set(cartItems.filter(item => item.product?.type === "physical").map(item => item.productId))), [cartItems]);
-  const wholesaleTiersQuery = trpc.store.productWholesaleTiersForProducts.useQuery({ productIds: physicalProductIds.length ? physicalProductIds : [1] }, { enabled: isAuthenticated && physicalProductIds.length > 0 });
+  const wholesaleTiersQuery = trpc.store.productWholesaleTiersForProducts.useQuery({ productIds: physicalProductIds.length ? physicalProductIds : [1] }, { enabled: physicalProductIds.length > 0 });
   const wholesaleTiersByProduct = useMemo(() => new Map((wholesaleTiersQuery.data || []).map(entry => [entry.productId, entry.tiers])), [wholesaleTiersQuery.data]);
   const cartQuantityByProduct = useMemo(() => {
     const quantities = new Map<number, number>();
@@ -108,11 +108,11 @@ export default function Checkout() {
 
   const cartSubtotal = cartItems.reduce((sum, item) => {
     const price = item.product ? getCartUnitPrice(item) : 0;
-    const adjustedPrice = item.fulfillmentMode === 'preorder' && item.product?.type === 'physical' ? price * 0.9 : price;
+    const adjustedPrice = price;
     return sum + adjustedPrice * item.quantity;
   }, 0);
   const hasPhysicalItems = cartItems.some(item => item.product?.type === "physical");
-  const preorderDiscount = cartItems.reduce((sum, item) => item.fulfillmentMode === 'preorder' && item.product?.type === 'physical' ? sum + getCartUnitPrice(item) * item.quantity * 0.1 : sum, 0);
+  const preorderDiscount = 0;
   const shippingWeightGrams = cartItems.reduce((sum, item) => sum + (item.product?.type === "physical" ? Math.max(0, item.variant?.weightGrams ?? item.product?.weightGrams ?? 0) * item.quantity : 0), 0);
   const totalQuantity = cartItems.reduce((sum, item) => sum + item.quantity, 0);
   const promotion = getStorePromotion(totalQuantity);
@@ -121,10 +121,10 @@ export default function Checkout() {
   const checkoutTotal = Math.max(0, cartSubtotal - automaticDiscount) + shippingFee;
   const cartSubtotalUsd = cartItems.reduce((sum, item) => {
     const price = item.product ? getCartUnitUsdPrice(item) : 0;
-    const adjustedPrice = item.fulfillmentMode === 'preorder' && item.product?.type === 'physical' ? price * 0.9 : price;
+    const adjustedPrice = price;
     return sum + adjustedPrice * item.quantity;
   }, 0);
-  const preorderDiscountUsd = cartItems.reduce((sum, item) => item.fulfillmentMode === 'preorder' && item.product?.type === 'physical' ? sum + getCartUnitUsdPrice(item) * item.quantity * 0.1 : sum, 0);
+  const preorderDiscountUsd = 0;
   const automaticDiscountUsd = cartSubtotalUsd * promotion.discountRate;
   const checkoutTotalUsd = Math.max(0, cartSubtotalUsd - automaticDiscountUsd) + shippingFee / 25000;
 
@@ -151,21 +151,6 @@ export default function Checkout() {
 
   const formatCurrency = (value: number, usdOverride?: number) => formatLocalizedPrice(value, lang, usdOverride);
 
-  if (!isAuthenticated) {
-    return (
-      <StoreLayout>
-        <div className="max-w-xl mx-auto px-4 py-24 text-center space-y-4">
-          <ShieldCheck className="w-14 h-14 mx-auto text-sky-500" />
-          <h1 className="text-2xl font-black text-slate-900">{lang === "vi" ? "Đăng nhập để thanh toán" : "Sign in to checkout"}</h1>
-          <p className="text-sm text-slate-500">{lang === "vi" ? "Bạn cần có tài khoản DHL Stores để theo dõi đơn và nhận link tải an toàn." : "A DHL Stores account is required to track the order and access secure downloads."}</p>
-          <div className="flex flex-col items-center gap-3 sm:flex-row sm:justify-center">
-            <Button onClick={() => window.dispatchEvent(new Event("dhlstores-open-customer-auth"))} className="bg-sky-500 hover:bg-sky-600 text-slate-950 font-black">{lang === "vi" ? "Tiếp tục với Google" : "Continue with Google"}</Button>
-            <Link href="/"><Button variant="outline" className="font-bold">{t.home}</Button></Link>
-          </div>
-        </div>
-      </StoreLayout>
-    );
-  }
 
   if (pendingPayment) {
     const isPaid = pendingPayment.paymentStatus === "paid" || paymentQuery.data?.paymentStatus === "paid";
@@ -238,7 +223,7 @@ export default function Checkout() {
             {!hasPhysicalItems && <div className="space-y-3 rounded-xl border border-blue-200 bg-blue-50/50 p-3"><div className="flex items-start gap-2"><MapPin className="mt-0.5 h-4 w-4 shrink-0 text-blue-700" /><div><p className="text-xs font-black uppercase tracking-wide text-blue-800">Sổ địa chỉ (tùy chọn)</p><p className="mt-1 text-[11px] leading-relaxed text-blue-700">Đơn tài nguyên số không cần địa chỉ giao hàng. Bạn vẫn có thể chọn địa chỉ đã lưu để dùng làm thông tin liên hệ cho đơn.</p></div></div>{addressesQuery.isLoading ? <p className="text-xs text-slate-500">Đang tải địa chỉ đã lưu...</p> : savedAddresses.length > 0 ? <div className="space-y-2">{savedAddresses.map(address => <button key={address.id} type="button" onClick={() => selectSavedAddress(address)} className={`w-full rounded-lg border p-3 text-left text-xs transition-colors ${selectedAddressId === address.id ? "border-blue-500 bg-white ring-2 ring-blue-100" : "border-blue-100 bg-white hover:border-blue-300"}`}><div className="flex items-center justify-between gap-2"><span className="font-black text-slate-900">{address.recipientName} · {address.phone}</span>{address.isDefault && <span className="rounded-full bg-blue-100 px-2 py-0.5 text-[10px] font-black text-blue-800">Mặc định</span>}</div><span className="mt-1 block leading-relaxed text-slate-600">{address.address}</span></button>)}<button type="button" onClick={() => { setSelectedAddressId(null); setShipping(current => ({ ...current, name: "", phone: "", address: "" })); }} className="text-xs font-bold text-blue-700 hover:text-blue-900">Bỏ chọn địa chỉ</button></div> : <Link href="/account" className="inline-flex items-center gap-1 text-xs font-bold text-blue-700 hover:text-blue-900">Thêm địa chỉ trong Tài khoản <ArrowLeft className="h-3 w-3 rotate-180" /></Link>}</div>}
 	            <div className="space-y-2 rounded-xl border border-sky-200 bg-sky-50/70 p-3"><div className="flex items-center justify-between gap-3"><div><p className="text-xs font-black uppercase tracking-wide text-sky-900">Hình thức thanh toán</p><p className="mt-1 text-[11px] text-sky-800">Số dư hiện có: <strong>{formatCurrency(walletBalance)}</strong></p></div><WalletCards className="h-5 w-5 text-sky-700" /></div><div className="grid gap-2"><button type="button" onClick={() => setPaymentMethod("wallet_balance")} className={`rounded-lg border p-3 text-left text-xs transition ${paymentMethod === "wallet_balance" ? "border-sky-500 bg-white ring-2 ring-sky-100" : "border-sky-200 bg-white hover:border-sky-400"}`}><span className="font-black text-slate-900">Thanh toán bằng số dư</span><span className="mt-1 block text-slate-600">Trừ ngay số dư, không cần quét QR. {walletBalance < checkoutTotal ? `Còn thiếu ${formatCurrency(checkoutTotal - walletBalance)}.` : "Số dư hiện đủ."}</span></button><button type="button" onClick={() => setPaymentMethod("sepay_vietqr")} className={`rounded-lg border p-3 text-left text-xs transition ${paymentMethod === "sepay_vietqr" ? "border-blue-500 bg-white ring-2 ring-blue-100" : "border-blue-200 bg-white hover:border-blue-400"}`}><span className="font-black text-slate-900">QR chuyển khoản</span><span className="mt-1 block text-slate-600">Tạo mã QR và đối soát theo luồng thanh toán của đơn hàng.</span></button></div></div>
             <div className="rounded-xl border border-blue-200 bg-blue-50/60 p-3"><label className="text-xs font-black uppercase tracking-wide text-blue-800">Mã giảm giá<input value={discountCode} onChange={event => setDiscountCode(event.target.value.toUpperCase())} className="mt-2 flex h-10 w-full rounded-md border border-blue-200 bg-white px-3 text-sm font-mono uppercase" placeholder="NHẬP MÃ ƯU ĐÃI" /></label><p className="mt-2 text-[11px] text-blue-700">Mã được kiểm tra tại máy chủ trước khi tạo thanh toán. Tổng tiền được giảm theo mã hợp lệ.</p></div>
-	            <div className="space-y-2 text-sm border-y border-slate-100 py-4"><div className="flex justify-between"><span className="text-slate-500">{lang === "vi" ? "Tạm tính" : "Subtotal"}</span><span className="font-bold">{formatCurrency(cartSubtotal + preorderDiscount, cartSubtotalUsd + preorderDiscountUsd)}</span></div>{preorderDiscount > 0 && <div className="flex justify-between text-rose-700"><span>Giảm giá Order trước (10%)</span><span className="font-black">−{formatCurrency(preorderDiscount, preorderDiscountUsd)}</span></div>}{automaticDiscount > 0 && <div className="flex justify-between text-rose-700"><span>Khuyến mãi đơn từ 2 sản phẩm (10%)</span><span className="font-black">−{formatCurrency(automaticDiscount, automaticDiscountUsd)}</span></div>}{hasPhysicalItems && <><div className="flex justify-between"><span className="text-slate-500">SPX · {shippingWeightGrams.toLocaleString("vi-VN")} g</span><span className="font-bold">{formatCurrency(shippingFee)}</span></div><div className="text-[10px] text-slate-500">{totalQuantity >= 3 ? "Đã đạt mốc freeship" : "Từ 3 sản phẩm được freeship"}{promotion.discountRate > 0 ? " · Đã giảm 10% toàn đơn" : ""}</div></>}<div className="flex justify-between"><span className="text-slate-500">{lang === "vi" ? "Phương thức" : "Method"}</span><span className="font-bold text-sky-700">{paymentMethod === "wallet_balance" ? "Số dư ví" : "QR chuyển khoản"}</span></div><div className="flex justify-between text-base pt-2"><span className="font-black">{lang === "vi" ? "Tổng" : "Total"}</span><span className="font-black">{formatCurrency(checkoutTotal, checkoutTotalUsd)}</span></div></div>
+	            <div className="space-y-2 text-sm border-y border-slate-100 py-4"><div className="flex justify-between"><span className="text-slate-500">{lang === "vi" ? "Tạm tính" : "Subtotal"}</span><span className="font-bold">{formatCurrency(cartSubtotal + preorderDiscount, cartSubtotalUsd + preorderDiscountUsd)}</span></div>{automaticDiscount > 0 && <div className="flex justify-between text-rose-700"><span>Khuyến mãi đơn từ 2 sản phẩm (10%)</span><span className="font-black">−{formatCurrency(automaticDiscount, automaticDiscountUsd)}</span></div>}{hasPhysicalItems && <><div className="flex justify-between"><span className="text-slate-500">SPX · {shippingWeightGrams.toLocaleString("vi-VN")} g</span><span className="font-bold">{formatCurrency(shippingFee)}</span></div><div className="text-[10px] text-slate-500">{totalQuantity >= 3 ? "Đã đạt mốc freeship" : "Từ 3 sản phẩm được freeship"}{promotion.discountRate > 0 ? " · Đã giảm 10% toàn đơn" : ""}</div></>}<div className="flex justify-between"><span className="text-slate-500">{lang === "vi" ? "Phương thức" : "Method"}</span><span className="font-bold text-sky-700">{paymentMethod === "wallet_balance" ? "Số dư ví" : "QR chuyển khoản"}</span></div><div className="flex justify-between text-base pt-2"><span className="font-black">{lang === "vi" ? "Tổng" : "Total"}</span><span className="font-black">{formatCurrency(checkoutTotal, checkoutTotalUsd)}</span></div></div>
             <div className="flex gap-3 items-start"><Checkbox id="terms" checked={acceptedTerms} onCheckedChange={checked => setAcceptedTerms(checked === true)} className="mt-0.5" /><label htmlFor="terms" className="text-xs leading-relaxed text-slate-600">{lang === "vi" ? <>Tôi đã đọc và đồng ý với <span className="font-bold text-rose-600">điều khoản và điều kiện của website</span>.</> : <>I have read and agree to the <span className="font-bold text-rose-600">website terms and conditions</span>.</>}</label></div>
             <Button type="submit" disabled={checkoutMutation.isPending || (paymentMethod === "wallet_balance" && walletBalance < checkoutTotal)} className="w-full bg-rose-500 hover:bg-rose-600 text-white font-black rounded-md py-5">{checkoutMutation.isPending ? (lang === "vi" ? "ĐANG TẠO ĐƠN..." : "CREATING ORDER...") : paymentMethod === "wallet_balance" ? "THANH TOÁN BẰNG SỐ DƯ" : (lang === "vi" ? "ĐẶT HÀNG & LẤY MÃ QR" : "PLACE ORDER & GET QR")}</Button>
             <p className="text-[11px] leading-relaxed text-slate-500">{lang === "vi" ? "Thông tin đơn hàng được dùng để xử lý giao dịch và bảo vệ quyền tải tài nguyên của bạn." : "Order data is used to process the transaction and protect your download access."}</p>

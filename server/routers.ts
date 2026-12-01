@@ -55,6 +55,11 @@ async function createLocalAuthSession(ctx: { req: Parameters<typeof getSessionCo
   return publicUser(user);
 }
 
+async function resolveStoreUser(ctx: { user: NonNullable<import("./_core/context").TrpcContext["user"]> | null; guestToken: string }) {
+  const user = ctx.user || await db.getOrCreateGuestUser(ctx.guestToken);
+  await requireActiveAccount(user.id);
+  return user;
+}
 async function requireActiveAccount(userId: number) {
   if (!(await db.isUserActive(userId))) {
     throw new TRPCError({
@@ -378,12 +383,12 @@ export const appRouter = router({
       .input(z.object({ productIds: z.array(z.number().int().positive()).min(1).max(100) }))
       .query(async ({ ctx, input }) => ctx.user ? db.getProductWholesaleTiersForProducts(input.productIds) : input.productIds.map(productId => ({ productId, tiers: [] }))),
 
-    cart: protectedProcedure.query(async ({ ctx }) => {
-      await requireActiveAccount(ctx.user!.id);
-      return await db.getCartItems(ctx.user!.id);
+    cart: publicProcedure.query(async ({ ctx }) => {
+      const user = await resolveStoreUser(ctx);
+      return await db.getCartItems(user.id);
     }),
 
-    addToCart: protectedProcedure
+    addToCart: publicProcedure
       .input(z.object({
         productId: z.number(),
         quantity: z.number().min(1).default(1),
@@ -493,11 +498,11 @@ export const appRouter = router({
         catch (error) { if (error instanceof Error && error.message === "ADDRESS_NOT_FOUND") throw new TRPCError({ code: "NOT_FOUND", message: "Không tìm thấy địa chỉ của khách để xóa" }); throw error; }
       }),
 
-    cancelPendingOrder: protectedProcedure
+    cancelPendingOrder: publicProcedure
       .input(z.object({ orderId: z.number().int().positive() }))
       .mutation(async ({ ctx, input }) => {
-        await requireActiveAccount(ctx.user!.id);
-        return db.cancelPendingOrderForUser(ctx.user!.id, input.orderId);
+        const user = await resolveStoreUser(ctx);
+        return db.cancelPendingOrderForUser(user.id, input.orderId);
       }),
 
         walletSummary: protectedProcedure.query(async ({ ctx }) => {
@@ -532,7 +537,7 @@ export const appRouter = router({
         return { ...topup, qrUrl: buildSePayQrUrl(topup.topupCode, Number(topup.amount)) };
       }),
 
-    checkout: protectedProcedure
+    checkout: publicProcedure
       .input(z.object({
         totalAmount: z.number(),
         internationalPricing: z.boolean().optional(),
@@ -554,10 +559,10 @@ export const appRouter = router({
         }).optional(),
       }))
       .mutation(async ({ ctx, input }) => {
-        await requireActiveAccount(ctx.user!.id);
-        const order = await db.createOrder(ctx.user!.id, input);
+        const user = await resolveStoreUser(ctx);
+        const order = await db.createOrder(user.id, input);
         if (input.paymentMethod === "wallet_balance") {
-          const payment = await db.payOrderWithWalletBalance(ctx.user!.id, order.orderId);
+          const payment = await db.payOrderWithWalletBalance(user.id, order.orderId);
           return { ...order, ...payment, qrUrl: null, paymentFlow: "wallet_balance" as const };
         }
         const siteSettings = await db.getSiteSettings();
@@ -567,7 +572,7 @@ export const appRouter = router({
         return { ...order, qrUrl, paymentFlow: order.hasPhysicalItems ? "manual_techcombank" as const : "sepay_vietinbank" as const };
       }),
 
-    quickCheckout: protectedProcedure
+    quickCheckout: publicProcedure
       .input(z.object({
         item: z.object({ productId: z.number().int().positive(), quantity: z.number().int().positive().max(99), variantId: z.number().int().positive().optional(), attributes: z.string().max(255).optional(), fulfillmentMode: z.enum(["in_stock", "preorder"]).optional() }),
         internationalPricing: z.boolean().optional(),
@@ -575,10 +580,10 @@ export const appRouter = router({
         paymentMethod: z.enum(["sepay_vietqr", "wallet_balance"]).optional(),
       }))
       .mutation(async ({ ctx, input }) => {
-        await requireActiveAccount(ctx.user!.id);
-        const order = await db.createOrder(ctx.user!.id, { totalAmount: 0, internationalPricing: input.internationalPricing, items: [{ ...input.item, price: 0 }], shipping: input.shipping, clearCart: false });
+        const user = await resolveStoreUser(ctx);
+        const order = await db.createOrder(user.id, { totalAmount: 0, internationalPricing: input.internationalPricing, items: [{ ...input.item, price: 0 }], shipping: input.shipping, clearCart: false });
         if (input.paymentMethod === "wallet_balance") {
-          const payment = await db.payOrderWithWalletBalance(ctx.user!.id, order.orderId);
+          const payment = await db.payOrderWithWalletBalance(user.id, order.orderId);
           return { ...order, ...payment, qrUrl: null, paymentFlow: "wallet_balance" as const };
         }
         const siteSettings = await db.getSiteSettings();
@@ -641,11 +646,11 @@ export const appRouter = router({
       }))
       .mutation(({ input }) => db.addOrderTrackingEvent(input)),
 
-    paymentStatus: protectedProcedure
+    paymentStatus: publicProcedure
       .input(z.object({ orderId: z.number() }))
       .query(async ({ ctx, input }) => {
-        await requireActiveAccount(ctx.user!.id);
-        const order = await db.getOrderPaymentForUser(ctx.user!.id, input.orderId);
+        const user = await resolveStoreUser(ctx);
+        const order = await db.getOrderPaymentForUser(user.id, input.orderId);
         if (!order) throw new TRPCError({ code: "NOT_FOUND", message: "Không tìm thấy đơn hàng" });
         return order;
       }),
@@ -655,11 +660,11 @@ export const appRouter = router({
       return db.getPaidDownloadsForUser(ctx.user!.id);
     }),
 
-    instantDownloads: protectedProcedure
+    instantDownloads: publicProcedure
       .input(z.object({ orderId: z.number().int().positive() }))
       .query(async ({ ctx, input }) => {
-        await requireActiveAccount(ctx.user!.id);
-        return db.getInstantDownloadsForOrder(ctx.user!.id, input.orderId);
+        const user = await resolveStoreUser(ctx);
+        return db.getInstantDownloadsForOrder(user.id, input.orderId);
       }),
 
     updateOrderStatus: protectedProcedure

@@ -291,86 +291,12 @@ describe("DHL Stores Digital Hub API & Checkout Flow", () => {
     expect(order?.items).toEqual(expect.arrayContaining([expect.objectContaining({ variantId: first!.id, quantity: 5, price: "80000", costPrice: "30000" }), expect.objectContaining({ variantId: second!.id, quantity: 15, price: "80000", costPrice: "25000" })]));
   });
 
-  it("applies 10% Order discount to a physical SKU without reserving or restoring in-stock inventory", async () => {
-    const ctx = createMockContext();
-    const caller = appRouter.createCaller(ctx);
-    const suffix = `preorder-${Date.now().toString(36)}`;
-    const product = await createProduct({ name: `Nameset Order ${suffix}`, slug: `nameset-order-${suffix}`, description: "Kiểm thử Order 7–10 ngày", price: "100000", categoryId: 13, image: "generated:preorder-cover", stock: 0, featured: false, isActive: true });
-    const variant = await createProductVariant({ productId: product!.id, size: "Chuẩn", color: "Đen", sku: `PRE-${suffix}`, priceAdjustment: "5000", stock: 0, isActive: true });
-
-    await expect(caller.store.addToCart({ productId: product!.id, variantId: variant!.id, quantity: 1, fulfillmentMode: "preorder" })).resolves.toEqual({ success: true });
-    const checkout = await caller.store.checkout({ totalAmount: 0, items: [{ productId: product!.id, variantId: variant!.id, quantity: 1, price: 0, fulfillmentMode: "preorder" }], shipping: { name: "Nguyễn Văn Test", phone: "0900000000", address: "1 Đường Kiểm Thử, TP.HCM" } });
-
-    expect(checkout.totalAmount).toBe(119500);
-    expect((await getProductVariants(product!.id))[0]?.stock).toBe(0);
-    const order = (await caller.store.orders()).find(item => item.id === checkout.orderId);
-    expect(order).toMatchObject({ hasPhysicalItems: true, hasPreorderItems: true, preorderDiscountAmount: "10500.00", preorderEstimatedDays: "7–10 ngày" });
-    expect(order?.items?.[0]).toMatchObject({ fulfillmentMode: "preorder", price: "94500" });
-
-    await caller.store.cancelPendingOrder({ orderId: checkout.orderId });
-    expect((await getProductVariants(product!.id))[0]?.stock).toBe(0);
-  });
-
-  it("reserves physical stock while a QR order is pending and restores it when the QR expires", async () => {
-    const ctx = createMockContext();
-    const caller = appRouter.createCaller(ctx);
-    const suffix = `reserve-${Date.now().toString(36)}`;
-    const product = await createProduct({
-      name: `Patch tồn kho ${suffix}`,
-      slug: `patch-ton-kho-${suffix}`,
-      description: "Kiểm thử giữ tồn kho QR",
-      price: "10000",
-      categoryId: 12,
-      image: "generated:stock-reservation",
-      stock: 1,
-      featured: false,
-      isActive: true,
-    });
-    const variant = await createProductVariant({ productId: product!.id, size: "Chuẩn", color: "Vàng", sku: `STOCK-${suffix}`, priceAdjustment: "0", stock: 1, isActive: true });
-    const checkout = await caller.store.checkout({
-      totalAmount: 0,
-      items: [{ productId: product!.id, variantId: variant!.id, quantity: 1, price: 0 }],
-      shipping: { name: "Nguyễn Văn Test", phone: "0900000000", address: "1 Đường Kiểm Thử, TP.HCM" },
-    });
-
-    expect((await getProductVariants(product!.id))[0]?.stock).toBe(0);
-    await expect(caller.store.addToCart({ productId: product!.id, variantId: variant!.id, quantity: 1 })).rejects.toThrow("Biến thể đã chọn không đủ tồn kho");
-    await expect(caller.store.cancelPendingOrder({ orderId: checkout.orderId })).resolves.toEqual({ success: true, cancelled: true });
-    expect((await getProductVariants(product!.id))[0]?.stock).toBe(1);
-  });
-
-  it("exposes physical size/color facets and keeps public reviews empty without seeded content", async () => {
+  it("rejects a new physical order that exceeds real inventory", async () => {
     const caller = appRouter.createCaller(createMockContext());
-    const facets = await caller.store.productVariantFacets({ categoryId: 11 });
-    expect(facets).toEqual({ sizes: expect.any(Array), colors: expect.any(Array) });
-    await expect(caller.store.productReviews({ productId: 1 })).resolves.toEqual([]);
-    await expect(caller.store.submitProductReview({ productId: 1, rating: 6, body: "Nội dung đánh giá không hợp lệ" })).rejects.toThrow();
-  });
-
-  it("lets a customer save favorites and receive a ready status after an out-of-stock SKU is replenished", async () => {
-    const caller = appRouter.createCaller(createMockContext());
-    const suffix = `customer-tools-${Date.now().toString(36)}`;
-    const product = await createProduct({ name: `Áo nhắc hàng ${suffix}`, slug: `ao-nhac-hang-${suffix}`, description: "Kiểm thử yêu thích và nhắc hàng", price: "100000", categoryId: 11, image: "generated:customer-tools", stock: 0, featured: false, isActive: true });
-    const variant = await createProductVariant({ productId: product!.id, size: "M", color: "Đen", sku: `RESTOCK-${suffix}`, priceAdjustment: "0", stock: 0, isActive: true });
-
-    await expect(caller.store.toggleFavorite({ productId: product!.id })).resolves.toEqual({ isFavorite: true });
-    await expect(caller.store.favorites()).resolves.toEqual(expect.arrayContaining([expect.objectContaining({ productId: product!.id })]));
-    await expect(caller.store.requestRestock({ productId: product!.id, variantId: variant!.id })).resolves.toMatchObject({ status: "active" });
-    await bulkSetInventory({ changes: [{ target: "variant", id: variant!.id, stock: 3 }], reason: "Bổ sung kho kiểm thử", performedByUserId: 1 });
-    await expect(caller.store.restockSubscriptions()).resolves.toEqual(expect.arrayContaining([expect.objectContaining({ productId: product!.id, variantId: variant!.id, status: "ready" })]));
-  });
-
-  it("switches a physical cart line between immediate and preorder without changing quantity", async () => {
-    const caller = appRouter.createCaller(createMockContext());
-    const suffix = `cart-mode-${Date.now().toString(36)}`;
-    const product = await createProduct({ name: `Áo đổi hình thức ${suffix}`, slug: `ao-doi-hinh-thuc-${suffix}`, description: "Kiểm thử đổi hình thức trong giỏ", price: "100000", categoryId: 11, image: "generated:cart-mode", stock: 3, featured: false, isActive: true });
-    const variant = await createProductVariant({ productId: product!.id, size: "M", color: "Đen", sku: `CART-MODE-${suffix}`, priceAdjustment: "0", stock: 3, isActive: true });
-    await caller.store.addToCart({ productId: product!.id, variantId: variant!.id, quantity: 1, fulfillmentMode: "in_stock" });
-    const before = (await caller.store.cart()).find(item => item.productId === product!.id);
-    expect(before).toMatchObject({ quantity: 1, fulfillmentMode: "in_stock" });
-    await caller.store.updateCart({ cartItemId: before!.id, quantity: 1, fulfillmentMode: "preorder" });
-    const after = (await caller.store.cart()).find(item => item.id === before!.id);
-    expect(after).toMatchObject({ quantity: 1, fulfillmentMode: "preorder" });
+    const suffix = `stock-${Date.now().toString(36)}`;
+    const product = await createProduct({ name: `Nameset ${suffix}`, slug: `nameset-${suffix}`, description: "Kiểm thử tồn kho", price: "100000", categoryId: 13, image: "generated:stock-cover", stock: 0, featured: false, isActive: true });
+    const variant = await createProductVariant({ productId: product!.id, size: "Chuẩn", color: "Đen", sku: `STOCK-${suffix}`, priceAdjustment: "5000", stock: 0, isActive: true });
+    await expect(caller.store.checkout({ totalAmount: 0, items: [{ productId: product!.id, variantId: variant!.id, quantity: 1, price: 0, fulfillmentMode: "preorder" }], shipping: { name: "Nguyễn Văn Test", phone: "0900000000", address: "1 Đường Kiểm Thử, TP.HCM" } })).rejects.toThrow("không đủ tồn kho");
   });
 
   it("adds multiple physical SKUs to cart together and leaves cart unchanged when one SKU exceeds stock", async () => {

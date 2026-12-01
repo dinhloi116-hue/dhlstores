@@ -56,10 +56,10 @@ describe("DHL Stores SKU order and customer tracking", () => {
   it("shows Order milestones and the tracking URL only to the customer who placed the order", async () => {
     const suffix = `journey-${Date.now().toString(36)}`;
     const product = await createPhysicalSkuSet(suffix);
-    const variant = await createProductVariant({ productId: product.id, size: "L", color: "Trắng", sku: `${suffix}-L`, priceAdjustment: "0", stock: 0, isActive: true });
+    const variant = await createProductVariant({ productId: product.id, size: "L", color: "Trắng", sku: `${suffix}-L`, priceAdjustment: "0", stock: 1, isActive: true });
     const customer = appRouter.createCaller(createContext("user", 1));
     const checkout = await customer.store.quickCheckout({
-      item: { productId: product.id, variantId: variant!.id, quantity: 1, fulfillmentMode: "preorder" },
+      item: { productId: product.id, variantId: variant!.id, quantity: 1, fulfillmentMode: "in_stock" },
       shipping: { name: "Khách kiểm thử", phone: "0900000000", address: "1 Đường Theo Dõi, Hà Nội", method: "pickup" },
     });
 
@@ -68,7 +68,7 @@ describe("DHL Stores SKU order and customer tracking", () => {
     await owner.store.updateOrderTracking({ orderId: checkout.orderId, stage: "tracking", trackingUrl: "https://tracking.example.vn/DHL-TEST" });
 
     const ownOrders = await customer.store.myOrders();
-    expect(ownOrders.find(order => order.id === checkout.orderId)).toMatchObject({ trackingStage: "tracking", trackingUrl: "https://tracking.example.vn/DHL-TEST", hasPreorderItems: true });
+    expect(ownOrders.find(order => order.id === checkout.orderId)).toMatchObject({ trackingStage: "tracking", trackingUrl: "https://tracking.example.vn/DHL-TEST", hasPreorderItems: false });
   });
 
   it("soft-deletes a pending physical order and restores its reserved SKU stock", async () => {

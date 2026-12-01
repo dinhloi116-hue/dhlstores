@@ -204,7 +204,7 @@ export default function StoreLayout({ children }: { children: React.ReactNode })
     onSuccess: handleLocalAuthSuccess,
     onError: error => toast.error(error.message),
   });
-  const cartQuery = trpc.store.cart.useQuery(undefined, { enabled: isAuthenticated });
+  const cartQuery = trpc.store.cart.useQuery();
   const updateCartMutation = trpc.store.updateCart.useMutation({
     onSuccess: () => {
       toast.success(lang === 'vi' ? 'Đã cập nhật số lượng trong giỏ hàng' : 'Cart quantity updated');

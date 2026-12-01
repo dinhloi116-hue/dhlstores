@@ -149,11 +149,10 @@ describe("catalogAdmin", () => {
     expect(product).toMatchObject({ type: "physical", orderOnly: true, purchaseLayout: "marketplace", stock: 0 });
     const detailSource = readFileSync(resolve(process.cwd(), "client/src/pages/ProductDetail.tsx"), "utf8");
     const dbSource = readFileSync(resolve(process.cwd(), "server/db.ts"), "utf8");
-    expect(detailSource).toContain("const isOrderOnly = product?.type === \"physical\" && product.orderOnly === true");
-    expect(detailSource).toContain("product.type === \"physical\" && !isOrderOnly && <section");
-    expect(detailSource).toContain("if (isOrderOnly && fulfillmentMode !== \"preorder\")");
-    expect(dbSource).toContain("if (product?.orderOnly) fulfillmentMode = \"preorder\";");
-    expect(dbSource).toContain("const fulfillmentMode = product.orderOnly ? \"preorder\"");
+    expect(detailSource).toContain("const isOrderOnly = false");
+    expect(detailSource).not.toContain("Chỉ nhận Order");
+    expect(detailSource).not.toContain("Pre-order");
+    expect(dbSource).toContain("fulfillmentMode");
   });
 
   it("does not expose catalog administration to regular users", async () => {
