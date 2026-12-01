@@ -727,7 +727,7 @@ export default function ProductDetail() {
               <Button
                 onClick={handleBuyNow}
                 disabled={adding || buyNowLoading || !hasSellablePrice || (product.type === "physical" && ((fulfillmentMode === 'in_stock' && availableStock <= 0) || (requiresVariant && (!selectedVariantId || directPurchaseQuantity < minimumOrderQuantity))))}
-                className={`flex-1 font-bold py-3.5 rounded-xl shadow-md text-sm ${isPreorder ? "bg-rose-500 text-white hover:bg-rose-600" : "bg-gradient-to-r from-[#0875e1] via-[#0875e1] to-[#0759b8] text-white shadow-[0_8px_20px_rgba(7,89,184,0.35)] ring-2 ring-sky-200 hover:from-[#0759b8] hover:to-[#06458f]"}`}
+                className={`min-w-0 max-w-full flex-1 whitespace-normal break-words px-2 text-center font-bold leading-tight py-3.5 rounded-xl shadow-md text-sm ${isPreorder ? "bg-rose-500 text-white hover:bg-rose-600" : "bg-gradient-to-r from-[#0875e1] via-[#0875e1] to-[#0759b8] text-white shadow-[0_8px_20px_rgba(7,89,184,0.35)] ring-2 ring-sky-200 hover:from-[#0759b8] hover:to-[#06458f]"}`}
               >
                 {buyNowLoading ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : (isPreorder ? <Clock3 className="w-4 h-4 mr-2" /> : <Zap className="w-4 h-4 mr-2" />)}
                 {buyNowLoading ? (lang === "vi" ? "Đang mở thanh toán…" : "Opening checkout…") : product.type === "physical" ? (isPreorder ? (isOrderOnly ? (lang === 'vi' ? 'Order ngay' : 'Order now') : 'Order ngay · giảm 10%') : (lang === 'vi' ? 'Mua ngay & chọn giao hàng' : 'Buy now & choose delivery')) : (lang === 'vi' ? 'Tải ngay 1-Click (Mua ngay)' : 'Instant 1-Click Buy')}
