@@ -9,6 +9,9 @@ describe("checkout authentication UX", () => {
     expect(checkout).toContain("hasDigitalItems");
     expect(checkout).toContain("@gmail\\.com");
     expect(checkout).toContain("Gmail nhận link tải tự động");
+    expect(checkout).toContain("emailConfirmed");
+    expect(checkout).toContain("Tiếp tục chọn phương thức thanh toán");
+    expect(checkout).toContain("Nhập và xác nhận Gmail để tiếp tục chọn phương thức thanh toán.");
   });
   it("routes the checkout auth event through the existing Manus OAuth entry point", () => {
     const layout = readFileSync(new URL("../client/src/components/StoreLayout.tsx", import.meta.url), "utf8");

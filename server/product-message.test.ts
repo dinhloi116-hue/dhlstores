@@ -29,6 +29,17 @@ describe("product messaging CTA", () => {
     expect(detailSource).toContain('lang === "vi" ? "HIỆN QR THANH TOÁN" : "SHOW PAYMENT QR"');
   });
 
+  it("requires Gmail confirmation before revealing inline payment", () => {
+    expect(detailSource).toContain("const [emailConfirmed, setEmailConfirmed] = useState(false);");
+    expect(detailSource).toContain("Tiếp tục chọn phương thức thanh toán");
+    expect(detailSource).toContain("Nhập và xác nhận Gmail để tiếp tục chọn phương thức thanh toán.");
+    const confirmationIndex = detailSource.indexOf("setEmailConfirmed(true)");
+    const paymentIndex = detailSource.indexOf("product.type !== \"digital\" || emailConfirmed");
+    expect(confirmationIndex).toBeGreaterThan(-1);
+    expect(paymentIndex).toBeGreaterThan(confirmationIndex);
+    expect(detailSource).toContain("product.type === \"digital\" && !emailConfirmed");
+  });
+
   it("localizes storefront actions and supporting labels for English visitors", () => {
     expect(detailSource).toContain("lang === 'vi' ? 'Yêu thích' : 'Favorite'");
     expect(detailSource).toContain("lang === 'vi' ? 'So sánh' : 'Compare'");
