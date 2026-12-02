@@ -154,6 +154,10 @@ export const appRouter = router({
       await requireActiveAccount(ctx.user!.id);
       return db.getCustomerConversationForUser(input.visitorKey, ctx.user!.id);
     }),
+    sendGuest: publicProcedure.input(z.object({ displayName: z.string().trim().max(128).optional(), submission: supportSubmissionSchema })).mutation(async ({ ctx, input }) => {
+      const image = await storeSupportImage(ctx.guestToken, input.submission.image);
+      return db.sendCustomerSupportMessage({ visitorKey: ctx.guestToken, displayName: input.displayName || undefined, body: input.submission.message, ...image });
+    }),
     send: protectedProcedure.input(z.object({ visitorKey: visitorKeySchema, displayName: z.string().trim().max(128).optional(), submission: supportSubmissionSchema })).mutation(async ({ ctx, input }) => {
       await requireActiveAccount(ctx.user!.id);
       const image = await storeSupportImage(input.visitorKey, input.submission.image);

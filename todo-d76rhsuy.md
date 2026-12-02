@@ -15,3 +15,8 @@
 - [x] Giữ QR/SePay, xác nhận thanh toán và chỉ mở link tải digital sau khi paid/đúng guest session.
 - [x] Bỏ nhãn và lựa chọn Order/preorder khỏi storefront; thêm nút Nhắn Zalo và WhatsApp tới `+84963898871`.
 - [x] Bổ sung regression tests, TypeScript, production build, diff check và responsive smoke.
+
+## Guest messaging — 2026-12-02
+- [x] Cho khách chưa đăng nhập mở cửa sổ nhắn tin, nhập nội dung/ảnh và bấm gửi trực tiếp.
+- [x] Ràng buộc tin nhắn guest theo cookie HttpOnly `dhl_guest_session`, không cho guest gọi procedure đọc hội thoại.
+- [x] Giữ procedure customer đã đăng nhập và toàn bộ inbox owner/admin ở chế độ bảo vệ.

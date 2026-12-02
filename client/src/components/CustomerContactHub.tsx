@@ -88,6 +88,14 @@ export default function CustomerContactHub() {
     },
     onError: error => toast.error(error.message),
   });
+  const sendGuestMessage = trpc.support.sendGuest.useMutation({
+    onSuccess: () => {
+      toast.success("Đã gửi tin nhắn cho DHL Stores. Shop sẽ phản hồi sớm nhất có thể.");
+      setChatMessage("");
+      setChatImage(null);
+    },
+    onError: error => toast.error(error.message),
+  });
   const markRead = trpc.support.markRead.useMutation();
 
   useEffect(() => {
@@ -115,13 +123,10 @@ export default function CustomerContactHub() {
 
   const onChatSubmit = (event: React.FormEvent) => {
     event.preventDefault();
-    if (!user) {
-      toast.error("Vui lòng đăng nhập để nhắn tin với cửa hàng");
-      startLogin();
-      return;
-    }
     if (!visitorKey || (!chatMessage.trim() && !chatImage)) return;
-    sendMessage.mutate({ visitorKey, displayName: customerName, submission: { message: chatMessage, ...(chatImage ? { image: chatImage } : {}) } });
+    const submission = { message: chatMessage, ...(chatImage ? { image: chatImage } : {}) };
+    if (user) sendMessage.mutate({ visitorKey, displayName: customerName, submission });
+    else sendGuestMessage.mutate({ displayName: chatName.trim() || undefined, submission });
   };
 
   return (
@@ -179,7 +184,7 @@ export default function CustomerContactHub() {
               <Sparkles className="h-5 w-5 text-sky-300" />
             </div>
             <div className="flex-1 space-y-3 overflow-y-auto bg-slate-50 p-4">
-              {!user && <div className="rounded-2xl border border-cyan-200 bg-cyan-50 p-4 text-sm leading-relaxed text-cyan-950"><p className="font-black">Đăng nhập để trao đổi với cửa hàng</p><p className="mt-1 text-xs">Lịch sử trò chuyện và ảnh đính kèm sẽ được liên kết an toàn với tài khoản của bạn.</p><button type="button" onClick={() => startLogin()} className="mt-3 rounded-lg bg-cyan-700 px-3 py-2 text-xs font-black text-white">Đăng nhập</button></div>}
+              {!user && <div className="rounded-2xl border border-cyan-200 bg-cyan-50 p-4 text-sm leading-relaxed text-cyan-950"><p className="font-black">Bạn có thể nhắn tin ngay, không cần đăng nhập</p><p className="mt-1 text-xs">Tin nhắn được gắn với phiên truy cập hiện tại. Nếu muốn đồng bộ lịch sử trên nhiều thiết bị, bạn có thể đăng nhập sau.</p><input value={chatName} onChange={event => setChatName(event.target.value)} maxLength={128} placeholder="Tên của bạn (không bắt buộc)" className="mt-3 h-10 w-full rounded-lg border border-cyan-200 bg-white px-3 text-sm outline-none focus:border-cyan-500" /></div>}
               {!messages.length && <div className="rounded-2xl border border-cyan-100 bg-white p-4 text-sm leading-relaxed text-slate-600"><p className="font-black text-slate-900">Chào bạn!</p><p className="mt-1">Bạn cần tư vấn về sản phẩm, SKU, thanh toán hoặc đơn hàng? Hãy để lại tin nhắn tại đây.</p></div>}
               {messages.map(message => (
                 <div key={message.id} className={`flex ${message.senderType === "owner" ? "justify-start" : "justify-end"}`}>
@@ -192,7 +197,7 @@ export default function CustomerContactHub() {
               <div className="flex gap-2">
                 <textarea value={chatMessage} onChange={event => setChatMessage(event.target.value)} maxLength={2000} placeholder="Nhập tin nhắn…" className="min-h-10 flex-1 resize-none rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-cyan-500 focus:ring-2 focus:ring-cyan-100" />
                 <label className="inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-cyan-200 bg-cyan-50 text-cyan-800 hover:bg-cyan-100"><ImagePlus className="h-4 w-4" /><input type="file" accept="image/jpeg,image/png,image/webp,image/gif" className="sr-only" onChange={event => selectImage(event.target.files?.[0], setChatImage)} /></label>
-                <Button type="submit" size="icon" disabled={!user || !visitorKey || sendMessage.isPending || (!chatMessage.trim() && !chatImage)} className="h-10 w-10 shrink-0 rounded-xl bg-cyan-700 text-white hover:bg-cyan-600"><Send className="h-4 w-4" /></Button>
+                <Button type="submit" size="icon" disabled={!visitorKey || sendMessage.isPending || sendGuestMessage.isPending || (!chatMessage.trim() && !chatImage)} className="h-10 w-10 shrink-0 rounded-xl bg-cyan-700 text-white hover:bg-cyan-600"><Send className="h-4 w-4" /></Button>
               </div>
             </form>
           </SheetContent>

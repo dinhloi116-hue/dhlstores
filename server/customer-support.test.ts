@@ -7,6 +7,7 @@ function createContext(user: TrpcContext["user"] = null) {
     user,
     req: { protocol: "https", headers: {} } as TrpcContext["req"],
     res: { cookie: () => {}, clearCookie: () => {} } as TrpcContext["res"],
+    guestToken: `guest${"a".repeat(40)}`,
   } as TrpcContext;
 }
 
@@ -30,6 +31,13 @@ function ownerContext(): TrpcContext {
 }
 
 describe("customer feedback and support", () => {
+  it("cho phép guest gửi tin nhắn nhưng không mở quyền đọc hội thoại", async () => {
+    const guest = appRouter.createCaller(createContext());
+    const sent = await guest.support.sendGuest({ displayName: "Khách vãng lai", submission: { message: "Shop ơi, sản phẩm này còn hàng không?" } });
+    expect(sent).toMatchObject({ success: true, conversationId: expect.any(Number) });
+    await expect(guest.support.conversation({ visitorKey: "support_guest_read_key" })).rejects.toMatchObject({ code: "UNAUTHORIZED" });
+  });
+
   it("lưu góp ý, tạo hội thoại, cho chủ cửa hàng phản hồi và báo số chưa đọc", async () => {
     const visitorKey = `support_${Date.now()}_visitor`;
     const publicCaller = appRouter.createCaller(createContext());
