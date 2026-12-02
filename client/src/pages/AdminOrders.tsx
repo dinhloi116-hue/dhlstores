@@ -799,6 +799,7 @@ export default function AdminOrders() {
             <TabsTrigger value="media" className="shrink-0 data-[state=active]:bg-sky-500 data-[state=active]:text-slate-950">Nội dung · Tệp</TabsTrigger>
             <TabsTrigger value="orders" className="shrink-0 data-[state=active]:bg-sky-500 data-[state=active]:text-slate-950">Bán hàng · Đơn</TabsTrigger>
             <TabsTrigger value="users" className="shrink-0 data-[state=active]:bg-sky-500 data-[state=active]:text-slate-950">Khách hàng</TabsTrigger>
+            <a href="/admin/wholesale" className="ml-auto shrink-0 rounded-md px-3 py-2 text-xs font-black text-amber-700 transition hover:bg-amber-50">Giá sỉ riêng →</a>
           </TabsList>
 
           <TabsContent value="products" className="catalog-products space-y-6">

@@ -14,7 +14,7 @@
 - [x] Đơn mới luôn dùng tồn kho thực tế và `in_stock`; giữ field legacy để đọc lịch sử cũ.
 - [x] Giữ QR/SePay, xác nhận thanh toán và chỉ mở link tải digital sau khi paid/đúng guest session.
 - [x] Bỏ nhãn và lựa chọn Order/preorder khỏi storefront; thêm nút Nhắn Zalo và WhatsApp tới `+84963898871`.
-- [x] Bổ sung regression tests, TypeScript, production build, diff check và responsive smoke.
+- [x] Bổ sung regression tests, TypeScript, build, diff check và responsive smoke.
 
 ## Guest messaging — 2026-12-02
 - [x] Cho khách chưa đăng nhập mở cửa sổ nhắn tin, nhập nội dung/ảnh và bấm gửi trực tiếp.
@@ -39,3 +39,8 @@
 ## Gỡ mục Sỉ khỏi storefront — 2026-12-02
 - [x] Ẩn liên kết/menu và banner khu Sỉ khỏi website khách hàng, giữ nguyên quản trị và dữ liệu backend.
 - [x] Gỡ route storefront `/wholesale`, cập nhật hồi quy và phát hành.
+
+## Ẩn nhãn giá sỉ, redirect cũ và quản lý giá sỉ riêng — 2026-12-02
+- [x] Ẩn badge và dòng “Giá sỉ từ” khỏi các thẻ/quick view sản phẩm ngoài trang chủ, giữ nguyên dữ liệu và tính giá backend.
+- [x] Thêm redirect HTTP 301 từ `/wholesale` và `/wholesale/` về `/products`.
+- [x] Tạo trang admin owner-only để xem/chỉnh sửa các mốc giá sỉ, bổ sung hồi quy và phát hành.

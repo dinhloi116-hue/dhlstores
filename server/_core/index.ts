@@ -48,6 +48,8 @@ async function startServer() {
       createContext,
     })
   );
+  // Preserve legacy wholesale links with a real HTTP 301 before the SPA fallback.
+  app.get(/^\/wholesale\/?$/, (_req, res) => res.redirect(301, "/products"));
   // development mode uses Vite, production mode uses static files
   if (process.env.NODE_ENV === "development") {
     await setupVite(app, server);

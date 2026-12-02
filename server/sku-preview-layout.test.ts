@@ -13,13 +13,13 @@ describe("public SKU inventory presentation", () => {
     expect(catalogSource).toContain("previewPrice(p)");
     expect(catalogSource).toContain("previewPrice(quickViewProduct)");
     expect(homeSource).toContain("Giá sỉ từ");
-    expect(catalogSource).toContain("Giá sỉ từ");
+    expect(catalogSource).not.toContain("Giá sỉ từ");
     expect(homeSource).toContain("hasWholesalePreviewPrice");
     expect(catalogSource).toContain("hasWholesalePreviewPrice");
     expect(homeSource).toContain("aria-hidden=\"true\"");
-    expect(catalogSource).toContain("aria-hidden=\"true\"");
+    expect(catalogSource).not.toContain("Wholesale from");
     expect(homeSource).toContain("h-3 w-3 animate-[pulse_1.8s_ease-in-out_infinite]");
-    expect(catalogSource).toContain("h-3 w-3 animate-[pulse_1.8s_ease-in-out_infinite]");
+    expect(catalogSource).not.toContain("h-3 w-3 animate-[pulse_1.8s_ease-in-out_infinite]");
   });
 
   it("puts newest products first within both physical and digital tabs", () => {

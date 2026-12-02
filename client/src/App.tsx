@@ -17,6 +17,7 @@ const Account = lazy(() => import("@/pages/Account"));
 const SavedForLater = lazy(() => import("@/pages/SavedForLater"));
 const OrderHistory = lazy(() => import("@/pages/OrderHistory"));
 const AdminOrders = lazy(() => import("@/pages/AdminOrders"));
+const WholesalePricingAdmin = lazy(() => import("@/pages/WholesalePricingAdmin"));
 const OperationsCenter = lazy(() => import("@/pages/OperationsCenter"));
 const TestCustomerAccount = lazy(() => import("@/pages/TestCustomerAccount"));
 const PetTramTool = lazy(() => import("@/pages/PetTramTool"));
@@ -48,6 +49,7 @@ function Router() {
       <Route path={"/saved"} component={SavedForLater} />
       <Route path={"/orders"} component={OrderHistory} />
       <Route path={"/admin"} component={AdminOrders} />
+      <Route path={"/admin/wholesale"} component={WholesalePricingAdmin} />
       <Route path={"/admin/operations"} component={OperationsCenter} />
       <Route path={"/admin/test-customer"} component={TestCustomerAccount} />
       <Route path={"/404"} component={NotFound} />
