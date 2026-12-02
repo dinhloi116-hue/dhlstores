@@ -10,7 +10,6 @@ const NotFound = lazy(() => import("@/pages/NotFound"));
 const BioLanding = lazy(() => import("@/pages/BioLanding"));
 const ThoBioLanding = lazy(() => import("@/pages/ThoBioLanding"));
 const Products = lazy(() => import("@/pages/Products"));
-const Wholesale = lazy(() => import("@/pages/Wholesale"));
 const ProductDetail = lazy(() => import("@/pages/ProductDetail"));
 const CompareProducts = lazy(() => import("@/pages/CompareProducts"));
 const Checkout = lazy(() => import("@/pages/Checkout"));
@@ -37,7 +36,6 @@ function Router() {
       <Route path="/tho-bio" component={ThoBioLanding} />
       <Route path={"/products/:slug"} component={ProductDetail} />
       <Route path={"/products"} component={Products} />
-      <Route path={"/wholesale"} component={Wholesale} />
       <Route path={"/product/:slug"} component={ProductDetail} />
       <Route path={"/compare"} component={CompareProducts} />
       <Route path={"/cart"} component={Checkout} />

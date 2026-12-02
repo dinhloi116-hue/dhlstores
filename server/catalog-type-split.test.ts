@@ -24,10 +24,12 @@ describe("catalog type split", () => {
     expect(products).toContain("search: debouncedSearchQuery || undefined");
   });
 
-  it("keeps wholesale products out of retail surfaces and gives them a separate route", () => {
+  it("keeps wholesale products out of retail surfaces and removes the public wholesale route", () => {
     expect(home).toContain('const retailProducts = allProducts.filter(product => product.categorySlug !== "si")');
     expect(products).toContain('if (wholesaleOnly) return product.categorySlug === "si"');
     expect(products).toContain('if (product.categorySlug === "si") return false');
-    expect(readFileSync(new URL("../client/src/App.tsx", import.meta.url), "utf8")).toContain('path={"/wholesale"}');
+    expect(home).not.toContain('href="/wholesale"');
+    expect(readFileSync(new URL("../client/src/App.tsx", import.meta.url), "utf8")).not.toContain('path={"/wholesale"}');
+    expect(readFileSync(new URL("../client/src/components/StoreLayout.tsx", import.meta.url), "utf8")).not.toContain("Wholesale");
   });
 });

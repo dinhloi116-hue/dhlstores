@@ -35,3 +35,7 @@
 - [x] Lưu và hiển thị timeline các lần gửi lại email tải trong chi tiết đơn hàng, chỉ cho chủ đơn.
 - [x] Cho phép chủ đơn `paid` đổi Gmail nhận link tải và gửi email tới địa chỉ mới.
 - [x] Hiển thị cảnh báo nổi bật khi link tải còn dưới 24 giờ; bổ sung hồi quy, kiểm thử và phát hành.
+
+## Gỡ mục Sỉ khỏi storefront — 2026-12-02
+- [x] Ẩn liên kết/menu và banner khu Sỉ khỏi website khách hàng, giữ nguyên quản trị và dữ liệu backend.
+- [x] Gỡ route storefront `/wholesale`, cập nhật hồi quy và phát hành.

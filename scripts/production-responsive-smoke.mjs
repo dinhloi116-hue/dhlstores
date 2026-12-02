@@ -12,7 +12,6 @@ const routes = [
   "/",
   "/products?type=physical",
   "/product/fifa-asean-cup-2026-patch-tay?from_webdev=1",
-  "/wholesale",
 ];
 
 function assert(condition, message) {
