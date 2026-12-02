@@ -6,6 +6,9 @@ describe("checkout authentication UX", () => {
     const checkout = readFileSync(new URL("../client/src/pages/Checkout.tsx", import.meta.url), "utf8");
     expect(checkout).not.toContain("Đăng nhập để thanh toán");
     expect(checkout).toContain("trpc.store.cart.useQuery");
+    expect(checkout).toContain("hasDigitalItems");
+    expect(checkout).toContain("@gmail\\.com");
+    expect(checkout).toContain("Gmail nhận link tải tự động");
   });
   it("routes the checkout auth event through the existing Manus OAuth entry point", () => {
     const layout = readFileSync(new URL("../client/src/components/StoreLayout.tsx", import.meta.url), "utf8");

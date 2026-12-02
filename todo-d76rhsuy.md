@@ -20,3 +20,8 @@
 - [x] Cho khách chưa đăng nhập mở cửa sổ nhắn tin, nhập nội dung/ảnh và bấm gửi trực tiếp.
 - [x] Ràng buộc tin nhắn guest theo cookie HttpOnly `dhl_guest_session`, không cho guest gọi procedure đọc hội thoại.
 - [x] Giữ procedure customer đã đăng nhập và toàn bộ inbox owner/admin ở chế độ bảo vệ.
+
+## Gmail bắt buộc cho đơn digital — 2026-12-02
+- [x] Bắt buộc khách nhập địa chỉ `@gmail.com` khi giỏ có sản phẩm digital để nhận link tải và email xác nhận.
+- [x] Kiểm tra lại ở backend sau khi xác định loại sản phẩm; không ảnh hưởng đơn vật lý.
+- [x] Bổ sung hồi quy UI/API, chạy full test, TypeScript, build, checkpoint và push main.

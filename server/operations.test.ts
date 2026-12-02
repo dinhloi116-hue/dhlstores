@@ -81,7 +81,7 @@ describe("advanced operations", () => {
   it("uses a valid discount code when calculating the QR payment total", async () => {
     const code = `QR${Date.now()}`;
     await createDiscountCode({ code, type: "percent", value: 10, minOrderAmount: 0, createdByUserId: 990001 });
-    const order = await createOrder(1, { totalAmount: 0, discountCode: code, items: [{ productId: 1, quantity: 1, price: 0 }] });
+    const order = await createOrder(1, { totalAmount: 0, customerEmail: "discount.checkout@gmail.com", discountCode: code, items: [{ productId: 1, quantity: 1, price: 0 }] });
     expect(order.totalAmount).toBe(225000);
     expect((await getDiscountCodes()).find(item => item.code === code)?.usedCount).toBe(0);
     await expect(confirmSePayPayment({ providerTransactionId: `discount-${order.orderId}`, transferAmount: order.totalAmount, transferContent: `SEVQR ${order.orderCode}`, gateway: "TEST" })).resolves.toEqual({ success: true });

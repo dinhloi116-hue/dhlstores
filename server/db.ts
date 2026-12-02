@@ -2590,7 +2590,11 @@ export async function createOrder(userId: number, data: {
     if (claim.availableStock < claim.quantity) throw new Error("Sản phẩm hoặc biến thể đã chọn không đủ tồn kho");
   }
   const hasPhysicalItems = verifiedItems.some(item => item.isPhysical);
+  const hasDigitalItems = verifiedItems.some(item => !item.isPhysical);
   const hasPreorderItems = false;
+  if (hasDigitalItems && !/^[^\s@]+@gmail\.com$/i.test(data.customerEmail?.trim() || "")) {
+    throw new Error("Đơn digital bắt buộc dùng địa chỉ Gmail để nhận link tải tự động");
+  }
   if (hasPhysicalItems && (!data.shipping?.name || !data.shipping.phone || !data.shipping.address)) throw new Error("Vui lòng điền đủ thông tin nhận hàng");
   const shippingWeightGrams = verifiedItems.reduce((sum, item) => sum + (item.isPhysical ? item.weightGrams * item.quantity : 0), 0);
   const totalQuantity = verifiedItems.reduce((sum, item) => sum + item.quantity, 0);
@@ -2691,10 +2695,13 @@ async function notifyOrderPaidEmail(orderId: number) {
       else { const memoryOrder = memoryOrders.find(item => item.id === orderId); if (memoryOrder) memoryOrder.confirmationEmailClaimedAt = null; }
       return;
     }
+    const downloads = (await getInstantDownloadsForOrder(order.userId, orderId))
+      .filter(download => Boolean(download.driveUrl))
+      .map(download => ({ name: download.productName, url: download.driveUrl as string }));
     const sent = await sendOrderConfirmationEmail({
       orderCode: order.orderCode, createdAt: order.createdAt, totalAmount: order.totalAmount, paymentMethod: order.paymentMethod, customerEmail: email,
       shippingName: order.shippingName, shippingPhone: order.shippingPhone, shippingAddress: order.shippingAddress, shippingNote: order.shippingNote,
-      shippingFee: order.shippingFee, hasPhysicalItems: order.hasPhysicalItems,
+      shippingFee: order.shippingFee, hasPhysicalItems: order.hasPhysicalItems, downloads,
       items: (order.items || []).map(item => ({ name: item.product?.name || `Sản phẩm #${item.productId}`, sku: item.product?.slug, variantLabel: item.variantLabel, quantity: item.quantity, price: item.price })),
     });
     if (connection) {
