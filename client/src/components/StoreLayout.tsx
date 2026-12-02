@@ -338,7 +338,7 @@ export default function StoreLayout({ children }: { children: React.ReactNode })
             <div className="group/cart relative">
             <Sheet open={cartOpen} onOpenChange={setCartOpen}>
               <SheetTrigger asChild>
-                <Button id="header-cart-trigger" aria-label={`${lang === 'vi' ? 'Mở giỏ hàng, ' : 'Open cart, '}${cartItemCount} ${lang === 'vi' ? 'sản phẩm' : 'items'}`} variant="outline" size="sm" className="relative h-9 shrink-0 bg-sky-500 px-2 hover:bg-sky-600 text-slate-950 font-bold border-sky-600 shadow-sm sm:px-3">
+                <Button id="header-cart-trigger" data-authenticated={isAuthenticated ? "true" : "false"} aria-label={`${lang === 'vi' ? 'Mở giỏ hàng, ' : 'Open cart, '}${cartItemCount} ${lang === 'vi' ? 'sản phẩm' : 'items'}${isAuthenticated ? (lang === 'vi' ? ', đã đăng nhập' : ', signed in') : ''}`} variant="outline" size="sm" className="relative h-9 shrink-0 bg-sky-500 px-2 hover:bg-sky-600 text-slate-950 font-bold border-sky-600 shadow-sm sm:px-3">
                   <ShoppingBag className="w-4 h-4 mr-1" />
                   <span className="hidden sm:inline">{t.cart}</span>
                   {cartItemCount > 0 && (

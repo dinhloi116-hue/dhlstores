@@ -13,11 +13,15 @@ describe("checkout authentication UX", () => {
     expect(checkout).toContain("https://wa.me/84963898871");
     expect(checkout).not.toContain("emailConfirmed");
     expect(checkout).toContain("aria-invalid={Boolean(emailError)}");
+    expect(checkout).toContain("Đăng nhập Google/Gmail để lưu lịch sử đơn hàng");
+    expect(checkout).toContain("onClick={() => startLogin()}");
   });
 
   it("routes the checkout auth event through the existing Manus OAuth entry point", () => {
     const layout = readFileSync(new URL("../client/src/components/StoreLayout.tsx", import.meta.url), "utf8");
     expect(layout).toContain("window.addEventListener(\"dhlstores-open-customer-auth\", handleOpenCustomerAuth)");
     expect(layout).toContain("const handleOpenCustomerAuth = () => startLogin();");
+    expect(layout).toContain('data-authenticated={isAuthenticated ? "true" : "false"}');
+    expect(layout).toContain("header-cart-trigger");
   });
 });
