@@ -38,6 +38,10 @@ describe("product messaging CTA", () => {
     expect(confirmationIndex).toBeGreaterThan(-1);
     expect(paymentIndex).toBeGreaterThan(confirmationIndex);
     expect(detailSource).toContain("product.type === \"digital\" && !emailConfirmed");
+    expect(detailSource).toContain("aria-invalid={Boolean(emailError)}");
+    expect(detailSource).toContain("Gmail đã thay đổi. Vui lòng xác nhận lại trước khi thanh toán.");
+    expect(detailSource).toContain("rememberGmail(inlineShipping.email)");
+    expect(detailSource).toContain("getRememberedGmail()");
   });
 
   it("localizes storefront actions and supporting labels for English visitors", () => {

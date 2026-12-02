@@ -13,6 +13,7 @@ import { translations, getClientLanguage, setSelectedLanguage, Language } from "
 import { catalogDescription, catalogName } from "@/lib/catalogLocale";
 import { parseYouTubeUrl } from "@/lib/youtube";
 import { formatLocalizedPrice, localizedPriceUsd } from "@/lib/pricing";
+import { getRememberedGmail, isValidGmail, rememberGmail } from "@/lib/remembered-gmail";
 import { getPublicImageUrl, getStoragePreviewFallback } from "@/lib/image";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -197,9 +198,15 @@ export default function ProductDetail() {
   const [galleryIndex, setGalleryIndex] = useState(0);
   const [paymentDialogOpen, setPaymentDialogOpen] = useState(false);
   const [emailConfirmed, setEmailConfirmed] = useState(false);
+  const [emailError, setEmailError] = useState("");
   const [inlinePayment, setInlinePayment] = useState<InlinePayment | null>(null);
   const [inlinePaymentExpired, setInlinePaymentExpired] = useState(false);
   const [inlineShipping, setInlineShipping] = useState({ email: "", name: "", phone: "", address: "", note: "" });
+  useEffect(() => {
+    if (product?.type !== "digital" || inlineShipping.email) return;
+    const remembered = getRememberedGmail();
+    if (remembered) setInlineShipping(value => ({ ...value, email: remembered }));
+  }, [product?.id, product?.type, inlineShipping.email]);
   const [inlineProvince, setInlineProvince] = useState("");
   const [inlineWard, setInlineWard] = useState("");
   const [inlineDetailAddress, setInlineDetailAddress] = useState("");
@@ -815,7 +822,7 @@ export default function ProductDetail() {
           </DialogHeader>
           {!inlinePayment ? <div className="space-y-4">
 
-            <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-4"><label className="text-xs font-black uppercase tracking-wide text-amber-900">{lang === "vi" ? "Email nhận xác nhận thanh toán" : "Email for payment confirmation"}<input required type="email" value={inlineShipping.email} onChange={event => { setEmailConfirmed(false); setInlineShipping(current => ({ ...current, email: event.target.value })); }} className="mt-2 h-10 w-full rounded-lg border border-amber-200 bg-white px-3 text-sm font-normal" placeholder="you@example.com" /><span className="mt-1 block text-[11px] font-normal text-amber-800">{product.type === "digital" ? (lang === "vi" ? "Bắt buộc dùng Gmail để nhận link tải tự động." : "Use Gmail to receive your automatic download link.") : (lang === "vi" ? "Chỉ gửi sau khi thanh toán thành công." : "Sent only after payment succeeds.")}</span>{product.type === "digital" && <Button type="button" onClick={() => { if (!/^[^\s@]+@gmail\.com$/i.test(inlineShipping.email.trim())) return toast.error(lang === "vi" ? "Vui lòng nhập đúng địa chỉ Gmail." : "Enter a valid Gmail address."); setEmailConfirmed(true); }} className="mt-3 w-full bg-amber-600 font-black text-white hover:bg-amber-700">{emailConfirmed ? (lang === "vi" ? "Đã xác nhận Gmail" : "Gmail confirmed") : (lang === "vi" ? "Tiếp tục chọn phương thức thanh toán" : "Continue to payment method")}</Button>}</label></div>
+            <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-4"><label className="text-xs font-black uppercase tracking-wide text-amber-900">{lang === "vi" ? "Email nhận xác nhận thanh toán" : "Email for payment confirmation"}<input required type="email" value={inlineShipping.email} aria-invalid={Boolean(emailError)} onChange={event => { const nextEmail = event.target.value; setEmailError(emailConfirmed && nextEmail.trim() !== inlineShipping.email.trim() ? (lang === "vi" ? "Gmail đã thay đổi. Vui lòng xác nhận lại trước khi thanh toán." : "The Gmail changed. Please confirm it again before payment.") : ""); setEmailConfirmed(false); setInlineShipping(current => ({ ...current, email: nextEmail })); }} className={`mt-2 h-11 w-full rounded-lg bg-white px-3 text-sm font-normal outline-none transition-colors focus:ring-2 focus:ring-amber-300 ${emailError ? "border-2 border-rose-500" : "border border-amber-200"}`} placeholder="tenban@gmail.com" />{emailError && <span role="alert" className="mt-2 block rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-bold leading-relaxed text-rose-700">{emailError}</span>}<span className="mt-1 block text-[11px] font-normal text-amber-800">{product.type === "digital" ? (lang === "vi" ? "Bắt buộc dùng Gmail để nhận link tải tự động." : "Use Gmail to receive your automatic download link.") : (lang === "vi" ? "Chỉ gửi sau khi thanh toán thành công." : "Sent only after payment succeeds.")}</span>{product.type === "digital" && <Button type="button" onClick={() => { if (!isValidGmail(inlineShipping.email)) { setEmailError(lang === "vi" ? "Vui lòng nhập Gmail hợp lệ, ví dụ tenban@gmail.com." : "Enter a valid Gmail address, for example name@gmail.com."); return; } rememberGmail(inlineShipping.email); setEmailError(""); setEmailConfirmed(true); }} className="mt-3 min-h-11 w-full bg-amber-600 px-3 text-sm font-black text-white hover:bg-amber-700">{emailConfirmed ? (lang === "vi" ? "Đã xác nhận Gmail" : "Gmail confirmed") : (lang === "vi" ? "Tiếp tục chọn phương thức thanh toán" : "Continue to payment method")}</Button>}</label></div>
 
             {product.type === "physical" && <div className="space-y-3 rounded-xl border border-emerald-200 bg-emerald-50/60 p-4">
               <div className="flex items-start gap-2"><MapPin className="mt-0.5 h-4 w-4 text-emerald-700" /><div><p className="text-xs font-black uppercase tracking-wide text-emerald-800">{lang === "vi" ? "Địa chỉ nhận hàng" : "Shipping address"}</p><p className="mt-1 text-[11px] text-emerald-700">{lang === "vi" ? "Bạn vẫn ở nguyên trang sản phẩm khi tạo QR." : "You can stay on this product page while creating the QR."}</p></div></div>
