@@ -106,16 +106,15 @@ describe("public SKU inventory presentation", () => {
     expect(source).toContain('Chạm để phóng to');
   });
 
-  it("offers wallet or QR payment and accessible quantity entry for each SKU", () => {
+  it("offers QR payment only and accessible quantity entry for each SKU", () => {
     const source = readFileSync(new URL("../client/src/pages/ProductDetail.tsx", import.meta.url), "utf8");
 
-    expect(source).toContain('paymentMethod === "wallet_balance"');
-    expect(source).toContain('paymentMethod === "qr"');
-    expect(source).toContain('Thanh toán bằng số dư ví');
+    expect(source).not.toContain('paymentMethod === "wallet_balance"');
+    expect(source).toContain('paymentMethod: "sepay_vietqr"');
+    expect(source).toContain('QR chuyển khoản qua SePay');
     expect(source).toContain('aria-label={`Số lượng ${formatVariantOptions(variant)}`}');
     expect(source).toContain('const [variantQuantities, setVariantQuantities]');
     expect(source).toContain('updateVariantQuantity(variant.id');
-    expect(source).toContain('paymentMethod: paymentMethod === "wallet_balance" ? "wallet_balance" : undefined');
   });
 
   it("keeps quantity controls visible in the compact inventory table", () => {

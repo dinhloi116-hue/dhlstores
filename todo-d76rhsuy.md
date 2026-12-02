@@ -44,3 +44,7 @@
 - [x] Ẩn badge và dòng “Giá sỉ từ” khỏi các thẻ/quick view sản phẩm ngoài trang chủ, giữ nguyên dữ liệu và tính giá backend.
 - [x] Thêm redirect HTTP 301 từ `/wholesale` và `/wholesale/` về `/products`.
 - [x] Tạo trang admin owner-only để xem/chỉnh sửa các mốc giá sỉ, bổ sung hồi quy và phát hành.
+
+## Gỡ ví khỏi luồng mua hàng digital — 2026-12-02
+- [x] Bỏ lựa chọn và logic thanh toán bằng ví khỏi checkout/cart và mua nhanh; giữ Gmail bắt buộc cho đơn digital và QR/SePay.
+- [x] Cập nhật hồi quy, kiểm thử, checkpoint và push GitHub main.

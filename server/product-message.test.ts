@@ -24,7 +24,8 @@ describe("product messaging CTA", () => {
   it("localizes the inline checkout modal for English visitors", () => {
     expect(detailSource).toContain('lang === "vi" ? "Thanh toán ngay tại trang sản phẩm" : "Checkout on product page"');
     expect(detailSource).toContain('lang === "vi" ? "Phương thức thanh toán" : "Payment method"');
-    expect(detailSource).toContain('lang === "vi" ? "Thanh toán bằng số dư ví" : "Pay with wallet balance"');
+    expect(detailSource).not.toContain("Pay with wallet balance");
+    expect(detailSource).toContain("Bank-transfer QR via SePay");
     expect(detailSource).toContain('lang === "vi" ? "HIỆN QR THANH TOÁN" : "SHOW PAYMENT QR"');
   });
 
