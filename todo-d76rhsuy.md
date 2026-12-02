@@ -1,5 +1,7 @@
 
-## Digital không bắt buộc email và cửa sổ tải 10 phút — 2026-12-02
-- [x] Cho phép tạo đơn digital QR/SePay không nhập email; email chỉ là tùy chọn để nhận bản sao link.
-- [x] Hiện link tải ngay sau khi thanh toán thành công, kèm cảnh báo và bộ đếm 10 phút; rời trang thì không khôi phục link từ phiên mua.
-- [x] Bổ sung hồi quy backend/frontend, chạy full test, TypeScript, build, checkpoint và push main.
+## Tài khoản Google, gợi ý guest cart và lịch sử đơn hàng — 2026-12-02
+- [x] Hiển thị avatar, tên và email người dùng đã đăng nhập trên header desktop/mobile, có fallback chữ cái đầu.
+- [x] Hiển thị popup gợi ý Google sau lần thêm sản phẩm đầu tiên của guest, không chặn giỏ hàng hoặc checkout và chỉ hiện một lần mỗi phiên.
+- [x] Hoàn thiện nhận diện tài khoản trong giao diện lịch sử đơn hàng authenticated-only, giữ tìm kiếm, lọc, chi tiết, tải xuống, mua lại và tracking.
+- [x] Hồi quy account/checkout/customer UI đạt; full suite đạt 252 passed/2 skipped, `pnpm check`, `pnpm build` và `git diff --check` đều đạt. Kiểm tra Resend ngoài mạng chỉ chạy khi bật `RUN_EXTERNAL_EMAIL_TESTS=1`.
+- [ ] Lưu checkpoint, commit và push GitHub nhánh main; xác minh hash remote.

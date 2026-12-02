@@ -15,6 +15,7 @@ import { parseYouTubeUrl } from "@/lib/youtube";
 import { formatLocalizedPrice, localizedPriceUsd } from "@/lib/pricing";
 import { getRememberedGmail, isValidGmail } from "@/lib/remembered-gmail";
 import { getPublicImageUrl, getStoragePreviewFallback } from "@/lib/image";
+import { dispatchFirstCartAdd } from "@/lib/cart-events";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -404,6 +405,7 @@ export default function ProductDetail() {
     onSuccess: () => {
       playCartSuccessSound();
       animateProductToCart();
+      dispatchFirstCartAdd({ productName, itemCount: quantity });
       const recommendedToast = addingRecommended !== null;
       toast.success(recommendedToast ? (lang === "vi" ? "Sản phẩm vừa được thêm vào giỏ hàng" : "Product just added to your cart") : (lang === 'vi' ? "Sản phẩm vừa được thêm vào giỏ hàng" : "Product just added to your cart"), { duration: 3000, position: "bottom-right", action: { label: lang === "vi" ? "Đi đến giỏ hàng" : "Go to cart", onClick: () => { window.location.href = "/cart"; } } });
       setAddingRecommended(null);
@@ -420,6 +422,7 @@ export default function ProductDetail() {
     onSuccess: result => {
       playCartSuccessSound();
       animateProductToCart();
+      dispatchFirstCartAdd({ productName, itemCount: result.addedCount });
       toast.success(lang === "vi" ? `Sản phẩm vừa được thêm vào giỏ hàng · ${result.addedCount} SKU` : `${result.addedCount} products just added to your cart`, { duration: 3000, position: "bottom-right", action: { label: lang === "vi" ? "Đi đến giỏ hàng" : "Go to cart", onClick: () => { window.location.href = "/cart"; } } });
       utils.store.cart.invalidate();
       setAdding(false);

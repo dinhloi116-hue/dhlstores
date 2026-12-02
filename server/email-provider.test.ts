@@ -5,6 +5,7 @@ describe("email provider configuration", () => {
     const apiKey = process.env.RESEND_API_KEY;
     const fromEmail = process.env.RESEND_FROM_EMAIL;
     if (!apiKey || !fromEmail) return;
+    if (process.env.RUN_EXTERNAL_EMAIL_TESTS !== "1") return;
 
     const response = await fetch("https://api.resend.com/emails", {
       method: "POST",

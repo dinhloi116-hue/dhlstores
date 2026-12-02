@@ -92,3 +92,28 @@ describe("account page layout", () => {
     expect(layoutSource).toContain("Mua thêm");
     expect(layoutSource).toContain("transition-[width]");
   });
+
+  it("shows authenticated identity and keeps first guest cart prompt optional", async () => {
+    const layoutSource = await readFile(path.resolve(process.cwd(), "client/src/components/StoreLayout.tsx"), "utf8");
+    const detailSource = await readFile(path.resolve(process.cwd(), "client/src/pages/ProductDetail.tsx"), "utf8");
+    const productsSource = await readFile(path.resolve(process.cwd(), "client/src/pages/Products.tsx"), "utf8");
+    expect(layoutSource).toContain("FIRST_CART_ADD_EVENT");
+    expect(layoutSource).toContain("dhlstores-first-cart-google-prompt");
+    expect(layoutSource).toContain("TIẾP TỤC VỚI GOOGLE");
+    expect(layoutSource).toContain("Bạn vẫn có thể tiếp tục mua và thanh toán với tư cách khách");
+    expect(layoutSource).toContain("displayUserName");
+    expect(layoutSource).toContain("displayUserEmail");
+    expect(layoutSource).toContain("userInitial");
+    expect(layoutSource).toContain("if (isAuthenticated || cartItems.length > 0) return");
+    expect(detailSource).toContain("dispatchFirstCartAdd");
+    expect(productsSource).toContain("dispatchFirstCartAdd");
+  });
+
+  it("identifies the signed-in customer on the dedicated order history page", async () => {
+    const source = await readFile(orderHistoryPagePath, "utf8");
+    expect(source).toContain("const { user, isAuthenticated } = useAuth()");
+    expect(source).toContain("accountName");
+    expect(source).toContain("accountInitial");
+    expect(source).toContain("Lịch sử đơn hàng của ${accountName}");
+    expect(source).toContain("Tiếp tục mua sắm");
+  });

@@ -16,6 +16,7 @@ import PwaInstallPrompt from "@/components/PwaInstallPrompt";
 import { getComparedProductIds } from "@/lib/customer-tools";
 import { dhlSportsLogo } from "@/lib/dhlSportsLogo";
 import { formatLocalizedPrice } from "@/lib/pricing";
+import { FIRST_CART_ADD_EVENT, FirstCartAddDetail } from "@/lib/cart-events";
 
 const toolCatalog = [
   { key: "notebook-labels", name: "Tạo Nhãn Vở Online", description: "Nhập Excel, dàn nhãn A4 và xuất PDF/PNG.", href: "/tools/notebook-labels", group: "In ấn", icon: BookOpen, tone: "amber" },
@@ -29,6 +30,8 @@ export default function StoreLayout({ children }: { children: React.ReactNode })
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [cartOpen, setCartOpen] = useState(false);
   const [authDialogOpen, setAuthDialogOpen] = useState(false);
+  const [firstCartPromptOpen, setFirstCartPromptOpen] = useState(false);
+  const [firstCartProductName, setFirstCartProductName] = useState("");
   const [showLegacyAuth, setShowLegacyAuth] = useState(false);
   const [authMode, setAuthMode] = useState<'signin' | 'signup'>('signin');
   const [authForm, setAuthForm] = useState({ name: '', username: '', email: '', password: '', confirmPassword: '' });
@@ -230,6 +233,24 @@ export default function StoreLayout({ children }: { children: React.ReactNode })
 
   const cartItems = cartQuery.data || [];
   const cartItemCount = cartItems.reduce((sum, item) => sum + item.quantity, 0);
+
+  useEffect(() => {
+    const handleFirstCartAdd = (event: Event) => {
+      if (isAuthenticated || cartItems.length > 0) return;
+      try {
+        if (sessionStorage.getItem("dhlstores-first-cart-google-prompt") === "shown") return;
+        sessionStorage.setItem("dhlstores-first-cart-google-prompt", "shown");
+      } catch {
+        // Private browsing can reject sessionStorage; the prompt is still optional.
+      }
+      const detail = (event as CustomEvent<FirstCartAddDetail>).detail;
+      setFirstCartProductName(detail?.productName || "");
+      setFirstCartPromptOpen(true);
+    };
+    window.addEventListener(FIRST_CART_ADD_EVENT, handleFirstCartAdd);
+    return () => window.removeEventListener(FIRST_CART_ADD_EVENT, handleFirstCartAdd);
+  }, [cartItems.length, isAuthenticated]);
+
   const cartSubtotal = cartItems.reduce((sum, item) => {
     const price = item.product ? parseFloat(item.product.price) + Number(item.variant?.priceAdjustment || 0) : 0;
     return sum + price * item.quantity;
@@ -248,6 +269,10 @@ export default function StoreLayout({ children }: { children: React.ReactNode })
   const formatCurrency = (val: number) => {
     return formatLocalizedPrice(val, lang);
   };
+
+  const displayUserName = user?.name?.trim() || user?.email?.split("@")[0] || (lang === "vi" ? "Khách hàng" : "Customer");
+  const displayUserEmail = user?.email || "";
+  const userInitial = displayUserName.slice(0, 1).toUpperCase();
 
   const logoPath = dhlSportsLogo;
   const submitLocalAuth = (event: React.FormEvent) => {
@@ -287,7 +312,7 @@ export default function StoreLayout({ children }: { children: React.ReactNode })
             </form>
             <button type="button" onClick={() => setCartOpen(true)} aria-label={lang === 'vi' ? 'Mở giỏ hàng' : 'Open cart'} className="relative grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white/95 text-[#0b1f5e] shadow-sm transition active:scale-95"><ShoppingBag className="h-5 w-5" />{cartItemCount > 0 && <span className="absolute -right-1 -top-1 grid min-h-5 min-w-5 place-items-center rounded-full bg-sky-300 px-1 text-[10px] font-black text-slate-950">{cartItemCount > 99 ? '99+' : cartItemCount}</span>}</button>
           </div>
-          <div className="mt-2 flex items-center justify-between px-1 text-[10px] font-bold text-white/85"><span>{lang === 'vi' ? 'Mua nhanh · Chọn SKU · Giao SPX' : 'Quick buy · Choose SKU · SPX delivery'}</span><div className="flex items-center gap-2"><Link href="/orders" aria-label={lang === 'vi' ? 'Thông báo đơn hàng' : 'Order notifications'} className="relative rounded-md p-1 hover:bg-white/10"><Bell className="h-4 w-4" />{attentionOrderCount > 0 && <span className="absolute -right-1 -top-1 grid min-h-4 min-w-4 place-items-center rounded-full bg-sky-300 px-0.5 text-[8px] font-black text-slate-950">{attentionOrderCount > 9 ? '9+' : attentionOrderCount}</span>}</Link><Link href="/account" aria-label={lang === 'vi' ? 'Tài khoản' : 'Account'} className="rounded-md p-1 hover:bg-white/10"><UserIcon className="h-4 w-4" /></Link></div></div>
+          <div className="mt-2 flex items-center justify-between px-1 text-[10px] font-bold text-white/85"><span>{lang === 'vi' ? 'Mua nhanh · Chọn SKU · Giao SPX' : 'Quick buy · Choose SKU · SPX delivery'}</span><div className="flex items-center gap-2"><Link href="/orders" aria-label={lang === 'vi' ? 'Thông báo đơn hàng' : 'Order notifications'} className="relative rounded-md p-1 hover:bg-white/10"><Bell className="h-4 w-4" />{attentionOrderCount > 0 && <span className="absolute -right-1 -top-1 grid min-h-4 min-w-4 place-items-center rounded-full bg-sky-300 px-0.5 text-[8px] font-black text-slate-950">{attentionOrderCount > 9 ? '9+' : attentionOrderCount}</span>}</Link><Link href="/account" aria-label={lang === 'vi' ? 'Tài khoản' : 'Account'} className="flex max-w-[11rem] items-center gap-1 rounded-md p-1 hover:bg-white/10">{isAuthenticated && user ? (user.avatarUrl ? <img src={user.avatarUrl} alt="" className="h-5 w-5 rounded-full object-cover" /> : <span className="grid h-5 w-5 place-items-center rounded-full bg-sky-300 text-[9px] font-black text-slate-950">{userInitial}</span>) : <UserIcon className="h-4 w-4" />}{isAuthenticated && user ? <span className="flex min-w-0 flex-col leading-none"><span className="truncate">{displayUserName}</span><span className="mt-0.5 truncate text-[8px] font-medium text-white/65">{displayUserEmail}</span></span> : <span>{lang === 'vi' ? 'Tài khoản' : 'Account'}</span>}</Link></div></div>
         </div>
       </header>
 
@@ -453,9 +478,10 @@ export default function StoreLayout({ children }: { children: React.ReactNode })
             {/* Auth / Account */}
             {isAuthenticated && user ? (
               <div className="group relative" onKeyDown={event => { if (event.key === "Escape") (event.currentTarget.querySelector("button") as HTMLButtonElement | null)?.focus(); }}>
-                <Button variant="outline" size="sm" aria-haspopup="menu" className="bg-slate-100 border-slate-200 hover:bg-slate-200 text-slate-800 font-bold gap-1.5">
-                  {user.avatarUrl ? <img src={user.avatarUrl} alt="" className="h-5 w-5 rounded-full object-cover" /> : <UserIcon className="w-4 h-4 text-sky-600" />}
-	                  <span className="hidden sm:inline">{user.name || (lang === 'vi' ? 'Khách hàng' : 'User')}</span>
+                <Button variant="outline" size="sm" aria-haspopup="menu" aria-label={`${lang === 'vi' ? 'Tài khoản của ' : 'Account for '}${displayUserName}`} className="bg-slate-100 border-slate-200 hover:bg-slate-200 text-slate-800 font-bold gap-1.5">
+                  {user.avatarUrl ? <img src={user.avatarUrl} alt={`${displayUserName} avatar`} className="h-6 w-6 rounded-full object-cover" /> : <span aria-hidden="true" className="grid h-6 w-6 place-items-center rounded-full bg-sky-100 text-[11px] font-black text-sky-700">{userInitial}</span>}
+		                  <span className="hidden max-w-[9rem] truncate sm:inline">{displayUserName}</span>
+                  <span className="hidden max-w-[11rem] truncate text-[10px] font-semibold text-slate-500 xl:inline">{displayUserEmail}</span>
                 </Button>
                 <div className="pointer-events-none invisible absolute right-0 top-full z-50 w-72 pt-2 opacity-0 translate-y-1 transition-all duration-150 group-hover:pointer-events-auto group-hover:visible group-hover:opacity-100 group-hover:translate-y-0 group-focus-within:pointer-events-auto group-focus-within:visible group-focus-within:opacity-100 group-focus-within:translate-y-0">
                   <div role="menu" className="overflow-hidden rounded-2xl border border-slate-200 bg-white py-2 shadow-2xl ring-1 ring-slate-950/5">
@@ -560,6 +586,25 @@ export default function StoreLayout({ children }: { children: React.ReactNode })
               {lang === 'vi' ? 'Đăng nhập tài khoản cũ / quản trị' : 'Sign in with a legacy / admin account'}
             </button>
           </div>}
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={firstCartPromptOpen} onOpenChange={setFirstCartPromptOpen}>
+        <DialogContent className="max-w-md overflow-hidden border-sky-200 bg-white p-0 text-slate-900">
+          <div className="bg-gradient-to-br from-sky-50 via-white to-cyan-50 p-6 sm:p-7">
+            <div className="flex items-start gap-3">
+              <div className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-sky-500 text-slate-950 shadow-sm"><ShoppingBag className="h-5 w-5" /></div>
+              <DialogHeader className="text-left">
+                <DialogTitle className="text-xl font-black text-slate-950">{lang === "vi" ? "Lưu giỏ hàng và lịch sử đơn?" : "Save your cart and order history?"}</DialogTitle>
+                <DialogDescription className="mt-1 text-sm leading-relaxed text-slate-600">{firstCartProductName ? (lang === "vi" ? `${firstCartProductName} đã được thêm vào giỏ. Đăng nhập Google để lần sau dễ tìm lại đơn hàng và giỏ hàng của bạn.` : `${firstCartProductName} was added to your cart. Sign in with Google to find your cart and orders again.`) : (lang === "vi" ? "Đăng nhập Google để lưu giỏ hàng và xem lại lịch sử đơn hàng trên nhiều lần mua." : "Sign in with Google to save your cart and review orders across purchases.")}</DialogDescription>
+              </DialogHeader>
+            </div>
+            <p className="mt-5 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-xs font-semibold leading-relaxed text-emerald-900">{lang === "vi" ? "Bạn vẫn có thể tiếp tục mua và thanh toán với tư cách khách, không bắt buộc đăng nhập." : "You can still keep shopping and check out as a guest; sign-in is optional."}</p>
+            <div className="mt-5 grid gap-2 sm:grid-cols-2">
+              <Button type="button" onClick={() => startLogin()} className="min-h-11 bg-slate-950 font-black text-white hover:bg-slate-800">{lang === "vi" ? "TIẾP TỤC VỚI GOOGLE" : "CONTINUE WITH GOOGLE"}</Button>
+              <Button type="button" variant="outline" onClick={() => setFirstCartPromptOpen(false)} className="min-h-11 border-slate-300 font-bold">{lang === "vi" ? "Để sau" : "Maybe later"}</Button>
+            </div>
+          </div>
         </DialogContent>
       </Dialog>
 

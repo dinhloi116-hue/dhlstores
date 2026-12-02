@@ -13,6 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Download, Search, Filter, Eye, ShoppingCart, Zap } from "lucide-react";
 import { getProductImagePlaceholder, getStoragePreviewFallback, isRenderableImageUrl } from "@/lib/image";
 import { formatLocalizedPrice } from "@/lib/pricing";
+import { dispatchFirstCartAdd } from "@/lib/cart-events";
 
 export default function Products({ wholesaleOnly = false }: any) {
   const [lang, setLang] = useState<Language>(getClientLanguage());
@@ -32,7 +33,7 @@ export default function Products({ wholesaleOnly = false }: any) {
   const handleQuickAdd = (product: (typeof products)[number]) => {
     if (!Number(product.price) || Number(product.price) <= 0) { toast.error(lang === 'vi' ? 'Sản phẩm chưa có giá bán' : 'This product has no active price'); return; }
     if (product.type === 'physical' && Number(product.stock) <= 0) { toast.error(lang === 'vi' ? 'Sản phẩm đang hết hàng' : 'This product is out of stock'); return; }
-    addToCartMutation.mutate({ productId: product.id, quantity: 1 }, { onSuccess: () => toast.success(lang === 'vi' ? 'Đã thêm nhanh vào giỏ hàng' : 'Added to cart', { icon: <img src={product.image} alt="" className="h-8 w-8 rounded object-cover" /> }) });
+    addToCartMutation.mutate({ productId: product.id, quantity: 1 }, { onSuccess: () => { dispatchFirstCartAdd({ productName: catalogName(product, lang), itemCount: 1 }); toast.success(lang === 'vi' ? 'Đã thêm nhanh vào giỏ hàng' : 'Added to cart', { icon: <img src={product.image} alt="" className="h-8 w-8 rounded object-cover" /> }); } });
   };
 
   const searchParams = new URLSearchParams(window.location.search);
