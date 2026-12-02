@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { vi } from "vitest";
 import { appRouter } from "./routers";
-import { bulkSetInventory, confirmManualPayment, confirmSePayPayment, createProduct, createProductVariant, DOWNLOAD_ACCESS_WINDOW_MS, getInstantDownloadsForOrder, getOrders, getOrCreateGuestUser, getPaidDownloadsForUser, getProductVariants, getSpxShippingFee, isDownloadAccessActive, replaceProductWholesaleTiers, resendOrderPaidEmail, saveProductDownloadLink } from "./db";
+import { bulkSetInventory, confirmManualPayment, confirmSePayPayment, createProduct, createProductVariant, DOWNLOAD_ACCESS_WINDOW_MS, getDownloadEmailResendHistory, getInstantDownloadsForOrder, getOrders, getOrCreateGuestUser, getPaidDownloadsForUser, getProductVariants, getSpxShippingFee, isDownloadAccessActive, replaceProductWholesaleTiers, resendOrderPaidEmail, saveProductDownloadLink, updatePaidOrderDownloadEmail } from "./db";
 import type { TrpcContext } from "./_core/context";
 import { ENV } from "./_core/env";
 
@@ -475,5 +475,30 @@ describe("DHL Stores Digital Hub API & Checkout Flow", () => {
     const retriedOrder = (await getOrders(guest.id)).find(item => item.id === checkout.orderId);
     expect(retriedOrder?.confirmationEmailSentAt).toBeInstanceOf(Date);
     resend.restore();
+  });
+
+  it("updates a paid digital order Gmail and records resend history without leaking ownership", async () => {
+    const resend = mockResend();
+    const guestToken = `${Date.now().toString(16)}${"a".repeat(40)}`.slice(0, 48);
+    const caller = appRouter.createCaller(createGuestContext(guestToken));
+    const checkout = await caller.store.quickCheckout({ email: "history.old@gmail.com", item: { productId: 1, quantity: 1 } });
+    await confirmSePayPayment({ providerTransactionId: `history-${checkout.orderId}`, transferAmount: checkout.totalAmount, transferContent: `SEVQR ${checkout.orderCode}`, gateway: "VietinBank", paymentReference: `HISTORY-${checkout.orderId}` });
+    const guest = await getOrCreateGuestUser(guestToken);
+
+    await expect(updatePaidOrderDownloadEmail(guest.id, checkout.orderId, "history.new@gmail.com")).resolves.toMatchObject({ success: true, email: "history.new@gmail.com" });
+    expect(JSON.parse(String(resend.fetchMock.mock.calls.at(-1)?.[1]?.body)).to).toEqual(["history.new@gmail.com"]);
+    await expect(getDownloadEmailResendHistory(guest.id, checkout.orderId)).resolves.toHaveLength(1);
+    await expect(updatePaidOrderDownloadEmail(guest.id, checkout.orderId, "not-an-email@example.com")).rejects.toThrow("INVALID_GMAIL");
+    await expect(getDownloadEmailResendHistory(guest.id + 9999, checkout.orderId)).rejects.toThrow("ORDER_NOT_FOUND");
+    resend.restore();
+  });
+
+  it("protects the new download-email procedures and exposes the expected UI contracts", async () => {
+    const source = await import("node:fs").then(fs => fs.readFileSync("client/src/pages/OrderHistory.tsx", "utf8"));
+    expect(source).toContain("trpc.store.downloadEmailResendHistory.useQuery");
+    expect(source).toContain("trpc.store.updateDownloadEmail.useMutation");
+    expect(source).toContain("Link tải sắp hết hạn");
+    const guestCaller = appRouter.createCaller(createGuestContext());
+    await expect(guestCaller.store.downloadEmailResendHistory({ orderId: 1 })).rejects.toMatchObject({ code: "UNAUTHORIZED" });
   });
 });

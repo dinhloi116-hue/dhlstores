@@ -281,6 +281,13 @@
       "when": 1796161201847,
       "tag": "0039_gray_radioactive_man",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "5",
+      "when": 1796176502282,
+      "tag": "0040_little_karnak",
+      "breakpoints": true
     }
   ]
 }

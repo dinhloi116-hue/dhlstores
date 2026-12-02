@@ -1,7 +1,7 @@
 import { and, desc, eq, gte, inArray, lte, ne, sql } from "drizzle-orm";
 import { createHash, randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
 import { drizzle } from "drizzle-orm/mysql2";
-import { InsertUser, adminActivity, balanceLedger, cartItems, categories, customerFavorites, customerFeedback, discountCodes, inventoryMovements, mediaAssets, orderItems as orderItemsTable, orders as ordersTable, orderTrackingEvents as orderTrackingEventsTable, paymentTransactions, productDownloadLinks, productOptionGroups, productReviews, productVariants, productWholesaleTiers, products, restockSubscriptions, sapoSyncEvents, sapoVariantMappings, shippingAddresses, siteSettings, supportConversations, supportMessages, users, visitorEvents, walletTopups, walletWithdrawals } from "../drizzle/schema";
+import { InsertUser, adminActivity, balanceLedger, cartItems, categories, customerFavorites, customerFeedback, discountCodes, downloadEmailResends, inventoryMovements, mediaAssets, orderItems as orderItemsTable, orders as ordersTable, orderTrackingEvents as orderTrackingEventsTable, paymentTransactions, productDownloadLinks, productOptionGroups, productReviews, productVariants, productWholesaleTiers, products, restockSubscriptions, sapoSyncEvents, sapoVariantMappings, shippingAddresses, siteSettings, supportConversations, supportMessages, users, visitorEvents, walletTopups, walletWithdrawals } from "../drizzle/schema";
 import { ENV } from './_core/env';
 import { getStorePromotion } from '../shared/store-promotions';
 import { sendOrderConfirmationEmail } from './order-confirmation-email';
@@ -482,6 +482,8 @@ type MemoryCustomerFavorite = { id: number; userId: number; productId: number; c
 type MemoryRestockSubscription = { id: number; userId: number; productId: number; variantId: number; status: "active" | "ready" | "cancelled"; readyAt: Date | null; createdAt: Date; updatedAt: Date };
 let memoryCustomerFavorites: MemoryCustomerFavorite[] = [];
 let memoryRestockSubscriptions: MemoryRestockSubscription[] = [];
+type MemoryDownloadEmailResend = { id: number; orderId: number; userId: number; email: string; createdAt: Date };
+let memoryDownloadEmailResends: MemoryDownloadEmailResend[] = [];
 const memoryProcessedTransactions = new Map<string, number>();
 const memoryDownloadLinks = new Map<number, string>();
 const memoryMediaAssets: Array<{ id: number; fileName: string; storageKey: string; url: string; mimeType: string; sizeBytes: number; createdAt: Date }> = [];
@@ -495,6 +497,7 @@ let nextProductVariantId = 1;
 let nextProductOptionGroupId = 1;
 let nextProductWholesaleTierId = 1;
 let nextShippingAddressId = 1;
+let nextDownloadEmailResendId = 1;
 
 async function ensureDefaultCatalog(connection: NonNullable<Awaited<ReturnType<typeof getDb>>>) {
   await connection.insert(categories).values(memoryCategories.map(category => ({
@@ -2749,7 +2752,36 @@ export async function resendOrderPaidEmail(userId: number, orderId: number) {
   });
   if (!sent) throw new Error("EMAIL_SEND_FAILED");
   manualEmailResendAt.set(key, Date.now());
+  const connection = await getDb();
+  if (connection) {
+    await connection.insert(downloadEmailResends).values({ orderId, userId, email, createdAt: new Date() });
+  } else {
+    memoryDownloadEmailResends.unshift({ id: nextDownloadEmailResendId++, orderId, userId, email, createdAt: new Date() });
+  }
   return { success: true as const };
+}
+
+export async function getDownloadEmailResendHistory(userId: number, orderId: number) {
+  const order = (await getOrders(userId, false)).find(item => item.id === orderId && !item.isDeleted);
+  if (!order) throw new Error("ORDER_NOT_FOUND");
+  const connection = await getDb();
+  if (connection) return connection.select().from(downloadEmailResends).where(and(eq(downloadEmailResends.userId, userId), eq(downloadEmailResends.orderId, orderId))).orderBy(desc(downloadEmailResends.createdAt));
+  return memoryDownloadEmailResends.filter(item => item.userId === userId && item.orderId === orderId);
+}
+
+export async function updatePaidOrderDownloadEmail(userId: number, orderId: number, email: string) {
+  const normalizedEmail = email.trim().toLowerCase();
+  if (!/^[^\s@]+@gmail\.com$/i.test(normalizedEmail)) throw new Error("INVALID_GMAIL");
+  const order = (await getOrders(userId, false)).find(item => item.id === orderId && !item.isDeleted);
+  if (!order) throw new Error("ORDER_NOT_FOUND");
+  if (order.paymentStatus !== "paid") throw new Error("ORDER_NOT_PAID");
+  if (!(await getInstantDownloadsForOrder(userId, orderId)).length) throw new Error("DOWNLOADS_EXPIRED");
+  const connection = await getDb();
+  if (connection) await connection.update(ordersTable).set({ customerEmail: normalizedEmail }).where(and(eq(ordersTable.id, orderId), eq(ordersTable.userId, userId), eq(ordersTable.paymentStatus, "paid")));
+  else { const memoryOrder = memoryOrders.find(item => item.id === orderId && item.userId === userId); if (memoryOrder) memoryOrder.customerEmail = normalizedEmail; }
+  manualEmailResendAt.delete(`${userId}:${orderId}`);
+  await resendOrderPaidEmail(userId, orderId);
+  return { success: true as const, email: normalizedEmail };
 }
 /** Xác nhận đơn hàng vật lý bằng tay khi khách chuyển vào QR Techcombank không kèm nội dung đối soát. */
 export async function confirmManualPayment(orderId: number, confirmedByUserId: number) {

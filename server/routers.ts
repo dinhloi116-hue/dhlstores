@@ -653,6 +653,37 @@ export const appRouter = router({
         }
       }),
 
+    downloadEmailResendHistory: protectedProcedure
+      .input(z.object({ orderId: z.number().int().positive() }))
+      .query(async ({ ctx, input }) => {
+        await requireActiveAccount(ctx.user!.id);
+        try {
+          return await db.getDownloadEmailResendHistory(ctx.user!.id, input.orderId);
+        } catch (error) {
+          if (error instanceof Error && error.message === "ORDER_NOT_FOUND") throw new TRPCError({ code: "NOT_FOUND", message: "Không tìm thấy đơn hàng của bạn." });
+          throw error;
+        }
+      }),
+
+    updateDownloadEmail: protectedProcedure
+      .input(z.object({ orderId: z.number().int().positive(), email: z.string().trim().email() }))
+      .mutation(async ({ ctx, input }) => {
+        await requireActiveAccount(ctx.user!.id);
+        try {
+          return await db.updatePaidOrderDownloadEmail(ctx.user!.id, input.orderId, input.email);
+        } catch (error) {
+          const message = error instanceof Error ? error.message : "EMAIL_SEND_FAILED";
+          const messages: Record<string, string> = {
+            INVALID_GMAIL: "Vui lòng nhập đúng địa chỉ Gmail để nhận link tải.",
+            ORDER_NOT_FOUND: "Không tìm thấy đơn hàng của bạn.",
+            ORDER_NOT_PAID: "Chỉ có thể đổi email cho đơn đã thanh toán thành công.",
+            DOWNLOADS_EXPIRED: "Link tải của đơn đã hết hạn sau 7 ngày.",
+            EMAIL_SEND_FAILED: "Không thể gửi email tới địa chỉ mới lúc này.",
+          };
+          throw new TRPCError({ code: message === "ORDER_NOT_FOUND" ? "NOT_FOUND" : "BAD_REQUEST", message: messages[message] || "Không thể đổi email nhận link tải." });
+        }
+      }),
+
     trackingEvents: protectedProcedure
       .input(z.object({ orderId: z.number().int().positive() }))
       .query(async ({ ctx, input }) => {

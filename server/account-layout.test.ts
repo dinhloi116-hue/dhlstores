@@ -59,6 +59,10 @@ describe("account page layout", () => {
     expect(source).toContain("trackingStage");
     expect(source).toContain("trpc.store.resendDownloadEmail.useMutation");
     expect(source).toContain("Gửi lại email tải xuống");
+    expect(source).toContain("trpc.store.downloadEmailResendHistory.useQuery");
+    expect(source).toContain("trpc.store.updateDownloadEmail.useMutation");
+    expect(source).toContain("Gmail nhận link tải");
+    expect(source).toContain("Link tải sắp hết hạn");
   });
 
   it("keeps catalog filter reset/count and cart preview hooks present", async () => {

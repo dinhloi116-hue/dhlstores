@@ -30,3 +30,8 @@
 - [x] Thêm procedure được bảo vệ để khách tự gửi lại email cho đúng đơn `paid` của mình, không lộ đơn người khác và không ảnh hưởng quyền owner/admin.
 - [x] Thêm nút “Gửi lại email tải xuống” trong lịch sử đơn hàng với trạng thái loading/thành công/lỗi và xử lý đơn hết hạn hoặc chưa paid.
 - [x] Cải thiện email digital bằng logo DHL Stores và cảnh báo hết hạn sau 7 ngày; bổ sung hồi quy, full test, TypeScript, build, checkpoint và push main.
+
+## Lịch sử resend, đổi Gmail và cảnh báo hết hạn — 2026-12-02
+- [x] Lưu và hiển thị timeline các lần gửi lại email tải trong chi tiết đơn hàng, chỉ cho chủ đơn.
+- [x] Cho phép chủ đơn `paid` đổi Gmail nhận link tải và gửi email tới địa chỉ mới.
+- [x] Hiển thị cảnh báo nổi bật khi link tải còn dưới 24 giờ; bổ sung hồi quy, kiểm thử và phát hành.

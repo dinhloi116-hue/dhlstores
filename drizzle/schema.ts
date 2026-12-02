@@ -387,6 +387,20 @@ export const orders = mysqlTable("orders", {
 export type Order = typeof orders.$inferSelect;
 export type InsertOrder = typeof orders.$inferInsert;
 
+/** Lịch sử khách yêu cầu gửi lại email tải cho đơn đã thanh toán. */
+export const downloadEmailResends = mysqlTable("download_email_resends", {
+  id: int("id").autoincrement().primaryKey(),
+  orderId: int("orderId").notNull(),
+  userId: int("userId").notNull(),
+  email: varchar("email", { length: 320 }).notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+}, table => ({
+  orderIndex: index("download_email_resends_order_idx").on(table.orderId, table.createdAt),
+  userIndex: index("download_email_resends_user_idx").on(table.userId, table.createdAt),
+}));
+
+export type DownloadEmailResend = typeof downloadEmailResends.$inferSelect;
+
 export const orderTrackingEvents = mysqlTable("order_tracking_events", {
   id: int("id").autoincrement().primaryKey(),
   orderId: int("orderId").notNull(),
