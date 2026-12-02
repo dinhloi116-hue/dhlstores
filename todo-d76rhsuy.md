@@ -25,3 +25,8 @@
 - [x] Bắt buộc khách nhập địa chỉ `@gmail.com` khi giỏ có sản phẩm digital để nhận link tải và email xác nhận.
 - [x] Kiểm tra lại ở backend sau khi xác định loại sản phẩm; không ảnh hưởng đơn vật lý.
 - [x] Bổ sung hồi quy UI/API, chạy full test, TypeScript, build, checkpoint và push main.
+
+## Gửi lại email tải xuống — 2026-12-02
+- [x] Thêm procedure được bảo vệ để khách tự gửi lại email cho đúng đơn `paid` của mình, không lộ đơn người khác và không ảnh hưởng quyền owner/admin.
+- [x] Thêm nút “Gửi lại email tải xuống” trong lịch sử đơn hàng với trạng thái loading/thành công/lỗi và xử lý đơn hết hạn hoặc chưa paid.
+- [x] Cải thiện email digital bằng logo DHL Stores và cảnh báo hết hạn sau 7 ngày; bổ sung hồi quy, full test, TypeScript, build, checkpoint và push main.

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { vi } from "vitest";
 import { appRouter } from "./routers";
-import { bulkSetInventory, confirmManualPayment, confirmSePayPayment, createProduct, createProductVariant, DOWNLOAD_ACCESS_WINDOW_MS, getInstantDownloadsForOrder, getOrders, getOrCreateGuestUser, getPaidDownloadsForUser, getProductVariants, getSpxShippingFee, isDownloadAccessActive, replaceProductWholesaleTiers, saveProductDownloadLink } from "./db";
+import { bulkSetInventory, confirmManualPayment, confirmSePayPayment, createProduct, createProductVariant, DOWNLOAD_ACCESS_WINDOW_MS, getInstantDownloadsForOrder, getOrders, getOrCreateGuestUser, getPaidDownloadsForUser, getProductVariants, getSpxShippingFee, isDownloadAccessActive, replaceProductWholesaleTiers, resendOrderPaidEmail, saveProductDownloadLink } from "./db";
 import type { TrpcContext } from "./_core/context";
 import { ENV } from "./_core/env";
 
@@ -421,12 +421,19 @@ describe("DHL Stores Digital Hub API & Checkout Flow", () => {
     expect(requestBody.html).toContain(checkout.orderCode);
     expect(requestBody.html).toContain("Bộ Font Số Áo Đấu Premier League");
     expect(requestBody.html).toContain("https://drive.google.com/file/d/direct-qr-resource/view");
+    expect(requestBody.html).toContain("logodhlstores_c8e433ed.png");
+    expect(requestBody.html).toContain("link tải hết hạn sau 7 ngày");
     expect(requestBody.text).toContain("LINK TẢI DIGITAL");
     expect(requestBody.text).toContain("https://drive.google.com/file/d/direct-qr-resource/view");
+    expect(requestBody.text).toContain("Link tải hết hạn sau 7 ngày");
     expect(requestBody.text).toContain("TỔNG THANH TOÁN: 250.000 đ");
 
+    const guest = await getOrCreateGuestUser(guestToken);
+    await expect(resendOrderPaidEmail(guest.id, checkout.orderId)).resolves.toEqual({ success: true });
+    expect(resend.fetchMock).toHaveBeenCalledTimes(2);
+
     await expect(confirmSePayPayment({ providerTransactionId: `email-sepay-${checkout.orderId}`, transferAmount: checkout.totalAmount, transferContent: `SEVQR ${checkout.orderCode}`, gateway: "VietinBank", paymentReference: `EMAIL-SEPAY-${checkout.orderId}` })).resolves.toMatchObject({ success: true, alreadyProcessed: true });
-    expect(resend.fetchMock).toHaveBeenCalledTimes(1);
+    expect(resend.fetchMock).toHaveBeenCalledTimes(2);
     resend.restore();
   });
 

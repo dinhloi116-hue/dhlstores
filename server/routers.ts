@@ -633,6 +633,26 @@ export const appRouter = router({
       return db.getOrders(ctx.user!.id, false);
     }),
 
+    resendDownloadEmail: protectedProcedure
+      .input(z.object({ orderId: z.number().int().positive() }))
+      .mutation(async ({ ctx, input }) => {
+        await requireActiveAccount(ctx.user!.id);
+        try {
+          return await db.resendOrderPaidEmail(ctx.user!.id, input.orderId);
+        } catch (error) {
+          const message = error instanceof Error ? error.message : "EMAIL_SEND_FAILED";
+          const messages: Record<string, string> = {
+            ORDER_NOT_FOUND: "Không tìm thấy đơn hàng của bạn.",
+            ORDER_NOT_PAID: "Đơn hàng chưa thanh toán thành công nên chưa thể gửi link tải.",
+            DOWNLOADS_EXPIRED: "Link tải của đơn đã hết hạn sau 7 ngày.",
+            EMAIL_NOT_FOUND: "Đơn hàng chưa có địa chỉ email nhận link.",
+            RESEND_TOO_SOON: "Bạn vừa yêu cầu gửi lại. Vui lòng thử lại sau 1 phút.",
+            EMAIL_SEND_FAILED: "Không thể gửi email lúc này. Vui lòng thử lại sau.",
+          };
+          throw new TRPCError({ code: message === "ORDER_NOT_FOUND" ? "NOT_FOUND" : "BAD_REQUEST", message: messages[message] || "Không thể gửi lại email tải xuống." });
+        }
+      }),
+
     trackingEvents: protectedProcedure
       .input(z.object({ orderId: z.number().int().positive() }))
       .query(async ({ ctx, input }) => {

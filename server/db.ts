@@ -2724,6 +2724,33 @@ async function safeNotifyOrderPaidEmail(orderId: number) {
     console.error(`[Order email] Bỏ qua lỗi notification đơn #${orderId} để không ảnh hưởng thanh toán:`, error);
   }
 }
+
+const manualEmailResendAt = new Map<string, number>();
+
+/** Gửi lại email tải cho chính chủ đơn, chỉ khi thanh toán đã paid và link còn hạn. */
+export async function resendOrderPaidEmail(userId: number, orderId: number) {
+  const order = (await getOrders(userId, false)).find(item => item.id === orderId && !item.isDeleted);
+  if (!order) throw new Error("ORDER_NOT_FOUND");
+  if (order.paymentStatus !== "paid") throw new Error("ORDER_NOT_PAID");
+  const downloads = (await getInstantDownloadsForOrder(userId, orderId))
+    .filter(download => Boolean(download.driveUrl))
+    .map(download => ({ name: download.productName, url: download.driveUrl as string }));
+  if (!downloads.length) throw new Error("DOWNLOADS_EXPIRED");
+  const email = order.customerEmail || (await getAllUsers()).find(user => user.id === userId)?.email;
+  if (!email) throw new Error("EMAIL_NOT_FOUND");
+  const key = `${userId}:${orderId}`;
+  const lastSentAt = manualEmailResendAt.get(key) || 0;
+  if (Date.now() - lastSentAt < 60_000) throw new Error("RESEND_TOO_SOON");
+  const sent = await sendOrderConfirmationEmail({
+    orderCode: order.orderCode, createdAt: order.createdAt, totalAmount: order.totalAmount, paymentMethod: order.paymentMethod, customerEmail: email,
+    shippingName: order.shippingName, shippingPhone: order.shippingPhone, shippingAddress: order.shippingAddress, shippingNote: order.shippingNote,
+    shippingFee: order.shippingFee, hasPhysicalItems: order.hasPhysicalItems, downloads,
+    items: (order.items || []).map(item => ({ name: item.product?.name || `Sản phẩm #${item.productId}`, sku: item.product?.slug, variantLabel: item.variantLabel, quantity: item.quantity, price: item.price })),
+  });
+  if (!sent) throw new Error("EMAIL_SEND_FAILED");
+  manualEmailResendAt.set(key, Date.now());
+  return { success: true as const };
+}
 /** Xác nhận đơn hàng vật lý bằng tay khi khách chuyển vào QR Techcombank không kèm nội dung đối soát. */
 export async function confirmManualPayment(orderId: number, confirmedByUserId: number) {
   const confirmationReference = `MANUAL-${orderId}-${Date.now()}`;
