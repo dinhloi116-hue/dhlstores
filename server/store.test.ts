@@ -390,19 +390,18 @@ describe("DHL Stores Digital Hub API & Checkout Flow", () => {
     expect(latePayment).toEqual({ success: false, reason: "No matching pending order" });
   });
 
-  it("requires and snapshots an email for guest checkout while keeping the order pending", async () => {
+  it("allows guest digital checkout without email while preserving optional Gmail snapshots", async () => {
     const guestToken = `a${Date.now().toString(16)}${"c".repeat(32)}`.slice(0, 48);
     const caller = appRouter.createCaller(createGuestContext(guestToken));
 
-    await expect(caller.store.checkout({ totalAmount: 0, items: [{ productId: 1, quantity: 1, price: 0 }] })).rejects.toMatchObject({ code: "BAD_REQUEST" });
-
-    await expect(caller.store.checkout({ totalAmount: 0, email: "guest.order@example.com", items: [{ productId: 1, quantity: 1, price: 0 }] })).rejects.toThrow("Gmail");
-
-    const checkout = await caller.store.checkout({ totalAmount: 0, email: "  guest.order@gmail.com  ", items: [{ productId: 1, quantity: 1, price: 0 }] });
+    const withoutEmail = await caller.store.checkout({ totalAmount: 0, items: [{ productId: 2, quantity: 1, price: 0 }] });
+    const withEmail = await caller.store.checkout({ totalAmount: 0, email: "  guest.order@gmail.com  ", items: [{ productId: 2, quantity: 1, price: 0 }] });
     const guest = await getOrCreateGuestUser(guestToken);
-    const order = (await getOrders(guest.id)).find(item => item.id === checkout.orderId);
+    const orders = await getOrders(guest.id);
 
-    expect(order).toMatchObject({ customerEmail: "guest.order@gmail.com", paymentStatus: "pending", confirmationEmailSentAt: null });
+    expect(orders.find(item => item.id === withoutEmail.orderId)).toMatchObject({ customerEmail: null, paymentStatus: "pending", confirmationEmailSentAt: null });
+    expect(orders.find(item => item.id === withEmail.orderId)).toMatchObject({ customerEmail: "guest.order@gmail.com", paymentStatus: "pending", confirmationEmailSentAt: null });
+    await expect(caller.store.quickCheckout({ item: { productId: 2, quantity: 1 } })).resolves.toMatchObject({ success: true, paymentFlow: "sepay_vietinbank", hasPhysicalItems: false });
   });
 
   it("sends one paid-order confirmation through SePay with order details and never on pending", async () => {

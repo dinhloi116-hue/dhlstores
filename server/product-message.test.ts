@@ -29,19 +29,14 @@ describe("product messaging CTA", () => {
     expect(detailSource).toContain('lang === "vi" ? "HIỆN QR THANH TOÁN" : "SHOW PAYMENT QR"');
   });
 
-  it("requires Gmail confirmation before revealing inline payment", () => {
-    expect(detailSource).toContain("const [emailConfirmed, setEmailConfirmed] = useState(false);");
-    expect(detailSource).toContain("Tiếp tục chọn phương thức thanh toán");
-    expect(detailSource).toContain("Nhập và xác nhận Gmail để tiếp tục chọn phương thức thanh toán.");
-    const confirmationIndex = detailSource.indexOf("setEmailConfirmed(true)");
-    const paymentIndex = detailSource.indexOf("product.type !== \"digital\" || emailConfirmed");
-    expect(confirmationIndex).toBeGreaterThan(-1);
-    expect(paymentIndex).toBeGreaterThan(confirmationIndex);
-    expect(detailSource).toContain("product.type === \"digital\" && !emailConfirmed");
-    expect(detailSource).toContain("aria-invalid={Boolean(emailError)}");
-    expect(detailSource).toContain("Gmail đã thay đổi. Vui lòng xác nhận lại trước khi thanh toán.");
-    expect(detailSource).toContain("rememberGmail(inlineShipping.email)");
-    expect(detailSource).toContain("getRememberedGmail()");
+  it("keeps inline digital payment open with optional email and a timed download window", () => {
+    expect(detailSource).toContain("Email nhận bản sao link tải (tùy chọn)");
+    expect(detailSource).toContain("10 * 60 * 1_000");
+    expect(detailSource).toContain("inlineDownloadDeadline");
+    expect(detailSource).toContain("https://zalo.me/0963898871");
+    expect(detailSource).toContain("https://wa.me/84963898871");
+    expect(detailSource).not.toContain("emailConfirmed");
+    expect(detailSource).toContain('lang === "vi" ? "HIỆN QR THANH TOÁN" : "SHOW PAYMENT QR"');
   });
 
   it("localizes storefront actions and supporting labels for English visitors", () => {

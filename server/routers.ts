@@ -566,7 +566,6 @@ export const appRouter = router({
       .mutation(async ({ ctx, input }) => {
         const user = await resolveStoreUser(ctx);
         const customerEmail = input.email || user.email || undefined;
-        if (!customerEmail) throw new TRPCError({ code: "BAD_REQUEST", message: "Vui lòng nhập email để nhận xác nhận thanh toán." });
         const order = await db.createOrder(user.id, { ...input, customerEmail });
         if (input.paymentMethod === "wallet_balance") {
           const payment = await db.payOrderWithWalletBalance(user.id, order.orderId);
@@ -590,7 +589,6 @@ export const appRouter = router({
       .mutation(async ({ ctx, input }) => {
         const user = await resolveStoreUser(ctx);
         const customerEmail = input.email || user.email || undefined;
-        if (!customerEmail) throw new TRPCError({ code: "BAD_REQUEST", message: "Vui lòng nhập email để nhận xác nhận thanh toán." });
         const order = await db.createOrder(user.id, { totalAmount: 0, customerEmail, internationalPricing: input.internationalPricing, items: [{ ...input.item, price: 0 }], shipping: input.shipping, clearCart: false });
         if (input.paymentMethod === "wallet_balance") {
           const payment = await db.payOrderWithWalletBalance(user.id, order.orderId);

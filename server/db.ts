@@ -2595,9 +2595,6 @@ export async function createOrder(userId: number, data: {
   const hasPhysicalItems = verifiedItems.some(item => item.isPhysical);
   const hasDigitalItems = verifiedItems.some(item => !item.isPhysical);
   const hasPreorderItems = false;
-  if (hasDigitalItems && !/^[^\s@]+@gmail\.com$/i.test(data.customerEmail?.trim() || "")) {
-    throw new Error("Đơn digital bắt buộc dùng địa chỉ Gmail để nhận link tải tự động");
-  }
   if (hasPhysicalItems && (!data.shipping?.name || !data.shipping.phone || !data.shipping.address)) throw new Error("Vui lòng điền đủ thông tin nhận hàng");
   const shippingWeightGrams = verifiedItems.reduce((sum, item) => sum + (item.isPhysical ? item.weightGrams * item.quantity : 0), 0);
   const totalQuantity = verifiedItems.reduce((sum, item) => sum + item.quantity, 0);
