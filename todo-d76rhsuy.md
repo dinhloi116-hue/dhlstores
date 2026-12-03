@@ -32,3 +32,8 @@
 - [x] Đưa bảng size Fan Version từ ảnh người dùng vào phần hướng dẫn size của áo fan retro.
 - [x] Giữ nguyên SKU, giá, tồn kho, gallery và luồng thanh toán.
 - [x] Thêm hồi quy, chạy check/test/build và lưu checkpoint.
+
+## Chuyển bảng size fan retro sang text — 2026-12-03
+- [x] Thay ảnh bảng size bằng bảng text responsive với dữ liệu S–XXXL.
+- [x] Chỉ áp dụng bảng này cho toàn bộ sản phẩm fan retro, không áp dụng nhầm cho HD khác.
+- [x] Thêm hồi quy, chạy check/test/build và lưu checkpoint.

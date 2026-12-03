@@ -485,9 +485,12 @@ describe("HD football purchase selector", () => {
     expect(source).toContain('const hdSizeGroup = optionGroups.find(group => group.name === "Kích cỡ");');
     expect(source).toContain('id="hd-size-chart"');
     expect(source).toContain('id="hd-measurement-chart"');
+    expect(source).toContain('const isFanRetroProduct = product?.type === "physical"');
     expect(source).toContain("Bảng size áo Fan Version");
-    expect(source).toContain("/manus-storage/public/fan-size-chart_b3b3b1c8.png");
-    expect(source).toContain("size S đến XXXL");
+    expect(source).toContain('fanRetroSizeRows');
+    expect(source).toContain('"102 cm", "106 cm", "109 cm", "113 cm", "116 cm", "122 cm"');
+    expect(source).toContain('"160–175 cm", "175–180 cm", "180–185 cm", "185–190 cm", "190–195 cm", "195–200 cm"');
+    expect(source).not.toContain('/manus-storage/public/fan-size-chart_b3b3b1c8.png');
     expect(source).toContain("Out-of-stock sizes cannot be purchased");
     expect(source).not.toContain("const orderableHd = isHdFootballProduct;");
     expect(source).toContain("Math.max(0, variant.stock)");
