@@ -21,3 +21,9 @@
 - [x] Áp dụng layout tối giản cho HD ở mọi breakpoint, không chỉ mobile; ẩn các khối phụ còn render bên dưới.
 - [x] Hiển thị video Shorts đã gắn theo cách gọn, không làm khôi phục trang dài.
 - [x] Hồi quy, check/build, kiểm tra screenshot và push main.
+
+## Hoàn thiện liên hệ, video và đánh giá ngắn cho HD — 2026-12-03
+- [x] Tăng hiệu ứng hover/nhấn cho nút Zalo và WhatsApp.
+- [x] Hiển thị Shorts theo khung dọc gọn, phù hợp mobile.
+- [x] Thêm đánh giá tóm tắt ngay dưới hai nút liên hệ, không mở lại review dài.
+- [x] Hồi quy, check/build và push main.
