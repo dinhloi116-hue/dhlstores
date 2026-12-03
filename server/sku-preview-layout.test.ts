@@ -56,6 +56,20 @@ describe("public SKU inventory presentation", () => {
     expect(source).toContain('Priority order contacts');
   });
 
+  it("makes fan retro products contact-first and removes cart actions", () => {
+    const productSource = readFileSync(new URL("../client/src/pages/ProductDetail.tsx", import.meta.url), "utf8");
+    const layoutSource = readFileSync(new URL("../client/src/components/StoreLayout.tsx", import.meta.url), "utf8");
+
+    expect(productSource).toContain("<StoreLayout hideCart={isFanRetroProduct}>");
+    expect(productSource).toContain("Nhắn Zalo để đặt hàng");
+    expect(productSource).toContain('href="tel:+84963898871"');
+    expect(productSource).toContain("Hotline/Zalo/WhatsApp: ");
+    expect(productSource).toContain("isFanRetroProduct ? <a href=\"https://zalo.me/0963898871\"");
+    expect(layoutSource).toContain("hideCart = false");
+    expect(layoutSource).toContain("{!hideCart && isAuthenticated && <div className=\"group/floating-cart");
+    expect(layoutSource).toContain("{!hideCart && <div className=\"group/cart relative\">");
+  });
+
   it("opens a hover preview from the whole SKU row when that SKU has an image", () => {
     const source = readFileSync(new URL("../client/src/pages/ProductDetail.tsx", import.meta.url), "utf8");
 

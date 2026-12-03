@@ -43,3 +43,9 @@
 - [x] Đưa nút Zalo/WhatsApp ngay sau số lượng để ưu tiên nhắn shop.
 - [x] Đặt hiển thị tồn kho áo fan retro là Có sẵn và cập nhật SKU full kho.
 - [x] Thêm hồi quy, chạy check/test/build và lưu checkpoint.
+
+## Ưu tiên nhắn Zalo và ẩn giỏ hàng áo retro — 2026-12-03
+- [x] Đổi CTA chính của áo retro thành “Nhắn Zalo để đặt hàng” và không hiển thị thao tác mua qua giỏ.
+- [x] Ẩn nút/header và giỏ nổi trên trang chi tiết các mẫu áo retro, không ảnh hưởng sản phẩm khác.
+- [x] Hiển thị số điện thoại trực tiếp bên dưới nút Zalo và WhatsApp.
+- [x] Thêm hồi quy, chạy check/test/build và lưu checkpoint.
