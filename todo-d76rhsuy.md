@@ -4,3 +4,8 @@
 - [x] Sản phẩm ID `660001`, slug `ao-retro-manchester-united-2012-13-do-caro-van-persie-20`, danh mục `Quần Áo Bóng Đá` ID `30011`; cập nhật mô tả/spec Việt-Anh theo Google Doc chính, giữ thông tin giá và 10 SKU, không đưa chi phí nhập/kho nội bộ ra storefront; giữ lưu ý chưa có chứng từ xác nhận chính hãng hoặc được cấp phép.
 - [x] Bật công khai `isActive=1` theo xác nhận của người dùng; giữ `stock=0` ở sản phẩm và từng SKU, `purchaseLayout=marketplace`, `weightGrams=250`. Public tRPC kiểm tra thành công: productBySlug HTTP 200, gallery 21 ảnh, productVariants 10 SKU và tất cả SKU tồn kho 0; không phát sinh order/payment/cart.
 - [x] Kiểm thử hồi quy trước khi phát hành: full test 252 pass/2 skip, test mục tiêu catalog/store/product detail 68 pass, `pnpm check`, `pnpm build` và `git diff --check` đạt. Cảnh báo chunk lớn hiện hữu, không liên quan hạng mục này. SQL tham chiếu lưu ngoài workspace tại `/home/ubuntu/dhlstores-import-1E4Bo1P1/import-product.sql`.
+
+## Tinh gọn giao diện trang chi tiết áo bóng đá — 2026-12-03
+- [x] Rút gọn luồng chọn Kiểu/Size, loại bỏ khu vực hành động bị lặp trên mobile, giữ nút mua và nhắn shop dễ thấy.
+- [x] Thu gọn bảng giá/thông số thành phần mở rộng, không thay đổi giá, SKU, tồn kho hoặc thanh toán.
+- [x] Viết/chạy hồi quy UI, kiểm tra responsive mobile/desktop, check/build và lưu checkpoint.

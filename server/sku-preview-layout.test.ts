@@ -537,3 +537,21 @@ describe("product URL compatibility and friendly not found states", () => {
     expect(notFoundSource).toContain("Về trang chủ");
   });
 });
+
+describe("compact football product detail mobile layout", () => {
+  it("keeps one primary mobile action bar and collapses supporting information", () => {
+    const source = readFileSync(new URL("../client/src/pages/ProductDetail.tsx", import.meta.url), "utf8");
+
+    expect(source).toContain('id="product-purchase-actions"');
+    expect(source).toContain("fixed inset-x-0 bottom-16");
+    expect(source).toContain('id="hd-size-chart"');
+    expect(source).toContain('id="hd-measurement-chart"');
+    expect(source).toContain('id="product-specs"');
+    expect(source).toContain("<details");
+    expect(source).toContain("Chọn Không in hoặc Có in (nhãn shop)");
+    expect(source).toContain("variantQuantities");
+    expect(source).toContain('paymentMethod: "sepay_vietqr"');
+    expect(source).toContain('href="https://zalo.me/0963898871"');
+    expect(source).toContain('className="hidden rounded-xl border border-sky-200 bg-sky-50/70 p-3 sm:block"');
+  });
+});
