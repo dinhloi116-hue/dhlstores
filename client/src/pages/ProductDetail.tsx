@@ -750,11 +750,14 @@ export default function ProductDetail() {
               </div>
             )}
 
-            <div className="mt-3 rounded-xl border border-cyan-200 bg-cyan-50/70 p-3">
+            {isHdFootballProduct ? <div className="mt-3 grid grid-cols-2 gap-2" aria-label={lang === "vi" ? "Liên hệ đặt hàng" : "Order contacts"}>
+              <a href="https://zalo.me/0963898871" target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-[#0068ff] px-3 py-3 text-xs font-black text-white shadow-sm transition hover:bg-[#0057d9] active:scale-[0.98]"><MessageCircle className="h-4 w-4" />Zalo</a>
+              <a href="https://wa.me/84963898871" target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-[#16a34a] px-3 py-3 text-xs font-black text-white shadow-sm transition hover:bg-[#15803d] active:scale-[0.98]"><MessageCircle className="h-4 w-4" />WhatsApp</a>
+            </div> : <div className="mt-3 rounded-xl border border-cyan-200 bg-cyan-50/70 p-3">
               {lang === "vi" ? <button type="button" onClick={() => window.dispatchEvent(new CustomEvent("dhlstores-open-product-chat", { detail: { productName: catalogName(product, lang), productSlug: product.slug } }))} className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-cyan-300 bg-white px-4 py-3 text-sm font-black text-cyan-800 shadow-sm transition hover:-translate-y-0.5 hover:border-cyan-500 hover:bg-cyan-100 focus:outline-none focus:ring-2 focus:ring-cyan-400"><MessageCircle className="h-4 w-4" />Để lại lời nhắn cho shop</button> : <a href="https://wa.me/84963898871" target="_blank" rel="noreferrer" className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-emerald-300 bg-white px-4 py-3 text-sm font-black text-emerald-700 shadow-sm transition hover:-translate-y-0.5 hover:border-emerald-500 hover:bg-emerald-50 focus:outline-none focus:ring-2 focus:ring-emerald-400"><MessageCircle className="h-4 w-4" />Message on WhatsApp</a>}
               <p className="mt-1.5 text-center text-[11px] text-cyan-900/70">{lang === "vi" ? "Hỏi về sản phẩm này trực tiếp trong DHL Stores" : "Ask about this product directly inside DHL Stores"}</p>
-            </div>
-            {product.type === "physical" && <div className="hidden rounded-xl border border-sky-200 bg-sky-50/70 p-3 sm:block">
+            </div>}
+            {product.type === "physical" && !isHdFootballProduct && <div className="hidden rounded-xl border border-sky-200 bg-sky-50/70 p-3 sm:block">
               <p className="text-xs font-black text-sky-900">{lang === "vi" ? "Cần hỏi nhanh về sản phẩm?" : "Need a quick product answer?"}</p>
               <div className="mt-2 grid grid-cols-2 gap-2">
                 <a href="https://zalo.me/0963898871" target="_blank" rel="noreferrer" className="inline-flex items-center justify-center rounded-lg bg-blue-600 px-3 py-2 text-xs font-black text-white hover:bg-blue-700">Nhắn Zalo</a>

@@ -9,3 +9,10 @@
 - [x] Rút gọn luồng chọn Kiểu/Size, loại bỏ khu vực hành động bị lặp trên mobile, giữ nút mua và nhắn shop dễ thấy.
 - [x] Thu gọn bảng giá/thông số thành phần mở rộng, không thay đổi giá, SKU, tồn kho hoặc thanh toán.
 - [x] Viết/chạy hồi quy UI, kiểm tra responsive mobile/desktop, check/build và lưu checkpoint.
+
+## Tối giản layout HD theo mẫu người dùng — 2026-12-03
+- [x] Giữ bố cục ngắn: tiêu đề, giá, vận chuyển, Kiểu, Kích cỡ, Số lượng và CTA mua.
+- [x] Đặt hai liên kết Zalo và WhatsApp ngay bên dưới khu vực mua; không lặp card liên hệ.
+- [x] Viết/chạy hồi quy, check/build và đồng bộ main.
+
+- [x] Gắn video YouTube Shorts `https://www.youtube.com/shorts/mj5anEC1H3k` vào sản phẩm Manchester United 2012/13 ID `660001`; SQL xác minh trả đúng slug và videoUrl.

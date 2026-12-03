@@ -552,6 +552,9 @@ describe("compact football product detail mobile layout", () => {
     expect(source).toContain("variantQuantities");
     expect(source).toContain('paymentMethod: "sepay_vietqr"');
     expect(source).toContain('href="https://zalo.me/0963898871"');
+    expect(source).toContain('href="https://wa.me/84963898871"');
+    expect(source).toContain('aria-label={lang === "vi" ? "Liên hệ đặt hàng" : "Order contacts"}');
+    expect(source).toContain("isHdFootballProduct ? <div className=\"mt-3 grid grid-cols-2 gap-2\"");
     expect(source).toContain('className="hidden rounded-xl border border-sky-200 bg-sky-50/70 p-3 sm:block"');
   });
 });
