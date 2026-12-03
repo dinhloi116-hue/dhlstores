@@ -556,5 +556,10 @@ describe("compact football product detail mobile layout", () => {
     expect(source).toContain('aria-label={lang === "vi" ? "Liên hệ đặt hàng" : "Order contacts"}');
     expect(source).toContain("isHdFootballProduct ? <div className=\"mt-3 grid grid-cols-2 gap-2\"");
     expect(source).toContain('className="hidden rounded-xl border border-sky-200 bg-sky-50/70 p-3 sm:block"');
+    expect(source).toContain('{!isHdFootballProduct && <section id="digital-description"');
+    expect(source).toContain('{!isHdFootballProduct && <section id="product-reviews"');
+    expect(source).toContain('{youtubeVideo && isHdFootballProduct && <a');
+    expect(source).toContain('Xem video giới thiệu áo');
+    expect(source).toContain('{!isHdFootballProduct && recommendedProducts.length > 0');
   });
 });

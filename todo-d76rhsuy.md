@@ -16,3 +16,8 @@
 - [x] Viết/chạy hồi quy, check/build và đồng bộ main.
 
 - [x] Gắn video YouTube Shorts `https://www.youtube.com/shorts/mj5anEC1H3k` vào sản phẩm Manchester United 2012/13 ID `660001`; SQL xác minh trả đúng slug và videoUrl.
+
+## Sửa dứt điểm layout HD còn dài sau khi reload — 2026-12-03
+- [x] Áp dụng layout tối giản cho HD ở mọi breakpoint, không chỉ mobile; ẩn các khối phụ còn render bên dưới.
+- [x] Hiển thị video Shorts đã gắn theo cách gọn, không làm khôi phục trang dài.
+- [x] Hồi quy, check/build, kiểm tra screenshot và push main.
