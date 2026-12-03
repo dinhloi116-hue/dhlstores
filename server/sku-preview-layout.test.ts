@@ -84,6 +84,18 @@ describe("public SKU inventory presentation", () => {
     expect(layoutSource).toContain("PhoneCall");
   });
 
+  it("includes selected size/color in Zalo messages and shows realtime support status", () => {
+    const productSource = readFileSync(new URL("../client/src/pages/ProductDetail.tsx", import.meta.url), "utf8");
+    const layoutSource = readFileSync(new URL("../client/src/components/StoreLayout.tsx", import.meta.url), "utf8");
+
+    expect(productSource).toContain("const selectedProductOptions = selectedVariant ? formatVariantOptions(selectedVariant)");
+    expect(productSource).toContain("Kích thước/màu sắc: ${selectedProductOptions}");
+    expect(productSource).toContain("const supportIsOpen = supportNow.getHours() >= 8 && supportNow.getHours() < 22;");
+    expect(productSource).toContain("Đang hỗ trợ");
+    expect(productSource).toContain("Ngoài giờ");
+    expect(layoutSource).toContain("motion-safe:animate-[pulse_2.4s_ease-in-out_infinite]");
+  });
+
   it("opens a hover preview from the whole SKU row when that SKU has an image", () => {
     const source = readFileSync(new URL("../client/src/pages/ProductDetail.tsx", import.meta.url), "utf8");
 

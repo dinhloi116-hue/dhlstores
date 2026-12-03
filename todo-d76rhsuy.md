@@ -55,3 +55,9 @@
 - [x] Thêm nút gọi điện cố định ở góc dưới trên giao diện mobile.
 - [x] Hiển thị giờ làm việc và hỗ trợ cạnh số hotline.
 - [x] Thêm hồi quy, chạy check/test/build và lưu checkpoint.
+
+## Hoàn thiện thông tin liên hệ realtime — 2026-12-03
+- [x] Bổ sung kích thước, màu sắc hoặc thuộc tính SKU vào nội dung Zalo tự động.
+- [x] Thêm pulse animation nhẹ cho nút gọi điện cố định trên mobile.
+- [x] Hiển thị tự động trạng thái “Đang hỗ trợ” hoặc “Ngoài giờ” cạnh hotline theo thời gian thực.
+- [x] Thêm hồi quy, chạy check/test/build và lưu checkpoint.
