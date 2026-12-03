@@ -53,7 +53,7 @@ describe("public SKU inventory presentation", () => {
     expect(source).toContain("const hdPriceMax");
     expect(source).toContain("variants.length > 1 && !isHdFootballProduct");
     expect(source).toContain("{!isHdFootballProduct && skuInventoryPanel}");
-    expect(source).toContain('lang === "vi" ? "Thêm vào giỏ hàng" : "Add to cart"');
+    expect(source).toContain('Priority order contacts');
   });
 
   it("opens a hover preview from the whole SKU row when that SKU has an image", () => {
@@ -90,7 +90,7 @@ describe("public SKU inventory presentation", () => {
     expect(source).toContain("h-14 w-14 shrink-0");
     expect(source).toContain('hidden lg:block">{skuBatchSelector}</div>');
     expect(source).toContain("hidden min-h-[8.25rem]");
-    expect(source).toContain("hidden gap-2 sm:grid sm:grid-cols-2 lg:grid");
+    expect(source).not.toContain("hidden gap-2 sm:grid sm:grid-cols-2 lg:grid");
     expect(source).toContain("fixed inset-x-0 bottom-16");
     expect(source).toContain("Giao hàng");
     expect(source).toContain("Chọn phiên bản & xem tồn kho");
@@ -482,8 +482,8 @@ describe("HD football purchase selector", () => {
     const source = readFileSync(new URL("../client/src/pages/ProductDetail.tsx", import.meta.url), "utf8");
 
     expect(source).toContain('const normalizeOptionName = (name: string) => /kích\\s*(cỡ|thước)|size/i.test(name) ? "Kích cỡ" : name.trim();');
-    expect(source).toContain('const hdSizeGroup = optionGroups.find(group => group.name === "Kích cỡ");');
-    expect(source).toContain('id="hd-size-chart"');
+    expect(source).not.toContain('const hdSizeGroup = optionGroups.find(group => group.name === "Kích cỡ");');
+    expect(source).not.toContain('id="hd-size-chart"');
     expect(source).toContain('id="hd-measurement-chart"');
     expect(source).toContain('const isFanRetroProduct = product?.type === "physical"');
     expect(source).toContain("Bảng size áo Fan Version");
@@ -491,7 +491,10 @@ describe("HD football purchase selector", () => {
     expect(source).toContain('"102 cm", "106 cm", "109 cm", "113 cm", "116 cm", "122 cm"');
     expect(source).toContain('"160–175 cm", "175–180 cm", "180–185 cm", "185–190 cm", "190–195 cm", "195–200 cm"');
     expect(source).not.toContain('/manus-storage/public/fan-size-chart_b3b3b1c8.png');
-    expect(source).toContain("Out-of-stock sizes cannot be purchased");
+    expect(source).not.toContain("Out-of-stock sizes cannot be purchased");
+    expect(source).not.toContain("Bảng size & giá theo kiểu");
+    expect(source).toContain("Priority order contacts");
+    expect(source).toContain("Kho: {isHdFootballProduct ?");
     expect(source).not.toContain("const orderableHd = isHdFootballProduct;");
     expect(source).toContain("Math.max(0, variant.stock)");
     expect(source).toContain("https://zalo.me/0963898871");
@@ -547,7 +550,7 @@ describe("compact football product detail mobile layout", () => {
 
     expect(source).toContain('id="product-purchase-actions"');
     expect(source).toContain("fixed inset-x-0 bottom-16");
-    expect(source).toContain('id="hd-size-chart"');
+    expect(source).not.toContain('id="hd-size-chart"');
     expect(source).toContain('id="hd-measurement-chart"');
     expect(source).toContain('id="product-specs"');
     expect(source).toContain("<details");
@@ -556,7 +559,7 @@ describe("compact football product detail mobile layout", () => {
     expect(source).toContain('paymentMethod: "sepay_vietqr"');
     expect(source).toContain('href="https://zalo.me/0963898871"');
     expect(source).toContain('href="https://wa.me/84963898871"');
-    expect(source).toContain('aria-label={lang === "vi" ? "Liên hệ đặt hàng" : "Order contacts"}');
+    expect(source).toContain('aria-label={lang === "vi" ? "Ưu tiên liên hệ đặt hàng" : "Priority order contacts"}');
     expect(source).toContain("isHdFootballProduct ? <>");
     expect(source).toContain('className="hidden rounded-xl border border-sky-200 bg-sky-50/70 p-3 sm:block"');
     expect(source).toContain('{!isHdFootballProduct && <section id="digital-description"');
@@ -566,7 +569,7 @@ describe("compact football product detail mobile layout", () => {
     expect(source).toContain('aspect-[9/16]');
     expect(source).toContain('max-w-[220px]');
     expect(source).toContain('hover:-translate-y-0.5');
-    expect(source).toContain('hover:shadow-[0_8px_18px_rgba(0,104,255,0.3)]');
+    expect(source).toContain('hover:shadow-[0_10px_22px_rgba(0,104,255,0.35)]');
     expect(source).toContain('Đánh giá tóm tắt');
     expect(source).toContain('reviewItems.length ? reviewAverage.toFixed(1)');
     expect(source).toContain('<iframe src={youtubeVideo.embedUrl}');

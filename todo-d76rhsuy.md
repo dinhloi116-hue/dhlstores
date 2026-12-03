@@ -37,3 +37,9 @@
 - [x] Thay ảnh bảng size bằng bảng text responsive với dữ liệu S–XXXL.
 - [x] Chỉ áp dụng bảng này cho toàn bộ sản phẩm fan retro, không áp dụng nhầm cho HD khác.
 - [x] Thêm hồi quy, chạy check/test/build và lưu checkpoint.
+
+## Tinh gọn luồng mua và full kho áo fan retro — 2026-12-03
+- [x] Bỏ bảng giá Kiểu × Size bị lặp, chỉ giữ một luồng chọn và một cụm CTA chính.
+- [x] Đưa nút Zalo/WhatsApp ngay sau số lượng để ưu tiên nhắn shop.
+- [x] Đặt hiển thị tồn kho áo fan retro là Có sẵn và cập nhật SKU full kho.
+- [x] Thêm hồi quy, chạy check/test/build và lưu checkpoint.
