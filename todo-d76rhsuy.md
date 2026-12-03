@@ -27,3 +27,8 @@
 - [x] Hiển thị Shorts theo khung dọc gọn, phù hợp mobile.
 - [x] Thêm đánh giá tóm tắt ngay dưới hai nút liên hệ, không mở lại review dài.
 - [x] Hồi quy, check/build và push main.
+
+## Cập nhật bảng size áo fan retro — 2026-12-03
+- [x] Đưa bảng size Fan Version từ ảnh người dùng vào phần hướng dẫn size của áo fan retro.
+- [x] Giữ nguyên SKU, giá, tồn kho, gallery và luồng thanh toán.
+- [x] Thêm hồi quy, chạy check/test/build và lưu checkpoint.
