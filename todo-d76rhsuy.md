@@ -1,7 +1,5 @@
-
-## Tài khoản Google, gợi ý guest cart và lịch sử đơn hàng — 2026-12-02
-- [x] Hiển thị avatar, tên và email người dùng đã đăng nhập trên header desktop/mobile, có fallback chữ cái đầu.
-- [x] Hiển thị popup gợi ý Google sau lần thêm sản phẩm đầu tiên của guest, không chặn giỏ hàng hoặc checkout và chỉ hiện một lần mỗi phiên.
-- [x] Hoàn thiện nhận diện tài khoản trong giao diện lịch sử đơn hàng authenticated-only, giữ tìm kiếm, lọc, chi tiết, tải xuống, mua lại và tracking.
-- [x] Hồi quy account/checkout/customer UI đạt; full suite đạt 252 passed/2 skipped, `pnpm check`, `pnpm build` và `git diff --check` đều đạt. Kiểm tra Resend ngoài mạng chỉ chạy khi bật `RUN_EXTERNAL_EMAIL_TESTS=1`.
-- [x] Lưu checkpoint WebDev `2d238d47`; commit, push GitHub nhánh `main` và xác minh hash remote hoàn tất sau khi đồng bộ.
+## Nhập sản phẩm Manchester United 2012-13 từ Google Drive — 2026-12-03
+- [x] Đọc và đối chiếu Google Doc, SEO Markdown, QA/TXT và toàn bộ sheet Excel; xác định đủ thông tin song ngữ, giá, SKU/biến thể, tồn kho, MOQ và dữ liệu SEO. Nguồn ghi 10 SKU theo 2 kiểu in × 5 size; giá không in 230.000đ, có in V20 470.000đ; tồn kho 0; khối lượng 250g; trạng thái SEO `REVIEW_REQUIRED` do ảnh bìa ghi Pink Away nhưng hồ sơ ghi Home.
+- [x] Tải, kiểm tra và đối chiếu toàn bộ ảnh folder chính cùng folder `Ảnh đăng bán Shopee`; loại một bản trùng và upload 21 ảnh vào project storage. Ảnh đại diện dùng storage path đã kiểm chứng; gallery database có đủ 21 ảnh.
+- [x] Tạo sản phẩm nháp/ẩn bán ID `660001`, slug `ao-retro-manchester-united-2012-13-do-caro-van-persie-20`, danh mục `Quần Áo Bóng Đá` ID `30011`, song ngữ, gallery đầy đủ, `stock=0`, `isActive=0`, `orderOnly=0`, `purchaseLayout=marketplace`, `weightGrams=250`; tạo 2 option group đúng thứ tự và đủ 10 SKU, giữ giá vốn 131.200đ/225.500đ và tồn từng SKU bằng 0.
+- [x] Xác minh storefront không trả sản phẩm inactive: danh sách công khai không có ID `660001`, slug nháp trả 404; không phát sinh order/payment/cart mới. Helper nội bộ thật trả về sản phẩm ID `660001` với gallery 21 ảnh, 2 option group và 10 SKU đúng thứ tự/giá/giá vốn/tồn; không tạo giao dịch mua thử vì draft không được public. Test mục tiêu `store.test.ts`, `sku-preview-layout.test.ts`, `product-image-fallback.test.ts`, `catalog-upload.test.ts`: 68/68 pass. Full test: 65 file đạt, 252 test pass, 2 skip có chủ đích; `pnpm check` đạt; `pnpm build` đạt với cảnh báo chunk lớn hiện hữu; `git diff --check` đạt. Dữ liệu tham chiếu SQL được lưu ngoài workspace tại `/home/ubuntu/dhlstores-import-1E4Bo1P1/import-product.sql`.
