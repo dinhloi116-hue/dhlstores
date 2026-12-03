@@ -64,10 +64,24 @@ describe("public SKU inventory presentation", () => {
     expect(productSource).toContain("Nhắn Zalo để đặt hàng");
     expect(productSource).toContain('href="tel:+84963898871"');
     expect(productSource).toContain("Hotline/Zalo/WhatsApp: ");
-    expect(productSource).toContain("isFanRetroProduct ? <a href=\"https://zalo.me/0963898871\"");
+    expect(productSource).toContain("isFanRetroProduct ? <a href={zaloOrderHref}");
     expect(layoutSource).toContain("hideCart = false");
     expect(layoutSource).toContain("{!hideCart && isAuthenticated && <div className=\"group/floating-cart");
     expect(layoutSource).toContain("{!hideCart && <div className=\"group/cart relative\">");
+  });
+
+  it("adds product-aware Zalo messaging, mobile click-to-call, and support hours", () => {
+    const productSource = readFileSync(new URL("../client/src/pages/ProductDetail.tsx", import.meta.url), "utf8");
+    const layoutSource = readFileSync(new URL("../client/src/components/StoreLayout.tsx", import.meta.url), "utf8");
+
+    expect(productSource).toContain("const zaloOrderHref = `https://zalo.me/0963898871?text=${encodeURIComponent(");
+    expect(productSource).toContain("Xin chào shop, tôi muốn đặt áo: ${productName}");
+    expect(productSource).toContain("href={zaloOrderHref}");
+    expect(productSource).toContain("Hỗ trợ 8:00–22:00 hằng ngày");
+    expect(layoutSource).toContain('href="tel:+84963898871"');
+    expect(layoutSource).toContain("Gọi ngay");
+    expect(layoutSource).toContain("md:hidden");
+    expect(layoutSource).toContain("PhoneCall");
   });
 
   it("opens a hover preview from the whole SKU row when that SKU has an image", () => {

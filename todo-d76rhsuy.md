@@ -49,3 +49,9 @@
 - [x] Ẩn nút/header và giỏ nổi trên trang chi tiết các mẫu áo retro, không ảnh hưởng sản phẩm khác.
 - [x] Hiển thị số điện thoại trực tiếp bên dưới nút Zalo và WhatsApp.
 - [x] Thêm hồi quy, chạy check/test/build và lưu checkpoint.
+
+## Bổ sung liên hệ nhanh cho áo retro — 2026-12-03
+- [x] Tự điền tên sản phẩm vào nội dung tin nhắn khi bấm Zalo đặt hàng.
+- [x] Thêm nút gọi điện cố định ở góc dưới trên giao diện mobile.
+- [x] Hiển thị giờ làm việc và hỗ trợ cạnh số hotline.
+- [x] Thêm hồi quy, chạy check/test/build và lưu checkpoint.
