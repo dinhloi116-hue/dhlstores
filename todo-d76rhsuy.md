@@ -61,3 +61,9 @@
 - [x] Thêm pulse animation nhẹ cho nút gọi điện cố định trên mobile.
 - [x] Hiển thị tự động trạng thái “Đang hỗ trợ” hoặc “Ngoài giờ” cạnh hotline theo thời gian thực.
 - [x] Thêm hồi quy, chạy check/test/build và lưu checkpoint.
+
+## Bổ sung PNG lẻ từ ZIP Bộ Digital Patch Việt Nam — 2026-12-04
+- [x] Tách đúng 6 PNG RGBA từ ZIP giao khách; không dùng link Drive trên storefront.
+- [x] Upload 6 PNG vào project storage và cập nhật gallery sản phẩm digital ID `690001` với cover, 2 preview tổng hợp và 6 PNG lẻ.
+- [x] Giữ ZIP ở private storage `/storage/private/digital-patch-vietnam-2026-2027_7af062fe.zip`, chỉ dùng cho luồng tải sau thanh toán.
+- [x] Chạy hồi quy catalog/store: 256 passed, 2 skipped; local storage proxy trả 502 do môi trường dev không có cấu hình R2, cần xác minh lại trên bản deploy.
