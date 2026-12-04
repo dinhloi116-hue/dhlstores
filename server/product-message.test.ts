@@ -45,6 +45,14 @@ describe("product messaging CTA", () => {
     expect(detailSource).toContain("max-w-[360px]");
   });
 
+  it("offers a watermarked sample download without exposing the paid file", () => {
+    expect(detailSource).toContain('const samplePreviewDownloadUrl = product?.type === "digital" ? product?.gallery?.[0] || "" : "";');
+    expect(detailSource).toContain('href={samplePreviewDownloadUrl}');
+    expect(detailSource).toContain('download={`${product.slug}-preview.png`}');
+    expect(detailSource).toContain('"Tải ảnh mẫu có watermark"');
+    expect(detailSource).toContain('"Tải ảnh mẫu"');
+  });
+
   it("localizes storefront actions and supporting labels for English visitors", () => {
     expect(detailSource).toContain("lang === 'vi' ? 'Yêu thích' : 'Favorite'");
     expect(detailSource).toContain("lang === 'vi' ? 'So sánh' : 'Compare'");
