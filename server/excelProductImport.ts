@@ -29,6 +29,8 @@ export type ImportedProduct = {
   weightGrams?: number;
   variants: ImportedVariant[];
   wholesaleTiers: ImportedWholesaleTier[];
+  /** Explicit staging flag; defaults to active for older Excel formats. */
+  isActive?: boolean;
 };
 
 const headers = { alias: "Đường dẫn/Alias", name: "Tên sản phẩm*", sku: "Mã SKU", image: "Ảnh đại diện", variantImage: "Ảnh phiên bản", description: "Mô tả sản phẩm", tags: "Tags", price: "Giá" };
@@ -146,13 +148,20 @@ export function parseExcelProducts(buffer: Buffer) {
     if (!product) {
       if (!name) { errors.push({ row: index + 2, message: "Dòng mở đầu một sản phẩm cần có Tên sản phẩm*" }); continue; }
       const gallery = Array.from(new Set(rowImageValues(row)));
-      product = { sourceKey, slug: slugify(alias || name), name, nameEn: nameEn || undefined, description: descriptionVi || cleanDescription(row[headers.description]), descriptionEn: descriptionEn || undefined, image: gallery[0] || normalizeImageUrl(row[headers.variantImage]) || "generated:catalog-cover", gallery, tags: text(row[headers.tags]), specs: "Kiểu: Không in, Có in\nKích cỡ: S, M, L, XL, XXL", specsEn: "Style: No printing, With printing\nSize: S, M, L, XL, XXL", price, stock: 0, costPrice: 0, variants: [], wholesaleTiers: [] };
+      const wholesaleTiers = ([
+        ["Sỉ 2-9", 2], ["Sỉ 10-24", 10], ["Sỉ 25-49", 25], ["Sỉ 50+", 50],
+      ] as const).map(([column, minQuantity]) => ({
+        minQuantity,
+        unitPrice: amount(row[column]),
+      })).filter(tier => tier.unitPrice > 0);
+      const isDraft = /nháp|chờ duyệt|draft/i.test(text(row["Trạng thái"]));
+      product = { sourceKey, slug: slugify(alias || name), name, nameEn: nameEn || undefined, description: descriptionVi || cleanDescription(row[headers.description]), descriptionEn: descriptionEn || undefined, image: gallery[0] || normalizeImageUrl(row[headers.variantImage]) || "generated:catalog-cover", gallery, tags: text(row[headers.tags]), specs: text(row["Thuộc tính 1"]) === "Mẫu" ? "Phân loại: Mẫu\nVui lòng chọn đúng mẫu patch trong 18 phân loại." : "Kiểu: Không in, Có in\nKích cỡ: S, M, L, XL, XXL", specsEn: text(row["Thuộc tính 1"]) === "Mẫu" ? "Option: Patch design" : "Style: No printing, With printing\nSize: S, M, L, XL, XXL", price, stock: amount(row["Tồn kho"]), costPrice: amount(row["Giá vốn"]), supplierUrl: text(row["Link nhà cung cấp"]) || undefined, variants: [], wholesaleTiers, isActive: !isDraft };
       bySourceKey.set(sourceKey, product); optionNamesByProduct.set(sourceKey, new Map());
     }
     const extraImages = rowImageValues(row);
     product.gallery = Array.from(new Set([...product.gallery, ...extraImages]));
     const attributes = optionPairs(row, optionNamesByProduct.get(sourceKey) || new Map()); const sku = text(row[headers.sku]);
-    if (attributes.length || sku) product.variants.push({ sku, price, image: normalizeImageUrl(row[headers.variantImage]) || product.image, stock: 0, costPrice: 0, attributes });
+    if (attributes.length || sku) product.variants.push({ sku, price, image: normalizeImageUrl(row[headers.variantImage]) || product.image, stock: amount(row["Tồn kho"]), costPrice: amount(row["Giá vốn"]), attributes });
   }
   const products = Array.from(bySourceKey.values()).map(product => ({ ...product, variants: [...product.variants].sort(compareImportedVariants) }));
   if (!products.length && !errors.length) throw new Error("Không tìm thấy sản phẩm hợp lệ trong file Excel");
