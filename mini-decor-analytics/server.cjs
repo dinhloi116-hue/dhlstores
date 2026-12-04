@@ -1,0 +1,17 @@
+const http=require('node:http');
+const allowed='https://mini-decor-bio.onrender.com';
+const events=new Set(['visit','zalo','whatsapp','copy_order','add_cart']);
+const sources=new Set(['tiktok','direct','other']);
+const counters={};const started=new Date().toISOString();
+function record(event,source){const key=event+':'+source;counters[key]=(counters[key]||0)+1;console.log(JSON.stringify({site:'mini-decor',event,source,at:new Date().toISOString()}));}
+const server=http.createServer((req,res)=>{
+const url=new URL(req.url,'http://localhost');const origin=req.headers.origin;
+if(origin===allowed){res.setHeader('Access-Control-Allow-Origin',allowed);res.setHeader('Vary','Origin');}
+res.setHeader('Cache-Control','no-store');
+if(req.method==='OPTIONS'){res.setHeader('Access-Control-Allow-Methods','GET,POST,OPTIONS');res.setHeader('Access-Control-Allow-Headers','Content-Type');res.writeHead(origin===allowed?204:403);return res.end();}
+if(url.pathname==='/health'){res.writeHead(200,{'Content-Type':'application/json'});return res.end(JSON.stringify({ok:true}));}
+if(url.pathname==='/event'&&req.method==='POST'){
+if(origin!==allowed){res.writeHead(403);return res.end();}
+let body='';req.on('data',chunk=>{body+=chunk;if(body.length>1024)req.destroy()});req.on('end',()=>{try{const {event,source}=JSON.parse(body);if(!events.has(event)||!sources.has(source)){res.writeHead(400);return res.end();}record(event,source);res.writeHead(204);res.end()}catch{res.writeHead(400);res.end()}});return;}
+res.writeHead(404);res.end();});
+if(process.argv.includes('--test')){const assert=require('node:assert/strict');record('visit','tiktok');record('visit','tiktok');record('zalo','direct');assert.equal(counters['visit:tiktok'],2);assert.equal(counters['zalo:direct'],1);console.log('Analytics counter tests passed');}else server.listen(Number(process.env.PORT)||10000,'0.0.0.0');
