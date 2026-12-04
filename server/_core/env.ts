@@ -17,4 +17,6 @@ export const ENV = {
   sepayWebhookApiKey: process.env.SEPAY_WEBHOOK_API_KEY ?? "",
   resendApiKey: process.env.RESEND_API_KEY ?? "",
   resendFromEmail: process.env.RESEND_FROM_EMAIL ?? "",
+  paypalClientId: process.env.PAYPAL_SANDBOX_CLIENT_ID ?? process.env.PAYPAL_CLIENT_ID ?? "",
+  paypalClientSecret: process.env.PAYPAL_SANDBOX_CLIENT_SECRET ?? process.env.PAYPAL_CLIENT_SECRET ?? "",
 };

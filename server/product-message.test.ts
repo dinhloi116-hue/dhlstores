@@ -3,6 +3,9 @@ import { readFileSync } from "node:fs";
 
 const detailSource = readFileSync(new URL("../client/src/pages/ProductDetail.tsx", import.meta.url), "utf8");
 const hubSource = readFileSync(new URL("../client/src/components/CustomerContactHub.tsx", import.meta.url), "utf8");
+const routerSource = readFileSync(new URL("./routers.ts", import.meta.url), "utf8");
+const paypalSource = readFileSync(new URL("./paypal.ts", import.meta.url), "utf8");
+const dbSource = readFileSync(new URL("./db.ts", import.meta.url), "utf8");
 
 describe("product messaging CTA", () => {
   it("offers the internal shop message CTA on every product detail", () => {
@@ -75,5 +78,22 @@ describe("product messaging CTA", () => {
     expect(detailSource).toContain('`${availableStock > 0 ? `Còn ${availableStock}` : "Đã hết"} trong kho`');
     expect(detailSource).toContain('`${availableStock > 0 ? availableStock : "Out of"} stock`');
     expect(detailSource).not.toContain('{lang === \'vi\' ? \'trong kho\' : \'in stock\'}');
+  });
+
+  it("adds a guarded PayPal Sandbox flow with loading feedback", () => {
+    expect(detailSource).toContain("trpc.store.paypalCreateOrder.useMutation");
+    expect(detailSource).toContain("Thanh toán bằng PayPal Sandbox");
+    expect(detailSource).toContain("animate-spin");
+    expect(routerSource).toContain("paypalCreateOrder: publicProcedure");
+    expect(routerSource).toContain("isPayPalConfigured()");
+  });
+
+  it("only unlocks digital downloads after a server-confirmed capture", () => {
+    expect(detailSource).toContain("paypalCaptureOrderMutation.mutate");
+    expect(routerSource).toContain("paypalCaptureOrder: publicProcedure");
+    expect(paypalSource).toContain('capture.status !== "COMPLETED"');
+    expect(dbSource).toContain('provider: "paypal"');
+    expect(dbSource).toContain('paymentStatus: "paid"');
+    expect(dbSource).toContain("getInstantDownloadsForOrder");
   });
 });
