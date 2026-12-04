@@ -72,3 +72,9 @@
 - [x] Phóng to khung QR thanh toán khoảng gấp đôi, giữ responsive trên mobile/desktop.
 - [x] Thay link storage private đang trả 502 bằng link Google Drive nguồn đã được người dùng cung cấp, chỉ trả về sau khi đơn digital được xác nhận thanh toán.
 - [x] Thêm hồi quy cho kích thước modal/link tải, chạy test/check/build; Drive source tải HTTP 200 và `unzip -t` đạt.
+
+## Cập nhật gallery và giá Bộ Digital Patch Việt Nam — 2026-12-04
+- [x] Thay gallery sản phẩm ID `690001` bằng đúng 6 ảnh mới do người dùng cung cấp.
+- [x] Bỏ các ảnh patch lẻ/gallery cũ khỏi storefront; ảnh cover dùng ảnh đầu tiên trong bộ mới.
+- [x] Đổi giá Việt từ 10.000 VNĐ lên 200.000 VNĐ; giữ giá English độc lập ở 10 USD.
+- [x] Đồng bộ dòng giá trong thông số Việt/Anh và kiểm tra trực tiếp trên `dhlstores.com`.
