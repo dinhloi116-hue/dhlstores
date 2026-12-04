@@ -4,6 +4,9 @@ import { drizzle } from "drizzle-orm/mysql2";
 import { InsertUser, adminActivity, balanceLedger, cartItems, categories, customerFavorites, customerFeedback, discountCodes, downloadEmailResends, inventoryMovements, mediaAssets, orderItems as orderItemsTable, orders as ordersTable, orderTrackingEvents as orderTrackingEventsTable, paymentTransactions, productDownloadLinks, productOptionGroups, productReviews, productVariants, productWholesaleTiers, products, restockSubscriptions, sapoSyncEvents, sapoVariantMappings, shippingAddresses, siteSettings, supportConversations, supportMessages, users, visitorEvents, walletTopups, walletWithdrawals } from "../drizzle/schema";
 import { ENV } from './_core/env';
 import { getStorePromotion } from '../shared/store-promotions';
+
+/** Storefront luôn hiển thị và cho phép mua theo mô hình full kho; tồn thực chỉ dành cho admin/Sapo. */
+export const STOREFRONT_STOCK = 9999;
 import { sendOrderConfirmationEmail } from './order-confirmation-email';
 
 let _db: ReturnType<typeof drizzle> | null = null;
@@ -2386,8 +2389,6 @@ export async function addToCart(userId: number, productId: number, quantity: num
     const variants = await getProductVariants(productId);
     variant = variantId ? variants.find(item => item.id === variantId) : undefined;
     if (variants.length > 0 && !variant) throw new Error("Hãy chọn kích thước hoặc màu sắc trước khi thêm vào giỏ");
-    if (fulfillmentMode === 'in_stock' && variant && variant.stock < quantity) throw new Error("Biến thể đã chọn không đủ tồn kho");
-    if (fulfillmentMode === 'in_stock' && !variant && product.stock < quantity) throw new Error("Sản phẩm không đủ tồn kho");
   }
   const connection = await getDb();
   if (connection) {
@@ -2395,8 +2396,6 @@ export async function addToCart(userId: number, productId: number, quantity: num
     const existing = current.find(item => item.productId === productId && (item.variantId ?? null) === (variantId ?? null) && (item.attributes ?? undefined) === attributes && item.fulfillmentMode === fulfillmentMode);
     const nextQuantity = (existing?.quantity ?? 0) + quantity;
     assertMinimumOrderQuantity(product, nextQuantity);
-    if (fulfillmentMode === 'in_stock' && variant && variant.stock < nextQuantity) throw new Error("Biến thể đã chọn không đủ tồn kho");
-    if (fulfillmentMode === 'in_stock' && product.type === "physical" && !variant && product.stock < nextQuantity) throw new Error("Sản phẩm không đủ tồn kho");
     if (existing) await connection.update(cartItems).set({ quantity: nextQuantity }).where(eq(cartItems.id, existing.id));
     else await connection.insert(cartItems).values({ userId, productId, variantId: variantId ?? null, quantity, fulfillmentMode, attributes: attributes ?? null });
     return { success: true };
@@ -2404,7 +2403,6 @@ export async function addToCart(userId: number, productId: number, quantity: num
   const existing = memoryCart.find(i => i.userId === userId && i.productId === productId && (i.variantId ?? null) === (variantId ?? null) && i.attributes === attributes && i.fulfillmentMode === fulfillmentMode);
   assertMinimumOrderQuantity(product, (existing?.quantity ?? 0) + quantity);
   if (existing) {
-    if (fulfillmentMode === 'in_stock' && variant && variant.stock < existing.quantity + quantity) throw new Error("Biến thể đã chọn không đủ tồn kho");
     existing.quantity += quantity;
   } else {
     memoryCart.push({
@@ -2445,21 +2443,10 @@ export async function addManyToCart(userId: number, productId: number, requested
     if (item.variantId && !variantsById.has(item.variantId)) throw new Error("SKU đã chọn không còn khả dụng");
   }
 
-  const verifyStock = (currentItems: Array<{ productId: number; variantId?: number | null; quantity: number; attributes?: string | null; fulfillmentMode: 'in_stock' | 'preorder' }>) => {
-    for (const item of items) {
-      const existing = currentItems.find(row => row.productId === productId && (row.variantId ?? null) === (item.variantId ?? null) && (row.attributes ?? undefined) === item.attributes && row.fulfillmentMode === fulfillmentMode);
-      const nextQuantity = (existing?.quantity ?? 0) + item.quantity;
-      const variant = item.variantId ? variantsById.get(item.variantId) : undefined;
-      if (fulfillmentMode === 'in_stock' && variant && variant.stock < nextQuantity) throw new Error("Biến thể đã chọn không đủ tồn kho");
-      if (fulfillmentMode === 'in_stock' && product.type === "physical" && !variant && product.stock < nextQuantity) throw new Error("Sản phẩm không đủ tồn kho");
-    }
-  };
-
   const connection = await getDb();
   if (connection) {
     return connection.transaction(async transaction => {
       const current = await transaction.select().from(cartItems).where(eq(cartItems.userId, userId));
-      verifyStock(current);
       for (const item of items) {
         const existing = current.find(row => row.productId === productId && (row.variantId ?? null) === (item.variantId ?? null) && (row.attributes ?? undefined) === item.attributes && row.fulfillmentMode === fulfillmentMode);
         if (existing) await transaction.update(cartItems).set({ quantity: existing.quantity + item.quantity }).where(eq(cartItems.id, existing.id));
@@ -2470,7 +2457,6 @@ export async function addManyToCart(userId: number, productId: number, requested
   }
 
   const current = memoryCart.filter(item => item.userId === userId);
-  verifyStock(current);
   for (const item of items) {
     const existing = memoryCart.find(row => row.userId === userId && row.productId === productId && (row.variantId ?? null) === (item.variantId ?? null) && row.attributes === item.attributes && row.fulfillmentMode === fulfillmentMode);
     if (existing) existing.quantity += item.quantity;
@@ -2495,8 +2481,6 @@ export async function updateCartItem(userId: number, cartItemId: number, quantit
     assertMinimumOrderQuantity(product, quantity);
     const variant = item.variantId ? (await getProductVariants(item.productId)).find(candidate => candidate.id === item.variantId) : undefined;
     if (product.type === "physical" && item.variantId && !variant) throw new Error("Biến thể sản phẩm hiện không khả dụng");
-    if (nextFulfillmentMode === 'in_stock' && variant && variant.stock < quantity) throw new Error("Biến thể đã chọn không đủ tồn kho");
-    if (nextFulfillmentMode === 'in_stock' && product.type === "physical" && !variant && product.stock < quantity) throw new Error("Sản phẩm không đủ tồn kho");
     await connection.update(cartItems).set({ quantity, fulfillmentMode: nextFulfillmentMode }).where(and(eq(cartItems.id, cartItemId), eq(cartItems.userId, userId)));
     return { success: true };
   }
@@ -2511,8 +2495,6 @@ export async function updateCartItem(userId: number, cartItemId: number, quantit
         assertMinimumOrderQuantity(product, quantity);
       const variant = item.variantId ? (await getProductVariants(item.productId)).find(candidate => candidate.id === item.variantId) : undefined;
       if (product.type === "physical" && item.variantId && !variant) throw new Error("Biến thể sản phẩm hiện không khả dụng");
-      if (nextFulfillmentMode === 'in_stock' && variant && variant.stock < quantity) throw new Error("Biến thể đã chọn không đủ tồn kho");
-      if (nextFulfillmentMode === 'in_stock' && product.type === "physical" && !variant && product.stock < quantity) throw new Error("Sản phẩm không đủ tồn kho");
       item.quantity = quantity;
       item.fulfillmentMode = nextFulfillmentMode;
     }
@@ -2579,19 +2561,21 @@ export async function createOrder(userId: number, data: {
       variantLabel: variant ? [variant.size, variant.color].filter(Boolean).join(" · ") || null : null,
       isPhysical: product.type === "physical",
       weightGrams: product.type === "physical" ? Math.max(0, variant?.weightGrams ?? product.weightGrams ?? 0) : 0,
-      availableStock: variant?.stock ?? product.stock,
+      availableStock: STOREFRONT_STOCK,
       attributes: item.attributes,
       costPrice: Number(variant?.costPrice ?? 0),
     };
   }));
+  // Storefront luôn full kho và không đụng tồn Sapo. Đơn do admin tạo vẫn phải ghi nhận
+  // khấu trừ tồn thực để bảng inventory/Sapo tiếp tục chính xác.
   const inventoryClaims = new Map<string, { productId: number; variantId: number | null; quantity: number; availableStock: number }>();
-  for (const item of verifiedItems.filter(item => item.isPhysical && item.fulfillmentMode === 'in_stock')) {
-    const key = item.variantId ? `variant:${item.variantId}` : `product:${item.productId}`;
-    const current = inventoryClaims.get(key);
-    inventoryClaims.set(key, current ? { ...current, quantity: current.quantity + item.quantity } : { productId: item.productId, variantId: item.variantId, quantity: item.quantity, availableStock: item.availableStock });
-  }
-  for (const claim of Array.from(inventoryClaims.values())) {
-    if (claim.availableStock < claim.quantity) throw new Error("Sản phẩm hoặc biến thể đã chọn không đủ tồn kho");
+  if (data.inventoryPerformedByUserId) {
+    for (const item of verifiedItems) {
+      if (!item.isPhysical) continue;
+      const key = `${item.productId}:${item.variantId ?? "product"}`;
+      const existing = inventoryClaims.get(key);
+      inventoryClaims.set(key, { productId: item.productId, variantId: item.variantId, quantity: (existing?.quantity ?? 0) + item.quantity, availableStock: 0 });
+    }
   }
   const hasPhysicalItems = verifiedItems.some(item => item.isPhysical);
   const hasDigitalItems = verifiedItems.some(item => !item.isPhysical);
@@ -2952,38 +2936,21 @@ export async function addOrderTrackingEvent(input: {
 }
 
 export async function deleteOrder(orderId: number, performedByUserId: number) {
-  const restoreStock = async (items: Array<{ productId: number; variantId?: number | null; quantity: number; fulfillmentMode?: string | null }>, transaction?: Pick<NonNullable<Awaited<ReturnType<typeof getDb>>>, "update">) => {
-    for (const item of items) {
-      if (item.fulfillmentMode === "preorder") continue;
-      if (transaction) {
-        if (item.variantId) await transaction.update(productVariants).set({ stock: sql`${productVariants.stock} + ${item.quantity}` }).where(eq(productVariants.id, item.variantId));
-        else await transaction.update(products).set({ stock: sql`${products.stock} + ${item.quantity}` }).where(and(eq(products.id, item.productId), eq(products.type, "physical")));
-      } else if (item.variantId) {
-        const variant = memoryProductVariants.find(candidate => candidate.id === item.variantId);
-        if (variant) variant.stock += item.quantity;
-      } else {
-        const product = memoryProducts.find(candidate => candidate.id === item.productId);
-        if (product?.type === "physical") product.stock += item.quantity;
-      }
-    }
-  };
   const connection = await getDb();
   if (connection) {
     return connection.transaction(async transaction => {
       const records = await transaction.select().from(ordersTable).where(eq(ordersTable.id, orderId)).limit(1);
       const order = records[0];
       if (!order || order.isDeleted) throw new Error("Không tìm thấy đơn hàng");
-      if (order.paymentStatus === "pending" && order.hasPhysicalItems) await restoreStock(await transaction.select().from(orderItemsTable).where(eq(orderItemsTable.orderId, orderId)), transaction);
       await transaction.update(ordersTable).set({ isDeleted: true }).where(eq(ordersTable.id, orderId));
-      await transaction.insert(adminActivity).values({ action: "order_deleted", targetType: "order", targetId: orderId, details: JSON.stringify({ paymentStatus: order.paymentStatus, stockRestored: order.paymentStatus === "pending" && order.hasPhysicalItems }), performedByUserId });
+      await transaction.insert(adminActivity).values({ action: "order_deleted", targetType: "order", targetId: orderId, details: JSON.stringify({ paymentStatus: order.paymentStatus, stockRestored: false, storefrontStockPolicy: "full" }), performedByUserId });
       return { success: true };
     });
   }
   const order = memoryOrders.find(item => item.id === orderId && !item.isDeleted);
   if (!order) throw new Error("Không tìm thấy đơn hàng");
-  if (order.paymentStatus === "pending" && order.hasPhysicalItems) await restoreStock(memoryOrderItems.filter(item => item.orderId === orderId));
   order.isDeleted = true;
-  memoryAdminActivity.unshift({ id: nextAdminActivityId++, action: "order_deleted", targetType: "order", targetId: orderId, details: JSON.stringify({ paymentStatus: order.paymentStatus, stockRestored: order.paymentStatus === "pending" && order.hasPhysicalItems }), performedByUserId, createdAt: new Date() });
+  memoryAdminActivity.unshift({ id: nextAdminActivityId++, action: "order_deleted", targetType: "order", targetId: orderId, details: JSON.stringify({ paymentStatus: order.paymentStatus, stockRestored: false, storefrontStockPolicy: "full" }), performedByUserId, createdAt: new Date() });
   return { success: true };
 }
 
@@ -2999,32 +2966,11 @@ export async function cancelPendingOrderForUser(userId: number, orderId: number)
       eq(ordersTable.paymentStatus, "pending"),
     ));
     const cancelled = Number(updated[0]?.affectedRows ?? 0) > 0;
-    if (cancelled && order[0].hasPhysicalItems) {
-      const lineItems = await connection.select().from(orderItemsTable).where(eq(orderItemsTable.orderId, orderId));
-      for (const item of lineItems) {
-        if (item.fulfillmentMode === "preorder") continue;
-        if (item.variantId) await connection.update(productVariants).set({ stock: sql`${productVariants.stock} + ${item.quantity}` }).where(eq(productVariants.id, item.variantId));
-        else {
-          const product = await getProductById(item.productId);
-          if (product?.type === "physical") await connection.update(products).set({ stock: sql`${products.stock} + ${item.quantity}` }).where(eq(products.id, item.productId));
-        }
-      }
-    }
     return { success: true, cancelled };
   }
   const order = memoryOrders.find(item => item.id === orderId && item.userId === userId && item.status === "pending" && item.paymentStatus === "pending");
   if (order) {
     order.status = "cancelled";
-    if (order.hasPhysicalItems) for (const item of memoryOrderItems.filter(item => item.orderId === orderId)) {
-      if (item.fulfillmentMode === "preorder") continue;
-      if (item.variantId) {
-        const variant = memoryProductVariants.find(candidate => candidate.id === item.variantId);
-        if (variant) variant.stock += item.quantity;
-      } else {
-        const product = memoryProducts.find(candidate => candidate.id === item.productId);
-        if (product?.type === "physical") product.stock += item.quantity;
-      }
-    }
   }
   return { success: true, cancelled: Boolean(order) };
 }

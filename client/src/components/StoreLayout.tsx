@@ -213,7 +213,7 @@ export default function StoreLayout({ children, hideCart = false }: { children: 
       utils.store.cart.invalidate();
     },
     onError: error => {
-      toast.error(error.message || (lang === 'vi' ? "Không thể cập nhật số lượng do tồn kho thay đổi" : "Unable to update quantity because stock changed"));
+      toast.error(error.message || (lang === 'vi' ? "Không thể cập nhật số lượng" : "Unable to update quantity"));
       utils.store.cart.invalidate();
     }
   });
@@ -409,7 +409,7 @@ export default function StoreLayout({ children, hideCart = false }: { children: 
                             <h4 className="text-sm font-semibold truncate text-slate-900">{p.name}</h4>
                             {(item.attributes || item.variant) && <p className="text-xs text-sky-600 font-semibold">{item.attributes || [item.variant?.size && `Size: ${item.variant.size}`, item.variant?.color && `Màu: ${item.variant.color}`, ...(item.variant?.attributes || "").split(/\n|;/).map(value => value.trim()).filter(Boolean)].filter(Boolean).join(" · ")}</p>}
                             <p className="text-xs text-slate-500 mt-1">{formatCurrency(parseFloat(p.price) + Number(item.variant?.priceAdjustment || 0))} x {item.quantity}</p>
-                            {p.type === 'physical' && <div className="mt-2 rounded-lg border border-slate-200 bg-white p-2"><p className="text-[10px] font-black uppercase tracking-wide text-slate-500">Hình thức mua</p><div className="mt-1 grid grid-cols-2 gap-1"><button type="button" disabled={updateCartMutation.isPending} onClick={() => updateCartMutation.mutate({ cartItemId: item.id, quantity: item.quantity, fulfillmentMode: 'in_stock' })} className={`rounded-md px-2 py-1 text-[10px] font-black transition ${item.fulfillmentMode === 'in_stock' ? 'bg-sky-500 text-slate-950' : 'bg-slate-100 text-slate-600 hover:bg-sky-50'}`}>Mua ngay</button><button type="button" disabled={updateCartMutation.isPending} onClick={() => updateCartMutation.mutate({ cartItemId: item.id, quantity: item.quantity, fulfillmentMode: 'preorder' })} className={`rounded-md px-2 py-1 text-[10px] font-black transition ${item.fulfillmentMode === 'preorder' ? 'bg-rose-500 text-white' : 'bg-slate-100 text-slate-600 hover:bg-rose-50'}`}>Order -10%</button></div><p className="mt-1 text-[10px] font-semibold text-slate-500">Dự kiến: {item.fulfillmentMode === 'preorder' ? '7–10 ngày' : '2–5 ngày'}</p></div>}
+                            {p.type === 'physical' && <div className="mt-2 rounded-lg border border-emerald-100 bg-emerald-50/50 p-2"><p className="text-[10px] font-black uppercase tracking-wide text-emerald-800">Có sẵn để đặt hàng</p><p className="mt-1 text-[10px] font-semibold text-emerald-700">Cửa hàng sẽ xác nhận thông tin giao hàng sau thanh toán.</p></div>}
                           </div>
                           <div className="flex flex-col items-end gap-2">
                             <button

@@ -261,7 +261,8 @@ export const appRouter = router({
       }).optional())
       .query(async ({ ctx, input }) => {
         const products = await db.getProducts(input);
-        return ctx.user ? products : products.map(hideWholesalePrices);
+        const storefrontProducts = products.map(product => ({ ...product, stock: db.STOREFRONT_STOCK }));
+        return ctx.user ? storefrontProducts : storefrontProducts.map(hideWholesalePrices);
       }),
 
     imageSearch: publicProcedure
@@ -330,7 +331,8 @@ export const appRouter = router({
         if (!product) {
           throw new TRPCError({ code: "NOT_FOUND", message: "Không tìm thấy tài nguyên" });
         }
-        return ctx.user ? product : hideWholesalePrices(product);
+        const storefrontProduct = { ...product, stock: db.STOREFRONT_STOCK };
+        return ctx.user ? storefrontProduct : hideWholesalePrices(storefrontProduct);
       }),
 
     productReviews: publicProcedure
@@ -378,7 +380,7 @@ export const appRouter = router({
 
     productVariants: publicProcedure
       .input(z.object({ productId: z.number().int().positive() }))
-      .query(async ({ input }) => db.getProductVariants(input.productId)),
+      .query(async ({ input }) => (await db.getProductVariants(input.productId)).map(variant => ({ ...variant, stock: db.STOREFRONT_STOCK }))),
 
     productWholesaleTiers: publicProcedure
       .input(z.object({ productId: z.number().int().positive() }))

@@ -74,10 +74,11 @@ describe("product messaging CTA", () => {
     expect(detailSource).not.toMatch(/>Yêu thích<|>So sánh<|>Sản phẩm thường được mua kèm<|>Đánh giá sản phẩm</);
   });
 
-  it("renders stock labels without leaking a nested language expression", () => {
-    expect(detailSource).toContain('`${availableStock > 0 ? `Còn ${availableStock}` : "Đã hết"} trong kho`');
-    expect(detailSource).toContain('`${availableStock > 0 ? availableStock : "Out of"} stock`');
-    expect(detailSource).not.toContain('{lang === \'vi\' ? \'trong kho\' : \'in stock\'}');
+  it("renders storefront availability without exposing Sapo stock labels", () => {
+    expect(detailSource).toContain("Có sẵn để đặt hàng");
+    expect(detailSource).toContain("Có sẵn");
+    expect(detailSource).not.toContain("availableStock");
+    expect(detailSource).not.toContain("Đã hết");
   });
 
   it("adds a guarded PayPal Sandbox flow with loading feedback", () => {

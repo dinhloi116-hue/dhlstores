@@ -24,8 +24,9 @@ describe("customer UI effects", () => {
     expect(detail).toContain("availableSizes");
     expect(detail).not.toContain("Chọn Size nhanh");
     expect(detail).toContain('id="sku-inventory-panel"');
-    expect(detail).toContain("allPhysicalSkusOutOfStock");
-    expect(detail).toContain("const canRequestRestock = Boolean(product?.type === \"physical\"");
+    expect(detail).toContain("Tất cả SKU đều sẵn sàng để đặt hàng");
+    expect(detail).not.toContain("allPhysicalSkusOutOfStock");
+    expect(detail).not.toContain("canRequestRestock");
     expect(contactHub).toContain("supportMenuOpen");
     expect(contactHub).toContain("Nhắn cửa hàng");
     expect(contactHub).toContain("Gửi góp ý");

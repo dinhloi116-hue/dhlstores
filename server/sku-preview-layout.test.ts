@@ -105,7 +105,7 @@ describe("public SKU inventory presentation", () => {
     expect(source).toContain('h-11 w-11 overflow-hidden');
     expect(source).toContain('id="sku-inventory-panel"');
     expect(source).toContain('bất kỳ vùng nào của SKU có ảnh');
-    expect(source).toContain('SKU hết hàng vẫn xem được ảnh');
+    expect(source).toContain('Tất cả SKU đều sẵn sàng để đặt hàng.');
   });
 
   it("keeps SKU inventory in the purchase flow without narrowing either panel", () => {
@@ -133,7 +133,7 @@ describe("public SKU inventory presentation", () => {
     expect(source).not.toContain("hidden gap-2 sm:grid sm:grid-cols-2 lg:grid");
     expect(source).toContain("fixed inset-x-0 bottom-16");
     expect(source).toContain("Giao hàng");
-    expect(source).toContain("Chọn phiên bản & xem tồn kho");
+    expect(source).toContain("Chọn phiên bản");
   });
 
   it("shows a synchronized desktop zoom pane and mobile image dialog", () => {
@@ -161,14 +161,14 @@ describe("public SKU inventory presentation", () => {
     const source = readFileSync(new URL("../client/src/pages/ProductDetail.tsx", import.meta.url), "utf8");
 
     expect(source).toContain('className="min-w-0 rounded-xl border border-slate-200 bg-slate-50/80 p-3"');
-    expect(source).toContain('>Khả dụng & thao tác</span>');
+    expect(source).toContain('Khả dụng & thao tác');
     expect(source).toContain('aria-label={`Giảm số lượng ${formatVariantOptions(variant)}`}');
     expect(source).toContain('aria-label={`Tăng số lượng ${formatVariantOptions(variant)}`}');
-    expect(source).toContain('Kho: {variant.stock}');
-    expect(source).toContain('Kho: {outOfStock ? "Hết" : variant.stock}');
-    expect(source).toContain('variant.stock < 10 ? "text-rose-700" : "text-emerald-800"');
+    expect(source).toContain('Có sẵn');
+    expect(source).not.toContain('Kho: {variant.stock}');
+    expect(source).not.toContain('outOfStock');
     expect(source).not.toContain("Hàng đặt trước, dự kiến giao trong 7–10 ngày");
-    expect(source).toContain('const nextQuantity = Math.min(max, rawQuantity === 0 ? 0 : Math.max(isWholesale ? minimumOrderQuantity : 1, rawQuantity));');
+    expect(source).toContain('const nextQuantity = rawQuantity === 0 ? 0 : Math.max(isWholesale ? minimumOrderQuantity : 1, rawQuantity);');
     expect(source).toContain('onClick={event => event.stopPropagation()}');
     expect(source).toContain('clientY - previewHeight - 16');
     expect(source).toContain('grid-cols-[3.5rem_minmax(0,1fr)]');
@@ -194,7 +194,7 @@ describe("public SKU inventory presentation", () => {
     const source = readFileSync(new URL("../client/src/pages/ProductDetail.tsx", import.meta.url), "utf8");
 
     expect(source).toContain('if (product?.type !== "physical" || isWholesale || variants.length === 0');
-    expect(source).toContain("const firstAvailableVariant = sortedVariants.find");
+    expect(source).toContain("const firstAvailableVariant = sortedVariants[0]");
     expect(source).toContain("setVariantQuantities(current => ({ ...current, [firstAvailableVariant.id]: 1 }))");
     expect(source).toContain("selectedSkuTotal < minimumOrderQuantity");
   });
@@ -211,12 +211,12 @@ describe("public SKU inventory presentation", () => {
     expect(source).toContain("h-11 w-11");
     expect(source).toContain("sm:h-9 sm:w-9");
     expect(source).toContain("quantityWarnings");
-    expect(source).toContain("chỉ còn ${max} sản phẩm trong kho");
+    expect(source).not.toContain("chỉ còn ${max} sản phẩm trong kho");
     expect(source).toContain("animate-[pulse_0.45s_ease-out]");
     expect(source).toContain("quantityShakeVariantId");
     expect(source).toContain("animate-[dhl-shake_0.35s_ease-in-out]");
-    expect(source).toContain("Nhận thông báo khi có hàng");
-    expect(source).toContain("stockProgress(variant.stock)");
+    expect(source).not.toContain("Nhận thông báo khi có hàng");
+    expect(source).not.toContain("stockProgress(variant.stock)");
     expect(source).toContain("Lưu sản phẩm để mua sau");
     expect(source).toContain("toggleFavoriteMutation.mutate({ productId: product.id })");
   });
@@ -227,7 +227,8 @@ describe("public SKU inventory presentation", () => {
 
     expect(dbSource).toContain("const stockByProduct = await Promise.all(list.map(async product =>");
     expect(dbSource).toContain("variants.reduce((total, variant) => total + Math.max(0, Number(variant.stock) || 0), 0)");
-    expect(catalogSource).toContain("Number(p.stock) > 0");
+    expect(catalogSource).not.toContain("Number(p.stock) > 0");
+    expect(catalogSource).toContain("Có sẵn");
     expect(catalogSource).toContain("{!isPhysicalCatalog && <p className=\"mt-1 line-clamp-2 text-[10px] text-slate-500 sm:text-[11px]\">");
   });
 
@@ -261,7 +262,8 @@ describe("public SKU inventory presentation", () => {
 
     expect(source).toContain("Popular physical products");
     expect(source).toContain("Hàng vật lý bán chạy");
-    expect(source).toContain("Number(product.stock) > 0");
+    expect(source).toContain("Có sẵn");
+    expect(source).not.toContain("Number(product.stock) > 0");
     expect(source).not.toContain('>Đặt hàng</span>');
   });
 
@@ -347,7 +349,8 @@ describe("public SKU inventory presentation", () => {
     expect(source).toContain("<div className=\"space-y-2 p-2 sm:p-3\">");
     expect(source).toContain("rounded-xl border px-3 py-3 transition-all duration-200");
     expect(source).toContain("col-span-2 min-w-0 max-w-full flex flex-wrap items-center");
-    expect(source).toContain("skuStockFilter");
+    expect(source).not.toContain("skuStockFilter");
+    expect(source).not.toContain("Lọc tồn kho");
     expect(source).toContain("setAllVisibleVariantQuantities(1)");
     expect(source).toContain("Chọn tất cả");
     expect(source).toContain("Bỏ chọn");
@@ -355,24 +358,24 @@ describe("public SKU inventory presentation", () => {
     expect(source).not.toContain("max-h-[42rem]");
   });
 
-  it("prioritizes in-stock SKUs while preserving the existing order within each stock group", () => {
+  it("keeps SKU sorting without exposing real inventory filters to storefront customers", () => {
     const source = readFileSync(new URL("../client/src/pages/ProductDetail.tsx", import.meta.url), "utf8");
 
-    expect(source).toContain('const [skuSort, setSkuSort] = useState<"stock_priority" | "price_asc" | "price_desc" | "stock_asc" | "stock_desc">("stock_priority");');
+    expect(source).toContain('const [skuSort, setSkuSort] = useState<"default" | "price_asc" | "price_desc">("default");');
     expect(source).toContain('id="sku-sort"');
     expect(source).toContain('value="price_asc">Giá thấp → cao</option>');
-    expect(source).toContain('value="stock_desc">Tồn kho nhiều → ít</option>');
+    expect(source).not.toContain('Tồn kho nhiều → ít');
   });
 
-  it("summarizes SKU-level inventory and labels low or depleted stock in the marketplace table", () => {
+  it("always presents physical SKUs as available and never gates storefront purchase by Sapo stock", () => {
     const source = readFileSync(new URL("../client/src/pages/ProductDetail.tsx", import.meta.url), "utf8");
 
-    expect(source).toContain("const inStockSkuCount = variants.filter");
-    expect(source).toContain("const totalSkuStock = variants.reduce");
-    expect(source).toContain("Kho khả dụng: {totalSkuStock}");
-    expect(source).toContain("const lowStock = !outOfStock && !isPreorder && variant.stock <= 5");
-    expect(source).toContain('variant.stock < 10 ? "text-rose-700"');
-    expect(source).toContain('outOfStock ? "Hết hàng"');
+    expect(source).toContain("Tất cả SKU đều có sẵn để đặt hàng");
+    expect(source).toContain("Có sẵn");
+    expect(source).not.toContain("Hết hàng");
+    expect(source).not.toContain("Sắp hết");
+    expect(source).not.toContain("const lowStock");
+    expect(source).not.toContain("outOfStock");
     expect(source).toContain('aria-label={variant.image ? `Mở ảnh ${formatVariantOptions(variant)}`');
     expect(source).toContain('Xem ảnh');
     expect(source).toContain('dhlstores-cart-animation-complete');
@@ -509,7 +512,7 @@ describe("public SKU inventory presentation", () => {
 
     expect(productSource).toContain("lg:hidden");
     expect(productSource).toContain("Phí ship từ 25.000đ · xử lý nhanh");
-    expect(productSource).toContain("Kiểm tra SKU, tồn kho và hỗ trợ sau mua");
+    expect(productSource).toContain("Kiểm tra SKU và hỗ trợ sau mua");
     expect(productSource).toContain('href="#product-reviews"');
     expect(productSource).toContain('id="product-purchase-actions"');
     expect(productSource).toContain('dhlstores-open-product-chat');
@@ -534,9 +537,9 @@ describe("HD football purchase selector", () => {
     expect(source).not.toContain("Out-of-stock sizes cannot be purchased");
     expect(source).not.toContain("Bảng size & giá theo kiểu");
     expect(source).toContain("Priority order contacts");
-    expect(source).toContain("Kho: {isHdFootballProduct ?");
+    expect(source).toContain('{lang === "vi" ? "Có sẵn" : "Available"}');
     expect(source).not.toContain("const orderableHd = isHdFootballProduct;");
-    expect(source).toContain("Math.max(0, variant.stock)");
+    expect(source).toContain("const nextQuantity = rawQuantity === 0 ? 0 : Math.max");
     expect(source).toContain("https://zalo.me/0963898871");
     expect(source).toContain("Nhắn Zalo");
     expect(source).toContain("WhatsApp");

@@ -19,9 +19,9 @@ describe("saved for later and restock UX", () => {
     expect(page).toContain("trpc.store.cancelRestock.useMutation");
     expect(page).toContain("Lưu để mua sau");
     expect(page).toContain("Mua ngay");
-    expect(detail).toContain("Nhắc lại khi có hàng");
-    expect(detail).toContain("const restockVariantId = selectedVariant && Number(selectedVariant.stock) <= 0");
     expect(detail).toContain("Lưu sản phẩm để mua sau");
+    expect(detail).not.toContain("Nhắc lại khi có hàng");
+    expect(detail).not.toContain("restockVariantId");
     expect(detail).toContain("Mua ngay");
   });
 });

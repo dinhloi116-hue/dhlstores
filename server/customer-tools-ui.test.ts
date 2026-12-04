@@ -7,8 +7,8 @@ describe("customer shopping tools", () => {
     const account = readFileSync(new URL("../client/src/pages/Account.tsx", import.meta.url), "utf8");
 
     expect(productDetail).toContain("trpc.store.toggleFavorite.useMutation");
-    expect(productDetail).toContain("trpc.store.requestRestock.useMutation");
-    expect(productDetail).toContain("Nhắc lại khi có hàng");
+    expect(productDetail).not.toContain("trpc.store.requestRestock.useMutation");
+    expect(productDetail).not.toContain("Nhắc lại khi có hàng");
     expect(account).toContain("Sản phẩm yêu thích");
     expect(account).toContain("Nhắc lại hàng");
   });

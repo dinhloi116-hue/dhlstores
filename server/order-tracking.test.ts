@@ -71,7 +71,7 @@ describe("DHL Stores SKU order and customer tracking", () => {
     expect(ownOrders.find(order => order.id === checkout.orderId)).toMatchObject({ trackingStage: "tracking", trackingUrl: "https://tracking.example.vn/DHL-TEST", hasPreorderItems: false });
   });
 
-  it("soft-deletes a pending physical order and restores its reserved SKU stock", async () => {
+  it("soft-deletes a pending physical order without changing storefront stock", async () => {
     const suffix = `delete-${Date.now().toString(36)}`;
     const product = await createPhysicalSkuSet(suffix);
     const variant = await createProductVariant({ productId: product.id, size: "M", color: "Vàng", sku: `${suffix}-M`, priceAdjustment: "0", stock: 1, isActive: true });
@@ -80,7 +80,7 @@ describe("DHL Stores SKU order and customer tracking", () => {
       item: { productId: product.id, variantId: variant!.id, quantity: 1 },
       shipping: { name: "Khách kiểm thử", phone: "0900000000", address: "2 Đường Kiểm Thử, Hà Nội", method: "pickup" },
     });
-    expect((await getProductVariants(product.id))[0]?.stock).toBe(0);
+    expect((await getProductVariants(product.id))[0]?.stock).toBe(1);
 
     const owner = appRouter.createCaller(createContext("owner", 1));
     await expect(owner.store.deleteOrder({ orderId: checkout.orderId })).resolves.toEqual({ success: true });

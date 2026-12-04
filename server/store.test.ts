@@ -281,14 +281,14 @@ describe("DHL Stores Digital Hub API & Checkout Flow", () => {
     });
 
     expect(checkout.totalAmount).toBe(130000);
-    expect((await getProductVariants(product!.id))[0]?.stock).toBe(2);
+    expect((await getProductVariants(product!.id))[0]?.stock).toBe(3);
     expect(checkout.paymentFlow).toBe("manual_techcombank");
     await expect(confirmSePayPayment({ providerTransactionId: `sepay-reject-physical-${suffix}`, transferAmount: 130000, transferContent: `SEVQR ${checkout.orderCode}`, gateway: "VietinBank", paymentReference: `REJECT-PHYSICAL-${suffix}` })).resolves.toEqual({ success: false, reason: "No matching pending order" });
     const confirmation = await confirmManualPayment(checkout.orderId, 1);
     expect(confirmation.success).toBe(true);
     const orders = await caller.store.orders();
     expect(orders[0]).toMatchObject({ id: checkout.orderId, paymentStatus: "paid", status: "processing", hasPhysicalItems: true, shippingFee: "25000.00" });
-    expect((await getProductVariants(product!.id))[0]?.stock).toBe(2);
+    expect((await getProductVariants(product!.id))[0]?.stock).toBe(3);
   });
 
   it("applies the highest eligible wholesale tier to the server-verified unit price", async () => {
@@ -323,15 +323,15 @@ describe("DHL Stores Digital Hub API & Checkout Flow", () => {
     expect(order?.items).toEqual(expect.arrayContaining([expect.objectContaining({ variantId: first!.id, quantity: 5, price: "80000", costPrice: "30000" }), expect.objectContaining({ variantId: second!.id, quantity: 15, price: "80000", costPrice: "25000" })]));
   });
 
-  it("rejects a new physical order that exceeds real inventory", async () => {
+  it("allows a physical order even when admin inventory is zero", async () => {
     const caller = appRouter.createCaller(createMockContext());
     const suffix = `stock-${Date.now().toString(36)}`;
     const product = await createProduct({ name: `Nameset ${suffix}`, slug: `nameset-${suffix}`, description: "Kiểm thử tồn kho", price: "100000", categoryId: 13, image: "generated:stock-cover", stock: 0, featured: false, isActive: true });
     const variant = await createProductVariant({ productId: product!.id, size: "Chuẩn", color: "Đen", sku: `STOCK-${suffix}`, priceAdjustment: "5000", stock: 0, isActive: true });
-    await expect(caller.store.checkout({ totalAmount: 0, items: [{ productId: product!.id, variantId: variant!.id, quantity: 1, price: 0, fulfillmentMode: "preorder" }], shipping: { name: "Nguyễn Văn Test", phone: "0900000000", address: "1 Đường Kiểm Thử, TP.HCM" } })).rejects.toThrow("không đủ tồn kho");
+    await expect(caller.store.checkout({ totalAmount: 0, items: [{ productId: product!.id, variantId: variant!.id, quantity: 1, price: 0, fulfillmentMode: "in_stock" }], shipping: { name: "Nguyễn Văn Test", phone: "0900000000", address: "1 Đường Kiểm Thử, TP.HCM" } })).resolves.toMatchObject({ success: true });
   });
 
-  it("adds multiple physical SKUs to cart together and leaves cart unchanged when one SKU exceeds stock", async () => {
+  it("adds multiple physical SKUs to cart together without applying admin stock limits", async () => {
     const caller = appRouter.createCaller(createMockContext());
     const suffix = `batch-cart-${Date.now().toString(36)}`;
     const product = await createProduct({ name: `Áo chọn nhiều SKU ${suffix}`, slug: `ao-chon-nhieu-sku-${suffix}`, description: "Kiểm thử giỏ đa SKU", price: "100000", categoryId: 11, image: "generated:batch-cart-cover", stock: 7, featured: false, isActive: true });
@@ -354,12 +354,12 @@ describe("DHL Stores Digital Hub API & Checkout Flow", () => {
       productId: product!.id,
       fulfillmentMode: "in_stock",
       items: [{ variantId: black!.id, quantity: 1 }, { variantId: white!.id, quantity: 1 }],
-    })).rejects.toThrow("Biến thể đã chọn không đủ tồn kho");
+    })).resolves.toEqual({ success: true, addedCount: 2 });
 
     const afterRejectedBatch = (await caller.store.cart()).filter(item => item.productId === product!.id);
     expect(afterRejectedBatch).toEqual(expect.arrayContaining([
-      expect.objectContaining({ variantId: black!.id, quantity: 2 }),
-      expect.objectContaining({ variantId: white!.id, quantity: 3 }),
+      expect.objectContaining({ variantId: black!.id, quantity: 3 }),
+      expect.objectContaining({ variantId: white!.id, quantity: 4 }),
     ]));
   });
 
