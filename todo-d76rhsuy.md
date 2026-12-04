@@ -78,3 +78,8 @@
 - [x] Bỏ các ảnh patch lẻ/gallery cũ khỏi storefront; ảnh cover dùng ảnh đầu tiên trong bộ mới.
 - [x] Đổi giá Việt từ 10.000 VNĐ lên 200.000 VNĐ; giữ giá English độc lập ở 10 USD.
 - [x] Đồng bộ dòng giá trong thông số Việt/Anh và kiểm tra trực tiếp trên `dhlstores.com`.
+
+## Đổi ảnh đại diện Bộ Digital Patch Việt Nam — 2026-12-04
+- [x] Dùng ảnh tổng hợp sáu mẫu do người dùng gửi làm ảnh đại diện/cover sản phẩm ID `690001`.
+- [x] Giữ nguyên sáu ảnh chi tiết trong gallery; storefront hiển thị cover tổng hợp cùng các ảnh chi tiết.
+- [x] Kiểm tra trực tiếp trang sản phẩm, giá vẫn 200.000 VNĐ và gallery hiển thị đúng.
