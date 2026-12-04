@@ -1,0 +1,1382 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Bill Studio V1.6 — Tạo bill ảnh</title><meta name="theme-color" content="#15243b"><link rel="icon" href="data:image/png;base64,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"><style>
+:root{--ink:#162438;--muted:#64748b;--line:#dce3ec;--bg:#f2f5f9;--blue:#185bd7;--white:#fff}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 system-ui,-apple-system,Segoe UI,Arial,sans-serif}button,input,textarea,select{font:inherit}.discount-controls{display:flex;gap:6px;align-items:center}.discount-controls select{border:1px solid var(--line);border-radius:7px;background:white;padding:8px;color:var(--ink)}.sumline .discount-controls input{width:96px;min-width:0}.discount-applied{color:#b42318;font-weight:700}.summary .sumline label{flex:1}button{cursor:pointer}button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid #2563eb;outline-offset:2px}.top{background:#15243b;color:white;padding:18px 24px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.brand{font-size:21px;font-weight:800;letter-spacing:-.5px}.top small{display:block;color:#c0cddd}.actions{display:flex;gap:8px;flex-wrap:wrap}.btn{border:1px solid var(--line);background:white;color:var(--ink);border-radius:9px;padding:10px 14px;font-weight:650;white-space:nowrap}.btn.primary{background:var(--blue);border-color:var(--blue);color:white}.btn.danger{color:#b42318}.btn:hover{filter:brightness(.96)}.btn:disabled{opacity:.55;cursor:wait}.wrap{max-width:1250px;margin:22px auto;padding:0 16px}.panel{background:white;border:1px solid var(--line);border-radius:15px;padding:20px;margin-bottom:15px;box-shadow:0 2px 10px #14243c06}.fields{display:grid;grid-template-columns:1.3fr 1.3fr 1fr 1fr;gap:12px}.field label{display:block;color:var(--muted);font-size:12px;font-weight:700;margin-bottom:5px}.field input,.field textarea{width:100%;border:1px solid var(--line);border-radius:8px;padding:10px;color:var(--ink);background:white}.heading{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}h2{font-size:16px;margin:0}.drop{border:2px dashed #a7bce0;border-radius:12px;background:#f6f9ff;text-align:center;padding:17px 12px;color:#325c9a;cursor:pointer;margin-bottom:14px}.drop.drag{border-color:var(--blue);background:#e1edff}.drop strong{display:block;font-size:15px}.drop small{color:var(--muted)}.tablewrap{overflow-x:auto}table{width:100%;min-width:760px;border-collapse:collapse;table-layout:fixed}th{text-align:left;font-size:12px;color:#64748b;background:#f4f7fb;padding:11px 8px;border-bottom:1px solid var(--line)}td{border-bottom:1px solid #e9edf3;padding:9px 8px;vertical-align:middle}td input{width:100%;padding:9px 8px;border:1px solid var(--line);border-radius:7px;min-width:0;color:var(--ink)}td input.num{text-align:right;font-variant-numeric:tabular-nums}td .amount{font-weight:750;text-align:right;display:block;font-variant-numeric:tabular-nums;white-space:nowrap}.photo{display:flex;align-items:center;justify-content:center;width:94px;height:88px;background:#f4f7fa;border:1px dashed #b6c3d2;border-radius:8px;overflow:hidden;color:#74849b;font-size:12px;text-align:center;cursor:pointer;padding:3px}.photo img{width:100%;height:100%;object-fit:contain;background:#fff}.rowtools{display:flex;gap:3px;justify-content:center;flex-wrap:wrap}.iconbtn{border:0;background:#f0f4f9;color:#43546b;border-radius:6px;font-size:15px;padding:6px 8px}.iconbtn.del{color:#b42318}.below{display:grid;grid-template-columns:1fr 340px;gap:25px}.summary{background:#f6f8fb;border-radius:12px;padding:16px}.sumline{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}.sumline input{width:140px;text-align:right;border:1px solid var(--line);border-radius:7px;padding:8px;background:white}.grand{border-top:1px solid var(--line);padding-top:13px;margin-top:10px;margin-bottom:0;font-size:18px;font-weight:800;color:#185bd7}.muted{color:var(--muted);font-size:12px}.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#17263b;color:white;padding:12px 20px;border-radius:10px;max-width:90vw;z-index:10;box-shadow:0 3px 16px #0002}.hidden{display:none!important}dialog{border:0;border-radius:15px;padding:18px;max-width:min(95vw,850px);width:100%;max-height:90vh;box-shadow:0 10px 50px #0004}dialog::backdrop{background:#142238a0}#previewImage{width:100%;height:auto;display:block;border:1px solid var(--line);margin-top:14px}footer{text-align:center;color:var(--muted);padding:8px 0 24px;font-size:12px}@media(max-width:760px){.fields{grid-template-columns:1fr 1fr}.below{grid-template-columns:1fr}.panel{padding:13px}.top{padding:14px}.wrap{padding:0 10px;margin:12px auto}.top .actions{width:100%}.top .actions .btn{flex:1}.photo{width:82px;height:80px}.tablewrap{overflow:visible}table{min-width:0;display:block}thead{display:none}tbody{display:block}tr{display:grid;grid-template-columns:90px 1fr 1fr;gap:6px;padding:12px 0;border-bottom:1px solid var(--line)}td{padding:0;border:0;display:block;min-width:0}td:nth-child(1){display:none}td:nth-child(2){grid-row:1/4;grid-column:1;align-self:start}td:nth-child(3){grid-column:2/4}td:nth-child(4)::before{content:'Đơn giá';display:block;font-size:11px;color:var(--muted)}td:nth-child(5)::before{content:'Số lượng';display:block;font-size:11px;color:var(--muted)}td:nth-child(6){grid-column:2;align-self:center}td:nth-child(7){grid-column:3}.rowtools{justify-content:end}td .amount{text-align:left;font-size:13px}.btn{padding:9px 11px}}
+
+.librarybar{display:grid;grid-template-columns:minmax(150px,1fr) minmax(180px,1.3fr);gap:12px}.librarybar select{width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;background:white;color:var(--ink)}.library-actions{grid-column:1/-1}.bulkbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:12px 0;background:#eef4ff;padding:11px;border-radius:9px}.bulkbar input:not([type=checkbox]){width:160px;padding:9px;border:1px solid var(--line);border-radius:7px;text-align:right}.selectall,.rowpick{display:flex;gap:5px;align-items:center;cursor:pointer}.rowpick input,.selectall input{width:18px;height:18px;accent-color:var(--blue);margin:0;cursor:pointer}.selected-row{background:#eaf2ff}.btn:disabled{cursor:not-allowed}#saveStatus.error{color:#b42318;font-weight:700}@media(max-width:760px){.librarybar{grid-template-columns:1fr}.library-actions{grid-column:1}.bulkbar{gap:7px}.bulkbar input:not([type=checkbox]){width:140px}td:nth-child(1){display:block;grid-column:1;grid-row:1}td:nth-child(2){grid-row:2/5}td:nth-child(3){grid-row:1}td:nth-child(4),td:nth-child(5){grid-row:2}td:nth-child(6),td:nth-child(7){grid-row:3}.rowpick{font-size:12px}}
+.extras-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}.extra-card{border:1px solid var(--line);border-radius:10px;padding:12px}.extra-card input,.extra-card select,.extra-card textarea{width:100%;padding:9px;border:1px solid var(--line);border-radius:7px;margin:4px 0 8px;background:white}.extra-card label{font-size:12px;color:var(--muted);display:block}.extra-list{max-height:330px;overflow:auto;margin-top:12px}.extra-row{display:flex;gap:10px;align-items:center;border-bottom:1px solid var(--line);padding:9px 0;flex-wrap:wrap}.extra-row img{width:52px;height:52px;object-fit:contain;background:#fff;border:1px solid var(--line);border-radius:6px}.extra-row .details{flex:1;min-width:130px;overflow-wrap:anywhere}.asset-preview{width:100px;height:100px;object-fit:contain;border:1px solid var(--line);border-radius:8px;background:#fff;display:block;margin:8px 0}.extra-card .actions{margin:8px 0}.extra-row .btn{padding:7px 9px}.extra-card h3{margin:0 0 8px;font-size:14px}.extra-search{padding:9px;border:1px solid var(--line);border-radius:7px;width:min(100%,320px)}details>summary{cursor:pointer;font-weight:700;font-size:16px}details[open]>summary{margin-bottom:12px}.cost-label{display:block;font-size:11px;color:var(--muted);margin-top:6px}.cost-label input{margin-top:3px;max-width:160px;font-size:12px}.report-value{font-size:20px;font-weight:700;color:#185bd7}.report-warning{color:#a35400} .fields select{width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;background:white;font:inherit} #currentProfit,#paymentBalance{padding:9px 0;display:block;font-size:13px} 
+.quick-save{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0}.quick-save .muted{flex-basis:100%}.saveproduct{color:#087a4b;font-weight:700}.mobilebar{display:none}#productCount{font-weight:400}#sharePreview:disabled{display:none}
+@media(max-width:760px){body{padding-bottom:calc(80px + env(safe-area-inset-bottom,0px))}.fields{grid-template-columns:repeat(2,minmax(0,1fr))}.field,.extra-card,.summary{min-width:0}.fields input,.fields select,.field textarea,.extra-card input,.extra-search,td input{font-size:16px;min-width:0}.extras-grid{grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr))}.top .actions .btn{min-height:44px;white-space:normal}.quick-save .btn{flex:1;white-space:normal;min-height:44px}.bulkbar input:not([type=checkbox]){max-width:100%}.mobilebar{display:flex;gap:7px;align-items:center;position:fixed;bottom:0;left:0;right:0;padding:10px 10px calc(10px + env(safe-area-inset-bottom,0px));background:#fff;box-shadow:0 -4px 20px #14243c20;z-index:8}.mobilebar div{flex:1;min-width:0}.mobilebar small,.mobilebar strong{display:block;overflow-wrap:anywhere}.mobilebar small{color:var(--muted);font-size:11px}.mobilebar strong{color:var(--blue);font-size:17px}.mobilebar .btn{min-height:44px;white-space:normal;padding:8px 10px}.toast{bottom:calc(90px + env(safe-area-inset-bottom,0px))}.rowtools .iconbtn{min-height:36px;min-width:36px}tr{grid-template-columns:82px minmax(0,1fr) minmax(0,1fr)}td:nth-child(6){grid-column:2/4;grid-row:3}td:nth-child(7){grid-column:2/4;grid-row:4}.rowtools{justify-content:flex-start}.rowtools .saveproduct{flex:1}.rowpick input,.selectall input{width:22px;height:22px}.summary{padding:12px}.sumline input{max-width:45%}.sumline .discount-controls input{max-width:100%;width:80px}.librarybar select{font-size:16px}.photo{max-width:100%}.extra-row .btn{min-height:40px}dialog{padding:12px;max-width:95vw}.cost-label input{font-size:16px}.saveproduct{font-size:13px}}
+@media(max-width:360px){.fields{grid-template-columns:1fr}.top{padding:10px}.panel{padding:10px}.mobilebar strong{font-size:15px}.mobilebar .btn{font-size:12px}}
+</style><link rel="manifest" href="./manifest.webmanifest"></head><body><header class="top"><div><div class="brand">Bill Studio <small style="display:inline;font-size:12px">V1.6 · Mobile / PC</small></div><small>Tạo đơn hàng bằng ảnh · VND · Offline</small></div><div class="actions"><button class="btn" id="reset">＋ Bill mới</button><button class="btn" id="saveNow">Lưu bill</button><button class="btn" id="preview">Xem trước</button><button class="btn primary" id="export">Xuất ảnh PNG</button></div></header><main class="wrap"><section class="panel"><div class="heading"><h2>Kho bill nháp</h2><span class="muted" id="libraryCount">Đang mở kho...</span></div><div class="librarybar"><div class="field"><label for="billTitle">Tên bill nháp (không in trên bill)</label><input id="billTitle" placeholder="VD: Khách A - đơn patch"></div><div class="field"><label for="savedBills">Bill đã lưu</label><select id="savedBills"></select></div><div class="actions library-actions"><button class="btn" id="openBill">Mở bill</button><button class="btn danger" id="deleteBill">Xóa bill đã chọn</button><button class="btn" id="backup">Sao lưu tất cả JSON</button><button class="btn" id="restore">Nhập sao lưu</button></div></div><input type="file" id="backupFile" accept=".json,application/json" class="hidden"><p class="muted" style="margin-bottom:0">Bill mới tự giữ bill cũ. Sao lưu JSON chứa bill, khách hàng, thư viện sản phẩm, logo và QR; nhập sao lưu sẽ thêm bản sao, không ghi đè bill hiện có.</p></section><section class="panel"><div class="heading"><h2>Thông tin đơn hàng</h2><span class="muted" id="saveStatus">Lưu nháp trên thiết bị</span></div><div class="fields"><div class="field"><label for="shop">Tên cửa hàng</label><input id="shop" placeholder="Tên shop (không bắt buộc)"></div><div class="field"><label for="customer">Khách hàng</label><input id="customer" placeholder="Tên khách / SĐT"></div><div class="field"><label for="code">Mã đơn</label><input id="code" placeholder="VD: DH001"></div><div class="field"><label for="date">Ngày</label><input id="date" type="date"></div></div><input type="hidden" id="customerRef"><div class="fields" style="margin-top:12px"><div class="field"><label for="orderStatus">Trạng thái đơn</label><select id="orderStatus"><option value="legacy">Chưa phân loại (bill cũ)</option><option value="waiting">Chờ thanh toán</option><option value="deposit">Đã cọc</option><option value="paid">Đã thanh toán</option><option value="sent">Đã gửi hàng</option></select></div><div class="field"><label for="paidAmount">Số tiền đã nhận (đ)</label><input id="paidAmount" inputmode="numeric" placeholder="0"></div><div class="field"><label>Đã thu / còn phải thu</label><strong id="paymentBalance">0 đ / 0 đ</strong></div><div class="field"><label>Giá vốn & lãi gộp (nội bộ)</label><strong id="currentProfit">Chưa có vốn</strong></div></div><p class="muted">Đã thanh toán = thu đủ. Đã gửi hàng vẫn cần nhập số tiền đã nhận; gửi hàng không đồng nghĩa đã thu tiền. Giá vốn không xuất lên bill.</p><div class="actions" style="margin-top:12px"><button class="btn" id="pickCustomer">Chọn khách đã lưu</button><button class="btn" id="saveCustomerFromBill">Lưu khách từ bill</button></div></section>
+<section class="panel"><details id="customerPanel"><summary>Khách hàng & lịch sử mua hàng</summary><div class="extras-grid"><div class="extra-card"><h3>Hồ sơ khách hàng</h3><label>Tên khách<input id="cName"></label><label>SĐT<input id="cPhone" type="tel"></label><label>Ghi chú (nội bộ)<textarea id="cNote" rows="2"></textarea></label><div class="actions"><button class="btn primary" id="customerSave">Lưu khách</button><button class="btn" id="customerClear">Nhập mới</button></div></div><div class="extra-card"><h3>Danh bạ</h3><input id="customerSearch" placeholder="Tìm tên / SĐT"><div class="extra-list" id="customerList"></div></div><div class="extra-card"><h3>Lịch sử bill của khách</h3><div id="historyInfo" class="muted">Chọn Lịch sử trong danh bạ.</div><div id="customerHistory" class="extra-list"></div></div></div></details></section>
+<section class="panel"><details id="productPanel"><summary>Thư viện sản phẩm & giá mặc định <span id="productCount" class="muted"></span></summary><div class="actions"><button class="btn primary" id="saveProducts">Lưu các dòng đã chọn vào thư viện</button><button class="btn" id="saveAllProducts">Lưu tất cả sản phẩm</button><button class="btn" id="productNew">Thêm sản phẩm vào thư viện</button></div><p class="muted">Lưu ảnh, tên/SKU và đơn giá. Khi thêm vào bill, số lượng mặc định là 1; chỉnh bill không đổi giá thư viện.</p><input class="extra-search" id="productSearch" placeholder="Tìm sản phẩm / SKU"><div class="extra-list" id="productList"></div></details></section>
+<section class="panel"><div class="heading"><h2>Danh sách sản phẩm</h2><div class="actions"><button class="btn" id="sortAsc" title="Sắp xếp theo tên sản phẩm từ A đến Z">Tên A–Z ↑</button><button class="btn" id="sortDesc" title="Sắp xếp theo tên sản phẩm từ Z đến A">Tên Z–A ↓</button><button class="btn" id="addRow">＋ Thêm dòng</button></div></div><div class="drop" id="drop" tabindex="0" role="button"><strong>＋ Chọn nhiều ảnh / kéo thả ảnh vào đây</strong><small>Hoặc Ctrl + V để dán ảnh chụp màn hình từ clipboard</small></div><input class="hidden" type="file" id="files" accept="image/*" multiple><input class="hidden" type="file" id="singleFile" accept="image/*"><div class="bulkbar"><label class="selectall"><input type="checkbox" id="selectAll"> Chọn tất cả</label><strong id="selectedCount">Đã chọn 0 dòng</strong><input id="bulkPrice" inputmode="numeric" placeholder="Đơn giá mới (đ)" aria-label="Đơn giá hàng loạt"><button class="btn primary" id="applyBulk" disabled>Áp dụng giá</button><button class="btn" id="clearSelection" disabled>Bỏ chọn</button></div><div class="quick-save"><button class="btn primary" id="quickSaveSelected">Lưu dòng đã chọn</button><button class="btn" id="quickSaveAll">Lưu tất cả sản phẩm</button><button class="btn" id="quickLibrary">Mở thư viện</button><span class="muted">Lưu ảnh, tên / SKU, giá bán và giá vốn. Không lưu số lượng đơn.</span></div><div class="tablewrap"><table><colgroup><col style="width:70px"><col style="width:110px"><col><col style="width:145px"><col style="width:92px"><col style="width:155px"><col style="width:116px"></colgroup><thead><tr><th>Chọn / #</th><th>Ảnh</th><th>Tên / SKU (tùy chọn)</th><th style="text-align:right">Đơn giá (đ)</th><th style="text-align:right">SL</th><th style="text-align:right">Thành tiền</th><th></th></tr></thead><tbody id="rows"></tbody></table></div><div style="margin-top:13px"><button class="btn" id="addBottom">＋ Thêm dòng trống</button> <span class="muted">Bấm vào ảnh để thay ảnh; dùng nút ↑ ↓ để đổi vị trí.</span></div></section><section class="panel"><details id="brandingPanel"><summary>Logo shop & QR chuyển khoản</summary><div class="extras-grid"><div class="extra-card"><h3>Logo đầu bill</h3><img id="logoPreview" class="asset-preview hidden" alt="Logo shop"><input id="logoFile" type="file" accept="image/*"><input id="shopLogo" type="hidden"><button class="btn" id="removeLogo">Bỏ logo</button></div><div class="extra-card"><h3>QR chuyển khoản cuối bill</h3><img id="qrPreview" class="asset-preview hidden" alt="QR chuyển khoản"><input id="qrFile" type="file" accept="image/*"><input id="paymentQR" type="hidden"><button class="btn" id="removeQR">Bỏ QR</button><label style="margin-top:8px">Thông tin chuyển khoản (tùy chọn)<textarea id="paymentInfo" rows="3" placeholder="Ngân hàng / STK / Chủ tài khoản"></textarea></label></div></div><div class="extra-card" style="margin-top:12px"><h3>VietQR tự động · Offline</h3><div class="extras-grid"><label>Chế độ QR<select id="qrMode"><option value="manual">Ảnh QR tải lên (cũ)</option><option value="auto">VietQR theo số tiền còn phải thu</option><option value="none">Không hiển thị QR</option></select></label><label>BIN ngân hàng (6 số)<input id="bankBin" inputmode="numeric" maxlength="6" placeholder="Nhập mã BIN đã xác minh"></label><label>Số tài khoản<input id="bankAccount" inputmode="numeric" maxlength="19"></label><label>Tên chủ tài khoản<input id="bankHolder"></label></div><input type="hidden" id="bankShop"><button class="btn" id="confirmBank">Xác nhận tài khoản cho shop hiện tại</button><p id="qrStatus" class="muted"></p><img id="autoQRPreview" class="asset-preview hidden" alt="VietQR tự động" style="width:220px;height:220px;image-rendering:pixelated"><p class="muted">QR tự cập nhật theo số tiền còn thiếu và mã đơn (tối đa 25 ký tự ASCII, gồm chữ, số, dấu cách hoặc - _). Không kiểm tra tên chủ tài khoản với ngân hàng. Kiểm tra người nhận trong ứng dụng ngân hàng trước khi gửi.</p></div><p class="muted">Logo và thông tin QR được mang sang bill mới cùng shop. Đổi tên shop cần xác nhận lại tài khoản trước khi dùng QR tự động.</p></details></section><section class="panel below"><div class="field"><label for="note">Ghi chú trên bill</label><textarea id="note" rows="4" placeholder="VD: Đã cọc, nội dung in, thông tin giao hàng..."></textarea><p class="muted" id="count"></p></div><div class="summary"><div class="sumline"><span>Tạm tính</span><strong id="subtotal">0 đ</strong></div><div class="sumline"><label for="shipping">Phí vận chuyển</label><input id="shipping" inputmode="numeric" placeholder="0"></div><div class="sumline"><label for="discount">Giảm giá cuối bill</label><div class="discount-controls"><select id="discountMode" aria-label="Kiểu giảm giá"><option value="amount">đ</option><option value="percent">%</option></select><input id="discount" inputmode="decimal" placeholder="0"></div></div><div class="sumline discount-applied"><span>Tiền được giảm</span><strong id="discountApplied">0 đ</strong></div><div class="sumline grand"><span>Tổng thanh toán</span><span id="grand">0 đ</span></div></div></section><section class="panel"><details id="reportPanel"><summary>Thống kê doanh thu, giá vốn & lợi nhuận</summary><div class="fields"><div class="field"><label>Kiểu kỳ</label><select id="reportPeriod"><option value="day">Theo ngày</option><option value="month" selected>Theo tháng</option><option value="all">Toàn bộ</option></select></div><div class="field"><label>Ngày / tháng</label><input id="reportDate" type="month"></div><div class="field"><label>Shop</label><select id="reportShop"><option value="">Tất cả shop</option></select></div><div class="field"><label>Thao tác</label><button class="btn primary" id="reportRefresh">Cập nhật báo cáo</button></div></div><div id="reportSummary" class="extras-grid" style="margin-top:12px"></div><div id="reportRows" class="extra-list" style="max-height:520px"></div><p class="muted">Theo ngày lập bill. Doanh thu hàng = tiền hàng sau giảm, không gồm ship; tổng đơn = gồm ship. Lãi gộp chỉ tính đơn đủ giá vốn, chưa trừ chi phí vận chuyển thực tế, phí sàn, thuế. Tiền đã thu là trạng thái hiện tại của các đơn trong kỳ, không phải dòng tiền theo ngày nhận. Bill cũ chưa phân loại không tính vào đã thu. Bản sao nhập từ JSON có thể trùng đơn: kiểm tra cảnh báo mã trùng.</p></details></section><div class="mobilebar"><div><small>Tổng thanh toán</small><strong id="mobileTotal">0 đ</strong></div><button class="btn" id="mobileSave">Lưu bill</button><button class="btn primary" id="mobileExport">Xuất ảnh</button></div><footer>Ảnh và dữ liệu xử lý tại trình duyệt, không tải lên máy chủ. Bill PNG không có nút thao tác.</footer></main><dialog id="dialog"><div class="heading"><h2>Xem trước bill</h2><div class="actions"><button class="btn" id="closePreview">Đóng</button><button class="btn" id="sharePreview">Chia sẻ ảnh</button><button class="btn primary" id="downloadPreview">Xuất PNG</button></div></div><img id="previewImage" alt="Ảnh bill xem trước"></dialog><dialog id="productDialog"><div class="heading"><h2>Thông tin sản phẩm</h2><button class="btn" id="productCancel">Đóng</button></div><div class="extra-card"><label>Tên / SKU<input id="pName"></label><label>Đơn giá<input id="pPrice" inputmode="numeric"></label><label>Giá vốn / sp (đ)<input id="pCost" inputmode="numeric" placeholder="Trống nếu chưa biết"></label><img id="pPreview" class="asset-preview hidden" alt="Ảnh sản phẩm"><input id="pFile" type="file" accept="image/*"><button class="btn" id="pRemoveImage">Bỏ ảnh</button><div class="actions"><button class="btn primary" id="productSave">Lưu sản phẩm</button></div></div></dialog><div id="toast" class="toast hidden" role="status"></div><script>
+/*
+QRCode for JavaScript — Copyright (c) 2009 Kazuhiko Arase
+MIT License
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+*/
+/* QRCode for JavaScript, copyright (c) 2009 Kazuhiko Arase, MIT. See QR-LICENSE.txt. */
+const LocalQRCode=(()=>{const mods={},cache={};
+mods["./QR8bitByte"]=function(module,exports,require){
+var QRMode = require('./QRMode');
+
+function QR8bitByte(data) {
+	this.mode = QRMode.MODE_8BIT_BYTE;
+	this.data = data;
+}
+
+QR8bitByte.prototype = {
+
+	getLength : function() {
+		return this.data.length;
+	},
+	
+	write : function(buffer) {
+		for (var i = 0; i < this.data.length; i++) {
+			// not JIS ...
+			buffer.put(this.data.charCodeAt(i), 8);
+		}
+	}
+};
+
+module.exports = QR8bitByte;
+
+};
+mods["./QRBitBuffer"]=function(module,exports,require){
+function QRBitBuffer() {
+	this.buffer = [];
+	this.length = 0;
+}
+
+QRBitBuffer.prototype = {
+
+	get : function(index) {
+		var bufIndex = Math.floor(index / 8);
+		return ( (this.buffer[bufIndex] >>> (7 - index % 8) ) & 1) == 1;
+	},
+	
+	put : function(num, length) {
+		for (var i = 0; i < length; i++) {
+			this.putBit( ( (num >>> (length - i - 1) ) & 1) == 1);
+		}
+	},
+	
+	getLengthInBits : function() {
+		return this.length;
+	},
+	
+	putBit : function(bit) {
+	
+		var bufIndex = Math.floor(this.length / 8);
+		if (this.buffer.length <= bufIndex) {
+			this.buffer.push(0);
+		}
+	
+		if (bit) {
+			this.buffer[bufIndex] |= (0x80 >>> (this.length % 8) );
+		}
+	
+		this.length++;
+	}
+};
+
+module.exports = QRBitBuffer;
+
+};
+mods["./QRErrorCorrectLevel"]=function(module,exports,require){
+module.exports = {
+	L : 1,
+	M : 0,
+	Q : 3,
+	H : 2
+};
+
+
+};
+mods["./QRMaskPattern"]=function(module,exports,require){
+module.exports = {
+	PATTERN000 : 0,
+	PATTERN001 : 1,
+	PATTERN010 : 2,
+	PATTERN011 : 3,
+	PATTERN100 : 4,
+	PATTERN101 : 5,
+	PATTERN110 : 6,
+	PATTERN111 : 7
+};
+
+};
+mods["./QRMath"]=function(module,exports,require){
+var QRMath = {
+
+	glog : function(n) {
+	
+		if (n < 1) {
+			throw new Error("glog(" + n + ")");
+		}
+		
+		return QRMath.LOG_TABLE[n];
+	},
+	
+	gexp : function(n) {
+	
+		while (n < 0) {
+			n += 255;
+		}
+	
+		while (n >= 256) {
+			n -= 255;
+		}
+	
+		return QRMath.EXP_TABLE[n];
+	},
+	
+	EXP_TABLE : new Array(256),
+	
+	LOG_TABLE : new Array(256)
+
+};
+	
+for (var i = 0; i < 8; i++) {
+	QRMath.EXP_TABLE[i] = 1 << i;
+}
+for (var i = 8; i < 256; i++) {
+	QRMath.EXP_TABLE[i] = QRMath.EXP_TABLE[i - 4]
+		^ QRMath.EXP_TABLE[i - 5]
+		^ QRMath.EXP_TABLE[i - 6]
+		^ QRMath.EXP_TABLE[i - 8];
+}
+for (var i = 0; i < 255; i++) {
+	QRMath.LOG_TABLE[QRMath.EXP_TABLE[i] ] = i;
+}
+
+module.exports = QRMath;
+
+};
+mods["./QRMode"]=function(module,exports,require){
+module.exports = {
+    MODE_NUMBER :       1 << 0,
+    MODE_ALPHA_NUM :    1 << 1,
+    MODE_8BIT_BYTE :    1 << 2,
+    MODE_KANJI :        1 << 3
+};
+
+};
+mods["./QRPolynomial"]=function(module,exports,require){
+var QRMath = require('./QRMath');
+
+function QRPolynomial(num, shift) {
+	if (num.length === undefined) {
+		throw new Error(num.length + "/" + shift);
+	}
+
+	var offset = 0;
+
+	while (offset < num.length && num[offset] === 0) {
+		offset++;
+	}
+
+	this.num = new Array(num.length - offset + shift);
+	for (var i = 0; i < num.length - offset; i++) {
+		this.num[i] = num[i + offset];
+	}
+}
+
+QRPolynomial.prototype = {
+
+	get : function(index) {
+		return this.num[index];
+	},
+	
+	getLength : function() {
+		return this.num.length;
+	},
+	
+	multiply : function(e) {
+	
+		var num = new Array(this.getLength() + e.getLength() - 1);
+	
+		for (var i = 0; i < this.getLength(); i++) {
+			for (var j = 0; j < e.getLength(); j++) {
+				num[i + j] ^= QRMath.gexp(QRMath.glog(this.get(i) ) + QRMath.glog(e.get(j) ) );
+			}
+		}
+	
+		return new QRPolynomial(num, 0);
+	},
+	
+	mod : function(e) {
+	
+		if (this.getLength() - e.getLength() < 0) {
+			return this;
+		}
+	
+		var ratio = QRMath.glog(this.get(0) ) - QRMath.glog(e.get(0) );
+	
+		var num = new Array(this.getLength() );
+		
+		for (var i = 0; i < this.getLength(); i++) {
+			num[i] = this.get(i);
+		}
+		
+		for (var x = 0; x < e.getLength(); x++) {
+			num[x] ^= QRMath.gexp(QRMath.glog(e.get(x) ) + ratio);
+		}
+	
+		// recursive call
+		return new QRPolynomial(num, 0).mod(e);
+	}
+};
+
+module.exports = QRPolynomial;
+
+};
+mods["./QRRSBlock"]=function(module,exports,require){
+var QRErrorCorrectLevel = require('./QRErrorCorrectLevel');
+
+function QRRSBlock(totalCount, dataCount) {
+	this.totalCount = totalCount;
+	this.dataCount  = dataCount;
+}
+
+QRRSBlock.RS_BLOCK_TABLE = [
+
+	// L
+	// M
+	// Q
+	// H
+
+	// 1
+	[1, 26, 19],
+	[1, 26, 16],
+	[1, 26, 13],
+	[1, 26, 9],
+	
+	// 2
+	[1, 44, 34],
+	[1, 44, 28],
+	[1, 44, 22],
+	[1, 44, 16],
+
+	// 3
+	[1, 70, 55],
+	[1, 70, 44],
+	[2, 35, 17],
+	[2, 35, 13],
+
+	// 4		
+	[1, 100, 80],
+	[2, 50, 32],
+	[2, 50, 24],
+	[4, 25, 9],
+	
+	// 5
+	[1, 134, 108],
+	[2, 67, 43],
+	[2, 33, 15, 2, 34, 16],
+	[2, 33, 11, 2, 34, 12],
+	
+	// 6
+	[2, 86, 68],
+	[4, 43, 27],
+	[4, 43, 19],
+	[4, 43, 15],
+	
+	// 7		
+	[2, 98, 78],
+	[4, 49, 31],
+	[2, 32, 14, 4, 33, 15],
+	[4, 39, 13, 1, 40, 14],
+	
+	// 8
+	[2, 121, 97],
+	[2, 60, 38, 2, 61, 39],
+	[4, 40, 18, 2, 41, 19],
+	[4, 40, 14, 2, 41, 15],
+	
+	// 9
+	[2, 146, 116],
+	[3, 58, 36, 2, 59, 37],
+	[4, 36, 16, 4, 37, 17],
+	[4, 36, 12, 4, 37, 13],
+	
+	// 10		
+	[2, 86, 68, 2, 87, 69],
+	[4, 69, 43, 1, 70, 44],
+	[6, 43, 19, 2, 44, 20],
+	[6, 43, 15, 2, 44, 16],
+
+	// 11
+	[4, 101, 81],
+	[1, 80, 50, 4, 81, 51],
+	[4, 50, 22, 4, 51, 23],
+	[3, 36, 12, 8, 37, 13],
+
+	// 12
+	[2, 116, 92, 2, 117, 93],
+	[6, 58, 36, 2, 59, 37],
+	[4, 46, 20, 6, 47, 21],
+	[7, 42, 14, 4, 43, 15],
+
+	// 13
+	[4, 133, 107],
+	[8, 59, 37, 1, 60, 38],
+	[8, 44, 20, 4, 45, 21],
+	[12, 33, 11, 4, 34, 12],
+
+	// 14
+	[3, 145, 115, 1, 146, 116],
+	[4, 64, 40, 5, 65, 41],
+	[11, 36, 16, 5, 37, 17],
+	[11, 36, 12, 5, 37, 13],
+
+	// 15
+	[5, 109, 87, 1, 110, 88],
+	[5, 65, 41, 5, 66, 42],
+	[5, 54, 24, 7, 55, 25],
+	[11, 36, 12],
+
+	// 16
+	[5, 122, 98, 1, 123, 99],
+	[7, 73, 45, 3, 74, 46],
+	[15, 43, 19, 2, 44, 20],
+	[3, 45, 15, 13, 46, 16],
+
+	// 17
+	[1, 135, 107, 5, 136, 108],
+	[10, 74, 46, 1, 75, 47],
+	[1, 50, 22, 15, 51, 23],
+	[2, 42, 14, 17, 43, 15],
+
+	// 18
+	[5, 150, 120, 1, 151, 121],
+	[9, 69, 43, 4, 70, 44],
+	[17, 50, 22, 1, 51, 23],
+	[2, 42, 14, 19, 43, 15],
+
+	// 19
+	[3, 141, 113, 4, 142, 114],
+	[3, 70, 44, 11, 71, 45],
+	[17, 47, 21, 4, 48, 22],
+	[9, 39, 13, 16, 40, 14],
+
+	// 20
+	[3, 135, 107, 5, 136, 108],
+	[3, 67, 41, 13, 68, 42],
+	[15, 54, 24, 5, 55, 25],
+	[15, 43, 15, 10, 44, 16],
+
+	// 21
+	[4, 144, 116, 4, 145, 117],
+	[17, 68, 42],
+	[17, 50, 22, 6, 51, 23],
+	[19, 46, 16, 6, 47, 17],
+
+	// 22
+	[2, 139, 111, 7, 140, 112],
+	[17, 74, 46],
+	[7, 54, 24, 16, 55, 25],
+	[34, 37, 13],
+
+	// 23
+	[4, 151, 121, 5, 152, 122],
+	[4, 75, 47, 14, 76, 48],
+	[11, 54, 24, 14, 55, 25],
+	[16, 45, 15, 14, 46, 16],
+
+	// 24
+	[6, 147, 117, 4, 148, 118],
+	[6, 73, 45, 14, 74, 46],
+	[11, 54, 24, 16, 55, 25],
+	[30, 46, 16, 2, 47, 17],
+
+	// 25
+	[8, 132, 106, 4, 133, 107],
+	[8, 75, 47, 13, 76, 48],
+	[7, 54, 24, 22, 55, 25],
+	[22, 45, 15, 13, 46, 16],
+
+	// 26
+	[10, 142, 114, 2, 143, 115],
+	[19, 74, 46, 4, 75, 47],
+	[28, 50, 22, 6, 51, 23],
+	[33, 46, 16, 4, 47, 17],
+
+	// 27
+	[8, 152, 122, 4, 153, 123],
+	[22, 73, 45, 3, 74, 46],
+	[8, 53, 23, 26, 54, 24],
+	[12, 45, 15, 28, 46, 16],
+
+	// 28
+	[3, 147, 117, 10, 148, 118],
+	[3, 73, 45, 23, 74, 46],
+	[4, 54, 24, 31, 55, 25],
+	[11, 45, 15, 31, 46, 16],
+
+	// 29
+	[7, 146, 116, 7, 147, 117],
+	[21, 73, 45, 7, 74, 46],
+	[1, 53, 23, 37, 54, 24],
+	[19, 45, 15, 26, 46, 16],
+
+	// 30
+	[5, 145, 115, 10, 146, 116],
+	[19, 75, 47, 10, 76, 48],
+	[15, 54, 24, 25, 55, 25],
+	[23, 45, 15, 25, 46, 16],
+
+	// 31
+	[13, 145, 115, 3, 146, 116],
+	[2, 74, 46, 29, 75, 47],
+	[42, 54, 24, 1, 55, 25],
+	[23, 45, 15, 28, 46, 16],
+
+	// 32
+	[17, 145, 115],
+	[10, 74, 46, 23, 75, 47],
+	[10, 54, 24, 35, 55, 25],
+	[19, 45, 15, 35, 46, 16],
+
+	// 33
+	[17, 145, 115, 1, 146, 116],
+	[14, 74, 46, 21, 75, 47],
+	[29, 54, 24, 19, 55, 25],
+	[11, 45, 15, 46, 46, 16],
+
+	// 34
+	[13, 145, 115, 6, 146, 116],
+	[14, 74, 46, 23, 75, 47],
+	[44, 54, 24, 7, 55, 25],
+	[59, 46, 16, 1, 47, 17],
+
+	// 35
+	[12, 151, 121, 7, 152, 122],
+	[12, 75, 47, 26, 76, 48],
+	[39, 54, 24, 14, 55, 25],
+	[22, 45, 15, 41, 46, 16],
+
+	// 36
+	[6, 151, 121, 14, 152, 122],
+	[6, 75, 47, 34, 76, 48],
+	[46, 54, 24, 10, 55, 25],
+	[2, 45, 15, 64, 46, 16],
+
+	// 37
+	[17, 152, 122, 4, 153, 123],
+	[29, 74, 46, 14, 75, 47],
+	[49, 54, 24, 10, 55, 25],
+	[24, 45, 15, 46, 46, 16],
+
+	// 38
+	[4, 152, 122, 18, 153, 123],
+	[13, 74, 46, 32, 75, 47],
+	[48, 54, 24, 14, 55, 25],
+	[42, 45, 15, 32, 46, 16],
+
+	// 39
+	[20, 147, 117, 4, 148, 118],
+	[40, 75, 47, 7, 76, 48],
+	[43, 54, 24, 22, 55, 25],
+	[10, 45, 15, 67, 46, 16],
+
+	// 40
+	[19, 148, 118, 6, 149, 119],
+	[18, 75, 47, 31, 76, 48],
+	[34, 54, 24, 34, 55, 25],
+	[20, 45, 15, 61, 46, 16]
+];
+
+QRRSBlock.getRSBlocks = function(typeNumber, errorCorrectLevel) {
+	
+	var rsBlock = QRRSBlock.getRsBlockTable(typeNumber, errorCorrectLevel);
+	
+	if (rsBlock === undefined) {
+		throw new Error("bad rs block @ typeNumber:" + typeNumber + "/errorCorrectLevel:" + errorCorrectLevel);
+	}
+
+	var length = rsBlock.length / 3;
+	
+	var list = [];
+	
+	for (var i = 0; i < length; i++) {
+
+		var count = rsBlock[i * 3 + 0];
+		var totalCount = rsBlock[i * 3 + 1];
+		var dataCount  = rsBlock[i * 3 + 2];
+
+		for (var j = 0; j < count; j++) {
+			list.push(new QRRSBlock(totalCount, dataCount) );	
+		}
+	}
+	
+	return list;
+};
+
+QRRSBlock.getRsBlockTable = function(typeNumber, errorCorrectLevel) {
+
+	switch(errorCorrectLevel) {
+	case QRErrorCorrectLevel.L :
+		return QRRSBlock.RS_BLOCK_TABLE[(typeNumber - 1) * 4 + 0];
+	case QRErrorCorrectLevel.M :
+		return QRRSBlock.RS_BLOCK_TABLE[(typeNumber - 1) * 4 + 1];
+	case QRErrorCorrectLevel.Q :
+		return QRRSBlock.RS_BLOCK_TABLE[(typeNumber - 1) * 4 + 2];
+	case QRErrorCorrectLevel.H :
+		return QRRSBlock.RS_BLOCK_TABLE[(typeNumber - 1) * 4 + 3];
+	default :
+		return undefined;
+	}
+};
+
+module.exports = QRRSBlock;
+
+};
+mods["./QRUtil"]=function(module,exports,require){
+var QRMode = require('./QRMode');
+var QRPolynomial = require('./QRPolynomial');
+var QRMath = require('./QRMath');
+var QRMaskPattern = require('./QRMaskPattern');
+
+var QRUtil = {
+
+    PATTERN_POSITION_TABLE : [
+        [],
+        [6, 18],
+        [6, 22],
+        [6, 26],
+        [6, 30],
+        [6, 34],
+        [6, 22, 38],
+        [6, 24, 42],
+        [6, 26, 46],
+        [6, 28, 50],
+        [6, 30, 54],        
+        [6, 32, 58],
+        [6, 34, 62],
+        [6, 26, 46, 66],
+        [6, 26, 48, 70],
+        [6, 26, 50, 74],
+        [6, 30, 54, 78],
+        [6, 30, 56, 82],
+        [6, 30, 58, 86],
+        [6, 34, 62, 90],
+        [6, 28, 50, 72, 94],
+        [6, 26, 50, 74, 98],
+        [6, 30, 54, 78, 102],
+        [6, 28, 54, 80, 106],
+        [6, 32, 58, 84, 110],
+        [6, 30, 58, 86, 114],
+        [6, 34, 62, 90, 118],
+        [6, 26, 50, 74, 98, 122],
+        [6, 30, 54, 78, 102, 126],
+        [6, 26, 52, 78, 104, 130],
+        [6, 30, 56, 82, 108, 134],
+        [6, 34, 60, 86, 112, 138],
+        [6, 30, 58, 86, 114, 142],
+        [6, 34, 62, 90, 118, 146],
+        [6, 30, 54, 78, 102, 126, 150],
+        [6, 24, 50, 76, 102, 128, 154],
+        [6, 28, 54, 80, 106, 132, 158],
+        [6, 32, 58, 84, 110, 136, 162],
+        [6, 26, 54, 82, 110, 138, 166],
+        [6, 30, 58, 86, 114, 142, 170]
+    ],
+
+    G15 : (1 << 10) | (1 << 8) | (1 << 5) | (1 << 4) | (1 << 2) | (1 << 1) | (1 << 0),
+    G18 : (1 << 12) | (1 << 11) | (1 << 10) | (1 << 9) | (1 << 8) | (1 << 5) | (1 << 2) | (1 << 0),
+    G15_MASK : (1 << 14) | (1 << 12) | (1 << 10)    | (1 << 4) | (1 << 1),
+
+    getBCHTypeInfo : function(data) {
+        var d = data << 10;
+        while (QRUtil.getBCHDigit(d) - QRUtil.getBCHDigit(QRUtil.G15) >= 0) {
+            d ^= (QRUtil.G15 << (QRUtil.getBCHDigit(d) - QRUtil.getBCHDigit(QRUtil.G15) ) );    
+        }
+        return ( (data << 10) | d) ^ QRUtil.G15_MASK;
+    },
+
+    getBCHTypeNumber : function(data) {
+        var d = data << 12;
+        while (QRUtil.getBCHDigit(d) - QRUtil.getBCHDigit(QRUtil.G18) >= 0) {
+            d ^= (QRUtil.G18 << (QRUtil.getBCHDigit(d) - QRUtil.getBCHDigit(QRUtil.G18) ) );    
+        }
+        return (data << 12) | d;
+    },
+
+    getBCHDigit : function(data) {
+
+        var digit = 0;
+
+        while (data !== 0) {
+            digit++;
+            data >>>= 1;
+        }
+
+        return digit;
+    },
+
+    getPatternPosition : function(typeNumber) {
+        return QRUtil.PATTERN_POSITION_TABLE[typeNumber - 1];
+    },
+
+    getMask : function(maskPattern, i, j) {
+        
+        switch (maskPattern) {
+            
+        case QRMaskPattern.PATTERN000 : return (i + j) % 2 === 0;
+        case QRMaskPattern.PATTERN001 : return i % 2 === 0;
+        case QRMaskPattern.PATTERN010 : return j % 3 === 0;
+        case QRMaskPattern.PATTERN011 : return (i + j) % 3 === 0;
+        case QRMaskPattern.PATTERN100 : return (Math.floor(i / 2) + Math.floor(j / 3) ) % 2 === 0;
+        case QRMaskPattern.PATTERN101 : return (i * j) % 2 + (i * j) % 3 === 0;
+        case QRMaskPattern.PATTERN110 : return ( (i * j) % 2 + (i * j) % 3) % 2 === 0;
+        case QRMaskPattern.PATTERN111 : return ( (i * j) % 3 + (i + j) % 2) % 2 === 0;
+
+        default :
+            throw new Error("bad maskPattern:" + maskPattern);
+        }
+    },
+
+    getErrorCorrectPolynomial : function(errorCorrectLength) {
+
+        var a = new QRPolynomial([1], 0);
+
+        for (var i = 0; i < errorCorrectLength; i++) {
+            a = a.multiply(new QRPolynomial([1, QRMath.gexp(i)], 0) );
+        }
+
+        return a;
+    },
+
+    getLengthInBits : function(mode, type) {
+
+        if (1 <= type && type < 10) {
+
+            // 1 - 9
+
+            switch(mode) {
+            case QRMode.MODE_NUMBER     : return 10;
+            case QRMode.MODE_ALPHA_NUM  : return 9;
+            case QRMode.MODE_8BIT_BYTE  : return 8;
+            case QRMode.MODE_KANJI      : return 8;
+            default :
+                throw new Error("mode:" + mode);
+            }
+
+        } else if (type < 27) {
+
+            // 10 - 26
+
+            switch(mode) {
+            case QRMode.MODE_NUMBER     : return 12;
+            case QRMode.MODE_ALPHA_NUM  : return 11;
+            case QRMode.MODE_8BIT_BYTE  : return 16;
+            case QRMode.MODE_KANJI      : return 10;
+            default :
+                throw new Error("mode:" + mode);
+            }
+
+        } else if (type < 41) {
+
+            // 27 - 40
+
+            switch(mode) {
+            case QRMode.MODE_NUMBER     : return 14;
+            case QRMode.MODE_ALPHA_NUM  : return 13;
+            case QRMode.MODE_8BIT_BYTE  : return 16;
+            case QRMode.MODE_KANJI      : return 12;
+            default :
+                throw new Error("mode:" + mode);
+            }
+
+        } else {
+            throw new Error("type:" + type);
+        }
+    },
+
+    getLostPoint : function(qrCode) {
+        
+        var moduleCount = qrCode.getModuleCount();
+        var lostPoint = 0;
+        var row = 0; 
+        var col = 0;
+
+        
+        // LEVEL1
+        
+        for (row = 0; row < moduleCount; row++) {
+
+            for (col = 0; col < moduleCount; col++) {
+
+                var sameCount = 0;
+                var dark = qrCode.isDark(row, col);
+
+                for (var r = -1; r <= 1; r++) {
+
+                    if (row + r < 0 || moduleCount <= row + r) {
+                        continue;
+                    }
+
+                    for (var c = -1; c <= 1; c++) {
+
+                        if (col + c < 0 || moduleCount <= col + c) {
+                            continue;
+                        }
+
+                        if (r === 0 && c === 0) {
+                            continue;
+                        }
+
+                        if (dark === qrCode.isDark(row + r, col + c) ) {
+                            sameCount++;
+                        }
+                    }
+                }
+
+                if (sameCount > 5) {
+                    lostPoint += (3 + sameCount - 5);
+                }
+            }
+        }
+
+        // LEVEL2
+
+        for (row = 0; row < moduleCount - 1; row++) {
+            for (col = 0; col < moduleCount - 1; col++) {
+                var count = 0;
+                if (qrCode.isDark(row,     col    ) ) count++;
+                if (qrCode.isDark(row + 1, col    ) ) count++;
+                if (qrCode.isDark(row,     col + 1) ) count++;
+                if (qrCode.isDark(row + 1, col + 1) ) count++;
+                if (count === 0 || count === 4) {
+                    lostPoint += 3;
+                }
+            }
+        }
+
+        // LEVEL3
+
+        for (row = 0; row < moduleCount; row++) {
+            for (col = 0; col < moduleCount - 6; col++) {
+                if (qrCode.isDark(row, col) && 
+                        !qrCode.isDark(row, col + 1) && 
+                         qrCode.isDark(row, col + 2) && 
+                         qrCode.isDark(row, col + 3) && 
+                         qrCode.isDark(row, col + 4) && 
+                        !qrCode.isDark(row, col + 5) && 
+                         qrCode.isDark(row, col + 6) ) {
+                    lostPoint += 40;
+                }
+            }
+        }
+
+        for (col = 0; col < moduleCount; col++) {
+            for (row = 0; row < moduleCount - 6; row++) {
+                if (qrCode.isDark(row, col) &&
+                        !qrCode.isDark(row + 1, col) &&
+                         qrCode.isDark(row + 2, col) &&
+                         qrCode.isDark(row + 3, col) &&
+                         qrCode.isDark(row + 4, col) &&
+                        !qrCode.isDark(row + 5, col) &&
+                         qrCode.isDark(row + 6, col) ) {
+                    lostPoint += 40;
+                }
+            }
+        }
+
+        // LEVEL4
+        
+        var darkCount = 0;
+
+        for (col = 0; col < moduleCount; col++) {
+            for (row = 0; row < moduleCount; row++) {
+                if (qrCode.isDark(row, col) ) {
+                    darkCount++;
+                }
+            }
+        }
+        
+        var ratio = Math.abs(100 * darkCount / moduleCount / moduleCount - 50) / 5;
+        lostPoint += ratio * 10;
+
+        return lostPoint;       
+    }
+
+};
+
+module.exports = QRUtil;
+
+};
+mods["./index"]=function(module,exports,require){
+//---------------------------------------------------------------------
+// QRCode for JavaScript
+//
+// Copyright (c) 2009 Kazuhiko Arase
+//
+// URL: http://www.d-project.com/
+//
+// Licensed under the MIT license:
+//   http://www.opensource.org/licenses/mit-license.php
+//
+// The word "QR Code" is registered trademark of 
+// DENSO WAVE INCORPORATED
+//   http://www.denso-wave.com/qrcode/faqpatent-e.html
+//
+//---------------------------------------------------------------------
+// Modified to work in node for this project (and some refactoring)
+//---------------------------------------------------------------------
+
+var QR8bitByte = require('./QR8bitByte');
+var QRUtil = require('./QRUtil');
+var QRPolynomial = require('./QRPolynomial');
+var QRRSBlock = require('./QRRSBlock');
+var QRBitBuffer = require('./QRBitBuffer');
+
+function QRCode(typeNumber, errorCorrectLevel) {
+	this.typeNumber = typeNumber;
+	this.errorCorrectLevel = errorCorrectLevel;
+	this.modules = null;
+	this.moduleCount = 0;
+	this.dataCache = null;
+	this.dataList = [];
+}
+
+QRCode.prototype = {
+	
+	addData : function(data) {
+		var newData = new QR8bitByte(data);
+		this.dataList.push(newData);
+		this.dataCache = null;
+	},
+	
+	isDark : function(row, col) {
+		if (row < 0 || this.moduleCount <= row || col < 0 || this.moduleCount <= col) {
+			throw new Error(row + "," + col);
+		}
+		return this.modules[row][col];
+	},
+
+	getModuleCount : function() {
+		return this.moduleCount;
+	},
+	
+	make : function() {
+		// Calculate automatically typeNumber if provided is < 1
+		if (this.typeNumber < 1 ){
+			var typeNumber = 1;
+			for (typeNumber = 1; typeNumber < 40; typeNumber++) {
+				var rsBlocks = QRRSBlock.getRSBlocks(typeNumber, this.errorCorrectLevel);
+
+				var buffer = new QRBitBuffer();
+				var totalDataCount = 0;
+				for (var i = 0; i < rsBlocks.length; i++) {
+					totalDataCount += rsBlocks[i].dataCount;
+				}
+
+				for (var x = 0; x < this.dataList.length; x++) {
+					var data = this.dataList[x];
+					buffer.put(data.mode, 4);
+					buffer.put(data.getLength(), QRUtil.getLengthInBits(data.mode, typeNumber) );
+					data.write(buffer);
+				}
+				if (buffer.getLengthInBits() <= totalDataCount * 8)
+					break;
+			}
+			this.typeNumber = typeNumber;
+		}
+		this.makeImpl(false, this.getBestMaskPattern() );
+	},
+	
+	makeImpl : function(test, maskPattern) {
+		
+		this.moduleCount = this.typeNumber * 4 + 17;
+		this.modules = new Array(this.moduleCount);
+		
+		for (var row = 0; row < this.moduleCount; row++) {
+			
+			this.modules[row] = new Array(this.moduleCount);
+			
+			for (var col = 0; col < this.moduleCount; col++) {
+				this.modules[row][col] = null;//(col + row) % 3;
+			}
+		}
+	
+		this.setupPositionProbePattern(0, 0);
+		this.setupPositionProbePattern(this.moduleCount - 7, 0);
+		this.setupPositionProbePattern(0, this.moduleCount - 7);
+		this.setupPositionAdjustPattern();
+		this.setupTimingPattern();
+		this.setupTypeInfo(test, maskPattern);
+		
+		if (this.typeNumber >= 7) {
+			this.setupTypeNumber(test);
+		}
+	
+		if (this.dataCache === null) {
+			this.dataCache = QRCode.createData(this.typeNumber, this.errorCorrectLevel, this.dataList);
+		}
+	
+		this.mapData(this.dataCache, maskPattern);
+	},
+
+	setupPositionProbePattern : function(row, col)  {
+		
+		for (var r = -1; r <= 7; r++) {
+			
+			if (row + r <= -1 || this.moduleCount <= row + r) continue;
+			
+			for (var c = -1; c <= 7; c++) {
+				
+				if (col + c <= -1 || this.moduleCount <= col + c) continue;
+				
+				if ( (0 <= r && r <= 6 && (c === 0 || c === 6) ) || 
+                     (0 <= c && c <= 6 && (r === 0 || r === 6) ) || 
+                     (2 <= r && r <= 4 && 2 <= c && c <= 4) ) {
+					this.modules[row + r][col + c] = true;
+				} else {
+					this.modules[row + r][col + c] = false;
+				}
+			}		
+		}		
+	},
+	
+	getBestMaskPattern : function() {
+	
+		var minLostPoint = 0;
+		var pattern = 0;
+	
+		for (var i = 0; i < 8; i++) {
+			
+			this.makeImpl(true, i);
+	
+			var lostPoint = QRUtil.getLostPoint(this);
+	
+			if (i === 0 || minLostPoint >  lostPoint) {
+				minLostPoint = lostPoint;
+				pattern = i;
+			}
+		}
+	
+		return pattern;
+	},
+	
+	createMovieClip : function(target_mc, instance_name, depth) {
+	
+		var qr_mc = target_mc.createEmptyMovieClip(instance_name, depth);
+		var cs = 1;
+	
+		this.make();
+
+		for (var row = 0; row < this.modules.length; row++) {
+			
+			var y = row * cs;
+			
+			for (var col = 0; col < this.modules[row].length; col++) {
+	
+				var x = col * cs;
+				var dark = this.modules[row][col];
+			
+				if (dark) {
+					qr_mc.beginFill(0, 100);
+					qr_mc.moveTo(x, y);
+					qr_mc.lineTo(x + cs, y);
+					qr_mc.lineTo(x + cs, y + cs);
+					qr_mc.lineTo(x, y + cs);
+					qr_mc.endFill();
+				}
+			}
+		}
+		
+		return qr_mc;
+	},
+
+	setupTimingPattern : function() {
+		
+		for (var r = 8; r < this.moduleCount - 8; r++) {
+			if (this.modules[r][6] !== null) {
+				continue;
+			}
+			this.modules[r][6] = (r % 2 === 0);
+		}
+	
+		for (var c = 8; c < this.moduleCount - 8; c++) {
+			if (this.modules[6][c] !== null) {
+				continue;
+			}
+			this.modules[6][c] = (c % 2 === 0);
+		}
+	},
+	
+	setupPositionAdjustPattern : function() {
+	
+		var pos = QRUtil.getPatternPosition(this.typeNumber);
+		
+		for (var i = 0; i < pos.length; i++) {
+		
+			for (var j = 0; j < pos.length; j++) {
+			
+				var row = pos[i];
+				var col = pos[j];
+				
+				if (this.modules[row][col] !== null) {
+					continue;
+				}
+				
+				for (var r = -2; r <= 2; r++) {
+				
+					for (var c = -2; c <= 2; c++) {
+					
+						if (Math.abs(r) === 2 || 
+                            Math.abs(c) === 2 ||
+                            (r === 0 && c === 0) ) {
+							this.modules[row + r][col + c] = true;
+						} else {
+							this.modules[row + r][col + c] = false;
+						}
+					}
+				}
+			}
+		}
+	},
+	
+	setupTypeNumber : function(test) {
+	
+		var bits = QRUtil.getBCHTypeNumber(this.typeNumber);
+        var mod;
+	
+		for (var i = 0; i < 18; i++) {
+			mod = (!test && ( (bits >> i) & 1) === 1);
+			this.modules[Math.floor(i / 3)][i % 3 + this.moduleCount - 8 - 3] = mod;
+		}
+	
+		for (var x = 0; x < 18; x++) {
+			mod = (!test && ( (bits >> x) & 1) === 1);
+			this.modules[x % 3 + this.moduleCount - 8 - 3][Math.floor(x / 3)] = mod;
+		}
+	},
+	
+	setupTypeInfo : function(test, maskPattern) {
+	
+		var data = (this.errorCorrectLevel << 3) | maskPattern;
+		var bits = QRUtil.getBCHTypeInfo(data);
+        var mod;
+	
+		// vertical		
+		for (var v = 0; v < 15; v++) {
+	
+			mod = (!test && ( (bits >> v) & 1) === 1);
+	
+			if (v < 6) {
+				this.modules[v][8] = mod;
+			} else if (v < 8) {
+				this.modules[v + 1][8] = mod;
+			} else {
+				this.modules[this.moduleCount - 15 + v][8] = mod;
+			}
+		}
+	
+		// horizontal
+		for (var h = 0; h < 15; h++) {
+	
+			mod = (!test && ( (bits >> h) & 1) === 1);
+			
+			if (h < 8) {
+				this.modules[8][this.moduleCount - h - 1] = mod;
+			} else if (h < 9) {
+				this.modules[8][15 - h - 1 + 1] = mod;
+			} else {
+				this.modules[8][15 - h - 1] = mod;
+			}
+		}
+	
+		// fixed module
+		this.modules[this.moduleCount - 8][8] = (!test);
+	
+	},
+	
+	mapData : function(data, maskPattern) {
+		
+		var inc = -1;
+		var row = this.moduleCount - 1;
+		var bitIndex = 7;
+		var byteIndex = 0;
+		
+		for (var col = this.moduleCount - 1; col > 0; col -= 2) {
+	
+			if (col === 6) col--;
+	
+			while (true) {
+	
+				for (var c = 0; c < 2; c++) {
+					
+					if (this.modules[row][col - c] === null) {
+						
+						var dark = false;
+	
+						if (byteIndex < data.length) {
+							dark = ( ( (data[byteIndex] >>> bitIndex) & 1) === 1);
+						}
+	
+						var mask = QRUtil.getMask(maskPattern, row, col - c);
+	
+						if (mask) {
+							dark = !dark;
+						}
+						
+						this.modules[row][col - c] = dark;
+						bitIndex--;
+	
+						if (bitIndex === -1) {
+							byteIndex++;
+							bitIndex = 7;
+						}
+					}
+				}
+								
+				row += inc;
+	
+				if (row < 0 || this.moduleCount <= row) {
+					row -= inc;
+					inc = -inc;
+					break;
+				}
+			}
+		}
+		
+	}
+
+};
+
+QRCode.PAD0 = 0xEC;
+QRCode.PAD1 = 0x11;
+
+QRCode.createData = function(typeNumber, errorCorrectLevel, dataList) {
+	
+	var rsBlocks = QRRSBlock.getRSBlocks(typeNumber, errorCorrectLevel);
+	
+	var buffer = new QRBitBuffer();
+	
+	for (var i = 0; i < dataList.length; i++) {
+		var data = dataList[i];
+		buffer.put(data.mode, 4);
+		buffer.put(data.getLength(), QRUtil.getLengthInBits(data.mode, typeNumber) );
+		data.write(buffer);
+	}
+
+	// calc num max data.
+	var totalDataCount = 0;
+	for (var x = 0; x < rsBlocks.length; x++) {
+		totalDataCount += rsBlocks[x].dataCount;
+	}
+
+	if (buffer.getLengthInBits() > totalDataCount * 8) {
+		throw new Error("code length overflow. (" + 
+            buffer.getLengthInBits() + 
+            ">" +  
+            totalDataCount * 8 + 
+            ")");
+	}
+
+	// end code
+	if (buffer.getLengthInBits() + 4 <= totalDataCount * 8) {
+		buffer.put(0, 4);
+	}
+
+	// padding
+	while (buffer.getLengthInBits() % 8 !== 0) {
+		buffer.putBit(false);
+	}
+
+	// padding
+	while (true) {
+		
+		if (buffer.getLengthInBits() >= totalDataCount * 8) {
+			break;
+		}
+		buffer.put(QRCode.PAD0, 8);
+		
+		if (buffer.getLengthInBits() >= totalDataCount * 8) {
+			break;
+		}
+		buffer.put(QRCode.PAD1, 8);
+	}
+
+	return QRCode.createBytes(buffer, rsBlocks);
+};
+
+QRCode.createBytes = function(buffer, rsBlocks) {
+
+	var offset = 0;
+	
+	var maxDcCount = 0;
+	var maxEcCount = 0;
+	
+	var dcdata = new Array(rsBlocks.length);
+	var ecdata = new Array(rsBlocks.length);
+	
+	for (var r = 0; r < rsBlocks.length; r++) {
+
+		var dcCount = rsBlocks[r].dataCount;
+		var ecCount = rsBlocks[r].totalCount - dcCount;
+
+		maxDcCount = Math.max(maxDcCount, dcCount);
+		maxEcCount = Math.max(maxEcCount, ecCount);
+		
+		dcdata[r] = new Array(dcCount);
+		
+		for (var i = 0; i < dcdata[r].length; i++) {
+			dcdata[r][i] = 0xff & buffer.buffer[i + offset];
+		}
+		offset += dcCount;
+		
+		var rsPoly = QRUtil.getErrorCorrectPolynomial(ecCount);
+		var rawPoly = new QRPolynomial(dcdata[r], rsPoly.getLength() - 1);
+
+		var modPoly = rawPoly.mod(rsPoly);
+		ecdata[r] = new Array(rsPoly.getLength() - 1);
+		for (var x = 0; x < ecdata[r].length; x++) {
+            var modIndex = x + modPoly.getLength() - ecdata[r].length;
+			ecdata[r][x] = (modIndex >= 0)? modPoly.get(modIndex) : 0;
+		}
+
+	}
+	
+	var totalCodeCount = 0;
+	for (var y = 0; y < rsBlocks.length; y++) {
+		totalCodeCount += rsBlocks[y].totalCount;
+	}
+
+	var data = new Array(totalCodeCount);
+	var index = 0;
+
+	for (var z = 0; z < maxDcCount; z++) {
+		for (var s = 0; s < rsBlocks.length; s++) {
+			if (z < dcdata[s].length) {
+				data[index++] = dcdata[s][z];
+			}
+		}
+	}
+
+	for (var xx = 0; xx < maxEcCount; xx++) {
+		for (var t = 0; t < rsBlocks.length; t++) {
+			if (xx < ecdata[t].length) {
+				data[index++] = ecdata[t][xx];
+			}
+		}
+	}
+
+	return data;
+
+};
+
+module.exports = QRCode;
+
+};
+function require(id){if(!cache[id]){const m={exports:{}};cache[id]=m;mods[id](m,m.exports,require)}return cache[id].exports}return require("./index");})();
+
+</script><script>
+'use strict';
+const ORDER_LABELS={legacy:'Chưa phân loại',waiting:'Chờ thanh toán',deposit:'Đã cọc',paid:'Đã thanh toán',sent:'Đã gửi hàng'};
+function statusLabel(s){return ORDER_LABELS[s]||ORDER_LABELS.legacy}
+function validCost(v){return Number.isSafeInteger(v)&&v>=0&&v<=999999999999?v:null}
+function makeOrderCode(id){return 'DH'+String(id).replace(/[^a-zA-Z0-9]/g,'').slice(0,16).toUpperCase()}
+function paymentState(f,grand){let known=['waiting','deposit','paid','sent'].includes(f.orderStatus),paid=f.orderStatus==='paid'?grand:known?Math.min(grand,num(f.paidAmount)):0;return {known,paid,due:Math.max(0,grand-paid)}}
+function normalizeV14(d){if(!Object.hasOwn(ORDER_LABELS,$('orderStatus').value))$('orderStatus').value='legacy';if(!['manual','auto','none'].includes($('qrMode').value))$('qrMode').value='manual';if($('qrMode').value==='auto'&&!$('code').value.trim())$('code').value=makeOrderCode(d.id);for(let r of rows)r.cost=validCost(r.cost)}
+function crc16(s){let c=0xffff;for(let b of new TextEncoder().encode(s)){c^=b<<8;for(let i=0;i<8;i++)c=((c<<1)^((c&0x8000)?0x1021:0))&0xffff}return c.toString(16).toUpperCase().padStart(4,'0')}
+function tlv(tag,val){val=String(val);let n=new TextEncoder().encode(val).length;if(n>99)throw Error('Trường VietQR quá dài');return tag+String(n).padStart(2,'0')+val}
+function vietPayload(bin,account,amount,code){if(!/^\d{6}$/.test(bin))throw Error('Nhập đúng 6 số BIN ngân hàng');if(!/^\d{1,19}$/.test(account))throw Error('Số tài khoản phải có 1–19 chữ số');if(!Number.isSafeInteger(amount)||amount<=0||String(amount).length>13)throw Error('Số tiền VietQR không hợp lệ');if(!/^[A-Za-z0-9 _-]{1,25}$/.test(code)||!code.trim())throw Error('Mã đơn cần 1–25 ký tự chữ/số, dấu cách, - hoặc _');let info=tlv('00','A000000727')+tlv('01',tlv('00',bin)+tlv('01',account))+tlv('02','QRIBFTTA');let s=tlv('00','01')+tlv('01','12')+tlv('38',info)+tlv('53','704')+tlv('54',amount)+tlv('58','VN')+tlv('62',tlv('08',code))+'6304';return s+crc16(s)}
+let qrCacheKey='',qrCacheData='';
+function qrImage(payload){if(payload===qrCacheKey&&qrCacheData)return qrCacheData;let q=new LocalQRCode(-1,0);q.addData(payload);q.make();let n=q.getModuleCount(),step=8,c=document.createElement('canvas');c.width=c.height=(n+8)*step;let ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);ctx.fillStyle='#000';for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(q.isDark(y,x))ctx.fillRect((x+4)*step,(y+4)*step,step,step);qrCacheData=c.toDataURL('image/png');qrCacheKey=payload;return qrCacheData}
+function qrForExport(f,grand){let p=paymentState(f,grand);if(!p.due||f.qrMode==='none')return '';if(f.qrMode!=='auto')return f.paymentQR||'';if((f.bankShop||'').trim()!==(f.shop||'').trim())throw Error('Cần xác nhận tài khoản cho shop hiện tại');if(!f.shop?.trim())throw Error('Nhập tên shop trước khi tạo VietQR');return qrImage(vietPayload(f.bankBin.trim(),f.bankAccount.trim(),p.due,f.code.trim()))}
+function costStats(rr){let missing=rr.filter(r=>r.qty>0&&validCost(r.cost)===null).length;return {missing,cost:rr.reduce((a,r)=>a+(validCost(r.cost)??0)*r.qty,0)}}
+function orderStats(d){let f=d.fields||{},rr=d.rows.filter(r=>r.image||r.name?.trim()||r.price>0||r.qty!==1);if(!rr.length)return null;let total=recordTotal({...d,rows:rr}),revenue=total-num(f.shipping),p=paymentState(f,total),c=costStats(rr);return {id:d.id,shop:f.shop?.trim()||'(Chưa đặt shop)',date:f.date||'',code:f.code?.trim()||'',title:d.title||f.customer||f.code||'Bill chưa đặt tên',status:f.orderStatus||'legacy',revenue,total,paid:p.paid,due:p.known?p.due:0,unknown:p.known?0:total,cost:c.cost,missing:c.missing,profit:c.missing?null:revenue-c.cost}}
+function reportStats(list){return list.reduce((a,x)=>{a.count++;for(let k of ['total','revenue','paid','due','unknown','cost'])a[k]+=x[k];if(x.missing)a.incomplete++;else{a.profit+=x.profit;a.complete++}return a},{count:0,total:0,revenue:0,paid:0,due:0,unknown:0,cost:0,incomplete:0,complete:0,profit:0})}
+function updateV14(t){let f=Object.fromEntries(ids.map(k=>[k,$(k).value])),p=paymentState(f,t.grand),c=costStats(t.active);$('paidAmount').disabled=f.orderStatus==='paid'||f.orderStatus==='legacy';$('paymentBalance').textContent=p.known?money(p.paid)+' / '+money(p.due):'Chưa xác nhận đã thu';$('currentProfit').textContent=c.missing?'Vốn đã nhập: '+money(c.cost)+' · thiếu '+c.missing+' dòng':money(c.cost)+' / '+money(t.sub-t.discount-c.cost);let msg='',img='';if(f.qrMode==='auto'){if(!p.due)msg='Không còn số tiền cần chuyển.';else{try{img=qrForExport(f,t.grand);msg='VietQR: '+money(p.due)+' · '+f.code}catch(e){msg=e.message}}}else msg=f.qrMode==='none'?'Đã tắt QR.':'Dùng ảnh QR tải lên, không tự cập nhật số tiền.';$('qrStatus').textContent=msg;showAsset('autoQRPreview',img)}
+function reportCard(label,value,caption){let x=el('div',undefined,'extra-card');x.append(el('div',label,'muted'),el('div',value,'report-value'));if(caption)x.append(el('div',caption,'muted'));return x}
+async function renderReport(){await saveCurrent();let raw=await Promise.all(catalog.map(m=>getRecord('bill:'+m.id)));if(raw.some(d=>!d))throw Error('Thiếu bản ghi bill; chưa thể lập báo cáo đầy đủ');let all=raw.map(orderStats).filter(Boolean);let shop=$('reportShop'),old=shop.value;shop.replaceChildren(new Option('Tất cả shop',''));for(let n of [...new Set(all.map(x=>x.shop))].sort(nameCollator.compare))shop.add(new Option(n,n));if([...shop.options].some(o=>o.value===old))shop.value=old;let period=$('reportPeriod').value,when=$('reportDate').value;let list=all.filter(x=>(!shop.value||x.shop===shop.value)&&(period==='all'||(when&&x.date.slice(0,when.length)===when)));let t=reportStats(list),root=$('reportSummary');root.replaceChildren(reportCard('Số đơn',fmt(t.count)),reportCard('Doanh thu hàng',money(t.revenue),'Sau giảm, chưa gồm ship'),reportCard('Tổng giá trị đơn',money(t.total),'Gồm ship'),reportCard('Đã thu',money(t.paid)),reportCard('Còn phải thu',money(t.due)),reportCard('Chưa rõ thanh toán',money(t.unknown)),reportCard('Giá vốn đã nhập',money(t.cost),t.incomplete+' đơn thiếu vốn'),reportCard('Lãi gộp (đơn đủ vốn)',t.complete?money(t.profit):'Chưa xác định',t.complete+'/'+t.count+' đơn đủ vốn'));let out=$('reportRows');out.replaceChildren();let seen=new Set(),dups=new Set();for(let x of list){let k=x.shop+'|'+x.code;if(x.code&&seen.has(k))dups.add(k);seen.add(k)}if(dups.size)out.append(el('p','Cảnh báo: '+dups.size+' mã đơn trùng trong cùng shop; có thể tính lặp do nhập sao lưu.','report-warning'));for(let group of [...new Set(list.map(x=>x.shop))].sort(nameCollator.compare)){let a=list.filter(x=>x.shop===group),b=reportStats(a);out.append(el('h3',group+' · '+b.count+' đơn · '+money(b.revenue)+' doanh thu'));for(let x of a.sort((a,b)=>b.date.localeCompare(a.date))){let row=el('div',undefined,'extra-row'),info=el('div',undefined,'details');info.append(el('strong',x.title+' · '+x.code),el('div',x.date+' · '+statusLabel(x.status)+' · '+money(x.total),'muted'),el('div','Thu: '+money(x.paid)+' · Lãi: '+(x.profit===null?'Thiếu vốn':money(x.profit)),'muted'));row.append(info,action('Mở bill',()=>{$('savedBills').value=x.id;$('savedBills').onchange();if(x.id!==activeId)$('openBill').click();else toast('Bill đang mở')}));out.append(row)}}if(!list.length)out.append(el('p','Không có đơn trong kỳ đã chọn.','muted'))}
+function initV14(){$('reportDate').value=today().slice(0,7);$('reportPeriod').onchange=()=>{let p=$('reportPeriod').value;$('reportDate').disabled=p==='all';$('reportDate').type=p==='day'?'date':'month';$('reportDate').value=p==='day'?today():today().slice(0,7)};$('reportRefresh').onclick=()=>guarded(renderReport);$('reportPanel').ontoggle=()=>{if($('reportPanel').open&&ready&&!busy)guarded(renderReport)};$('confirmBank').onclick=()=>{if(!$('shop').value.trim())return toast('Nhập tên shop trước');$('bankShop').value=$('shop').value.trim();if(!$('code').value.trim())$('code').value=makeOrderCode(activeId);update();toast('Đã gắn tài khoản với shop hiện tại')};$('qrMode').addEventListener('change',()=>{if($('qrMode').value==='auto'&&!$('code').value.trim())$('code').value=makeOrderCode(activeId);update()});$('pCost').oninput=()=>{let v=$('pCost').value;$('pCost').value=v.trim()?fmt(num(v)):''};}
+
+</script><script>
+
+'use strict';const $=id=>document.getElementById(id);const fmt=n=>Math.round(n).toLocaleString('vi-VN');const money=n=>fmt(n)+' đ';const num=s=>Math.min(999999999999,Number(String(s??'').replace(/[^0-9]/g,''))||0);const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};const ids=['shop','customer','code','date','note','shipping','discount','discountMode','customerRef','shopLogo','paymentQR','paymentInfo','orderStatus','paidAmount','qrMode','bankBin','bankAccount','bankHolder','bankShop'];let rows=[],nextId=1,replaceId=null,timer,saveTimer,dbPromise,previewBlob=null;let selected=new Set();function blank(){return {id:nextId++,image:'',name:'',price:0,qty:1,cost:null}}function toast(s){$('toast').textContent=s;$('toast').classList.remove('hidden');clearTimeout(timer);timer=setTimeout(()=>$('toast').classList.add('hidden'),3000)}function activeRows(){return rows.filter(r=>r.image||r.name.trim()||r.price>0||r.qty!==1)}function totals(){const active=activeRows();const sub=active.reduce((s,r)=>s+r.price*r.qty,0),qty=active.reduce((s,r)=>s+r.qty,0),shipping=num($('shipping').value),discountMode=$('discountMode').value,discountRate=discountMode==='percent'?Math.min(100,Math.max(0,Number($('discount').value.replace(',','.'))||0)):0,discount=Math.min(sub,discountMode==='percent'?Math.round(sub*discountRate/100):num($('discount').value));return {sub,qty,shipping,discount,discountRate,discountMode,grand:sub+shipping-discount,active}}function update(){let t=totals();$('subtotal').textContent=money(t.sub);$('discountApplied').textContent='− '+money(t.discount);$('grand').textContent=money(t.grand);$('mobileTotal').textContent=money(t.grand);$('count').textContent=`${t.active.length} mẫu · ${fmt(t.qty)} sản phẩm`;updateV14(t);scheduleSave()}function addRow(focus=false){let r=blank();rows.push(r);render();if(focus) $('name-'+r.id)?.focus()}function td(tr){let e=document.createElement('td');tr.append(e);return e}function makeButton(label,title,fn,cls=''){let b=document.createElement('button');b.type='button';b.className='iconbtn '+cls;b.textContent=label;b.title=title;b.setAttribute('aria-label',title);b.onclick=fn;return b}function input(value,placeholder,label,oninput,isNum=false){let e=document.createElement('input');e.value=value;e.placeholder=placeholder;e.setAttribute('aria-label',label);if(isNum){e.inputMode='numeric';e.className='num';e.onfocus=()=>e.select()}e.oninput=()=>oninput(e);return e}function render(){let body=$('rows');body.replaceChildren();rows.forEach((r,i)=>{let tr=document.createElement('tr');let pick=document.createElement('label');pick.className='rowpick';let cb=document.createElement('input');cb.type='checkbox';cb.checked=selected.has(r.id);cb.setAttribute('aria-label','Chọn dòng '+(i+1));cb.onchange=()=>{if(cb.checked)selected.add(r.id);else selected.delete(r.id);tr.classList.toggle('selected-row',cb.checked);selectionUI()};pick.append(cb,document.createTextNode(String(i+1)));td(tr).append(pick);tr.classList.toggle('selected-row',cb.checked);let p=document.createElement('button');p.type='button';p.className='photo';p.title='Chọn hoặc thay ảnh';p.setAttribute('aria-label','Chọn ảnh dòng '+(i+1));if(r.image){let im=document.createElement('img');im.src=r.image;im.alt='Ảnh sản phẩm';p.append(im)}else p.textContent='＋ Ảnh';p.onclick=()=>{replaceId=r.id;$('singleFile').click()};td(tr).append(p);let n=input(r.name,'Tên hoặc SKU','Tên sản phẩm',e=>{r.name=e.value;update()});n.id='name-'+r.id;let nameCell=td(tr);nameCell.append(n);let costLabel=el('label','Giá vốn / sp (đ) · nội bộ','cost-label');let ci=input(r.cost==null?'':fmt(r.cost),'Chưa có vốn','Giá vốn mỗi sản phẩm',e=>{r.cost=e.value.trim()===''?null:num(e.value);e.value=r.cost==null?'':fmt(r.cost);update()},true);costLabel.append(ci);nameCell.append(costLabel);let amt=document.createElement('span');amt.className='amount';amt.textContent=money(r.price*r.qty);let price=input(r.price?fmt(r.price):'','0','Đơn giá',e=>{r.price=num(e.value);e.value=r.price?fmt(r.price):'';amt.textContent=money(r.price*r.qty);update()},true);td(tr).append(price);let q=input(String(r.qty),'1','Số lượng',e=>{r.qty=Math.min(999999,num(e.value));e.value=e.value?String(r.qty):'';amt.textContent=money(r.price*r.qty);update()},true);q.onblur=()=>{q.value=String(r.qty)};td(tr).append(q);td(tr).append(amt);let tools=document.createElement('div');tools.className='rowtools';let up=makeButton('↑','Lên một dòng',()=>{[rows[i-1],rows[i]]=[rows[i],rows[i-1]];render()});up.disabled=i===0;let down=makeButton('↓','Xuống một dòng',()=>{[rows[i+1],rows[i]]=[rows[i],rows[i+1]];render()});down.disabled=i===rows.length-1;tools.append(makeButton('Lưu SP','Lưu sản phẩm này vào thư viện',()=>saveRowsToProducts(false,r.id),'saveproduct'),up,down,makeButton('×','Xóa dòng',()=>{rows.splice(i,1);if(!rows.length)rows.push(blank());render()},'del'));td(tr).append(tools);body.append(tr)});selectionUI();update()}
+function selectionUI(){let valid=new Set(rows.map(r=>r.id));selected=new Set([...selected].filter(id=>valid.has(id)));let n=selected.size;$('selectedCount').textContent=`Đã chọn ${n} dòng`;$('selectAll').checked=rows.length>0&&n===rows.length;$('selectAll').indeterminate=n>0&&n<rows.length;$('clearSelection').disabled=!n;$('applyBulk').disabled=!n||!$('bulkPrice').value.trim();$('quickSaveSelected').disabled=!n}
+$('selectAll').onchange=()=>{selected=new Set($('selectAll').checked?rows.map(r=>r.id):[]);render()};$('clearSelection').onclick=()=>{selected.clear();render()};$('bulkPrice').oninput=()=>{let v=$('bulkPrice').value.replace(/[^0-9]/g,'');$('bulkPrice').value=v?fmt(num(v)):'';selectionUI()};$('applyBulk').onclick=()=>{if(!selected.size||!$('bulkPrice').value.trim())return;let value=num($('bulkPrice').value),n=0;for(let r of rows)if(selected.has(r.id)){r.price=value;n++}render();toast(`Đã áp dụng ${money(value)} cho ${n} dòng`)};
+async function decode(file){let url=URL.createObjectURL(file);try{let img=new Image();img.src=url;await img.decode();let scale=Math.min(1,900/Math.max(img.width,img.height));let c=document.createElement('canvas');c.width=Math.max(1,Math.round(img.width*scale));c.height=Math.max(1,Math.round(img.height*scale));let x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.9)}finally{URL.revokeObjectURL(url)}}let importing=Promise.resolve();function importImages(files,target=null){if(busy)return;let arr=Array.from(files).filter(f=>f.type.startsWith('image/')||/\.(png|jpe?g|webp|gif|bmp|avif|svg)$/i.test(f.name));if(!arr.length)return;importing=importing.then(async()=>{let ok=0,bad=0;for(let file of arr){try{let data=await decode(file);let r=target!==null?rows.find(x=>x.id===target):rows.find(x=>!x.image&&!x.name&&!x.price&&x.qty===1&&x.cost==null);if(!r){r=blank();rows.push(r)}r.image=data;target=null;ok++}catch{bad++}}render();toast(`Đã thêm ${ok} ảnh${bad?` · ${bad} ảnh không đọc được`:''}`)});return importing}
+$('files').onchange=e=>{importImages(e.target.files);e.target.value=''};$('singleFile').onchange=e=>{importImages(e.target.files,replaceId);e.target.value='';replaceId=null};$('drop').onclick=()=>$('files').click();$('drop').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('files').click()}};document.addEventListener('paste',e=>{if(busy)return;let files=Array.from(e.clipboardData?.items||[]).filter(i=>i.kind==='file'&&i.type.startsWith('image/')).map(i=>i.getAsFile()).filter(Boolean);if(files.length){e.preventDefault();importImages(files)}});for(let type of ['dragover','dragleave','drop'])$('drop').addEventListener(type,e=>{e.preventDefault();$('drop').classList.toggle('drag',type==='dragover');if(type==='drop')importImages(e.dataTransfer.files)});$('addRow').onclick=$('addBottom').onclick=()=>addRow(true);const nameCollator=new Intl.Collator('vi',{numeric:true,sensitivity:'base'});function sortRows(dir){rows.sort((a,b)=>{let x=a.name.trim(),y=b.name.trim();if(!x||!y)return x?-1:y?1:0;return dir*nameCollator.compare(x,y)});render();toast(dir===1?'Đã sắp xếp tên A–Z':'Đã sắp xếp tên Z–A')}$('sortAsc').onclick=()=>sortRows(1);$('sortDesc').onclick=()=>sortRows(-1);for(let id of ids)$(id).addEventListener('input',()=>{if(id==='bankBin'||id==='bankAccount'||id==='bankHolder')$('bankShop').value='';if(id==='paidAmount'){let v=$(id).value;$(id).value=v.trim()?fmt(num(v)):''}if(id==='customer')$('customerRef').value='';if(id==='shipping'||(id==='discount'&&$('discountMode').value==='amount')){let n=num($(id).value);$(id).value=n?fmt(n):''}else if(id==='discount'){let v=$(id).value.replace(/[^0-9.,]/g,'').replace(',','.');let [whole,...frac]=v.split('.');v=whole+(frac.length?'.'+frac.join('').slice(0,2):'');$(id).value=Number(v)>100?'100':v}else if(id==='discountMode'){$('discount').value='';$('discount').inputMode=$(id).value==='percent'?'decimal':'numeric'}update()});
+// Keep the V1.1 database, store and current key intact. Each saved bill has its own record.
+const LIB='library:v2';let activeId='',catalog=[],ready=false,busy=false,dirty=false,revision=0,queue=Promise.resolve();
+function uid(){return typeof crypto.randomUUID==='function'?crypto.randomUUID():Date.now().toString(36)+'-'+Math.random().toString(36).slice(2)+'-'+Math.random().toString(36).slice(2)}
+function database(){if(!dbPromise)dbPromise=new Promise((resolve,reject)=>{try{let req=indexedDB.open('BillStudioDraft',1);req.onupgradeneeded=()=>req.result.createObjectStore('drafts');req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);req.onblocked=()=>reject(Error('Kho dữ liệu đang bị khóa'))}catch(e){reject(e)}});return dbPromise}
+async function getRecord(key){let db=await database();return new Promise((res,rej)=>{let tx=db.transaction('drafts','readonly'),req=tx.objectStore('drafts').get(key);req.onsuccess=()=>res(req.result);req.onerror=()=>rej(req.error);tx.onabort=()=>rej(tx.error||Error('Đọc dữ liệu thất bại'))})}
+async function commit(puts,deletes=[]){let db=await database();return new Promise((res,rej)=>{let tx=db.transaction('drafts','readwrite'),st=tx.objectStore('drafts');tx.oncomplete=()=>res();tx.onabort=()=>rej(tx.error||Error('Giao dịch thất bại'));try{for(let [key,val] of puts)st.put(val,key);for(let key of deletes)st.delete(key)}catch(e){try{tx.abort()}catch{}rej(e)}})}
+function snapshot(){return {id:activeId,title:$('billTitle').value.trim(),updated:new Date().toISOString(),rows:rows.map(r=>({...r})),fields:Object.fromEntries(ids.map(k=>[k,$(k).value]))}}
+function meta(d){return {id:d.id,title:d.title||d.fields.customer||d.fields.code||'Bill chưa đặt tên',updated:d.updated,code:d.fields.code||'',count:d.rows.filter(r=>r.image||r.name||r.price||r.qty!==1).length}}
+function replaceMeta(list,d){return [...list.filter(x=>x.id!==d.id),meta(d)]}
+function status(msg,error=false){$('saveStatus').textContent=msg;$('saveStatus').classList.toggle('error',error)}
+function refreshLibrary(){let sel=$('savedBills'),previous=sel.value;sel.replaceChildren();for(let m of [...catalog].sort((a,b)=>b.updated.localeCompare(a.updated))){let o=document.createElement('option');o.value=m.id;o.textContent=(m.id===activeId?'● ':'')+m.title+(m.code?' · '+m.code:'')+' · '+m.count+' mẫu · '+new Date(m.updated).toLocaleString('vi-VN');sel.append(o)}sel.value=catalog.some(m=>m.id===previous)?previous:activeId;$('libraryCount').textContent=catalog.length+' bill đã lưu';$('openBill').disabled=!sel.value||sel.value===activeId;$('deleteBill').disabled=!sel.value||sel.value===activeId}
+$('savedBills').onchange=()=>{let id=$('savedBills').value;$('openBill').disabled=!id||id===activeId;$('deleteBill').disabled=!id||id===activeId};
+async function persist(d){let next=replaceMeta(catalog,d);await commit([[LIB,{activeId:d.id,catalog:next}],['bill:'+d.id,d],['current',d]]);catalog=next;refreshLibrary()}
+function saveCurrent(){clearTimeout(saveTimer);if(!ready)return Promise.reject(Error('Kho chưa sẵn sàng'));let d=snapshot(),rev=revision;status('Đang lưu nháp…');let job=queue.catch(()=>{}).then(()=>persist(d));queue=job;return job.then(()=>{if(revision===rev){dirty=false;status('Đã lưu nháp trên thiết bị')}},e=>{dirty=true;status('Không lưu được — hãy sao lưu JSON',true);throw e})}
+function scheduleSave(){if(!ready||busy)return;dirty=true;revision++;status('Đang chờ lưu nháp…');clearTimeout(saveTimer);saveTimer=setTimeout(()=>saveCurrent().catch(()=>{}),200)}
+function applyDraft(d){activeId=d.id||uid();selected.clear();$('bulkPrice').value='';$('billTitle').value=d.title||'';rows=d.rows.map(r=>({...r}));nextId=Math.max(0,...rows.map(r=>r.id))+1;if(!rows.length)rows=[blank()];for(let id of ids)$(id).value=d.fields?.[id]??(id==='discountMode'?'amount':'');normalizeV14(d);if(!['amount','percent'].includes($('discountMode').value))$('discountMode').value='amount';$('discount').inputMode=$('discountMode').value==='percent'?'decimal':'numeric';render();refreshAssets()}
+function newDraft(shop=''){let id=uid();return {id,title:'',updated:new Date().toISOString(),rows:[{id:1,image:'',name:'',price:0,qty:1,cost:null}],fields:Object.fromEntries(ids.map(k=>[k,k==='shop'?shop:k==='date'?today():k==='discountMode'?'amount':k==='code'?makeOrderCode(id):k==='orderStatus'?'waiting':k==='qrMode'?'manual':'']))}}
+function lock(v){busy=v;document.querySelector('header').inert=v;document.querySelector('main').inert=v}
+async function init(){lock(true);try{let lib=await getRecord(LIB),old=await getRecord('current');catalog=Array.isArray(lib?.catalog)?lib.catalog:[];await loadExtras();let d=old?{...old,id:old.id||lib?.activeId||uid(),title:old.title||'',updated:new Date().toISOString(),rows:old.rows||[],fields:old.fields||{}}:newDraft();applyDraft(d);ready=true;await saveCurrent();$('savedBills').value=activeId;$('savedBills').onchange()}catch(e){if(!activeId)applyDraft(newDraft());status('Không mở/lưu được kho — hãy xuất sao lưu trước khi đóng',true);dirty=true;console.error(e)}finally{lock(false)}}
+async function guarded(fn){if(busy)return;lock(true);clearTimeout(saveTimer);try{await importing;await fn()}catch(e){toast(e.message||'Thao tác thất bại');console.error(e)}finally{lock(false);if(dirty&&ready)scheduleSave()}}
+$('billTitle').oninput=scheduleSave;$('saveNow').onclick=()=>guarded(async()=>{await saveCurrent();toast('Đã lưu bill')});
+$('reset').onclick=()=>guarded(async()=>{await saveCurrent();let d=newDraft($('shop').value);for(let k of ['shopLogo','paymentQR','paymentInfo','qrMode','bankBin','bankAccount','bankHolder','bankShop'])d.fields[k]=$(k).value;await persist(d);applyDraft(d);dirty=false;status('Đã lưu nháp trên thiết bị');refreshLibrary();$('savedBills').value=activeId;$('savedBills').onchange();toast('Đã tạo bill mới, bill cũ vẫn còn')});
+$('openBill').onclick=()=>{let id=$('savedBills').value;if(!id||id===activeId)return;guarded(async()=>{await saveCurrent();let d=await getRecord('bill:'+id);if(!d)throw Error('Không tìm thấy bill');await persist(d);applyDraft(d);dirty=false;status('Đã lưu nháp trên thiết bị');refreshLibrary();$('savedBills').value=activeId;$('savedBills').onchange();toast('Đã mở bill đã lưu')})};
+$('deleteBill').onclick=()=>{let id=$('savedBills').value;if(!id||id===activeId||!confirm('Xóa bill đã chọn? Hãy sao lưu trước nếu cần.'))return;guarded(async()=>{await saveCurrent();let next=catalog.filter(m=>m.id!==id);await commit([[LIB,{activeId,catalog:next}]],['bill:'+id]);catalog=next;refreshLibrary();toast('Đã xóa bill đã chọn')})};
+function downloadJSON(records,includeExtras=true){let blob=new Blob([JSON.stringify({format:'BillStudioBackup',version:includeExtras?2:1,exportedAt:new Date().toISOString(),bills:records,...(includeExtras?{extras}:{})})],{type:'application/json'});let url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='BillStudio-sao-luu-'+today()+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000)}
+$('backup').onclick=()=>guarded(async()=>{try{await saveCurrent();let records=await Promise.all(catalog.map(m=>getRecord('bill:'+m.id)));if(records.some(x=>!x))throw Error('Thiếu bản ghi');downloadJSON(records);toast(`Đã xuất sao lưu ${records.length} bill`)}catch(e){if(confirm('Không đọc được toàn bộ kho bill. Xuất riêng bill đang mở để giữ dữ liệu?')){downloadJSON([snapshot()],false);toast('Đã xuất riêng bill đang mở (không phải toàn bộ kho)')}else throw e}});
+function validateBackup(data){if(data?.format!=='BillStudioBackup'||![1,2].includes(data.version)||!Array.isArray(data.bills)||!data.bills.length)throw Error('File sao lưu Bill Studio không hợp lệ');return data.bills.map(d=>{if(!d||!Array.isArray(d.rows)||!d.fields||typeof d.fields!=='object')throw Error('Bill trong file sao lưu bị lỗi');let fields=Object.fromEntries(ids.map(k=>[k,String(d.fields[k]??(k==='discountMode'?'amount':''))]));for(let k of ['shopLogo','paymentQR'])if(!validImage(fields[k]))throw Error('Ảnh logo/QR không hợp lệ');if(!['amount','percent'].includes(fields.discountMode))throw Error('Kiểu giảm giá không hợp lệ');let rr=d.rows.map((r,i)=>{if(!r||typeof r.name!=='string'||typeof r.image!=='string'||(r.image&&!/^data:image\/(jpeg|png|webp|gif|bmp|avif);base64,[A-Za-z0-9+/=]+$/i.test(r.image))||!Number.isSafeInteger(r.price)||r.price<0||r.price>999999999999||!Number.isSafeInteger(r.qty)||r.qty<0||r.qty>999999)throw Error('Dòng sản phẩm trong sao lưu không hợp lệ');return {id:i+1,name:r.name,image:r.image,price:r.price,qty:r.qty,cost:validCost(r.cost)}});return {id:uid(),title:String(d.title||fields.customer||fields.code||'Bill nhập lại')+' (sao lưu)',updated:new Date().toISOString(),rows:rr,fields}})}
+$('restore').onclick=()=>$('backupFile').click();$('backupFile').onchange=e=>{let file=e.target.files[0];e.target.value='';if(!file)return;guarded(async()=>{let data=JSON.parse(await file.text()),records=validateBackup(data),merged=mergeExtras(data,records);await saveCurrent();let next=[...catalog,...records.map(meta)];await commit([[LIB,{activeId,catalog:next}],[EXTRA,merged],...records.map(d=>['bill:'+d.id,d])]);catalog=next;extras=merged;refreshLibrary();renderExtras();toast(`Đã nhập ${records.length} bill và thư viện, không ghi đè dữ liệu cũ`)})};
+window.addEventListener('beforeunload',e=>{if(dirty||busy){e.preventDefault();e.returnValue=''}});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&dirty&&ready&&!busy)saveCurrent().catch(()=>{})});
+function lines(ctx,str,width){let result=[];for(let para of String(str||'').split('\n')){let line='';for(let word of para.split(/\s+/)){let candidate=line?line+' '+word:word;if(ctx.measureText(candidate).width<=width){line=candidate;continue}if(line)result.push(line);line='';for(let ch of word){if(ctx.measureText(line+ch).width>width&&line){result.push(line);line=''}line+=ch}}result.push(line)}return result}function font(ctx,size,bold=false){ctx.font=`${bold?'700':'400'} ${size}px Arial, sans-serif`}function text(ctx,s,x,y,align='left',color='#162438'){ctx.textAlign=align;ctx.fillStyle=color;ctx.fillText(s,x,y)}function rect(ctx,x,y,w,h,color){ctx.fillStyle=color;ctx.fillRect(x,y,w,h)}function line(ctx,x1,y1,x2,y2,color='#e0e6ef'){ctx.strokeStyle=color;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke()}async function loadImage(src){if(!src)return null;try{let i=new Image();i.src=src;await i.decode();return i}catch{return null}}
+async function makeBill(){await importing;let t=totals();if(!t.active.length)throw Error('Thêm ít nhất một sản phẩm trước khi xuất bill.');let W=1200,M=46,c=document.createElement('canvas'),ctx=c.getContext('2d');let fields=Object.fromEntries(ids.map(k=>[k,$(k).value.trim()]));let hasName=t.active.some(r=>r.name.trim());let photoX=110,photoW=hasName?190:445, nameX=320, nameW=295, priceX=800,qtyX=885,totalX=1150;let date=fields.date?fields.date.split('-').reverse().join('/'):'';font(ctx,23);let meta=[fields.customer&&'Khách hàng: '+fields.customer,fields.code&&'Mã đơn: '+fields.code,date&&'Ngày: '+date,'Trạng thái: '+statusLabel(fields.orderStatus)].filter(Boolean).flatMap(s=>lines(ctx,s,W-2*M));font(ctx,42,true);let shopLines=fields.shop?lines(ctx,fields.shop,W-2*M):[];font(ctx,25);let rowData=t.active.map(r=>({r,lines:hasName?lines(ctx,r.name,nameW):[],height:Math.max(150,(hasName?lines(ctx,r.name,nameW).length:0)*32+30)}));font(ctx,24);let noteLines=fields.note?lines(ctx,fields.note,W-2*M):[];let payment=paymentState(fields,t.grand),qrData=qrForExport(fields,t.grand),logo=await loadImage(fields.shopLogo),qr=await loadImage(qrData);if(fields.qrMode==='auto'&&payment.due>0)fields.paymentInfo=[fields.bankHolder,'BIN: '+fields.bankBin,'STK: '+fields.bankAccount,'Nội dung: '+fields.code,'Còn phải trả: '+money(payment.due)].filter(Boolean).join('\n');if(payment.due===0)fields.paymentInfo='';font(ctx,23);let payLines=fields.paymentInfo?lines(ctx,fields.paymentInfo,qr?W-2*M-320:W-2*M):[];let logoH=logo?126:0,payH=qr||payLines.length?Math.max(qr?330:0,75+payLines.length*31):0;let headerH=102+shopLines.length*48+meta.length*33+28+logoH;let tableH=58+rowData.reduce((s,r)=>s+r.height,0);let summaryH=150+(t.shipping?38:0)+(t.discount?38:0)+(payment.paid?76:0);let H=headerH+tableH+summaryH+(noteLines.length?65+noteLines.length*32:0)+45+payH;if(H>16000)throw Error('Bill quá dài để xuất một ảnh. Hãy chia thành các bill nhỏ hơn.');c.width=W;c.height=H;ctx=c.getContext('2d');rect(ctx,0,0,W,H,'#fff');rect(ctx,0,0,W,9,'#185bd7');let y=56;if(logo){let s=Math.min(240/logo.width,106/logo.height);ctx.drawImage(logo,M,y-20,logo.width*s,logo.height*s);y+=logoH}for(let s of shopLines){font(ctx,42,true);text(ctx,s,M,y+18);y+=48}font(ctx,35,true);text(ctx,'BILL ĐƠN HÀNG',M,y+18);y+=46;for(let s of meta){font(ctx,23);text(ctx,s,M,y+16,'left','#526278');y+=33}let ty=headerH;rect(ctx,M,ty,W-2*M,58,'#edf2f8');font(ctx,22,true);text(ctx,'#',M+14,ty+37);text(ctx,'ẢNH',photoX+8,ty+37);if(hasName)text(ctx,'SẢN PHẨM',nameX,ty+37);text(ctx,'ĐƠN GIÁ',priceX,ty+37,'right');text(ctx,'SL',qtyX,ty+37,'right');text(ctx,'THÀNH TIỀN',totalX,ty+37,'right');y=ty+58;let imgs=await Promise.all(rowData.map(d=>loadImage(d.r.image)));for(let i=0;i<rowData.length;i++){let d=rowData[i],r=d.r,h=d.height;if(i%2===1)rect(ctx,M,y,W-2*M,h,'#f8fafc');font(ctx,23);text(ctx,String(i+1),M+16,y+h/2+8,'left','#64748b');let img=imgs[i];if(img){let boxH=h-20,boxW=photoW-18,sc=Math.min(boxW/img.width,boxH/img.height);let w=img.width*sc,ih=img.height*sc;ctx.drawImage(img,photoX+(boxW-w)/2,y+(h-ih)/2,w,ih)}else{font(ctx,20);text(ctx,'—',photoX+boxWidth()/2,y+h/2+6,'center','#a0aec0')}function boxWidth(){return photoW-18}font(ctx,25);let sy=y+h/2-(d.lines.length-1)*16+8;for(let j=0;j<d.lines.length;j++)text(ctx,d.lines[j],nameX,sy+j*32);font(ctx,25);text(ctx,fmt(r.price),priceX,y+h/2+8,'right');text(ctx,fmt(r.qty),qtyX,y+h/2+8,'right');font(ctx,25,true);text(ctx,fmt(r.price*r.qty),totalX,y+h/2+8,'right');line(ctx,M,y+h,W-M,y+h);y+=h}y+=38;font(ctx,22);text(ctx,`${t.active.length} mẫu · ${fmt(t.qty)} sản phẩm`,M,y,'left','#64748b');text(ctx,'Tạm tính',690,y);text(ctx,money(t.sub),totalX,y,'right');if(t.shipping){y+=38;text(ctx,'Vận chuyển',690,y);text(ctx,money(t.shipping),totalX,y,'right')}if(t.discount){y+=38;text(ctx,t.discountMode==='percent'?'Giảm giá ('+t.discountRate.toLocaleString('vi-VN')+'%)':'Giảm giá',690,y);text(ctx,'− '+money(t.discount),totalX,y,'right')}y+=24;line(ctx,M,y,W-M,y);y+=16;rect(ctx,M,y,W-2*M,70,'#edf4ff');font(ctx,28,true);text(ctx,'TỔNG THANH TOÁN',M+18,y+44,'left','#185bd7');font(ctx,34,true);text(ctx,money(t.grand),totalX-12,y+46,'right','#185bd7');y+=70;if(payment.paid){font(ctx,22);y+=31;text(ctx,'Đã thu',690,y);text(ctx,money(payment.paid),totalX,y,'right');y+=38;text(ctx,'Còn phải trả',690,y);text(ctx,money(payment.due),totalX,y,'right');y+=7}if(noteLines.length){y+=35;font(ctx,23,true);text(ctx,'Ghi chú',M,y);font(ctx,24);for(let s of noteLines){y+=32;text(ctx,s,M,y)}}if(payH){y+=40;line(ctx,M,y,W-M,y);y+=20;font(ctx,25,true);text(ctx,'THÔNG TIN CHUYỂN KHOẢN',M,y+24);let px=M;if(qr){let s=Math.min(260/qr.width,260/qr.height); ctx.imageSmoothingEnabled=false;ctx.drawImage(qr,M,y+42,qr.width*s,qr.height*s);ctx.imageSmoothingEnabled=true;px=M+290}font(ctx,23);let py=y+60;for(let s of payLines){text(ctx,s,px,py);py+=31}}return await new Promise((resolve,reject)=>c.toBlob(b=>b?resolve(b):reject(Error('Không thể tạo ảnh PNG.')),'image/png'))}
+function saveBlob(blob){let a=document.createElement('a'),url=URL.createObjectURL(blob),code=$('code').value.trim().replace(/[^a-zA-Z0-9_-]/g,'');a.href=url;a.download=`Bill-${code||$('date').value||today()}.png`;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);toast('Đã tạo ảnh PNG')}async function run(which){let b=$(which);b.disabled=true;try{let blob=await makeBill();if(which==='export')saveBlob(blob);else{previewBlob=blob;if($('previewImage').dataset.url)URL.revokeObjectURL($('previewImage').dataset.url);let url=URL.createObjectURL(blob);$('previewImage').dataset.url=url;$('previewImage').src=url;$('dialog').showModal()}}catch(e){toast(e.message||'Lỗi tạo ảnh')}finally{b.disabled=false}}$('export').onclick=()=>run('export');$('preview').onclick=()=>run('preview');$('closePreview').onclick=()=>$('dialog').close();$('downloadPreview').onclick=()=>{if(previewBlob)saveBlob(previewBlob)};// V1.3: independent record in the original IndexedDB database. All data stays offline.
+const EXTRA='library:extras:v1';let extras={customers:[],products:[]},editingCustomer='',editingProduct='',productImage='',historyCustomer='';
+const norm=s=>String(s||'').normalize('NFC').trim().toLocaleLowerCase('vi');const phoneKey=s=>String(s||'').replace(/\D/g,'').replace(/^84(?=\d{9}$)/,'0');
+function validImage(s){return typeof s==='string'&&(!s||/^data:image\/(jpeg|png|webp|gif|bmp|avif);base64,[A-Za-z0-9+/=]+$/i.test(s))}
+function cleanExtras(x){if(!x||!Array.isArray(x.customers)||!Array.isArray(x.products))throw Error('Thư viện sao lưu không hợp lệ');return {customers:x.customers.map(c=>{if(!c||typeof c.id!=='string'||typeof c.name!=='string'||!c.name.trim())throw Error('Hồ sơ khách không hợp lệ');return {id:c.id,name:c.name,phone:String(c.phone||''),note:String(c.note||'')}}),products:x.products.map(p=>{if(!p||typeof p.id!=='string'||typeof p.name!=='string'||!validImage(p.image)||!Number.isSafeInteger(p.price)||p.price<0||p.price>999999999999)throw Error('Sản phẩm thư viện không hợp lệ');return {id:p.id,name:p.name,price:p.price,image:p.image,cost:validCost(p.cost)}})}}
+function mergeExtras(data,records){if(data.version===1)return extras;let incoming=cleanExtras(data.extras),map=new Map(),customers=[...extras.customers],products=[...extras.products];for(let c of incoming.customers){let id=uid();map.set(c.id,id);customers.push({...c,id})}for(let p of incoming.products)products.push({...p,id:uid()});for(let d of records)if(d.fields.customerRef)d.fields.customerRef=map.get(d.fields.customerRef)||'';return {customers,products}}
+async function loadExtras(){let raw=await getRecord(EXTRA);if(raw)extras=cleanExtras(raw);renderExtras()}
+async function saveExtras(next){await commit([[EXTRA,next]]);extras=next;renderExtras()}
+function el(tag,txt,cls){let e=document.createElement(tag);if(txt!==undefined)e.textContent=txt;if(cls)e.className=cls;return e}
+function action(txt,fn){let b=el('button',txt,'btn');b.type='button';b.onclick=fn;return b}
+function customerLabel(c){return c.name+(c.phone?' · '+c.phone:'')}
+function customerMatch(d,c){let f=d.fields||{};if(f.customerRef)return f.customerRef===c.id;let s=norm(f.customer),p=phoneKey(c.phone);return !!s&&(s===norm(c.name)||s===norm(customerLabel(c))||(p.length>=8&&phoneKey(f.customer).includes(p)))}
+function recordTotal(d){let sub=d.rows.reduce((s,r)=>s+r.price*r.qty,0),f=d.fields||{},disc=f.discountMode==='percent'?Math.round(sub*Math.min(100,Math.max(0,Number(String(f.discount||'').replace(',','.'))||0))/100):num(f.discount);return sub+num(f.shipping)-Math.min(sub,disc)}
+function renderCustomers(){let root=$('customerList');root.replaceChildren();let q=norm($('customerSearch').value);for(let c of extras.customers.filter(c=>norm(customerLabel(c)).includes(q)||!!q&&phoneKey(q).length>0&&phoneKey(c.phone).includes(phoneKey(q))).sort((a,b)=>nameCollator.compare(a.name,b.name))){let r=el('div',undefined,'extra-row'),d=el('div',undefined,'details');d.append(el('strong',c.name),el('div',c.phone,'muted'));r.append(d,action('Dùng',()=>{ $('customer').value=customerLabel(c);$('customerRef').value=c.id;update();toast('Đã chọn khách')}),action('Lịch sử',()=>showHistory(c)),action('Sửa',()=>editCustomer(c)),action('Xóa',()=>{if(confirm('Xóa hồ sơ khách? Các bill cũ vẫn được giữ.'))guarded(()=>saveExtras({...extras,customers:extras.customers.filter(x=>x.id!==c.id)}))}));root.append(r)}if(!root.children.length)root.append(el('p','Chưa có khách phù hợp.','muted'))}
+function editCustomer(c){editingCustomer=c?.id||'';$('cName').value=c?.name||'';$('cPhone').value=c?.phone||'';$('cNote').value=c?.note||'';$('cName').focus()}
+$('customerSearch').oninput=renderCustomers;$('customerClear').onclick=()=>editCustomer(null);
+$('customerSave').onclick=()=>{let name=$('cName').value.trim();if(!name)return toast('Nhập tên khách');let c={id:editingCustomer||uid(),name,phone:$('cPhone').value.trim(),note:$('cNote').value.trim()};guarded(async()=>{await saveExtras({...extras,customers:[...extras.customers.filter(x=>x.id!==c.id),c]});editCustomer(null);toast('Đã lưu hồ sơ khách')})};
+$('pickCustomer').onclick=()=>{$('customerPanel').open=true;$('customerSearch').focus();$('customerPanel').scrollIntoView({block:'nearest'})};
+$('saveCustomerFromBill').onclick=()=>{let raw=$('customer').value.trim();if(!raw)return toast('Nhập tên khách trước');let found=extras.customers.find(c=>c.id===$('customerRef').value||norm(customerLabel(c))===norm(raw)||norm(c.name)===norm(raw));if(found){$('customerRef').value=found.id;update();$('customerPanel').open=true;editCustomer(found);return toast('Đã liên kết khách đã lưu')}let m=raw.match(/(?:\+?84|0)\d{8,10}\b/),name=m?raw.replace(m[0],'').replace(/[·|,\-]+$/,'').trim():raw;let c={id:uid(),name:name||raw,phone:m?.[0]||'',note:''};guarded(async()=>{await saveExtras({...extras,customers:[...extras.customers,c]});$('customerRef').value=c.id;await saveCurrent();$('customerPanel').open=true;toast('Đã lưu và liên kết khách')})};
+async function showHistory(c){historyCustomer=c.id;await guarded(async()=>{await saveCurrent();let records=(await Promise.all(catalog.map(m=>getRecord('bill:'+m.id)))).filter(d=>d&&customerMatch(d,c)&&d.rows.some(r=>r.name||r.image||r.price||r.qty!==1)).sort((a,b)=>b.updated.localeCompare(a.updated));let root=$('customerHistory');root.replaceChildren();$('historyInfo').textContent=customerLabel(c)+' · '+records.length+' bill · Tổng giá trị: '+money(records.reduce((s,d)=>s+recordTotal(d),0));for(let d of records){let row=el('div',undefined,'extra-row'),info=el('div',undefined,'details');info.append(el('strong',d.title||d.fields.code||'Bill chưa đặt tên'),el('div',(d.fields.date||'')+' · '+money(recordTotal(d)),'muted'));row.append(info,action('Mở',()=>{$('savedBills').value=d.id;$('savedBills').onchange();if(d.id!==activeId)$('openBill').click();else toast('Bill đang mở')}));root.append(row)}if(!records.length)root.append(el('p','Chưa có bill phù hợp.','muted'))})}
+function renderProducts(){$('productCount').textContent='('+extras.products.length+' mẫu)';let root=$('productList');root.replaceChildren();let q=norm($('productSearch').value);for(let p of extras.products.filter(p=>norm(p.name).includes(q)).sort((a,b)=>nameCollator.compare(a.name,b.name))){let row=el('div',undefined,'extra-row'),info=el('div',undefined,'details');if(p.image){let im=el('img');im.src=p.image;im.alt='Ảnh sản phẩm';row.append(im)}info.append(el('strong',p.name||'Sản phẩm chưa đặt tên'),el('div',money(p.price)+' · Vốn: '+(p.cost==null?'chưa nhập':money(p.cost)),'muted'));row.append(info,action('＋ Bill',()=>{let r=rows.find(x=>!x.image&&!x.name&&!x.price&&x.qty===1&&x.cost==null);if(!r){r=blank();rows.push(r)}Object.assign(r,{name:p.name,price:p.price,image:p.image,qty:1,cost:validCost(p.cost)});render();toast('Đã thêm sản phẩm vào bill')}),action('Sửa',()=>editProduct(p)),action('Xóa',()=>{if(confirm('Xóa sản phẩm khỏi thư viện? Bill cũ không đổi.'))guarded(()=>saveExtras({...extras,products:extras.products.filter(x=>x.id!==p.id)}))}));root.append(row)}if(!root.children.length)root.append(el('p','Chưa có sản phẩm phù hợp.','muted'))}
+function renderExtras(){renderCustomers();renderProducts();if(historyCustomer&&!extras.customers.some(c=>c.id===historyCustomer)){historyCustomer='';$('customerHistory').replaceChildren();$('historyInfo').textContent='Chọn Lịch sử trong danh bạ.'}}
+$('productSearch').oninput=renderProducts;
+function mergeBillProducts(existing,rr){let products=[...existing],n=0,skipped=0;for(let r of rr){let name=r.name.trim();if(!name&&!r.image){skipped++;continue}let p=products.find(p=>p.name.trim()===name&&p.image===r.image&&p.price===r.price&&validCost(p.cost)===validCost(r.cost));if(p){skipped++;continue}products.push({id:uid(),name,image:r.image,price:r.price,cost:validCost(r.cost)});n++}return {products,n,skipped}}
+function saveRowsToProducts(onlySelected,rowId=null){if(!ready)return toast('Kho lưu trữ chưa sẵn sàng. Hãy mở bằng trình duyệt hỗ trợ IndexedDB.');let rr=rows.filter(r=>(rowId===null||r.id===rowId)&&(!onlySelected||selected.has(r.id))&&(r.image||r.name.trim()));if(!rr.length)return toast('Chọn dòng có tên hoặc ảnh sản phẩm để lưu');return guarded(async()=>{await saveCurrent();let {products,n,skipped}=mergeBillProducts(extras.products,rr);if(n)await saveExtras({...extras,products});toast(`Đã lưu ${n} sản phẩm mới${skipped?' · '+skipped+' đã có trong thư viện':''}`)})}
+$('saveProducts').onclick=$('quickSaveSelected').onclick=()=>saveRowsToProducts(true);$('saveAllProducts').onclick=$('quickSaveAll').onclick=()=>saveRowsToProducts(false);$('quickLibrary').onclick=()=>{$('productPanel').open=true;$('productPanel').scrollIntoView({block:'start',behavior:'smooth'});};
+function showAsset(id,src){let im=$(id);if(src)im.src=src;else im.removeAttribute('src');im.classList.toggle('hidden',!src)}
+function editProduct(p){editingProduct=p?.id||'';productImage=p?.image||'';$('pName').value=p?.name||'';$('pPrice').value=p?.price?fmt(p.price):'';$('pCost').value=p?.cost==null?'':fmt(p.cost);$('pFile').value='';showAsset('pPreview',productImage);$('productDialog').showModal()}
+$('productNew').onclick=()=>editProduct(null);$('productCancel').onclick=()=>$('productDialog').close();$('pRemoveImage').onclick=()=>{productImage='';showAsset('pPreview','')};$('pPrice').oninput=()=>{$('pPrice').value=fmt(num($('pPrice').value))};$('pFile').onchange=async e=>{try{if(e.target.files[0]){productImage=await decode(e.target.files[0]);showAsset('pPreview',productImage)}}catch{toast('Không đọc được ảnh')}finally{e.target.value=''}};
+$('productSave').onclick=()=>{let name=$('pName').value.trim();if(!name&&!productImage)return toast('Cần tên hoặc ảnh sản phẩm');let p={id:editingProduct||uid(),name,image:productImage,price:num($('pPrice').value),cost:$('pCost').value.trim()===''?null:num($('pCost').value)};guarded(async()=>{await saveExtras({...extras,products:[...extras.products.filter(x=>x.id!==p.id),p]});$('productDialog').close();toast('Đã lưu sản phẩm')})};
+function refreshAssets(){showAsset('logoPreview',$('shopLogo').value);showAsset('qrPreview',$('paymentQR').value)}
+// Preserve PNG QR and avoid JPEG artifacts; no external QR services.
+async function decodeAsset(file){let url=URL.createObjectURL(file);try{let im=new Image();im.src=url;await im.decode();let s=Math.min(1,1000/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.width*s));c.height=Math.max(1,Math.round(im.height*s));let ctx=c.getContext('2d');ctx.imageSmoothingEnabled=false;ctx.drawImage(im,0,0,c.width,c.height);return c.toDataURL('image/png')}finally{URL.revokeObjectURL(url)}}
+for(let [file,field,remove] of [['logoFile','shopLogo','removeLogo'],['qrFile','paymentQR','removeQR']]){$(file).onchange=e=>{let f=e.target.files[0];e.target.value='';if(f)guarded(async()=>{let data=await decodeAsset(f);$(field).value=data;refreshAssets();await saveCurrent();toast('Đã lưu ảnh')})};$(remove).onclick=()=>{$(field).value='';refreshAssets();update()}}
+// V1.4 setup is loaded before initialization.
+$('mobileSave').onclick=()=>$('saveNow').click();$('mobileExport').onclick=()=>$('export').click();$('sharePreview').disabled=typeof navigator.share!=='function';$('sharePreview').onclick=async()=>{if(!previewBlob)return;try{let file=new File([previewBlob],'Bill-'+($('code').value.replace(/[^A-Za-z0-9_-]/g,'')||today())+'.png',{type:'image/png'});if(!navigator.canShare?.({files:[file]}))return toast('Thiết bị không hỗ trợ chia sẻ ảnh trực tiếp. Hãy xuất PNG.');await navigator.share({files:[file],title:'Bill đơn hàng'})}catch(e){if(e.name!=='AbortError')toast('Không chia sẻ được, hãy xuất PNG.')}};
+initV14();init();
+
+</script><script src="./v16.js"></script><script>if("serviceWorker" in navigator)navigator.serviceWorker.register("./sw.js").catch(console.warn);</script></body></html>
