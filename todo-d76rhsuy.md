@@ -67,3 +67,8 @@
 - [x] Upload 6 PNG vào project storage và cập nhật gallery sản phẩm digital ID `690001` với cover, 2 preview tổng hợp và 6 PNG lẻ.
 - [x] Giữ ZIP ở private storage `/storage/private/digital-patch-vietnam-2026-2027_7af062fe.zip`, chỉ dùng cho luồng tải sau thanh toán.
 - [x] Chạy hồi quy catalog/store: 256 passed, 2 skipped; local storage proxy trả 502 do môi trường dev không có cấu hình R2, cần xác minh lại trên bản deploy.
+
+## Phóng to QR và khắc phục link tải digital Bộ Patch — 2026-12-04
+- [x] Phóng to khung QR thanh toán khoảng gấp đôi, giữ responsive trên mobile/desktop.
+- [x] Thay link storage private đang trả 502 bằng link Google Drive nguồn đã được người dùng cung cấp, chỉ trả về sau khi đơn digital được xác nhận thanh toán.
+- [x] Thêm hồi quy cho kích thước modal/link tải, chạy test/check/build; Drive source tải HTTP 200 và `unzip -t` đạt.

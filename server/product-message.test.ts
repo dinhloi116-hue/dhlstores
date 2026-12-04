@@ -39,6 +39,12 @@ describe("product messaging CTA", () => {
     expect(detailSource).toContain('lang === "vi" ? "HIỆN QR THANH TOÁN" : "SHOW PAYMENT QR"');
   });
 
+  it("keeps the payment QR large enough to scan on desktop and mobile", () => {
+    expect(detailSource).toContain("max-w-4xl overflow-y-auto");
+    expect(detailSource).toContain("sm:grid-cols-[minmax(0,1fr)_360px]");
+    expect(detailSource).toContain("max-w-[360px]");
+  });
+
   it("localizes storefront actions and supporting labels for English visitors", () => {
     expect(detailSource).toContain("lang === 'vi' ? 'Yêu thích' : 'Favorite'");
     expect(detailSource).toContain("lang === 'vi' ? 'So sánh' : 'Compare'");
