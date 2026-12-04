@@ -1,0 +1,13 @@
+const OrderCore=(function orderCore(){
+ const int=(n,min=0)=>Number.isSafeInteger(n)&&n>=min&&n<=1000000000;
+ function calc(items){const count=items.reduce((a,i)=>a+i.qty,0),subtotal=items.reduce((a,i)=>a+i.price*i.qty,0),discount=count>=3?Math.round(subtotal*.1):0,shipping=count===1?20000:0;return {count,subtotal,discount,shipping,total:subtotal-discount+shipping}}
+ function valid(o){return !!o&&/^MD-[A-Z0-9-]{8,80}$/.test(o.id)&&typeof o.date==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(o.date)&&Array.isArray(o.items)&&o.items.length>0&&o.items.length<=100&&new Set(o.items.map(i=>i.sku)).size===o.items.length&&o.items.every(i=>/^MD[0-9]{3,}$/.test(i.sku)&&int(i.qty,1)&&i.qty<=1000&&int(i.price,1))&&Number.isSafeInteger(calc(o.items).total)}
+ function advance(state,id,next,costs,expense){const o=state.orders.find(x=>x.id===id);if(!o)throw Error('Không tìm thấy đơn.');const allowed={new:['confirmed','cancelled'],confirmed:['shipping','cancelled'],shipping:['completed','cancelled'],completed:[],cancelled:[]};if(!allowed[o.status]?.includes(next))throw Error('Chuyển trạng thái không hợp lệ.');const out=JSON.parse(JSON.stringify(state)),p=out.orders.find(x=>x.id===id);
+ if(next==='confirmed'){for(const i of p.items){if(!int(out.stock[i.sku])||out.stock[i.sku]<i.qty)throw Error('Thiếu tồn hoặc chưa nhập tồn kho: '+i.sku);if(!int(costs[i.sku]))throw Error('Chưa xác nhận vốn: '+i.sku)}for(const i of p.items){out.stock[i.sku]-=i.qty;i.cost=costs[i.sku]}p.deducted=true}
+ if(next==='cancelled'&&p.deducted){for(const i of p.items){const n=out.stock[i.sku]+i.qty;if(!int(n))throw Error('Tồn kho không hợp lệ.');out.stock[i.sku]=n}p.deducted=false}
+ if(next==='completed'){if(!p.deducted||!int(expense))throw Error('Cần chi phí thực tế hợp lệ.');p.expense=expense;p.completedDate=new Date(Date.now()+7*3600000).toISOString().slice(0,10)}
+ p.status=next;return out}
+ function profits(o){const t=calc(o.items),capital=o.items.reduce((a,i)=>a+i.qty*(i.cost??0),0);return {revenue:t.subtotal-t.discount,capital,gross:t.subtotal-t.discount-capital,net:t.total-capital-(o.expense||0)}}
+ function financeRows(o){if(o.status!=='completed')return [];const t=calc(o.items);let d=t.discount,sh=t.shipping,e=o.expense||0;return o.items.map((i,k)=>{const last=k===o.items.length-1,ratio=i.price*i.qty/t.subtotal,discount=last?d:Math.min(d,Math.floor(t.discount*ratio)),ship=last?sh:Math.min(sh,Math.floor(t.shipping*ratio)),expense=last?e:Math.min(e,Math.floor((o.expense||0)*ratio));d-=discount;sh-=ship;e-=expense;return {id:o.id+'-'+i.sku,sku:i.sku,date:o.completedDate,ref:o.id,qty:i.qty,price:i.price,cost:i.cost,discount,ship,expense,auto:true}})}
+ return {int,calc,valid,advance,profits,financeRows};
+})();
