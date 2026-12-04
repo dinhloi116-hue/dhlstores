@@ -37,3 +37,31 @@ console.log('V1.7 PASS: inline script syntax, 10 stock/image assertions, XLSX ZI
 for(const [pkg,file,target] of [['exceljs','dist/exceljs.min.js','exceljs.min.js'],['jsbarcode','dist/JsBarcode.all.min.js','jsbarcode.min.js'],['@zxing/library','umd/index.min.js','zxing.min.js']]){const root=path.dirname(require.resolve(pkg+'/package.json'));fs.copyFileSync(path.join(root,file),path.join(__dirname,target))}
 (async()=>{let html=fs.readFileSync(path.join(__dirname,'index.html'),'utf8');if(!html.includes('V1.8 · Mobile'))return;let core=html.slice(html.indexOf('function validProductCode(v)'),html.indexOf('/* V1.8 product operations */'));let c={};vm.createContext(c);vm.runInContext(core+'\nthis.api={parseProductRows,planImport,restockList,findScan,codeOf};',c);let t=c.api,ps=[{id:'p-1',name:'Patch A',image:'old-image',sku:'A',price:30000,cost:5000,stockBase:20,low:5,target:15}],used=new Map([['p-1',12]]);let items=t.parseProductRows([['Tên sản phẩm','SKU','Giá vốn (đ)','Tồn hiện tại'],['Patch A','A','',3],['Patch B','B',0,5]]);assert.equal(items[0].cost,undefined);assert.equal(items[1].cost,0);assert.throws(()=>t.parseProductRows([['Tên','Tồn'],['x',-1]]));let plan=t.planImport([items[0]],ps,used,()=> 'new');assert.equal(plan.products[0].stockBase,15);assert.equal(plan.products[0].cost,5000);assert.equal(plan.products[0].image,'old-image');assert.equal(plan.products[0].id,'p-1');assert.equal(t.restockList(plan.products,used)[0].need,12);assert.equal(t.findScan(plan.products,'BS-P-1').id,'p-1');assert.equal(t.findScan(plan.products,'a').id,'p-1');assert.throws(()=>t.planImport([items[0],items[0]],ps,used,()=> 'new'));let add=t.planImport([{line:2,name:'B',sku:'B',price:10,cost:0,stock:0}],ps,used,()=> 'new');assert.equal(add.products[1].stockBase,0);assert.equal(add.products[1].cost,0);assert.equal(t.codeOf(add.products[1]),'BS-NEW');assert.equal(ps[0].stockBase,20);
 let ExcelJS=require('exceljs'),wb=new ExcelJS.Workbook(),sh=wb.addWorksheet('Sản phẩm');sh.addRows([['Tên','Giá bán','Tồn'],['Test',15000,0]]);let binary=await wb.xlsx.writeBuffer(),read=new ExcelJS.Workbook();await read.xlsx.load(binary);assert.equal(read.worksheets[0].getCell('C2').value,0);let jsbarcode=require('jsbarcode'),obj={};jsbarcode(obj,'BS-P-1',{format:'CODE128'});assert.ok(obj.encodings?.length);let zx=require('@zxing/library');assert.equal(typeof zx.BrowserMultiFormatReader,'function');console.log('V1.8 PASS: 18 import, stock, code, Excel and scanner dependency assertions.');})().catch(e=>{console.error(e);process.exitCode=1});
+
+/* Workspace regression: construct original DOM, mock dynamic panels and execute actual layout. */
+(()=>{const html=fs.readFileSync(path.join(__dirname,'index.html'),'utf8');if(!html.includes('id="workspace-layout"'))return;
+const {JSDOM}=require('jsdom');const dom=new JSDOM(html,{runScripts:'outside-only'}),w=dom.window,d=w.document;
+const scripts=[...d.querySelectorAll('script')].map(x=>x.textContent),app=scripts.find(s=>s.includes('const stockPanel='));
+assert.ok(app);
+const dynamic=app.slice(app.indexOf('const stockPanel='),app.indexOf('async function stockBills()'));
+const advanced=app.slice(app.indexOf('const v18='),app.indexOf('const labelDialog='));
+w.eval("const $=id=>document.getElementById(id);"+dynamic+advanced);
+const sync=d.createElement('details');sync.innerHTML='<summary>Sync</summary><input id="syncCode">';d.querySelector('main').prepend(sync);
+w.matchMedia=()=>({matches:false});w.HTMLElement.prototype.scrollIntoView=function(){};
+const ids=['shop','customer','code','date','billTitle','rows','grand','shipping','discount','stockConfirm','stockCancel','stockState','productPanel','customerPanel','brandingPanel','reportPanel','v18File','v18Scan','v18LowList','excelAll','syncCode','backup','restore','mobileSave'];const old=Object.fromEntries(ids.map(id=>[id,d.getElementById(id)]));for(let id of ids)assert.ok(old[id],id);
+old.shop.value='Test shop';old.billTitle.value='Bill nháp';w.eval(d.querySelector('#workspace-layout').textContent);
+for(let id of ids)assert.equal(d.getElementById(id),old[id],'Node identity '+id);
+assert.equal(old.shop.value,'Test shop');assert.equal(old.billTitle.value,'Bill nháp');
+for(let id of ['shop','rows','grand','stockConfirm','stockCancel','stockState','billTitle'])assert.ok(old[id].closest('.bill-workspace'),id);
+for(let id of ['productPanel','customerPanel','brandingPanel','reportPanel','v18File','v18Scan','v18LowList','excelAll','syncCode','backup','restore'])assert.ok(old[id].closest('.tools-workspace'),id);
+assert.equal(d.querySelectorAll('.tools-nav [role=tab]').length,6);
+assert.equal(d.querySelectorAll('.tools-group:not([hidden])').length,1);
+assert.equal(d.querySelector('#tools-products').hidden,false);
+d.getElementById('pickCustomer').click();assert.equal(d.querySelector('#tools-customers').hidden,false);
+d.getElementById('quickLibrary').click();assert.equal(d.querySelector('#tools-products').hidden,false);
+d.querySelector('#tools-tab-stock').click();assert.equal(d.querySelector('#tools-stock').hidden,false);
+d.querySelector('#tools-tab-orders').click();assert.equal(d.querySelector('#tools-orders').hidden,false);
+d.querySelector('#tools-tab-settings').click();assert.equal(d.querySelector('#tools-settings').hidden,false);
+assert.equal(d.body.dataset.uiVersion,'1.8.1');assert.equal(d.querySelectorAll('#rows').length,1);
+dom.window.close();console.log('V1.8.1 PASS: original nodes and form values preserved; 2-column placement, six tabs, shortcut navigation, and stock actions verified in DOM.');
+})();
