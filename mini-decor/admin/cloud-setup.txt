@@ -1,0 +1,7 @@
+MINI DECOR V7 — KET NOI RIENG, KHONG DUNG BILL STUDIO
+1. Tao du an Supabase Free rieng (https://supabase.com/dashboard). Kiem tra han muc va dieu khoan goi Free truoc khi tao.
+2. Chay cloud-schema.sql trong SQL Editor cua du an moi.
+3. Render Dashboard > mini-decor-analytics > Environment: MINI_DB_URL (https://PROJECT.supabase.co), MINI_DB_KEY (legacy service_role JWT cua du an rieng, khong dung anon key), MINI_ADMIN_PASSWORD (mat khau rieng it nhat 16 ky tu), MINI_SESSION_SECRET (ngau nhien it nhat 32 ky tu). Khong gui bi mat qua chat, khong commit vao GitHub.
+4. Sau khi deploy, /admin/cloud/ phai bao co so du lieu san sang. Dang nhap va nhap du lieu V6 tu dung trinh duyet dang co du lieu. Sao luu truoc. Chi nhap vao kho trong.
+5. Don chua tu dong dong bo tu Zalo; dan MDORDER. Tra don bang ma don + so dien thoai, chi tra trang thai, ma SPX, ngay va tong tien.
+6. Sao luu JSON dinh ky. Khong xoa ban V6 cho den khi xac minh du lieu. Khong su dung goi tra phi neu chua duoc phep.
