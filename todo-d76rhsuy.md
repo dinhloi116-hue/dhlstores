@@ -1,6 +1,6 @@
 
-## Bảo vệ preview và tải ảnh mẫu Bộ Digital Patch — 2026-12-04
-- [x] Tạo 6 bản preview watermark logo DHL Stores từ ảnh gốc; không ghi đè ảnh gốc và không thay đổi file ZIP tải sau thanh toán.
-- [x] Upload 6 bản watermark lên project storage và cập nhật gallery sản phẩm digital ID `690001`; giữ nguyên cover tổng hợp và `fileUrl` Google Drive chỉ mở sau thanh toán.
-- [x] Thêm nút “Tải ảnh mẫu”/“Download sample” chỉ trỏ tới ảnh watermark trong `products.gallery`, không trỏ tới `fileUrl` hay link ZIP.
-- [x] Thêm hồi quy source-level; `pnpm test`: 258 passed, 2 skipped; `pnpm check`, `pnpm build`, `git diff --check` đạt. Cảnh báo chunk lớn và lỗi R2 proxy local là cảnh báo môi trường đã biết, không ảnh hưởng build/deploy.
+## Lightbox và tối ưu preview watermark — 2026-12-04
+- [x] Nâng dialog phóng to thành lightbox có nhãn preview watermark, ảnh trước/tiếp theo và bộ đếm ảnh.
+- [x] Thêm tooltip cho nút Tải ảnh mẫu, giải thích rõ đây là preview có watermark và file chất lượng cao chỉ mở sau thanh toán.
+- [x] Đổi ảnh thumbnail preview watermark sang `loading="lazy"`, giữ ảnh chính tải eager; đo storefront dev 3 lần HTTP 200, TTFB khoảng 0,05–0,07 giây, bundle ProductDetail khoảng 140 KB.
+- [x] Rà soát thanh toán quốc tế: PayPal Business là phương án phù hợp hơn cho merchant Việt Nam; PayPal yêu cầu fulfillment sau `PAYMENT.CAPTURE.COMPLETED`. Stripe hiện chưa liệt kê Việt Nam trong danh sách merchant hỗ trợ trực tiếp. Chưa bật production PayPal vì cần Client ID/Secret và tài khoản Business của chủ shop.
