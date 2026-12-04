@@ -1553,7 +1553,7 @@ function show(key,scroll=false){let found=tabs.get(key);if(!found)return;for(let
 for(let [key,label,nodes] of groups){let g=group(label,nodes);g.id='tools-'+key;let b=button(label,()=>show(key));b.className='';b.id='tools-tab-'+key;b.setAttribute('role','tab');b.setAttribute('aria-controls',g.id);g.setAttribute('aria-labelledby',b.id);nav.append(b);content.append(g);tabs.set(key,{tab:b,panel:g})}
 nav.addEventListener('keydown',e=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;let keys=[...tabs.keys()],i=keys.findIndex(k=>tabs.get(k).tab===document.activeElement);if(i<0)return;e.preventDefault();let j=e.key==='Home'?0:e.key==='End'?keys.length-1:(i+(e.key==='ArrowRight'?1:-1)+keys.length)%keys.length;show(keys[j]);tabs.get(keys[j]).tab.focus()});
 if(sync)sync.open=false;
-by('productPanel').open=true;by('customerPanel').open=true;
+products.querySelector('details').open=true;customer.querySelector('details').open=true;
 const draftsButton=button('Bill đã lưu',()=>show('orders',true)),toolsButton=button('Tiện ích ↓',()=>show('products',true));toolsButton.classList.add('mobile-tools-jump');const leftButtons=make('div','actions');leftButtons.append(draftsButton,toolsButton);leftHead.append(leftButtons);
 left.append(leftHead,info,items,totals);main.classList.add('workspace');main.append(left,right);if(mobile)main.append(mobile);if(footer){footer.classList.add('workspace-footer');main.append(footer)}
 // These existing shortcuts must also reveal the correct group before their handlers run.
