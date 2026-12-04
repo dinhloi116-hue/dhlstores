@@ -1,1 +1,35 @@
 const fs=require('node:fs'),path=require('node:path'),sharp=require('sharp');(async()=>{let html=fs.readFileSync(path.join(__dirname,'index.html'),'utf8'),m=html.match(/data:image\/png;base64,([A-Za-z0-9+/=]+)/);if(!m)throw Error('Missing existing icon');let source=Buffer.from(m[1],'base64');for(let n of [192,512])await sharp(source).resize(n,n).png().toFile(path.join(__dirname,'icon-'+n+'.png'));})().catch(e=>{console.error(e);process.exit(1)});
+
+const vm=require('node:vm'),assert=require('node:assert/strict');
+(async()=>{const html=fs.readFileSync(path.join(__dirname,'index.html'),'utf8');
+for(const m of html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g))new vm.Script(m[1]);
+if(!html.includes('V1.7'))return;
+let core=html.slice(html.indexOf('function allocation(raw)'),html.indexOf('/* V1.7 inventory ledger'));
+let excel=html.slice(html.indexOf('function xml(v)'),html.indexOf("$('excelAll').onclick"));
+const c={TextEncoder,Blob,console};vm.createContext(c);
+vm.runInContext(core+'\n'+excel+'\nthis.test={allocation,usedBy,planStock,rankDistance,workbook,crc32,sheet};',c);
+let t=c.test,ps=[{id:'p',name:'Patch',stockBase:10}],b=[{id:'a',fields:{stockCommit:'{"p":3}'}},{id:'b',fields:{stockCommit:'{"p":2}'}}];
+assert.equal(t.usedBy(b).get('p'),5);
+assert.equal(t.planStock(ps,b,'a',{p:3}),'{"p":3}');
+assert.equal(t.planStock(ps,b,'a',{p:8}),'{"p":8}');
+assert.throws(()=>t.planStock(ps,b,'a',{p:9}),/Không đủ hàng/);
+assert.throws(()=>t.planStock([{id:'p',name:'Patch',stockBase:null}],b,'a',{p:1}),/Chưa khai báo/);
+assert.equal(t.planStock(ps,b,'a',{}),'{}');
+assert.equal(t.usedBy([{id:'old',fields:{}}]).size,0);
+assert.throws(()=>t.allocation('{"p":-1}'));
+assert.equal(t.rankDistance([1,2],[1,2]),0);
+assert.equal(t.rankDistance([0,0],[1,1]),1);
+let blob=t.workbook([['Sản phẩm',[['Tên','Vốn'],['=1+1 & <abc>',123]]],['Đơn hàng',[['Mã']]],['Chi tiết đơn',[['SL',2]]],['Công nợ',[['Nợ',100]]]]);
+let buf=Buffer.from(await blob.arrayBuffer()),entries={},offset=0;
+while(buf.readUInt32LE(offset)===0x04034b50){let size=buf.readUInt32LE(offset+18),nl=buf.readUInt16LE(offset+26),xl=buf.readUInt16LE(offset+28),name=buf.subarray(offset+30,offset+30+nl).toString(),start=offset+30+nl+xl,body=buf.subarray(start,start+size);assert.equal(t.crc32(body),buf.readUInt32LE(offset+14));entries[name]=body.toString();offset=start+size;}
+assert.equal(Object.keys(entries).length,8);
+assert.equal(buf.readUInt32LE(offset),0x02014b50);
+assert.equal(buf.readUInt32LE(buf.length-22),0x06054b50);
+assert.equal(buf.readUInt16LE(buf.length-12),8);
+assert.match(entries['xl/workbook.xml'],/Công nợ/);
+assert.match(entries['xl/worksheets/sheet1.xml'],/t="inlineStr"/);
+assert.match(entries['xl/worksheets/sheet1.xml'],/=1\+1 &amp; &lt;abc&gt;/);
+assert.match(entries['xl/worksheets/sheet1.xml'],/<v>123<\/v>/);
+assert.ok(!entries['xl/worksheets/sheet1.xml'].includes('<f>'));
+console.log('V1.7 PASS: inline script syntax, 10 stock/image assertions, XLSX ZIP CRC and 9 workbook assertions.');
+})().catch(e=>{console.error(e);process.exitCode=1});
