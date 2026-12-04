@@ -1,0 +1,13 @@
+{
+  "name": "bill-studio",
+  "version": "1.6.0",
+  "private": true,
+  "scripts": {
+    "start": "node server.cjs",
+    "build": "node build.cjs"
+  },
+  "dependencies": {
+    "pg": "^8.13.1",
+    "sharp": "^0.34.5"
+  }
+}
