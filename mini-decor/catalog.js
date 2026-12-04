@@ -1,0 +1,1 @@
+const PRODUCTS=[{"id":"MD001","name":"Nam châm tủ lạnh 3D – Đại gia đình Conan","category":"Nam châm tủ lạnh","price":49000,"image":"/images/nam-cham-tu-lanh-conan-md001.webp","description":"Nam châm nhựa nổi 3D, tạo hình nhóm nhân vật Conan trước văn phòng thám tử Mori.","url":"/san-pham/nam-cham-tu-lanh-3d-conan/"}];
