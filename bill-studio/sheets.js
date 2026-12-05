@@ -33,14 +33,27 @@ function owned(row,id){try{return JSON.parse(row?.[19]||'{}').billStudioId===id}
 function safeHistorySlot(rows,code,id){let matches=[];for(let i=0;i<rows.length;i++)if(textv(rows[i]?.[0])===code)matches.push(i);if(rows.some(r=>owned(r,id)&&textv(r[0])!==code))throw Error('Bill đã đồng bộ với mã khác; không tạo đơn trùng');if(matches.length>1)throw Error('Mã đơn trùng trên Sheet');if(matches.length){let i=matches[0];if(!owned(rows[i],id))throw Error('Mã đơn đã có từ nguồn khác; không ghi đè');return {row:i+5,existing:rows[i]}}
  let i=rows.findIndex(r=>!r.some((v,j)=>j!==16&&v!==null&&v!==undefined&&v!==''));if(i<0)i=rows.length;if(i+5>2100)throw Error('Lịch sử đã đầy phạm vi báo cáo 2100 dòng');return {row:i+5,existing:null}}
 function signatureRow(r){return JSON.stringify([...(r||[]).slice(0,11),r?.[14]??'',r?.[15]??'',r?.[19]??'',r?.[20]??'',r?.[24]??''].map(v=>v??''))}
-if(typeof module==='object'&&module.exports){module.exports={catalogMap,mergeCatalog,stockDecision,historyParts,safeHistorySlot,signatureRow};return}
+/* V1.9.1 durable outbox (only references to existing saved bills) */
+function enqueueOrder(outbox,d,now=Date.now()){
+ let old=outbox[d.id],code=textv(d.fields?.code);
+ if(!d.fields?.stockCommit){if(!old)return outbox;return {...outbox,[d.id]:{...old,code,state:'review',error:'Đã hủy xác nhận; đối soát đơn trên Sheet trước khi sửa hoặc xóa',stamp:now}}}
+ return {...outbox,[d.id]:{id:d.id,code,state:'pending',error:'',attempts:0,stamp:now}}
+}
+function queueSummary(outbox){let a=Object.values(outbox);return {pending:a.filter(x=>['pending','retry','error'].includes(x.state)).length,done:a.filter(x=>x.state==='done').length,review:a.filter(x=>x.state==='review').length}}
+function queueCandidates(outbox,manual=false,now=Date.now()){return Object.values(outbox).filter(x=>x.state==='pending'||x.state==='retry'&&(manual||now>=Number(x.next||0))||manual&&x.state==='error').sort((a,b)=>a.stamp-b.stamp)}
+function settleOrder(outbox,entry,state,error='',now=Date.now()){let current=outbox[entry.id];if(!current||current.stamp!==entry.stamp||current.state==='review')return outbox;let attempts=(entry.attempts||0)+(state==='retry'||state==='error'?1:0);return {...outbox,[entry.id]:{...current,state,error,attempts,next:state==='retry'?now+Math.min(300000,15000*2**Math.min(attempts,4)):0,last:now}}}
+function retryable(message){return /(?:lỗi (?:429|5\d\d)|fetch|network|timeout|timed out|mạng|kết nối lại|hết hạn|abort)/i.test(String(message))}
+
+if(typeof module==='object'&&module.exports){module.exports={catalogMap,mergeCatalog,stockDecision,historyParts,safeHistorySlot,signatureRow,enqueueOrder,queueSummary,queueCandidates,settleOrder,retryable};return}
 const $g=id=>document.getElementById(id);const panel=document.createElement('section');panel.className='panel';panel.innerHTML='<h2>Đồng bộ Google Sheets</h2><p class="muted">Chỉ kết nối bảng ĐHL SPORTS. Google yêu cầu quyền Sheets; token giữ trong bộ nhớ, không lưu mật khẩu. Dùng một thiết bị để tránh ghi đồng thời.</p><label>OAuth Client ID<input id="gsClient" placeholder="...apps.googleusercontent.com"></label><div class="actions"><button class="btn primary" id="gsConnect">Kết nối Google</button><button class="btn" id="gsDisconnect">Ngắt kết nối</button></div><p id="gsStatus" role="status" class="muted">Chưa kết nối.</p><div class="actions"><button class="btn" id="gsCatalog">Lấy danh mục / giá vốn</button><button class="btn" id="gsOrder">Ghi bill đã xác nhận</button><button class="btn" id="gsStockInit">Lấy tồn từ Sheet (khởi tạo)</button><button class="btn" id="gsStock">Đồng bộ tồn hai chiều</button></div><label><input type="checkbox" id="gsAuto"> Tự ghi đơn sau khi xác nhận / lưu bill đã xác nhận</label><label><input type="checkbox" id="gsAutoStock"> Tự đồng bộ tồn sau khi xác nhận (chỉ SKU đã có mốc)</label><p class="muted">Đơn ghi theo mã, không ghi đè đơn từ hệ thống khác. Tồn chỉ đối chiếu SKU biến thể chính xác và ô tồn có số; xung đột được bỏ qua. Lãi thực nhận chưa xác minh để trống; báo cáo Sheet tự tính theo lịch sử.</p><div id="gsDetails" style="max-height:200px;overflow:auto" class="muted"></div>';
-$g('tools-settings')?.prepend(panel);if(!panel.isConnected)return;
-let token='',expires=0,running=false,config={stock:{},orders:{},auto:true,autoStock:false},load=Promise.resolve();
+$g('tools-settings')?.prepend(panel);if(!panel.isConnected)return;panel.insertAdjacentHTML('afterbegin','<div class="gs-queue"><h3>Trạng thái đồng bộ đơn</h3><div id="gsQueueSummary" role="status">Đang đọc hàng đợi…</div><div class="actions"><button class="btn primary" id="gsRetry">Gửi các đơn đang chờ</button><button class="btn" id="gsFindUnsent">Tìm bill cũ chưa ghi</button></div><div id="gsQueueList" class="extra-list" style="max-height:240px"></div></div>');const headerBtn=document.createElement('button');headerBtn.type='button';headerBtn.className='btn';headerBtn.id='gsHeaderQueue';headerBtn.textContent='Đồng bộ Sheet';document.querySelector('header .actions')?.prepend(headerBtn);headerBtn.onclick=()=>{$g('tools-tab-settings')?.click();panel.scrollIntoView({block:'nearest',behavior:'smooth'})};
+let token='',expires=0,running=false,config={stock:{},orders:{},auto:true,autoStock:false},load=Promise.resolve();let outbox={},outboxChain=Promise.resolve();const OUTBOX='sheets:outbox:v191';
 const msg=s=>{$g('gsStatus').textContent=s};
 const details=a=>{$g('gsDetails').replaceChildren(...a.slice(0,30).map(s=>{let p=document.createElement('div');p.textContent=s;return p}))};
 async function configSave(){await commit([[KEY,config]])}
-load=(async()=>{try{config={...config,...await getRecord(KEY)};$g('gsAuto').checked=!!config.auto;$g('gsAutoStock').checked=!!config.autoStock;$g('gsClient').value=localStorage.getItem(CLIENT)||''}catch(e){msg('Chưa đọc được cấu hình')}})();
+function renderQueue(){let q=queueSummary(outbox);$g('gsQueueSummary').textContent=q.pending+' chờ gửi · '+q.done+' đã gửi · '+q.review+' cần đối soát';headerBtn.textContent='Sheet'+(q.pending+q.review?' · '+(q.pending+q.review)+' cần xử lý':' · '+(token&&Date.now()<expires?'Đã kết nối':'Chưa kết nối'));let list=$g('gsQueueList');list.replaceChildren();for(let e of Object.values(outbox).sort((a,b)=>(a.state==='done')-(b.state==='done')||b.stamp-a.stamp).slice(0,40)){let row=document.createElement('div');row.className='extra-row';let info=document.createElement('div');info.className='details';let title=document.createElement('strong');title.textContent=e.code||'(Chưa mã đơn)';let note=document.createElement('div');note.className='muted';note.textContent=({pending:'Chờ gửi',retry:'Sẽ thử lại',done:'Đã ghi Sheet',error:'Lỗi cần xử lý',review:'Cần đối soát'})[e.state]+(e.error?' · '+e.error:'');info.append(title,note);row.append(info);list.append(row)}}
+function mutateQueue(fn){let job=outboxChain.catch(()=>{}).then(async()=>{let next=fn(outbox);await commit([[OUTBOX,next]]);outbox=next;renderQueue()});outboxChain=job;return job}
+load=(async()=>{try{config={...config,...await getRecord(KEY)};outbox=await getRecord(OUTBOX)||{};renderQueue();$g('gsAuto').checked=!!config.auto;$g('gsAutoStock').checked=!!config.autoStock;$g('gsClient').value=localStorage.getItem(CLIENT)||''}catch(e){msg('Chưa đọc được cấu hình')}})();
 function requireToken(){if(!token||Date.now()>=expires){token='';throw Error('Cần kết nối lại Google')}return token}
 async function api(path='',method='GET',data){let t=requireToken();let r=await fetch(BASE+path,{method,headers:{Authorization:'Bearer '+t,...(data?{'Content-Type':'application/json'}:{})},body:data?JSON.stringify(data):undefined,cache:'no-store',signal:AbortSignal.timeout(30000)});if(r.status===401){token='';throw Error('Phiên Google hết hạn; kết nối lại')}if(!r.ok)throw Error('Google Sheets lỗi '+r.status+' — kiểm tra quyền, API và dữ liệu');return r.json()}
 const valuePath=r=>'/values/'+encodeURIComponent(r);
@@ -54,7 +67,7 @@ function isShop(s){return ['DH L SPORTS','DHL SPORTS','ĐHL SPORTS'].includes(te
 async function syncOrder(d){if(!d?.fields?.stockCommit)return;let f=d.fields;let parts=splitBillStock(extras.products,d.rows.filter(r=>r.name||r.image||r.price||r.qty!==1),norm);if(JSON.stringify(Object.entries(allocation(f.stockCommit)).sort())!==JSON.stringify(Object.entries(parts.tracked).sort()))throw Error('Bill đã sửa số lượng; cập nhật xuất kho trước khi đồng bộ');if(!isShop(f.shop))throw Error('Chỉ đồng bộ đơn shop ĐHL SPORTS; kiểm tra tên shop');let header=(await vals(HIST+'!A4:Y4'))[0];if(header?.[0]!=='Mã đơn'||header?.[16]!=='Còn phải thu'||header?.[19]!=='Chi tiết SKU (bản lưu)')throw Error('Tiêu đề Lịch sử đơn đã đổi');
  let raw=await vals(HIST+'!A5:Y2100','FORMULA'),effective=await vals(HIST+'!A5:Y2100'),slot=safeHistorySlot(raw,textv(f.code),d.id),r=slot.row,previous=slot.existing,old=config.orders[d.id];
  let row=historyParts(d,extras.products,{total:recordTotal,num,cost:costStats,pay:paymentState,status:statusLabel});
- if(previous){if(signatureRow(previous)===signatureRow(row)){msg('Đơn đã đồng bộ: '+row[0]);return}if(!old||old.code!==row[0]||old.sig!==signatureRow(previous))throw Error('Đơn trên Sheet đã thay đổi hoặc được tạo từ thiết bị khác; không ghi đè');row[21]=previous[21]??row[21]}
+ if(previous){if(signatureRow(previous)===signatureRow(row)){config.orders[d.id]={code:row[0],sig:signatureRow(previous)};await configSave();msg('Đơn đã đồng bộ: '+row[0]);return}if(!old||old.code!==row[0]||old.sig!==signatureRow(previous))throw Error('Đơn trên Sheet đã thay đổi hoặc được tạo từ thiết bị khác; không ghi đè');row[21]=previous[21]??row[21]}
  // Never touch array formula Q or user's cost/receipt/export fields L:N, R:S on update.
  let data=[{range:HIST+'!A'+r+':K'+r,values:[row.slice(0,11)]},{range:HIST+'!O'+r+':P'+r,values:[row.slice(14,16)]},{range:HIST+'!T'+r+':Y'+r,values:[row.slice(19,25)]}];
  // On new rows other cells are deliberately left blank; Q computes debt.
@@ -78,13 +91,44 @@ async function syncStock(initial,automatic=false){let src=await sources(),b=awai
  if(pulls.length){for(let x of pulls){x.p.stockBase=x.remote+x.sold;config.stock[x.k]={local:x.remote,remote:x.remote}}await saveExtras({...extras,products})}
  await configSave();msg('Đồng bộ tồn: '+pulls.length+' lấy về · '+changes.length+' ghi lên · '+log.length+' cảnh báo');details(log)
 }
-$g('gsConnect').onclick=()=>{let client=$g('gsClient').value.trim();if(!/^[A-Za-z0-9_-]+\.apps\.googleusercontent\.com$/.test(client)){msg('Nhập OAuth Client ID hợp lệ');return}if(!window.google?.accounts?.oauth2){msg('Thư viện Google chưa tải; thử tải lại trang online');return}try{localStorage.setItem(CLIENT,client);let c=google.accounts.oauth2.initTokenClient({client_id:client,scope:SCOPE,include_granted_scopes:false,callback:r=>{if(r.error||!r.access_token){msg('Không cấp quyền Google');return}token=r.access_token;expires=Date.now()+Math.max(0,Number(r.expires_in||3600)-60)*1000;msg('Đã cấp quyền; đang đọc danh mục');run(importCatalog)},error_callback:e=>msg('Không mở được cửa sổ Google: '+e.type)});c.requestAccessToken({prompt:'consent'})}catch(e){msg(e.message)}};
-$g('gsDisconnect').onclick=()=>{token='';expires=0;msg('Đã ngắt phiên Google trên thiết bị')};
+$g('gsConnect').onclick=()=>{let client=$g('gsClient').value.trim();if(!/^[A-Za-z0-9_-]+\.apps\.googleusercontent\.com$/.test(client)){msg('Nhập OAuth Client ID hợp lệ');return}if(!window.google?.accounts?.oauth2){msg('Thư viện Google chưa tải; thử tải lại trang online');return}try{localStorage.setItem(CLIENT,client);let c=google.accounts.oauth2.initTokenClient({client_id:client,scope:SCOPE,include_granted_scopes:false,callback:r=>{if(r.error||!r.access_token){msg('Không cấp quyền Google');return}token=r.access_token;expires=Date.now()+Math.max(0,Number(r.expires_in||3600)-60)*1000;msg('Đã cấp quyền; đang đọc danh mục');run(async()=>{await importCatalog();await drainQueue(false);renderQueue()})},error_callback:e=>msg('Không mở được cửa sổ Google: '+e.type)});c.requestAccessToken({prompt:'consent'})}catch(e){msg(e.message)}};
+$g('gsDisconnect').onclick=()=>{token='';expires=0;msg('Đã ngắt phiên Google trên thiết bị');renderQueue()};
 $g('gsAuto').onchange=async()=>{await load;config.auto=$g('gsAuto').checked;await configSave()};
 $g('gsAutoStock').onchange=async()=>{await load;config.autoStock=$g('gsAutoStock').checked;await configSave()};
 $g('gsCatalog').onclick=()=>run(importCatalog);
-$g('gsOrder').onclick=()=>run(async()=>{await saveCurrent();if(!$g('stockCommit').value)throw Error('Xác nhận bill trước');await syncOrder(snapshot())});
+$g('gsOrder').onclick=async()=>{try{await load;if(!ready||busy)throw Error('Kho chưa sẵn sàng');await saveCurrent();let d=snapshot();if(!d.fields.stockCommit)throw Error('Xác nhận bill trước');if(!isShop(d.fields.shop))throw Error('Chỉ đồng bộ ĐHL SPORTS');await mutateQueue(q=>enqueueOrder(q,d));await run(()=>drainQueue(true))}catch(e){msg(e.message)}};
 $g('gsStockInit').onclick=()=>run(async()=>{await guarded(async()=>{await saveCurrent();await syncStock(true)})});
 $g('gsStock').onclick=()=>run(async()=>{await guarded(async()=>{await saveCurrent();await syncStock(false)})});
-window.billStudioSheetsAfterSave=async d=>{await load;if(!d?.fields?.stockCommit||!isShop(d.fields.shop)||(!config.auto&&!config.autoStock))return;if(!token||Date.now()>=expires){msg('Đơn đã lưu cục bộ; kết nối Google và bấm Ghi bill để đồng bộ');return}await run(async()=>{if(config.auto)await syncOrder(d);if(config.autoStock)await guarded(async()=>{await saveCurrent();await syncStock(false,true)})})};
+
+async function drainQueue(manual=false){
+ let entries=queueCandidates(outbox,manual),done=0,failed=0;
+ for(let entry of entries.slice(0,25)){
+  if(busy||!ready)break;
+  try{
+   requireToken();let d=await getRecord('bill:'+entry.id);
+   if(!d||!d.fields?.stockCommit||!isShop(d.fields.shop)){await mutateQueue(q=>settleOrder(q,entry,'review','Bill đã xóa, hủy xác nhận hoặc đổi shop'));continue}
+   // A saved bill is the source; do not upload unsaved edits or a draft.
+   await syncOrder(d);
+   await mutateQueue(q=>settleOrder(q,entry,'done'));done++;
+  }catch(e){let error=String(e.message||e),retry=retryable(error);await mutateQueue(q=>settleOrder(q,entry,retry?'retry':'error',error));failed++;if(!token||Date.now()>=expires||retry)break}
+ }
+ if(done||failed)msg('Đã xử lý '+done+' đơn · '+failed+' lỗi trong lượt này');renderQueue();
+}
+$g('gsRetry').onclick=()=>run(()=>drainQueue(true));
+$g('gsFindUnsent').onclick=()=>run(async()=>{
+ await saveCurrent();let bills=await stockBills(),candidates=bills.filter(d=>d.fields?.stockCommit&&isShop(d.fields.shop)&&!outbox[d.id]&&!config.orders[d.id]);
+ if(!candidates.length){msg('Không tìm thấy bill cũ chưa ghi trong kho này');return}
+ if(!confirm('Đưa '+candidates.length+' bill đã xác nhận vào hàng đợi? Chưa ghi lên Sheet cho đến khi bấm Gửi.'))return;
+ await mutateQueue(q=>candidates.reduce((a,d,i)=>enqueueOrder(a,d,Date.now()+i),q));msg('Đã đưa '+candidates.length+' đơn vào hàng đợi. Bấm Gửi các đơn đang chờ.')
+});
+window.billStudioSheetsAfterSave=async d=>{try{await load;if(!d||!isShop(d.fields?.shop))return;
+ if(!d.fields?.stockCommit){if(outbox[d.id]||config.orders[d.id])await mutateQueue(q=>enqueueOrder(q[d.id]?q:{...q,[d.id]:{id:d.id,code:d.fields.code,state:'done'}},d));return}
+ if(!config.auto&&!config.autoStock)return;
+ if(config.auto)await mutateQueue(q=>enqueueOrder(q,d));
+ if(!token||Date.now()>=expires||!navigator.onLine){msg('Đã lưu bill và hàng đợi trên máy; gửi lại khi kết nối Google');return}
+ await run(async()=>{if(config.auto)await drainQueue(false);if(config.autoStock&&queueSummary(outbox).pending===0&&queueSummary(outbox).review===0)await guarded(async()=>{await saveCurrent();await syncStock(false,true)})})
+ }catch(e){msg('Không lưu được trạng thái đồng bộ: '+e.message)}
+};
+setInterval(()=>{if(token&&Date.now()<expires&&navigator.onLine&&ready&&!busy&&!running&&queueCandidates(outbox).length)run(()=>drainQueue(false));else renderQueue()},30000);
+window.addEventListener('online',()=>{if(token&&Date.now()<expires)run(()=>drainQueue(false))});
 })();
