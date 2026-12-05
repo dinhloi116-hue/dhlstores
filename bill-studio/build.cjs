@@ -62,7 +62,7 @@ d.getElementById('quickLibrary').click();assert.equal(d.querySelector('#tools-pr
 d.querySelector('#tools-tab-stock').click();assert.equal(d.querySelector('#tools-stock').hidden,false);
 d.querySelector('#tools-tab-orders').click();assert.equal(d.querySelector('#tools-orders').hidden,false);
 d.querySelector('#tools-tab-settings').click();assert.equal(d.querySelector('#tools-settings').hidden,false);
-assert.ok(['1.8.1','1.8.2','1.8.3'].includes(d.body.dataset.uiVersion));if(d.body.dataset.uiVersion!=='1.8.1')assert.ok(d.querySelector('#stockFromBill').closest('.bill-workspace'));assert.equal(d.querySelectorAll('#rows').length,1);
+assert.ok(['1.8.1','1.8.2','1.8.3','1.8.4'].includes(d.body.dataset.uiVersion));if(d.body.dataset.uiVersion!=='1.8.1')assert.ok(d.querySelector('#stockFromBill').closest('.bill-workspace'));assert.equal(d.querySelectorAll('#rows').length,1);
 dom.window.close();console.log('V1.8.1 PASS: original nodes and form values preserved; 2-column placement, six tabs, shortcut navigation, and stock actions verified in DOM.');
 })();
 
@@ -98,3 +98,5 @@ let cost=a.cells[4].querySelector('input');cost.value='';cost.dispatchEvent(new 
 assert.equal(d.querySelector('#name-1').value,'Long product name');dom.window.close();
 console.log('V1.8.3 PASS: row profit, loss, unknown and zero cost, discount summary, adjacent input layout and live edits.');
 })();
+
+(()=>{const html=fs.readFileSync(path.join(__dirname,'index.html'),'utf8');if(!html.includes('Giao diện 1.8.4'))return;let css=html.slice(html.indexOf('/* V1.8.4 balanced workspace */'),html.indexOf('</style>'));let widths=[...css.matchAll(/col:nth-child\((\d)\)\{width:(\d+)%!important\}/g)];assert.equal(widths.length,8);assert.equal(widths.reduce((n,x)=>n+Number(x[2]),0),100);assert.match(css,/grid-template-columns:minmax\(0,1fr\) clamp\(320px,29vw,440px\)/);assert.match(css,/@container \(max-width:750px\)/);assert.match(css,/stock-order-actions\{grid-column:1\/-1/);assert.match(css,/tools-nav\{display:grid;grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);assert.match(html,/stockActions\.append\(by\('stockConfirm'\),stockInputButton,by\('stockCancel'\),by\('stockState'\)\)/);console.log('V1.8.4 PASS: eight column widths sum to 100%, responsive workspace, aligned tool tabs and full-width stock actions.');})();
