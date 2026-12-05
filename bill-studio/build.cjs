@@ -62,7 +62,7 @@ d.getElementById('quickLibrary').click();assert.equal(d.querySelector('#tools-pr
 d.querySelector('#tools-tab-stock').click();assert.equal(d.querySelector('#tools-stock').hidden,false);
 d.querySelector('#tools-tab-orders').click();assert.equal(d.querySelector('#tools-orders').hidden,false);
 d.querySelector('#tools-tab-settings').click();assert.equal(d.querySelector('#tools-settings').hidden,false);
-assert.ok(['1.8.1','1.8.2'].includes(d.body.dataset.uiVersion));if(d.body.dataset.uiVersion==='1.8.2')assert.ok(d.querySelector('#stockFromBill').closest('.bill-workspace'));assert.equal(d.querySelectorAll('#rows').length,1);
+assert.ok(['1.8.1','1.8.2','1.8.3'].includes(d.body.dataset.uiVersion));if(d.body.dataset.uiVersion!=='1.8.1')assert.ok(d.querySelector('#stockFromBill').closest('.bill-workspace'));assert.equal(d.querySelectorAll('#rows').length,1);
 dom.window.close();console.log('V1.8.1 PASS: original nodes and form values preserved; 2-column placement, six tabs, shortcut navigation, and stock actions verified in DOM.');
 })();
 
@@ -79,4 +79,22 @@ assert.equal(t.prepareBillProducts(existing,[row('Patch A','',12000,1,null)],id,
 assert.throws(()=>t.splitBillStock(existing,[row('','',5000,1,null)],norm));
 assert.equal(existing[0].price,10000);
 console.log('V1.8.2 PASS: 19 automatic product registration, duplicate prevention, stock separation and original data assertions.');
+})();
+
+(()=>{let html=fs.readFileSync(path.join(__dirname,'index.html'),'utf8');let start='/* BILL_PROFIT_V183_START */',end='/* BILL_PROFIT_V183_END */';if(!html.includes(start))return;let ctx={};vm.createContext(ctx);vm.runInContext(html.slice(html.indexOf(start),html.indexOf(end))+'\nthis.api={lineProfit,billProfitSummary}',ctx);let t=ctx.api;
+assert.equal(t.lineProfit(30000,5000,10),250000);assert.equal(t.lineProfit(5000,7000,2),-4000);assert.equal(t.lineProfit(7000,7000,2),0);assert.equal(t.lineProfit(7000,null,2),null);assert.equal(t.lineProfit(7000,0,2),14000);assert.equal(t.lineProfit(7000,null,0),0);assert.equal(t.lineProfit(7000,3000,-1),null);
+assert.equal(t.billProfitSummary([{price:30000,cost:5000,qty:2},{price:5000,cost:7000,qty:2}],10000).net,36000);
+assert.equal(t.billProfitSummary([{price:30000,cost:null,qty:1}],0).net,null);
+assert.equal(t.billProfitSummary([{price:10000,cost:5000,qty:1}],6000).net,-1000);
+const {JSDOM}=require('jsdom'),dom=new JSDOM(html,{runScripts:'outside-only'}),w=dom.window,d=w.document;
+let app=[...d.querySelectorAll('script')].map(s=>s.textContent).find(s=>s.includes('function render(){')&&s.includes('function selectionUI()'));assert.ok(app);
+let render=app.slice(app.indexOf('function render(){'),app.indexOf('function selectionUI()'));
+let ui=app.slice(app.indexOf('function updateLineProfit(t)'),app.indexOf('function orderStats(d)'));
+w.eval(html.slice(html.indexOf(start),html.indexOf(end))+'\n'+ui+'\n'+render+'\n'+
+"var $=id=>document.getElementById(id),rows=[{id:1,name:'Long product name',image:'',price:30000,cost:5000,qty:2},{id:2,name:'Loss',image:'',price:5000,cost:7000,qty:2}],selected=new Set();var fmt=n=>String(n),money=n=>String(n)+' đ',num=s=>Number(s);function td(tr){let e=document.createElement('td');tr.append(e);return e}function el(tag,txt,cls){let n=document.createElement(tag);n.textContent=txt;n.className=cls||'';return n}function input(v,p,a,fn){let e=document.createElement('input');e.value=v;e.placeholder=p;e.setAttribute('aria-label',a);e.oninput=()=>fn(e);return e}function makeButton(label){let b=document.createElement('button');b.textContent=label;return b}function selectionUI(){}function update(){updateLineProfit({active:rows,discount:10000})}render();");
+let a=d.querySelector('#rows tr');assert.equal(a.cells.length,8);assert.equal(a.cells[3].querySelector('input').getAttribute('aria-label'),'Đơn giá');assert.equal(a.cells[4].querySelector('input').getAttribute('aria-label'),'Giá vốn mỗi sản phẩm');assert.equal(d.querySelector('#line-profit-1').textContent,'Lãi +50000 đ');assert.equal(d.querySelector('#line-profit-2').textContent,'Lỗ −4000 đ');assert.equal(d.querySelector('#billProfitNet').textContent,'+36000 đ');
+let price=a.cells[3].querySelector('input');price.value='4000';price.dispatchEvent(new w.Event('input'));assert.equal(d.querySelector('#line-profit-1').textContent,'Lỗ −2000 đ');
+let cost=a.cells[4].querySelector('input');cost.value='';cost.dispatchEvent(new w.Event('input'));assert.equal(d.querySelector('#line-profit-1').textContent,'Chưa có vốn');assert.match(d.querySelector('#billProfitNet').textContent,/Thiếu vốn/);
+assert.equal(d.querySelector('#name-1').value,'Long product name');dom.window.close();
+console.log('V1.8.3 PASS: row profit, loss, unknown and zero cost, discount summary, adjacent input layout and live edits.');
 })();
