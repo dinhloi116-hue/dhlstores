@@ -1571,6 +1571,7 @@ async function stockBills(){let list=await Promise.all(catalog.map(m=>getRecord(
 function resolveBillProduct(products,r,normalise){
  let name=normalise(r.name),image=r.image||'',linked=products.find(p=>p.id===r.productId);
  if(linked&&((name&&normalise(linked.name)===name)||(image&&linked.image===image)))return linked;
+ let skuMatches=products.filter(p=>p.sku&&name&&normalise(p.sku)===name);if(skuMatches.length===1)return skuMatches[0];if(skuMatches.length>1)throw Error('SKU trùng: '+r.name+'. Chọn đúng mẫu từ thư viện.');
  let exact=products.filter(p=>normalise(p.name)===name&&(p.image||'')===image);
  if(exact.length===1)return exact[0];if(exact.length>1)throw Error('Có nhiều mẫu trùng: '+(r.name||'ảnh')+'. Chọn đúng mẫu từ thư viện.');
  let compatible=products.filter(p=>name&&normalise(p.name)===name&&(!image||!p.image));
