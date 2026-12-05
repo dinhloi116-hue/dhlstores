@@ -1,0 +1,14 @@
+'use strict';
+const sources=['tiktok','direct','other'];
+const baseline={"2026-12-05":{"tiktok":0,"direct":2,"other":0}};
+const started=new Date().toISOString();
+const historySince='2026-12-05T15:55:23Z';
+const vnDay=(d=new Date())=>new Date(d.getTime()+7*3600000).toISOString().slice(0,10);
+const counts=Object.create(null);
+const configured=()=>/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(process.env.MINI_DB_URL||'')&&!!process.env.MINI_DB_KEY;
+function merge(rows,now=new Date(),saved=false){const day=vnDay(now),sourceCounts={tiktok:0,direct:0,other:0};let today=0;for(const data of [baseline,rows])for(const [date,values] of Object.entries(data))for(const s of sources){const n=values[s]||0;if(!Number.isSafeInteger(n)||n<0)throw Error('Invalid counter');sourceCounts[s]+=n;if(date===day)today+=n}return {views:Object.values(sourceCounts).reduce((a,b)=>a+b,0),today,since:historySince,sourceCounts,persistent:saved,sessionSince:started};}
+async function rpc(name,args){const r=await fetch(process.env.MINI_DB_URL+'/rest/v1/rpc/'+name,{method:'POST',headers:{apikey:process.env.MINI_DB_KEY,Authorization:'Bearer '+process.env.MINI_DB_KEY,'Content-Type':'application/json'},body:JSON.stringify(args),signal:AbortSignal.timeout(12000)});if(!r.ok)throw Error('Traffic database unavailable');return r.json()}
+async function visit(s){if(!sources.includes(s))throw Error('Invalid source');const day=vnDay();if(configured()){await rpc('mini_decor_traffic_increment',{p_day:day,p_source:s});return}counts[day]??={};counts[day][s]=(counts[day][s]||0)+1;}
+async function stats(){if(!configured())return merge(counts);const rows=await rpc('mini_decor_traffic_totals',{p_day:vnDay()});if(!rows||!Array.isArray(rows))throw Error('Invalid DB response');const result=merge({},new Date(),true);for(const r of rows){if(!sources.includes(r.source))throw Error('Invalid source');const total=Number(r.total),today=Number(r.today);if(!Number.isSafeInteger(total)||!Number.isSafeInteger(today)||total<0||today<0||today>total)throw Error('Invalid DB totals');result.sourceCounts[r.source]+=total;result.views+=total;result.today+=today;}return result;}
+function test(){const a=require('node:assert/strict');const d=new Date('2026-12-05T17:00:00Z');a.equal(vnDay(d),'2026-12-06');const x=merge({'2026-12-06':{direct:3,tiktok:2}},d,true),base=merge({},d);a.equal(x.views,base.views+5);a.equal(x.today,5);a.equal(x.persistent,true);a.equal(x.sourceCounts.tiktok,base.sourceCounts.tiktok+2);a.equal(merge({},d).persistent,false);console.log('V12 traffic merge, baseline and timezone tests passed');}
+module.exports={visit,stats,test,configured};
