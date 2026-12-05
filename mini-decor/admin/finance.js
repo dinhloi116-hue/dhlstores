@@ -1,7 +1,7 @@
 (function finance(){
  const $=id=>document.getElementById(id),key='mini-decor-private-ledger-v1',money=n=>n.toLocaleString('vi-VN')+'đ';let state={costs:{MD001:{value:12239,provisional:true}},pending:{},sales:[]};
  try{const s=JSON.parse(localStorage.getItem(key)||'null');if(s&&s.costs&&s.pending&&Array.isArray(s.sales))state=s}catch(e){}
- function save(){try{localStorage.setItem(key,JSON.stringify(state));return true}catch(e){$('finStatus').textContent='Không lưu được trên trình duyệt. Xuất bản sao trước khi thoát.';return false}}
+ function save(){try{localStorage.setItem(key,JSON.stringify(state));document.dispatchEvent(new Event("mini-finance-changed"));return true}catch(e){$('finStatus').textContent='Không lưu được trên trình duyệt. Xuất bản sao trước khi thoát.';return false}}
  function el(tag,s){const e=document.createElement(tag);if(s!==undefined)e.textContent=s;return e}
  function catalog(){const map=new Map(PRODUCTS.map(p=>[p.id,p]));for(const [id,p] of Object.entries(state.pending))if(!map.has(id))map.set(id,p);return [...map.values()]}
  function calc(s){const revenue=s.qty*s.price-s.discount,gross=revenue-s.qty*s.cost;return {revenue,gross,net:gross+s.ship-s.expense}}
