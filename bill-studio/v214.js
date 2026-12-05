@@ -1,0 +1,30 @@
+/* Bill Studio V2.1.4: percentage adjustments, component-preserving combos, saved formulas */
+(function(root){
+'use strict';
+const MAX=999999999999,MAXQ=999999;
+const text=v=>String(v??'').trim();
+function integer(v,max=Number.MAX_SAFE_INTEGER){let s=text(v);if(!/^(?:\d+|\d{1,3}(?:[., ]\d{3})+)$/.test(s))throw Error('Nhập số tiền nguyên không âm');let n=Number(s.replace(/[., ]/g,''));if(!Number.isSafeInteger(n)||n>max)throw Error('Số tiền vượt giới hạn');return n}
+function decimal(v){let s=text(v);if(!/^\d{1,6}(?:[.,]\d{1,4})?$/.test(s))throw Error('Nhập tỷ lệ hợp lệ (tối đa 4 số lẻ)');let [a,b='']=s.replace(',','.').split('.'),den=10n**BigInt(b.length);return {n:BigInt(a)*den+BigInt(b||0),den}}
+function choose(rr,ids){let set=new Set(ids),chosen=rr.filter(r=>set.has(r.id));if(!set.size||chosen.length!==set.size)throw Error('Chọn lại các dòng');return {set,chosen}}
+function positiveRow(r){return Number.isSafeInteger(r.qty)&&r.qty>0&&r.qty<=MAXQ&&Number.isSafeInteger(r.price)&&r.price>=0&&r.price<=MAX&&(text(r.name)||r.image)}
+function safeSum(values){let n=values.reduce((a,b)=>a+b,0);if(!Number.isSafeInteger(n)||n<0)throw Error('Tổng tiền vượt giới hạn');return n}
+function stats(rr){let total=safeSum(rr.map(r=>r.price*r.qty)),qty=safeSum(rr.map(r=>r.qty)),missing=rr.filter(r=>!Number.isSafeInteger(r.cost)||r.cost<0||r.cost>MAX).length,cost=safeSum(rr.filter(r=>Number.isSafeInteger(r.cost)&&r.cost>=0&&r.cost<=MAX).map(r=>r.cost*r.qty));return {total,qty,cost,missing,profit:missing?null:total-cost}}
+function percentage(rr,ids,mode,value,round=1){let {set,chosen}=choose(rr,ids),{n,den}=decimal(value),base=100n*den;if(n<=0n||!['up','down'].includes(mode)||mode==='down'&&n>base)throw Error('Tăng phải lớn hơn 0%; giảm từ trên 0 đến 100%');if(![1,100,1000].includes(round))throw Error('Mốc làm tròn không hợp lệ');let m=mode==='up'?base+n:base-n,step=BigInt(round),changes=[],loss=0;
+ let next=rr.map(r=>{if(!set.has(r.id))return r;if(!positiveRow(r))throw Error('Bỏ chọn dòng trống hoặc số lượng 0');let p=BigInt(r.price)*m,b=base*step,amount=(p*2n+b)/(2n*b)*step;if(amount>BigInt(MAX))throw Error('Giá vượt giới hạn');let price=Number(amount);if(price!==r.price)changes.push({id:r.id,before:r.price,after:price});if(Number.isSafeInteger(r.cost)&&r.cost>=0&&price<r.cost)loss++;return price===r.price?r:{...r,price}});
+ return {rows:next,changes,loss,before:stats(chosen),after:stats(next.filter(r=>set.has(r.id)))}
+}
+function comboMeta(r){let id=text(r.comboId),name=text(r.comboName);return /^[A-Za-z0-9_-]{1,100}$/.test(id)&&name&&name.length<=100?{comboId:id,comboName:name}:{}}
+function comboStats(rr){let groups=new Map();for(let r of rr){let m=comboMeta(r);if(!m.comboId||!positiveRow(r))continue;let g=groups.get(m.comboId)||{id:m.comboId,name:m.comboName,rows:[]};g.rows.push(r);groups.set(g.id,g)}return [...groups.values()].map(g=>({...g,...stats(g.rows)}))}
+function allocate(total,weights){let w=weights.map(BigInt),sum=w.reduce((a,b)=>a+b,0n);if(sum===0n)throw Error('Không có cơ sở phân bổ giá');let a=w.map((x,i)=>{let n=BigInt(total)*x;return {i,q:Number(n/sum),r:n%sum}}),left=total-a.reduce((n,x)=>n+x.q,0);for(let x of [...a].sort((x,y)=>x.r===y.r?x.i-y.i:x.r>y.r?-1:1).slice(0,left))x.q++;return a.map(x=>x.q)}
+function comboPlan(rr,ids,name,rawTarget,id,nextId){let {chosen,set}=choose(rr,ids);name=text(name);if(!name||name.length>100)throw Error('Nhập tên combo (tối đa 100 ký tự)');if(chosen.length<2)throw Error('Chọn ít nhất hai dòng sản phẩm');if(chosen.some(r=>!positiveRow(r)||comboMeta(r).comboId))throw Error('Bỏ chọn dòng trống, số lượng 0 hoặc dòng đã thuộc combo');if(!/^[A-Za-z0-9_-]{1,100}$/.test(id)||rr.some(r=>r.comboId===id))throw Error('Mã combo không hợp lệ');
+ let before=stats(chosen),target=text(rawTarget)?integer(rawTarget):before.total,n=Math.max(nextId||1,1,...rr.map(r=>r.id+1)),parts=target===before.total?chosen.map(r=>r.price*r.qty):allocate(target,before.total?chosen.map(r=>r.price*r.qty):chosen.map(r=>r.qty)),replace=new Map();
+ for(let i=0;i<chosen.length;i++){let r=chosen[i],p=parts[i],unit=Math.floor(p/r.qty),remainder=p-unit*r.qty,base={...r,comboId:id,comboName:name};if(unit+(remainder?1:0)>MAX)throw Error('Giá mỗi sản phẩm vượt giới hạn');if(!remainder)replace.set(r.id,[{...base,price:unit}]);else replace.set(r.id,[{...base,price:unit,qty:r.qty-remainder},{...base,id:n++,price:unit+1,qty:remainder}])}
+ let rows=rr.flatMap(r=>set.has(r.id)?replace.get(r.id):[r]),members=rows.filter(r=>r.comboId===id),after=stats(members);if(after.total!==target||after.qty!==before.qty||after.cost!==before.cost)throw Error('Phân bổ combo không khớp');return {rows,selected:members.map(r=>r.id),nextId:n,before,after,split:members.length-chosen.length,loss:members.filter(r=>Number.isSafeInteger(r.cost)&&r.price<r.cost).length}
+}
+function ungroup(rr,ids){let {chosen}=choose(rr,ids),groups=new Set(chosen.map(r=>comboMeta(r).comboId).filter(Boolean));if(!groups.size)throw Error('Chọn một dòng thuộc combo');let rows=rr.map(r=>{if(!groups.has(r.comboId))return r;let {comboId,comboName,...rest}=r;return rest});return {rows,count:groups.size}}
+const defaults=()=>[2,3,5].map(n=>({id:'factor-'+n,name:'Vốn × '+n,mode:'factor',value:String(n),round:1}));
+function validatePreset(p,priceFormula){if(!p||!/^[A-Za-z0-9_-]{1,100}$/.test(text(p.id))||!text(p.name)||text(p.name).length>40||!['factor','margin'].includes(p.mode)||![1,100,1000].includes(p.round))throw Error('Công thức không hợp lệ');priceFormula(1000,p.mode,p.value,p.round);return {id:text(p.id),name:text(p.name),mode:p.mode,value:text(p.value).replace(',','.'),round:p.round}}
+function cleanPresets(raw,priceFormula){if(!Array.isArray(raw))return defaults();let a=[],seen=new Set();for(let p of raw.slice(0,30)){try{let x=validatePreset(p,priceFormula);if(!seen.has(x.id)){seen.add(x.id);a.push(x)}}catch{}}return a}
+const api={integer,percentage,stats,comboMeta,comboStats,allocate,comboPlan,ungroup,defaults,validatePreset,cleanPresets};
+if(typeof module==='object'&&module.exports)module.exports=api;else root.BillV214=api;
+})(globalThis);
