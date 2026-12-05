@@ -1,0 +1,9 @@
+const InventoryCore=(function inventoryCore(){
+const int=n=>Number.isSafeInteger(n)&&n>=0&&n<=1000000000,sku=s=>typeof s==='string'&&/^MD[0-9]{3,}$/.test(s);
+function ensure(s){if(!Array.isArray(s.movements))s.movements=[];if(!s.thresholds||typeof s.thresholds!=='object'||Array.isArray(s.thresholds))s.thresholds={};return s}
+function valid(s){return (s.movements===undefined||Array.isArray(s.movements)&&s.movements.length<=30000&&s.movements.every(m=>m&&sku(m.sku)&&int(m.before)&&int(m.after)&&m.delta===m.after-m.before&&typeof m.at==='string'&&Number.isFinite(Date.parse(m.at))&&['purchase','adjust','confirm','return','migration'].includes(m.kind)&&typeof m.ref==='string'&&m.ref.length<=120&&(m.cost===undefined||int(m.cost))))&&(s.thresholds===undefined||s.thresholds&&typeof s.thresholds==='object'&&!Array.isArray(s.thresholds)&&Object.entries(s.thresholds).every(([k,v])=>sku(k)&&int(v)))}
+function audit(before,after,kind='adjust',ref='',cost){ensure(after);for(const id of new Set([...Object.keys(before.stock||{}),...Object.keys(after.stock||{})])){const a=before.stock[id]??0,b=after.stock[id]??0;if(a===b)continue;if(!sku(id)||!int(a)||!int(b))throw Error('Tồn kho không hợp lệ');const m={sku:id,before:a,after:b,delta:b-a,at:new Date().toISOString(),kind,ref:String(ref).slice(0,120)};if(kind==='purchase'&&cost!==undefined)m.cost=cost;after.movements.push(m)}if(after.movements.length>30000)throw Error('Sổ biến động đầy. Sao lưu trước khi tiếp tục.');return after}
+function receive(s,id,qty,cost,ref){if(!sku(id)||!int(qty)||qty===0||!int(cost))throw Error('Số lượng hoặc vốn nhập không hợp lệ.');const out=ensure(JSON.parse(JSON.stringify(s)));const n=(out.stock[id]??0)+qty;if(!int(n))throw Error('Tồn vượt giới hạn.');out.stock[id]=n;return audit(s,out,'purchase',ref,cost)}
+function low(s,id){return int(s.stock[id])&&s.stock[id]<=(s.thresholds?.[id]??5)}
+return {ensure,valid,audit,receive,low,int,sku}
+})();
