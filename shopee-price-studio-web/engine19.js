@@ -9,7 +9,7 @@ function simple19(a,c){
  const base=calc(price,qty),out={base,breakEven:min(qty,0),minPrice:min(qty,base.goal),options:[]};
  if(!Number.isSafeInteger(newQty)||newQty<1||newQty>1000000){out.newError='Nhập số lượng combo mới.';return out}
  let goals=[['unit','Giữ lãi/cái',Math.max(0,base.profit*newQty/qty)],['order','Giữ lãi/đơn',Math.max(0,base.profit)],['min','Lãi mục tiêu',0]];
- for(let [id,label,g] of goals){let goal=Math.max(g,cost*newQty*roi,floor),p=min(newQty,goal);if(p!==null&&newQty>qty){p=Math.max(p,round(price+1,'ceil'));let tries=0;while(calc(p,newQty).profit<goal&&tries++<50000)p+=t;if(p/newQty>=price/qty||calc(p,newQty).profit<goal)p=null}out.options.push({id,label,goal,price:p,...(p===null?{}:calc(p,newQty))})}
+ for(let [id,label,g] of goals){let goal=Math.max(g,cost*newQty*roi,floor),p=min(newQty,goal);if(p!==null&&newQty>qty){p=Math.max(p,round(price+1,'ceil'));let tries=0;while(calc(p,newQty).profit<goal&&tries++<50000)p+=t;if(p/newQty>=price/qty||calc(p,newQty).profit<goal)p=null}out.options.push({id,label,price:p,...(p===null?{}:calc(p,newQty)),goal})}
  if(Number.isSafeInteger(trial)&&trial>0)out.trial=calc(trial,newQty);
  return out
 }
