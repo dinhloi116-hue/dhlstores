@@ -6,7 +6,7 @@ const num=v=>v===null||v===undefined||String(v).trim()===''?null:Number(v), read
 let stored=read(K,{}), rows=Array.isArray(stored.rows)?stored.rows.slice(0,LIMIT):[], prefs=stored.prefs||{}, page=0, filter='', selected=new Set(), cmp=null, undo=null, cache=[];
 const prefIds=['feeMax17','fixedMax17','budget17','discount17'];
 for(let k of prefIds)if(prefs[k]!==undefined)$17(k).value=prefs[k];
-function persist(){try{localStorage.setItem(K,JSON.stringify({rows,prefs:Object.fromEntries(prefIds.map(k=>[k,$17(k).value]))}));return true}catch(e){$17('batchMessage17').textContent='Không lưu được dữ liệu trên máy: '+e.message;return false}}
+function persist(){try{localStorage.setItem(K,JSON.stringify({rows,prefs:Object.fromEntries(prefIds.map(k=>[k,$17(k).value]))}));window.dispatchEvent(new Event('sps-batch17-updated'));return true}catch(e){$17('batchMessage17').textContent='Không lưu được dữ liệu trên máy: '+e.message;return false}}
 function ctx(){let c={};for(let k in defaults)c[k]=N(k)/(perc.includes(k)?100:1);return c}
 function opts(){return{roi:N('roi')/100,floor:N('floor'),maxFee:N('feeMax17')/100,maxFixed:N('fixedMax17')/100,step:N('step')}}
 function audit(r){let c=ctx(),o=opts(),a=assess17(r,c,o);if(a.status==='missing'&&a.warnings.length===1&&a.warnings[0]==='Thiếu giá Shopee'){let trial=assess17({...r,price:1},c,o);if(trial.status!=='missing')a.min=trial.min;}if(r.rateSuggested&&a.status==='ok'){a.status='warn';a.warnings.push('Cần xác nhận ngành gợi ý')}return a}
