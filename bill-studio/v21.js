@@ -35,7 +35,7 @@ function profitGroups(list,products,customers,book,api){
  for(let x of list){let d=x.d,m=x.m,f=d.fields||{},rr=d.rows.filter(r=>r.qty>0&&(r.name||r.image||r.price>0));if(!rr.length)continue;
  let weights=rr.map(r=>r.price*r.qty);if(!weights.some(Boolean))weights=rr.map(r=>r.qty);
  let discount=splitAmount(m.discount,weights),ship=splitAmount(m.shipping,weights),fees=splitAmount(m.expenses,weights);
- for(let [i,r] of rr.entries()){let sku=api.resolveSKU(r,products),p=pm.get(key(sku)),group=p?.source||'Chưa phân nhóm';let hasCost=moneyInt(r.cost),cost=hasCost?r.cost*r.qty:0,revenue=r.price*r.qty-discount[i],net=m.net===null?null:revenue+ship[i]-cost-fees[i],part={qty:r.qty,revenue,cost,expenses:fees[i],net};let id=sku||'ROW:'+d.id+':'+i;add(bySku,id,(sku?sku+' · ':'')+(r.name||'Sản phẩm ảnh'),part,d.id);add(byGroup,group,group,part,d.id)}
+ for(let [i,r] of rr.entries()){let sku=key(r.skuSnapshot)||api.resolveSKU(r,products),p=pm.get(key(sku)),group=p?.source||'Chưa phân nhóm';let hasCost=moneyInt(r.cost),cost=hasCost?r.cost*r.qty:0,revenue=r.price*r.qty-discount[i],net=m.net===null?null:revenue+ship[i]-cost-fees[i],part={qty:r.qty,revenue,cost,expenses:fees[i],net};let id=sku||'ROW:'+d.id+':'+i;add(bySku,id,(sku?sku+' · ':'')+(r.name||'Sản phẩm ảnh'),part,d.id);add(byGroup,group,group,part,d.id)}
  let c=customerKey(d,customers);add(byCustomer,c.key,c.name,{qty:m.qty,revenue:m.revenue,cost:m.cost,expenses:m.expenses,net:m.net},d.id);
  }
  function finish(map){return [...map.values()].map(x=>({...x,bills:x.bills.size})).sort((a,b)=>b.net-a.net||b.revenue-a.revenue)}
@@ -44,7 +44,7 @@ function profitGroups(list,products,customers,book,api){
 function debtReport(list,customers){
  let groups=new Map(),bills=[],events=[];for(let x of list){let d=x.d,m=x.m,c=customerKey(d,customers),g=groups.get(c.key)||{...c,count:0,total:0,paid:0,due:0,unknown:0,review:0};g.count++;g.total+=m.total;g.paid+=m.paid;g.due+=m.due;g.unknown+=m.unknown;
  let l=null,review='';try{l=parseLedger(d.fields?.paymentLedger);if(l&&ledgerTotal(l)!==m.paid)review='Lịch sử không khớp số đã thu';if(!l&&m.paid>0)review='Đã thu trước khi có lịch sử'}catch{review='Lịch sử lỗi'}
- if(review)g.review++;groups.set(c.key,g);bills.push({id:d.id,customer:c.name,code:d.fields.code||'',date:d.fields.date||'',shop:x.shop,total:m.total,paid:m.paid,due:m.due,unknown:m.unknown,review});
+ if(review)g.review++;groups.set(c.key,g);bills.push({id:d.id,customer:c.name,customerKey:c.key,code:d.fields.code||'',date:d.fields.date||'',shop:x.shop,total:m.total,paid:m.paid,due:m.due,unknown:m.unknown,review});
  if(l){if(l.opening)events.push({customer:c.name,code:d.fields.code||'',at:'',kind:'Số dư đầu kỳ',delta:l.opening,method:'',note:'Số đã thu trước khi ghi lịch sử'});for(let e of l.events)events.push({customer:c.name,code:d.fields.code||'',at:e.at,kind:e.kind==='payment'?'Thu tiền':'Điều chỉnh',delta:e.delta,method:e.method,note:e.note})}
  }
  return {customers:[...groups.values()].sort((a,b)=>b.due-a.due||b.total-a.total),bills,events:events.sort((a,b)=>b.at.localeCompare(a.at))}
