@@ -1,1 +1,1 @@
-{"version":"1.9.1","notes":"Tính vốn nhập lô CNY/VND, tỷ giá mặc định 4.100đ, ship TQ–VN 25.000đ/kg, phân bổ chi phí cả lô và tự điền vốn/cái. Giữ Web Launcher V1.4.2."}
+{"version":"1.9.2","notes":"Sửa tự dò ngành khi gõ tên/chọn SKU, ghép cả hai danh mục, chọn ngành trực tiếp tại Tính nhanh và giữ phí xác nhận thủ công."}
