@@ -62,7 +62,7 @@ d.getElementById('quickLibrary').click();assert.equal(d.querySelector('#tools-pr
 d.querySelector('#tools-tab-stock').click();assert.equal(d.querySelector('#tools-stock').hidden,false);
 d.querySelector('#tools-tab-orders').click();assert.equal(d.querySelector('#tools-orders').hidden,false);
 d.querySelector('#tools-tab-settings').click();assert.equal(d.querySelector('#tools-settings').hidden,false);
-assert.ok(['1.8.1','1.8.2','1.8.3','1.8.4'].includes(d.body.dataset.uiVersion));if(d.body.dataset.uiVersion!=='1.8.1')assert.ok(d.querySelector('#stockFromBill').closest('.bill-workspace'));assert.equal(d.querySelectorAll('#rows').length,1);
+assert.ok(['1.8.1','1.8.2','1.8.3','1.8.4','1.8.5'].includes(d.body.dataset.uiVersion));if(d.body.dataset.uiVersion!=='1.8.1')assert.ok(d.querySelector('#stockFromBill').closest('.bill-workspace'));assert.equal(d.querySelectorAll('#rows').length,1);if(d.body.dataset.uiVersion==='1.8.5'){let ids=['openManagementSheet','sheetCodes','sheetCatalog','sheetPatch','sheetHistory','sheetOrders'];for(let id of ids){let a=d.getElementById(id);assert.ok(a);assert.equal(a.target,'_blank');assert.match(a.rel,/noopener/);assert.equal(new URL(a.href).hostname,'docs.google.com');}assert.equal(d.getElementById('openManagementSheet').href,d.getElementById('sheetCodes').href);assert.ok(d.getElementById('sheetCatalog').closest('#tools-settings'));console.log('V1.8.5 PASS: exact Sheet link, private account navigation and all five shortcuts.');}
 dom.window.close();console.log('V1.8.1 PASS: original nodes and form values preserved; 2-column placement, six tabs, shortcut navigation, and stock actions verified in DOM.');
 })();
 
