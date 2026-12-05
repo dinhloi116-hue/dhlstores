@@ -62,6 +62,21 @@ d.getElementById('quickLibrary').click();assert.equal(d.querySelector('#tools-pr
 d.querySelector('#tools-tab-stock').click();assert.equal(d.querySelector('#tools-stock').hidden,false);
 d.querySelector('#tools-tab-orders').click();assert.equal(d.querySelector('#tools-orders').hidden,false);
 d.querySelector('#tools-tab-settings').click();assert.equal(d.querySelector('#tools-settings').hidden,false);
-assert.equal(d.body.dataset.uiVersion,'1.8.1');assert.equal(d.querySelectorAll('#rows').length,1);
+assert.ok(['1.8.1','1.8.2'].includes(d.body.dataset.uiVersion));if(d.body.dataset.uiVersion==='1.8.2')assert.ok(d.querySelector('#stockFromBill').closest('.bill-workspace'));assert.equal(d.querySelectorAll('#rows').length,1);
 dom.window.close();console.log('V1.8.1 PASS: original nodes and form values preserved; 2-column placement, six tabs, shortcut navigation, and stock actions verified in DOM.');
+})();
+
+/* V1.8.2 automatic product registration and tracked/untracked allocation */
+(()=>{let html=fs.readFileSync(path.join(__dirname,'index.html'),'utf8');let marker='/* BILL_PRODUCTS_V182_START */',end='/* BILL_PRODUCTS_V182_END */';if(!html.includes(marker))return;
+let core=html.slice(html.indexOf(marker),html.indexOf(end));let c={};vm.createContext(c);vm.runInContext(core+'\nthis.api={resolveBillProduct,prepareBillProducts,splitBillStock};',c);let t=c.api,norm=x=>String(x||'').trim().toLowerCase(),cost=x=>Number.isSafeInteger(x)&&x>=0?x:null,seq=0,id=()=> 'new-'+(++seq),row=(name,image,price,qty,cost,productId)=>({id:++seq,name,image,price,qty,cost,productId});let existing=[{id:'a',name:'Patch A',image:'a.jpg',price:10000,cost:4000,stockBase:25,sku:'A',low:5,target:20}];
+let rr=[row('Patch A','a.jpg',9000,2,3000),row('Patch FA cup nhung','fa.jpg',30000,4,null),row('Patch FA cup nhung','fa.jpg',35000,3,6000)];let plan=t.prepareBillProducts(existing,rr,id,norm,cost);
+assert.equal(plan.created,1);assert.equal(plan.products.length,2);assert.equal(plan.rows[0].productId,'a');assert.equal(plan.rows[1].productId,plan.rows[2].productId);assert.equal(plan.products[0].price,10000);assert.equal(plan.products[0].cost,4000);assert.equal(plan.products[0].stockBase,25);assert.equal(plan.products[1].stockBase,null);
+let parts=t.splitBillStock(plan.products,plan.rows,norm);assert.equal(parts.tracked.a,2);assert.equal(parts.untracked[plan.rows[1].productId],7);
+let again=t.prepareBillProducts(plan.products,plan.rows,id,norm,cost);assert.equal(again.created,0);assert.equal(again.products.length,2);
+let edited=t.prepareBillProducts(existing,[row('Patch A','a.jpg',11000,1,null,'a')],id,norm,cost,true);assert.equal(edited.products[0].price,11000);assert.equal(edited.products[0].cost,4000);assert.equal(edited.products[0].stockBase,25);
+assert.equal(t.prepareBillProducts(existing,[row('Patch A','different.jpg',12000,1,null)],id,norm,cost).created,1);
+assert.equal(t.prepareBillProducts(existing,[row('Patch A','',12000,1,null)],id,norm,cost).created,0);
+assert.throws(()=>t.splitBillStock(existing,[row('','',5000,1,null)],norm));
+assert.equal(existing[0].price,10000);
+console.log('V1.8.2 PASS: 19 automatic product registration, duplicate prevention, stock separation and original data assertions.');
 })();
