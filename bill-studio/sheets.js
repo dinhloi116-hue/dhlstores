@@ -35,7 +35,7 @@ function safeHistorySlot(rows,code,id){let matches=[];for(let i=0;i<rows.length;
 function signatureRow(r){return JSON.stringify([...(r||[]).slice(0,11),r?.[14]??'',r?.[15]??'',r?.[19]??'',r?.[20]??'',r?.[24]??''].map(v=>v??''))}
 /* V1.9.1 durable outbox (only references to existing saved bills) */
 function enqueueOrder(outbox,d,now=Date.now()){
- let old=outbox[d.id],code=textv(d.fields?.code);
+ let old=outbox[d.id],code=textv(d.fields?.code);now=Math.max(now,(old?.stamp||0)+1);
  if(!d.fields?.stockCommit){if(!old)return outbox;return {...outbox,[d.id]:{...old,code,state:'review',error:'Đã hủy xác nhận; đối soát đơn trên Sheet trước khi sửa hoặc xóa',stamp:now}}}
  return {...outbox,[d.id]:{id:d.id,code,state:'pending',error:'',attempts:0,stamp:now}}
 }
@@ -52,7 +52,7 @@ const msg=s=>{$g('gsStatus').textContent=s};
 const details=a=>{$g('gsDetails').replaceChildren(...a.slice(0,30).map(s=>{let p=document.createElement('div');p.textContent=s;return p}))};
 async function configSave(){await commit([[KEY,config]])}
 function renderQueue(){let q=queueSummary(outbox);$g('gsQueueSummary').textContent=q.pending+' chờ gửi · '+q.done+' đã gửi · '+q.review+' cần đối soát';headerBtn.textContent='Sheet'+(q.pending+q.review?' · '+(q.pending+q.review)+' cần xử lý':' · '+(token&&Date.now()<expires?'Đã kết nối':'Chưa kết nối'));let list=$g('gsQueueList');list.replaceChildren();for(let e of Object.values(outbox).sort((a,b)=>(a.state==='done')-(b.state==='done')||b.stamp-a.stamp).slice(0,40)){let row=document.createElement('div');row.className='extra-row';let info=document.createElement('div');info.className='details';let title=document.createElement('strong');title.textContent=e.code||'(Chưa mã đơn)';let note=document.createElement('div');note.className='muted';note.textContent=({pending:'Chờ gửi',retry:'Sẽ thử lại',done:'Đã ghi Sheet',error:'Lỗi cần xử lý',review:'Cần đối soát'})[e.state]+(e.error?' · '+e.error:'');info.append(title,note);row.append(info);list.append(row)}}
-function mutateQueue(fn){let job=outboxChain.catch(()=>{}).then(async()=>{let next=fn(outbox);await commit([[OUTBOX,next]]);outbox=next;renderQueue()});outboxChain=job;return job}
+function mutateQueue(fn){let job=outboxChain.catch(()=>{}).then(async()=>{let latest=await getRecord(OUTBOX)||{};let next=fn(latest);await commit([[OUTBOX,next]]);outbox=next;renderQueue()});outboxChain=job;return job}
 load=(async()=>{try{config={...config,...await getRecord(KEY)};outbox=await getRecord(OUTBOX)||{};renderQueue();$g('gsAuto').checked=!!config.auto;$g('gsAutoStock').checked=!!config.autoStock;$g('gsClient').value=localStorage.getItem(CLIENT)||''}catch(e){msg('Chưa đọc được cấu hình')}})();
 function requireToken(){if(!token||Date.now()>=expires){token='';throw Error('Cần kết nối lại Google')}return token}
 async function api(path='',method='GET',data){let t=requireToken();let r=await fetch(BASE+path,{method,headers:{Authorization:'Bearer '+t,...(data?{'Content-Type':'application/json'}:{})},body:data?JSON.stringify(data):undefined,cache:'no-store',signal:AbortSignal.timeout(30000)});if(r.status===401){token='';throw Error('Phiên Google hết hạn; kết nối lại')}if(!r.ok)throw Error('Google Sheets lỗi '+r.status+' — kiểm tra quyền, API và dữ liệu');return r.json()}
@@ -61,10 +61,10 @@ async function vals(r,mode='UNFORMATTED_VALUE'){return (await api(valuePath(r)+'
 async function batchRead(ranges,mode='UNFORMATTED_VALUE'){let q=new URLSearchParams({valueRenderOption:mode});ranges.forEach(r=>q.append('ranges',r));return (await api('/values:batchGet?'+q)).valueRanges.map(x=>x.values||[])}
 async function write(data){return api('/values:batchUpdate','POST',{valueInputOption:'RAW',data})}
 async function sources(){return catalogMap(await batchRead(direct.map(([n,max])=>"'"+n+"'!A3:M"+max).map((r,i)=>i===1?r.replace(':M',':H'):r).concat(VAR+'!A3:X340')))}
-async function run(fn){if(running){msg('Đang đồng bộ, không chạy song song');return}running=true;try{await load;requireToken();if(!ready)throw Error('Kho chưa sẵn sàng');await fn()}catch(e){msg(e.message)}finally{running=false}}
+async function run(fn){if(running){msg('Đang đồng bộ, không chạy song song');return}running=true;try{await load;requireToken();if(!ready)throw Error('Kho chưa sẵn sàng');if(navigator.locks?.request){await navigator.locks.request('bill-studio-sheet-write',{ifAvailable:true},async lock=>{if(!lock){msg('Tab khác đang đồng bộ; thử lại sau');return}await outboxChain.catch(()=>{});config={...config,...await getRecord(KEY)};outbox=await getRecord(OUTBOX)||{};await fn()})}else await fn()}catch(e){msg(e.message)}finally{running=false;renderQueue()}}
 async function importCatalog(){let src=await sources();await guarded(async()=>{let x=mergeCatalog(extras.products,src.items,uid);await saveExtras({...extras,products:x.products});msg('Danh mục: '+x.added+' mới · '+x.changed+' cập nhật · '+(x.skipped+src.conflicts.length)+' bỏ qua');details(src.conflicts.map(k=>'SKU mâu thuẫn: '+k))})}
 function isShop(s){return ['DH L SPORTS','DHL SPORTS','ĐHL SPORTS'].includes(textv(s).toUpperCase())||textv(s).toUpperCase()==='ĐHLSPORTS'}
-async function syncOrder(d){if(!d?.fields?.stockCommit)return;let f=d.fields;let parts=splitBillStock(extras.products,d.rows.filter(r=>r.name||r.image||r.price||r.qty!==1),norm);if(JSON.stringify(Object.entries(allocation(f.stockCommit)).sort())!==JSON.stringify(Object.entries(parts.tracked).sort()))throw Error('Bill đã sửa số lượng; cập nhật xuất kho trước khi đồng bộ');if(!isShop(f.shop))throw Error('Chỉ đồng bộ đơn shop ĐHL SPORTS; kiểm tra tên shop');let header=(await vals(HIST+'!A4:Y4'))[0];if(header?.[0]!=='Mã đơn'||header?.[16]!=='Còn phải thu'||header?.[19]!=='Chi tiết SKU (bản lưu)')throw Error('Tiêu đề Lịch sử đơn đã đổi');
+async function syncOrder(d){if(!d?.fields?.stockCommit)throw Error('Bill chưa xác nhận');let f=d.fields;let parts=splitBillStock(extras.products,d.rows.filter(r=>r.name||r.image||r.price||r.qty!==1),norm);if(JSON.stringify(Object.entries(allocation(f.stockCommit)).sort())!==JSON.stringify(Object.entries(parts.tracked).sort()))throw Error('Bill đã sửa số lượng; cập nhật xuất kho trước khi đồng bộ');if(!isShop(f.shop))throw Error('Chỉ đồng bộ đơn shop ĐHL SPORTS; kiểm tra tên shop');let header=(await vals(HIST+'!A4:Y4'))[0];if(header?.[0]!=='Mã đơn'||header?.[16]!=='Còn phải thu'||header?.[19]!=='Chi tiết SKU (bản lưu)')throw Error('Tiêu đề Lịch sử đơn đã đổi');
  let raw=await vals(HIST+'!A5:Y2100','FORMULA'),effective=await vals(HIST+'!A5:Y2100'),slot=safeHistorySlot(raw,textv(f.code),d.id),r=slot.row,previous=slot.existing,old=config.orders[d.id];
  let row=historyParts(d,extras.products,{total:recordTotal,num,cost:costStats,pay:paymentState,status:statusLabel});
  if(previous){if(signatureRow(previous)===signatureRow(row)){config.orders[d.id]={code:row[0],sig:signatureRow(previous)};await configSave();msg('Đơn đã đồng bộ: '+row[0]);return}if(!old||old.code!==row[0]||old.sig!==signatureRow(previous))throw Error('Đơn trên Sheet đã thay đổi hoặc được tạo từ thiết bị khác; không ghi đè');row[21]=previous[21]??row[21]}
@@ -118,8 +118,8 @@ $g('gsRetry').onclick=()=>run(()=>drainQueue(true));
 $g('gsFindUnsent').onclick=()=>run(async()=>{
  await saveCurrent();let bills=await stockBills(),candidates=bills.filter(d=>d.fields?.stockCommit&&isShop(d.fields.shop)&&!outbox[d.id]&&!config.orders[d.id]);
  if(!candidates.length){msg('Không tìm thấy bill cũ chưa ghi trong kho này');return}
- if(!confirm('Đưa '+candidates.length+' bill đã xác nhận vào hàng đợi? Chưa ghi lên Sheet cho đến khi bấm Gửi.'))return;
- await mutateQueue(q=>candidates.reduce((a,d,i)=>enqueueOrder(a,d,Date.now()+i),q));msg('Đã đưa '+candidates.length+' đơn vào hàng đợi. Bấm Gửi các đơn đang chờ.')
+ if(!confirm('Đưa '+candidates.length+' bill đã xác nhận vào hàng đợi để gửi lên Sheet? Các đơn sẽ tự gửi khi có kết nối.'))return;
+ await mutateQueue(q=>candidates.reduce((a,d,i)=>enqueueOrder(a,d,Date.now()+i),q));msg('Đã đưa '+candidates.length+' đơn vào hàng đợi. Bấm Gửi để xử lý ngay.')
 });
 window.billStudioSheetsAfterSave=async d=>{try{await load;if(!d||!isShop(d.fields?.shop))return;
  if(!d.fields?.stockCommit){if(outbox[d.id]||config.orders[d.id])await mutateQueue(q=>enqueueOrder(q[d.id]?q:{...q,[d.id]:{id:d.id,code:d.fields.code,state:'done'}},d));return}
