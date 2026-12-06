@@ -1,1 +1,1 @@
-{"version":"2.0.0","notes":"Nhận xét khả thi/quá cao/quá thấp cạnh giá mục tiêu và giá Shopee mã 15%, dựa trên lãi mục tiêu, đơn giá mốc trước và chênh lệch sau mã. Giữ dữ liệu cũ."}
+{"version":"2.0.1","notes":"Sửa mã giảm 15%: trừ trực tiếp giá bán, không nâng giá niêm yết; hiển thị lãi và % lãi sau mã riêng, nhận xét theo mức lãi và đơn giá."}
