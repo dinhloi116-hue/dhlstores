@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { ShoppingBag, User as UserIcon, ShieldCheck, Download, Package, Menu, X, LogOut, Globe, Sparkles, WandSparkles, BookOpen, Trophy, Shirt, ChevronDown, WalletCards, MapPin, History, Bell, LoaderCircle, ArrowUp, Scale, Camera, Upload, Search, Film, Heart, PhoneCall } from "lucide-react";
+import { ShoppingBag, User as UserIcon, ShieldCheck, Download, Package, Menu, X, LogOut, Globe, Sparkles, WandSparkles, BookOpen, Trophy, Shirt, ChevronDown, ChevronRight, WalletCards, MapPin, History, Bell, LoaderCircle, ArrowUp, Scale, Camera, Upload, Search, Film, Heart, PhoneCall } from "lucide-react";
 import { toast } from "sonner";
 import CustomerContactHub from "@/components/CustomerContactHub";
 import PwaInstallPrompt from "@/components/PwaInstallPrompt";
@@ -332,11 +332,15 @@ export default function StoreLayout({ children, hideCart = false }: { children: 
             </div>
           </Link>
 
-          {/* Navigation Links: keep only the four main destinations visible. */}
-          <nav className="hidden items-center gap-1 rounded-xl border border-slate-200 bg-slate-50/80 p-1 text-sm font-black lg:flex">
+          {/* Navigation: go from a main department to its subcategories. */}
+          <nav aria-label={lang === 'vi' ? 'Điều hướng ngành hàng' : 'Department navigation'} className="hidden items-center gap-1 rounded-xl border border-slate-200 bg-slate-50/80 p-1 text-sm font-black lg:flex">
             <Link href="/" className={`rounded-lg px-3 py-2 transition-colors hover:bg-white hover:text-sky-600 ${location === '/' ? 'bg-white text-sky-600 shadow-sm' : 'text-slate-700'}`}>{navHome}</Link>
-            <Link href="/products?type=physical" className={`rounded-lg px-3 py-2 transition-colors hover:bg-white hover:text-sky-600 ${location.includes('type=physical') ? 'bg-white text-sky-600 shadow-sm' : 'text-slate-700'}`}>{lang === 'vi' ? 'Hàng thể thao' : 'Sports shop'}</Link>
-            <Link href="/products?type=digital" className={`rounded-lg px-3 py-2 transition-colors hover:bg-white hover:text-sky-600 ${location.includes('type=digital') ? 'bg-white text-sky-600 shadow-sm' : 'text-slate-700'}`}>{navDigital}</Link>
+            {navGroups.map(group => { const Icon = group.icon; const active = location.includes(group.href.split('?')[0]) && (group.key !== 'football' || location.includes('type=physical')); return <div key={group.key} className="group/nav relative">
+              <Link href={group.href} aria-current={active ? 'page' : undefined} className={`flex items-center gap-1.5 rounded-lg px-3 py-2 transition-colors hover:bg-white hover:text-sky-600 ${active ? 'bg-white text-sky-600 shadow-sm' : 'text-slate-700'}`}><Icon className="h-4 w-4" />{group.label}<ChevronDown className="h-3.5 w-3.5 text-slate-400 transition-transform group-hover/nav:rotate-180" /></Link>
+              <div className="pointer-events-none invisible absolute left-0 top-full z-[70] w-72 pt-2 opacity-0 transition-all duration-150 group-hover/nav:pointer-events-auto group-hover/nav:visible group-hover/nav:opacity-100">
+                <div className="rounded-2xl border border-slate-200 bg-white p-2 shadow-2xl ring-1 ring-slate-950/5"><Link href={group.href} className="mb-1 flex items-center justify-between rounded-xl bg-sky-50 px-3 py-2.5 text-xs font-black text-sky-800 hover:bg-sky-100"><span>{lang === 'vi' ? 'Xem toàn bộ ngành hàng' : 'View department'}</span><ChevronRight className="h-4 w-4" /></Link>{group.children.map(child => <Link key={child.id} href={child.href} className="flex items-center justify-between rounded-xl px-3 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50 hover:text-sky-700"><span className="truncate">{child.name}</span><ChevronRight className="h-3.5 w-3.5 shrink-0 text-slate-300" /></Link>)}</div>
+              </div>
+            </div>; })}
             <Link href="/tools" className={`rounded-lg px-3 py-2 transition-colors hover:bg-white hover:text-sky-600 ${location.startsWith('/tools') ? 'bg-white text-sky-600 shadow-sm' : 'text-slate-700'}`}>{lang === 'vi' ? 'Công cụ' : 'Tools'}</Link>
           </nav>
 

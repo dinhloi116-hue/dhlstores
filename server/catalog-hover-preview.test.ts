@@ -24,7 +24,7 @@ const catalogPagePath = path.resolve(process.cwd(), "client/src/pages/Products.t
     expect(homeSource).toContain("const [hoverPreview, setHoverPreview]");
     expect(homeSource).toContain("setInterval");
     expect(homeSource).toContain("(current.index + 1) % images.length");
-    expect(homeSource).toContain("}), 600);");
+    expect(homeSource).toContain("      600\n    );");
     expect(homeSource).toContain("motion-safe:animate-[dhl-card-image-in_110ms_ease-out]");
   });
 

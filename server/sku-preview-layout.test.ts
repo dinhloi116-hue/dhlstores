@@ -485,10 +485,12 @@ describe("public SKU inventory presentation", () => {
   it("keeps the desktop web navigation simple and task-focused", () => {
     const source = readFileSync(new URL("../client/src/components/StoreLayout.tsx", import.meta.url), "utf8");
 
-    expect(source).toContain("Navigation Links: keep only the four main destinations visible.");
-    expect(source).toContain('href="/products?type=physical"');
-    expect(source).toContain('href="/products?type=digital"');
+    expect(source).toContain("const navGroups = [");
+    expect(source).toContain("/products?type=physical");
+    expect(source).toContain("/products?type=digital");
     expect(source).toContain('href="/tools"');
+    expect(source).toContain("Xem toàn bộ ngành hàng");
+    expect(source).toContain("group.children.map(child");
     expect(source).not.toContain("Mở toàn bộ khu vực");
     expect(source).not.toContain("Mở thư viện công cụ đầy đủ");
   });

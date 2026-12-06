@@ -25,7 +25,8 @@ describe("catalog type split", () => {
   });
 
   it("keeps wholesale products out of retail surfaces and removes the public wholesale route", () => {
-    expect(home).toContain('const retailProducts = allProducts.filter(product => product.categorySlug !== "si")');
+    expect(home).toContain("const retailProducts = allProducts.filter(");
+    expect(home).toContain('product => product.categorySlug !== "si"');
     expect(products).toContain('if (wholesaleOnly) return product.categorySlug === "si"');
     expect(products).toContain('if (product.categorySlug === "si") return false');
     expect(home).not.toContain('href="/wholesale"');
