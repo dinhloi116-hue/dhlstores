@@ -8,6 +8,7 @@ function category192(name,d,cat,learn={}){
  for(let x of p){if(!x?.category)continue;let a=norm(x.name),sku=norm(x.sku);if(n===a||sku&&n===sku){offer(x.category,x.rate,110,'Trùng tên/SKU');continue}if(a&&a.length>=5&&((' '+n+' ').includes(' '+a+' ')||n.length>=6&&(' '+a+' ').includes(' '+n+' ')))offer(x.category,x.rate,92,'Tên sản phẩm tương tự');}
  for(let x of d?.kw||[]){let w=norm(x.word);if(w&&(' '+n+' ').includes(' '+w+' '))offer(x.name,x.rate,Math.min(99,84+w.split(' ').length*4),'Từ khóa: '+x.word)}
  if(/\b(tag|the treo qua|the cam on)\b/.test(n)){let x=categories.find(c=>norm(c.name)===norm('Nhà cửa & Đời sống > Trang trí tiệc tùng > Thiệp'));if(x)offer(x.name,x.rate,84,'Gợi ý nhóm tag giấy')}
+ if(/\bcharm\b/.test(n)&&/\b(resin|3d|mini|nail|mong)\b/.test(n)){let x=categories.find(c=>norm(c.name)===norm('Sắc Đẹp > Chăm sóc tay, chân & móng > Chăm sóc móng'));if(x)offer(x.name,x.rate,91,'Gợi ý charm mini 3D / nail art; cần kiểm tra công dụng');}
  const words=new Set(n.split(' '));
  for(let c of categories){let w=norm(c.name.split('>').at(-1));if(!w)continue;if(w.length>=4&&(' '+n+' ').includes(' '+w+' '))offer(c.name,c.rate,80+Math.min(8,w.split(' ').length*2),'Tên ngành khớp');else{let a=w.split(' ').filter(t=>t.length>1),hit=a.filter(t=>words.has(t)).length;if(hit>=2&&hit/a.length>=.66)offer(c.name,c.rate,70,'Tên ngành tương tự')}}
  return [...found.values()].sort((a,b)=>b.score-a.score||a.name.localeCompare(b.name,'vi')).slice(0,25)
