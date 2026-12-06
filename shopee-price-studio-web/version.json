@@ -1,1 +1,1 @@
-{"version":"1.9.3","notes":"Tổng tiền hàng cả lô hoặc giá từng cái; tự tính ship theo kg, nút Tính giá bán; kết quả tạm tính có nhãn khi thiếu xác nhận ngành. Giữ dữ liệu và Web Launcher."}
+{"version":"1.9.4","notes":"Thêm mốc số lượng tiếp theo ngay dưới combo thử, giá tham khảo bằng giá mốc trên nhân hệ số chỉnh được, hiển thị lãi/lỗ và đơn giá. Giữ dữ liệu và Web Launcher."}
