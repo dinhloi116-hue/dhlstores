@@ -6,31 +6,25 @@ const fmt=F, num=id=>{let v=E(id).value;return v.trim()===''?NaN:Number(v)};
 const pairs={cost:'quick15_cost',qty:'quick15_baseQty',price:'quick15_basePrice',rate:'quick15_rate',newQty:'qQty15',roi:'quick15_roi',floor:'quick15_floor',step:'quick15_step'};
 let trial='',view='simple';
 function read(k,d){try{return JSON.parse(localStorage.getItem(k)||'null')??d}catch{return d}}
-trial=String(read('sps-v19-trial','')??'');E('trial19').value=trial;
+trial=String(read('sps-v19-trial','')??'');E('trial19').value=trial;E('marketUnit202').value=String(read('sps-v202-market-unit','')??'');
 function profitPercent196(profit,capital){return Number.isFinite(profit)&&Number.isFinite(capital)&&capital>0?' ('+(profit/capital*100).toLocaleString('vi-VN',{minimumFractionDigits:1,maximumFractionDigits:1})+'% vốn)':''}
 function voucher199(price){if(!Number.isSafeInteger(price)||price<=0||price>1e12)return null;const rate=.15,discount=Math.round(price*rate);return{listed:price,discount,paid:price-discount,rate}}
 function voucherProfit201(v,z,a,c){if(!v)return null;const p=v.paid,fees=c.piship+c.infra+Math.round((p+c.shipping)*c.transaction)+[a.rate,c.voucher,c.nttd,c.vat,c.pit,c.ads].reduce((s,r)=>s+Math.round(p*r),0),net=p-fees,profit=net-z.v-c.extra;return{price:p,qty:z.qty,profit,goal:z.goal,v:z.v,fees,net,status:profit<0?'loss':profit===0?'zero':'profit'}}
 function voucherText199(p){let v=voucher199(p);return v?'Sau mã giảm 15%: '+fmt(v.paid)+' (giảm '+fmt(v.discount)+')':'—'}
-function showPromoProfit201(el,v,z,a,c){let x=voucherProfit201(v,z,a,c);el.textContent=x?(x.status==='loss'?'Lỗ ':x.status==='zero'?'Hòa vốn ':'Lãi ')+fmt(x.profit)+profitPercent196(x.profit,x.v):'';el.dataset.status=x?x.status:'empty'}
-function priceReview200(current, previous, target){
- const {price,qty,profit,goal}=current||{};
- if(![price,qty,profit,goal].every(Number.isFinite)||price<=0||qty<=0)return {tone:'neutral',label:'Chưa đủ dữ liệu',reason:''};
- const reasons=[];let low=false,high=false;
- if(profit<0){low=true;reasons.push('Bán lỗ')}else if(profit<goal){low=true;reasons.push('Lãi dưới mục tiêu')}
- if(previous&&Number.isFinite(previous.price)&&previous.price>0&&Number.isFinite(previous.qty)&&previous.qty>0&&qty>previous.qty){
-   if(price<=previous.price){low=true;reasons.push('Tổng giá không tăng')}
-   if(price/qty>=previous.price/previous.qty){high=true;reasons.push('Đơn giá không giảm so với mốc trước')}
- }
- if(Number.isFinite(target)&&target>0){
-   if(price<target){low=true;reasons.push('Sau mã thấp hơn giá mục tiêu')}
-   else if(price>target*1.10+1e-8){high=true;reasons.push('Sau mã cao hơn mục tiêu '+((price/target-1)*100).toFixed(1)+'%')}
- }
- if(low)return{tone:'low',label:'Quá thấp',reason:reasons.join(' · ')};
- if(high)return{tone:'high',label:'Quá cao',reason:reasons.join(' · ')};
- return{tone:'ok',label:'Khả thi',reason:Number.isFinite(target)?'Đạt mục tiêu theo mô phỏng sau mã':'Đạt lãi mục tiêu và quy tắc combo'};
+function showPromoProfit201(el,v,z,a,c){let x=voucherProfit201(v,z,a,c);el.textContent=x?(x.status==='loss'?'Lỗ ':x.status==='zero'?'Hòa vốn ':'Lãi ')+fmt(x.profit)+profitPercent196(x.profit,x.v)+(x.profit<x.goal?' · Chưa đạt lãi mục tiêu':''):'';el.dataset.status=x?x.status:'empty'}
+function priceValue202(current,previous,marketUnit){
+ const valid=x=>x&&Number.isFinite(x.price)&&x.price>0&&Number.isSafeInteger(x.qty)&&x.qty>0;
+ if(!valid(current))return{tone:'neutral',label:'Chưa đủ giá',reason:''};
+ const unit=current.price/current.qty,market=Number.isFinite(marketUnit)&&marketUnit>0,reference=market?marketUnit:valid(previous)?previous.price/previous.qty:null;
+ if(reference===null)return{tone:'neutral',label:'Chưa có giá so sánh',reason:''};
+ const delta=unit/reference-1,scope=market?'đối thủ':'mốc trước',diff=Math.abs(delta*100).toLocaleString('vi-VN',{maximumFractionDigits:1});
+ const tone=delta>.05+1e-10?'high':delta<-.05-1e-10?'ok':'neutral',label=tone==='high'?'Đắt':tone==='ok'?'Rẻ':'Tương đương';
+ const reason=Math.abs(delta)<1e-10?'Bằng đơn giá '+scope:(delta>0?'Cao hơn ':'Thấp hơn ')+diff+'% so với '+scope;
+ return{tone,label,reason};
 }
-function voucherReview200(v,z,a,c,previous){const x=voucherProfit201(v,z,a,c);return x?priceReview200(x,previous):{tone:'neutral',label:'Chưa đủ dữ liệu',reason:''}}
-function showReview200(el,r,estimated){el.dataset.tone=r.tone;el.textContent=r.label+(estimated&&r.tone!=='neutral'?' (tạm tính)':'')+(r.reason?' · '+r.reason:'');}
+function priceReview200(current,previous){return priceValue202(current,previous,num('marketUnit202'))}
+function voucherReview200(v,z,a,c,previous){return v?priceReview200({price:v.paid,qty:z.qty},previous):{tone:'neutral',label:'Chưa đủ giá',reason:''}}
+function showReview200(el,r){el.dataset.tone=r.tone;el.textContent=r.label+(r.reason?' · '+r.reason:'');}
 function priorVoucher200(prev){if(!prev)return null;let v=voucher199(prev.price);return v?{price:v.paid,qty:prev.qty}:null}
 
 function chain195(a,c,rows){
@@ -98,6 +92,7 @@ function draw(){if(view!=='simple')return;let a={},c={};for(let [k,id] of Object
 }
 for(let id of Object.values(pairs)){let el=E(id);el.addEventListener('input',draw);el.addEventListener('change',draw)}
 function normalizeTrial198(){let p=roundPrice198(num('trial19'));if(Number.isFinite(p))E('trial19').value=String(p);saveTrial();draw()}
+E('marketUnit202').addEventListener('input',()=>{try{localStorage.setItem('sps-v202-market-unit',JSON.stringify(E('marketUnit202').value))}catch{}draw()});
 E('trial19').addEventListener('input',()=>{saveTrial();draw()});E('trial19').addEventListener('change',normalizeTrial198);
 E('apply19').onclick=()=>{if(!Number.isSafeInteger(num('trial19'))||num('trial19')<=0||!Number.isSafeInteger(num('qQty15'))||num('qQty15')<1)return;$('baseQty').value=E('qQty15').value;$('basePrice').value=String(roundPrice198(num('trial19')));E('quick15_baseQty').value=$('baseQty').value;E('quick15_basePrice').value=$('basePrice').value;writeForm142();render();draw()};
 E('feeDetails19').onclick=()=>setView('legacy');
