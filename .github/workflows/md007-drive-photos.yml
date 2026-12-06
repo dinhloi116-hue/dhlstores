@@ -1,0 +1,62 @@
+name: Publish exact MD007 Drive photo set
+on:
+  push:
+    branches: [mini-decor-bio]
+    paths: ['.github/workflows/md007-drive-photos.yml']
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: mini-decor-bio
+      - name: Create JPEGs from supplied Drive PNGs
+        run: |
+          python -m pip install Pillow
+          python - <<'PY'
+          from pathlib import Path
+          from PIL import Image, ImageOps
+          import base64, io, re
+          root=Path('mini-decor')
+          staging=Path('md007-drive-input')
+          for i in range(1,6):
+              raw=(staging/f'{i:02}.png').read_bytes() if i<5 else base64.b64decode((staging/'05-a.b64').read_text()+(staging/'05-b.b64').read_text(),validate=True)
+              with Image.open(io.BytesIO(raw)) as im:
+                  im=ImageOps.exif_transpose(im).convert('RGB')
+                  im.thumbnail((1800,1800),Image.Resampling.LANCZOS)
+                  dest=root/'images'/f'md007-drive-ai-{i:02}.jpg'
+                  im.save(dest,format='JPEG',quality=92,optimize=True)
+              with Image.open(dest) as im:
+                  assert im.format=='JPEG'
+                  im.verify()
+          mapping={2:1,3:2,4:3,5:4,1:5}
+          for p in root.rglob('*'):
+              if not p.is_file() or p.suffix not in {'.html','.js','.xml','.json'}: continue
+              old=p.read_text(encoding='utf-8')
+              if 'demon-slayer-md007-' not in old: continue
+              new=old
+              # Remove duplicate sixth gallery slot; preserve original files for legacy links.
+              new=re.sub(r',"/images/demon-slayer-md007-cover\.png"','',new)
+              new=re.sub(r'<button\b[^>]*data-(?:gallery|photo|thumb)="5"[^>]*>\s*<img\b[^>]*demon-slayer-md007-cover\.png[^>]*>\s*</button>','',new)
+              new=re.sub(r'demon-slayer-md007-([1-5])\.(?:jpg|webp)',lambda m:f'md007-drive-ai-{mapping[int(m.group(1))]:02}.jpg',new)
+              # Label these as the five AI illustrations supplied by the shop.
+              if p.name=='en-catalog.js':
+                  new=new.replace('["Real front view","Real left angle","Real right angle","Real upper view","Real measurement photo","AI illustration"]','["AI cover","AI front view","AI right angle","AI left angle","AI measurement illustration"]')
+              if 'thanh-guom-diet-quy/index.html' in p.as_posix():
+                  for a,b in [('Ảnh thật chính diện','Ảnh bìa AI'),('Góc trái thật','Chính diện AI'),('Góc phải thật','Góc phải AI'),('Góc trên thật','Góc trái AI'),('Ảnh thảm đo thật','Thảm đo minh họa AI'),('5 ảnh đầu là ảnh thật. Ảnh cuối là minh họa AI, có thể khác chi tiết. Đối chiếu kích thước bằng ảnh số 5.','Bộ 5 ảnh minh họa AI từ shop, có thể khác chi tiết thực tế. Không dùng ảnh minh họa để đo kích thước.'),('Xem năm ảnh chụp thật để đánh giá màu sắc, bề mặt và kích thước tham khảo. Ảnh cuối được tạo bằng AI, chỉ dùng minh họa.','Bộ 5 ảnh được tạo bằng AI để minh họa; màu sắc và chi tiết thực tế có thể khác.'),('Ảnh thật và minh họa','Ảnh minh họa sản phẩm'),('1 / 6','1 / 5')]:
+                      new=new.replace(a,b)
+              if 'demon-slayer-3d-fridge-magnet/index.html' in p.as_posix():
+                  for a,b in [('Real front view','AI cover'),('Real left angle','AI front view'),('Real right angle','AI right angle'),('Real upper view','AI left angle'),('Real measurement photo','AI measurement illustration'),('First five images are real photographs; the last is an AI illustration. Image 5 is the real measurement reference.','All five images are AI illustrations supplied by the shop; actual details may differ. Do not use these images to determine dimensions.'),('1 / 6','1 / 5'),('1/6','1/5')]:
+                      new=new.replace(a,b)
+              if new!=old:p.write_text(new,encoding='utf-8')
+          PY
+          git rm -r md007-drive-input
+      - name: Publish corrected storefront
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add mini-decor
+          git commit -m "Replace MD007 gallery with exact five Drive images"
+          git push origin HEAD:mini-decor-bio
