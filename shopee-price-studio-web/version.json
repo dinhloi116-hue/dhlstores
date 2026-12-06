@@ -1,1 +1,1 @@
-{"version":"1.9.7","notes":"Hiển thị tổng vốn sản phẩm tại từng mốc combo, giá thử và phương án đề xuất, giữ nguyên tiền lãi, % lãi và chuỗi giá liên kết."}
+{"version":"1.9.8","notes":"Giá thử và giá các mốc liên kết làm tròn đuôi 9.000đ gần nhất, giá sàn làm tròn lên để giữ lãi mục tiêu. Mốc sau lấy giá đã làm tròn của mốc trước. Giá bán hiện tại giữ nguyên."}
