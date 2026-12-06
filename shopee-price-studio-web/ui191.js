@@ -15,7 +15,7 @@
   E('landedUnit191').textContent=r.error?'—':F(r.rounded);
   E('landedTotal191').textContent=r.error?'':'Tổng vốn cả lô: '+F(r.total)+' · '+r.quantity+' cái';
   E('landedBreakdown191').textContent=r.error?'':'Mỗi cái: hàng '+F(r.goodsUnit)+(mode==='CNY'?' · nội địa TQ '+F(r.cnUnit)+' · TQ–VN '+F(r.freightUnit):'')+' · chi phí VN '+F(r.vnUnit);
-  E('landedNote191').textContent=r.error||(apply?'Đã tính vốn/cái. Bấm Tính vốn & giá bán để xem đầy đủ kết quả.':'Bản cũ dùng giá/cái. Kiểm tra đơn vị (tổng lô hoặc mỗi cái), rồi bấm Tính vốn & giá bán.');if(!apply)return;
+  E('landedNote191').textContent=r.error||(apply?'Đã tính vốn/cái. Bấm Tính vốn & giá bán để xem đầy đủ kết quả.':'Bản cũ dùng giá/cái. Kiểm tra đơn vị (tổng lô hoặc mỗi cái), rồi bấm Tính vốn & giá bán.');if(!apply){E('estimate193').textContent='Bản nhập cũ chưa áp dụng vốn mới. Bấm Tính vốn & giá bán.';return;}
   let cost=r.error?'':String(r.rounded);lastApplied=cost;$('cost').value=cost;E('quick15_cost').value=cost;persist();writeForm142();
   // Immediate simple result; defer the larger legacy dashboard refresh until typing settles.
   E('quick15_cost').dispatchEvent(new Event('input',{bubbles:true}));
