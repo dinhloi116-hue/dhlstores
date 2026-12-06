@@ -29,7 +29,10 @@ function orderMessage(){const t=totals();return ['ĐƠN HÀNG MINI DECOR',...row
 $('zaloLink').onclick=()=>track('zalo');$('waLink').onclick=()=>track('whatsapp');
 $('copyPhone').onclick=async()=>{try{await navigator.clipboard.writeText('+84963898871');$('copyPhone').textContent='Đã sao chép'}catch(e){prompt('Số liên hệ','+84963898871')}};
 $('orderZalo').onclick=()=>{if(!totals().count)return;track('zalo');window.open('https://zalo.me/0963898871','_blank','noopener');copyOrder();};
-$('orderWa').onclick=()=>{if(!totals().count)return;track('whatsapp');window.open('https://wa.me/84963898871?text=Mini%20Decor%20MD006%20Nam%20ch%C3%A2m%20t%E1%BB%A7%20l%E1%BA%A1nh%203D%20One%20Piece%20%E2%80%93%20B%C4%83ng%20M%C5%A9%20R%C6%A1m%20%26%20Thousand%20Sunny"privacy-mini">Trang ghi nhận lượt xem và thao tác mua hàng theo nguồn truy cập; không gửi tên, số điện thoại hay nội dung đơn hàng vào bộ thống kê.</p>');
+$('orderWa').onclick=()=>{if(!totals().count)return;track('whatsapp');window.open('https://wa.me/84963898871?text='+encodeURIComponent(orderMessage()),'_blank','noopener');};
+$('order').addEventListener('click',()=>track('copy_order'));
+$('products')?.addEventListener('click',e=>{if(e.target.closest('button.primary'))track('add_cart')});
+document.querySelector('.footer').insertAdjacentHTML('beforeend','<p class="privacy-mini">Trang ghi nhận lượt xem và thao tác mua hàng theo nguồn truy cập; không gửi tên, số điện thoại hay nội dung đơn hàng vào bộ thống kê.</p>');
 
 updateFavButton($('detailFav'),'MD006');$('detailFav').onclick=()=>toggleFavorite('MD006');
 $('addProduct').onclick=()=>{change('MD006',1);track('add_cart');$('addedFeedback').textContent='Đã thêm 1 sản phẩm vào giỏ.'};
