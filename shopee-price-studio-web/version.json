@@ -1,1 +1,1 @@
-{"version":"1.9.2","notes":"Sửa tự dò ngành khi gõ tên/chọn SKU, ghép cả hai danh mục, chọn ngành trực tiếp tại Tính nhanh và giữ phí xác nhận thủ công."}
+{"version":"1.9.3","notes":"Tổng tiền hàng cả lô hoặc giá từng cái; tự tính ship theo kg, nút Tính giá bán; kết quả tạm tính có nhãn khi thiếu xác nhận ngành. Giữ dữ liệu và Web Launcher."}
