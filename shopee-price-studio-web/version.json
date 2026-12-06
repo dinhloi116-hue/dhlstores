@@ -1,1 +1,1 @@
-{"version":"2.0.1","notes":"Sửa mã giảm 15%: trừ trực tiếp giá bán, không nâng giá niêm yết; hiển thị lãi và % lãi sau mã riêng, nhận xét theo mức lãi và đơn giá."}
+{"version":"2.0.2","notes":"Nhận xét Đắt/Rẻ/Tương đương dựa trên đơn giá mốc trước hoặc đơn giá đối thủ nhập tùy chọn. Tách khỏi lãi/lỗ và giữ nguyên mã giảm 15%."}
