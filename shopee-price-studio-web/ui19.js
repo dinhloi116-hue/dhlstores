@@ -7,11 +7,38 @@ const pairs={cost:'quick15_cost',qty:'quick15_baseQty',price:'quick15_basePrice'
 let trial='',view='simple';
 function read(k,d){try{return JSON.parse(localStorage.getItem(k)||'null')??d}catch{return d}}
 trial=String(read('sps-v19-trial','')??'');E('trial19').value=trial;
-const refPrefs=read('sps-v194-reference',{})||{};let refManual=refPrefs.manual===true&&Number.isSafeInteger(Number(refPrefs.qty))&&Number(refPrefs.qty)>0;E('refQty194').value=refManual?refPrefs.qty:'';E('refFactor194').value=Number(refPrefs.factor)>0?refPrefs.factor:'1.8';
-function saveRef194(){try{localStorage.setItem('sps-v194-reference',JSON.stringify({manual:refManual,qty:E('refQty194').value,factor:E('refFactor194').value}))}catch{}}
-function clearRef194(){E('refPrice194').textContent='—';E('refFormula194').textContent='';E('refProfit194').textContent='—';E('refDetails194').textContent='';E('refResult194').dataset.status='empty';E('refWarn194').textContent='';}
-function drawRef194(a,c,estimated){clearRef194();if(!refManual)E('refQty194').value=Number.isSafeInteger(a.newQty)&&a.newQty>0&&a.newQty<=500000?String(a.newQty*2):'';let q=num('refQty194'),factor=num('refFactor194'),z=reference194(a,c,q,factor);if(z.error){E('refWarn194').textContent=z.error;return}E('refPrice194').textContent=fmt(z.price);E('refFormula194').textContent=fmt(a.trial)+' × '+factor.toLocaleString('vi-VN');E('refProfit194').textContent=(z.status==='loss'?'Lỗ ':z.status==='zero'?'Hòa vốn ':'Lãi ')+fmt(z.profit);E('refResult194').dataset.status=z.status;E('refDetails194').textContent='Phí '+fmt(z.fees)+' · Thực thu '+fmt(z.net)+' · '+fmt(z.unit)+'/cái (mốc trên '+fmt(z.prevUnit)+'/cái) · '+(z.saving>=0?'Giảm ':'Tăng ')+(Math.abs(z.saving)*100).toFixed(1)+'% đơn giá';E('refWarn194').textContent=[estimated?'Tạm tính phí ngành, chưa xác nhận':null,z.warning, z.price>0&&z.profit<z.goal&&z.warning!=='Chưa đạt lãi mục tiêu'?'Chưa đạt lãi mục tiêu':null].filter(Boolean).join(' · ');}
-E('refQty194').addEventListener('input',()=>{refManual=E('refQty194').value!=='';saveRef194();draw()});E('refFactor194').addEventListener('input',()=>{saveRef194();draw()});
+function chain195(a,c,rows){
+ let prev={qty:a.newQty,price:a.trial},blocked=false;
+ return rows.map(row=>{
+ let q=row.qty===''?prev.qty*2:Number(row.qty),factor=row.factor===''?NaN:Number(row.factor),from={...prev};
+ if(blocked)return{qty:q,from,error:'Kiểm tra mốc ngay phía trên trước.'};
+ let z=reference194({...a,newQty:prev.qty,trial:prev.price},c,q,factor);
+ if(z.error){blocked=true;return{qty:q,from,error:z.error}}
+ prev={qty:z.qty,price:z.price};return{...z,from};
+ })
+}
+
+const refPrefs=read('sps-v194-reference',{})||{},chainPrefs=read('sps-v195-chain',null);
+let chainRows=Array.isArray(chainPrefs)?chainPrefs.slice(0,50).filter(x=>x&&typeof x==='object').map(x=>({qty:String(x.qty??''),factor:String(x.factor??'1.8')})):[{qty:refPrefs.manual===true?String(refPrefs.qty??''):'',factor:Number(refPrefs.factor)>0?String(refPrefs.factor):'1.8'}];
+const refPanel=E('reference194');refPanel.replaceChildren();
+const refTitle=document.createElement('h3');refTitle.textContent='Các mốc giá tiếp theo';const refHelp=document.createElement('small');refHelp.textContent='Giá mỗi dòng = giá ngay trên × hệ số. Để trống SL để tự gấp đôi. Mốc sau phải lớn hơn mốc trước.';
+const refList=document.createElement('div'),refAdd=document.createElement('button');refAdd.type='button';refAdd.textContent='+ Thêm mốc';refAdd.style.cssText='margin-top:12px;font-weight:700;min-width:140px';refPanel.append(refTitle,refHelp,refList,refAdd);
+let refViews=[];
+function saveRef194(){try{localStorage.setItem('sps-v195-chain',JSON.stringify(chainRows))}catch{}}
+function buildRef195(){refList.replaceChildren();refViews=[];for(let [i,row] of chainRows.entries()){
+ const block=document.createElement('div');block.style.cssText='border-top:1px solid var(--line16);padding:12px 0 5px;margin-top:10px';
+ const grid=document.createElement('div');grid.className='refFields194';const qtyLabel=document.createElement('label'),factorLabel=document.createElement('label'),qty=document.createElement('input'),factor=document.createElement('input');
+ qtyLabel.textContent='SL mốc '+(i+2);qty.type='number';qty.min='1';qty.step='1';qty.value=row.qty;qty.placeholder='Tự gấp đôi';qtyLabel.append(qty);
+ factorLabel.textContent='Giá mốc trước × hệ số';factor.type='number';factor.min='0.01';factor.step='any';factor.value=row.factor;factorLabel.append(factor);
+ const priceBox=document.createElement('div');priceBox.className='refPrice194';const title=document.createElement('small'),price=document.createElement('strong'),formula=document.createElement('small');title.textContent='Giá bán tham khảo';priceBox.append(title,price,formula);
+ grid.append(qtyLabel,factorLabel,priceBox);const result=document.createElement('div');result.className='refResult194';const profit=document.createElement('strong'),detail=document.createElement('span');result.append(profit,detail);const warn=document.createElement('small');warn.style.color='var(--amber19)';
+ const del=document.createElement('button');del.type='button';del.textContent='− Xóa mốc';del.style.cssText='margin-left:10px;font-size:12px';del.onclick=()=>{chainRows.splice(i,1);saveRef194();buildRef195();draw()};block.append(grid,result,warn,del);refList.append(block);
+ qty.oninput=()=>{row.qty=qty.value;saveRef194();draw()};factor.oninput=()=>{row.factor=factor.value;saveRef194();draw()};refViews.push({qty,price,formula,result,profit,detail,warn});
+ }refAdd.disabled=chainRows.length>=50;}
+refAdd.onclick=()=>{if(chainRows.length>=50)return;chainRows.push({qty:'',factor:'1.8'});saveRef194();buildRef195();draw();refViews.at(-1)?.qty.focus()};
+function clearRef194(){for(let v of refViews){v.price.textContent='—';v.formula.textContent='';v.profit.textContent='—';v.detail.textContent='';v.result.dataset.status='empty';v.warn.textContent='';}}
+function drawRef194(a,c,estimated){clearRef194();let results=chain195(a,c,chainRows);for(let [i,z] of results.entries()){let v=refViews[i];if(chainRows[i].qty==='')v.qty.placeholder=Number.isSafeInteger(z.qty)&&z.qty>0&&z.qty<=1000000?String(z.qty)+' (tự động)':'Tự gấp đôi';if(z.error){v.warn.textContent=z.error;continue}v.price.textContent=fmt(z.price);v.formula.textContent=z.from.qty+' cái: '+fmt(z.from.price)+' × '+Number(chainRows[i].factor).toLocaleString('vi-VN');v.profit.textContent=(z.status==='loss'?'Lỗ ':z.status==='zero'?'Hòa vốn ':'Lãi ')+fmt(z.profit);v.result.dataset.status=z.status;v.detail.textContent=fmt(z.unit)+'/cái · '+(z.saving>0?'Giảm ':z.saving<0?'Tăng ':'Không đổi ')+(Math.abs(z.saving)*100).toFixed(1)+'% so với mốc trước · Phí '+fmt(z.fees)+' · Thực thu '+fmt(z.net);v.warn.textContent=[estimated?'Tạm tính phí ngành':null,z.warning,z.profit<z.goal&&z.warning!=='Chưa đạt lãi mục tiêu'?'Chưa đạt lãi mục tiêu':null].filter(Boolean).join(' · ');}}
+buildRef195();
 function saveTrial(){try{localStorage.setItem('sps-v19-trial',JSON.stringify(E('trial19').value))}catch{}}
 function move(id,target){let el=E(id),l=el.closest('label');E(target).append(l)}
 // Move existing controls rather than replace them: their storage, event handlers, and IDs remain intact.
