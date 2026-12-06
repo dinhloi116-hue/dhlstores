@@ -14,11 +14,13 @@ function simple19(a,c){
  return out
 }
 
+function roundPrice198(p){if(!Number.isFinite(p)||p<=0||p>1e12)return NaN;const z=Math.max(9000,Math.round((p-9000)/10000)*10000+9000);return Number.isSafeInteger(z)&&z<=1e12?z:NaN}
+
 function reference194(a,c,q,factor){
  if(!Number.isSafeInteger(a.newQty)||a.newQty<1||!Number.isSafeInteger(a.trial)||a.trial<=0)return{error:'Nhập giá và số lượng mốc trên trước.'};
  if(!Number.isSafeInteger(q)||q<=a.newQty||q>1000000||!Number.isFinite(factor)||factor<=0)return{error:'Mốc sau phải lớn hơn mốc trên, hệ số phải lớn hơn 0.'};
- const p=Math.round(a.trial*factor);
+ const rawPrice=a.trial*factor,p=roundPrice198(rawPrice);
  if(!Number.isSafeInteger(p)||p<1||p>1e12)return{error:'Giá tham khảo vượt giới hạn.'};
  const v=a.cost*q,fees=c.piship+c.infra+Math.round((p+c.shipping)*c.transaction)+[a.rate,c.voucher,c.nttd,c.vat,c.pit,c.ads].reduce((s,x)=>s+Math.round(p*x),0),net=p-fees,profit=net-v-c.extra,goal=Math.max(v*a.roi,a.floor),unit=p/q,prevUnit=a.trial/a.newQty;
- return{price:p,qty:q,fees,net,profit,v,goal,unit,prevUnit,saving:1-unit/prevUnit,status:profit<0?'loss':profit===0?'zero':'profit',warning:p<=a.trial?'Tổng giá không tăng':unit>=prevUnit?'Đơn giá không giảm':profit<goal?'Chưa đạt lãi mục tiêu':''};
+ return{price:p,rawPrice,qty:q,fees,net,profit,v,goal,unit,prevUnit,saving:1-unit/prevUnit,status:profit<0?'loss':profit===0?'zero':'profit',warning:p<=a.trial?'Tổng giá không tăng':unit>=prevUnit?'Đơn giá không giảm':profit<goal?'Chưa đạt lãi mục tiêu':''};
 }
