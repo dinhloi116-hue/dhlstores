@@ -1,1 +1,1 @@
-{"version":"1.9.5","notes":"Thêm/xóa tối đa 50 mốc combo, giá mốc sau liên kết giá mốc ngay trước nhân hệ số riêng. Tự cập nhật lãi/lỗ, phí và mức giảm đơn giá. Giữ dữ liệu cũ và Web Launcher."}
+{"version":"1.9.6","notes":"Hiển thị tỷ lệ lãi/vốn ngay cạnh tiền lãi ở kết quả chính, combo thử, phương án gợi ý và mọi mốc liên kết. Giữ nguyên dữ liệu."}
