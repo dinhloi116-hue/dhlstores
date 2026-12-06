@@ -1,1 +1,1 @@
-{"version":"1.9.9","notes":"Giá Shopee kèm mã giảm 15% đặt cạnh giá mục tiêu mỗi mốc combo, làm tròn lên đuôi 9. Hiện giá sau mã; không sửa chuỗi giá hay công thức lợi nhuận gốc."}
+{"version":"2.0.0","notes":"Nhận xét khả thi/quá cao/quá thấp cạnh giá mục tiêu và giá Shopee mã 15%, dựa trên lãi mục tiêu, đơn giá mốc trước và chênh lệch sau mã. Giữ dữ liệu cũ."}
