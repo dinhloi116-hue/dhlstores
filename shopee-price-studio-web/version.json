@@ -1,1 +1,1 @@
-{"version":"2.0.2","notes":"Nhận xét Đắt/Rẻ/Tương đương dựa trên đơn giá mốc trước hoặc đơn giá đối thủ nhập tùy chọn. Tách khỏi lãi/lỗ và giữ nguyên mã giảm 15%."}
+{"version":"2.1.0","notes":"Lãi/cái trước và sau mã 15%, đề xuất hệ số đảm bảo lãi sau mã và giảm đơn giá, bảng giá tổng hợp lưu theo sản phẩm, sao chép gửi khách và sao lưu JSON. Giữ dữ liệu và Web Launcher."}
