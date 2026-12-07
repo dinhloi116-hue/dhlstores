@@ -89,3 +89,10 @@
 [data-theme=dark] .v19-hero p,[data-theme=dark] .v19-hero .eyebrow{color:#e0e9d9}
 @media(max-width:600px){.v19-home .wrap{padding-left:11px;padding-right:11px}.v19-home .hero.v19-hero{padding:12px;gap:8px}.v19-hero h1{font-size:25px}.v19-hero p{font-size:12px}.v19-home .md-family-grid{grid-auto-columns:78px}.v19-home #products,.v19-home #enGrid{gap:8px}.v19-home .v19-product>section{padding:8px}.v19-card-actions{padding:0 7px 8px;gap:4px}.v19-card-actions button{font-size:11px;padding:7px 4px}.v19-home [data-cols="3"] .v19-card-actions{flex-wrap:wrap}.v19-home [data-cols="3"] .v19-card-actions .v19-fav{display:none}.v19-home .v19-price{font-size:15px}.v19-home .v19-product strong{font-size:12px}.v19-home .v10-quicknav a,.v19-home .v10-quicknav button{font-size:12px}.v19-home .contact-priority-actions{gap:4px}.v19-home .contact-priority-actions a,.v19-home .contact-priority-actions button{font-size:11px}}
 @media(prefers-reduced-motion:reduce){.v19-home *{scroll-behavior:auto!important}}
+
+/* V20.1: price immediately below product image, ahead of title and stock */
+.v19-home #products .v19-product>section>.v19-price{order:-10;display:block;font-size:19px;line-height:1.2;margin:0 0 1px}
+.v19-home #enGrid .v19-product>.v19-price{display:block;font-size:19px;padding:8px 9px 0}
+.v19-home #enGrid .v19-product>strong{padding-top:3px}
+.v19-home .v19-mini>.v19-price{font-size:15px}
+@media(max-width:600px){.v19-home #products .v19-product>section>.v19-price,.v19-home #enGrid .v19-product>.v19-price{font-size:17px}.v19-home #products[data-columns="3"] .v19-product>section>.v19-price,.v19-home #enGrid[data-cols="3"] .v19-product>.v19-price{font-size:14px}}
