@@ -40,6 +40,37 @@ function rail(title,action,handler){const sec=mk("section","v20-arrivals"),head=
 const a=rail(t("Hàng mới về","New arrivals"),t("Xem tất cả","View all"),()=>{reset();if(!en&&$("sort"))$("sort").value="new";rerender();mark("collection");scrollCatalog()});
 for(const p of C.ordered(list).slice(0,4)){const x=mk("a","v20-arrival");x.href=p.url;x.append(img(p),mk("b","v19-price",money(p.price)),mk("strong","",MiniV19.short(p)));a.r.append(x)}(document.querySelector(en?".sticky":".v13-search-sticky")||quick).before(a.sec);
 if(videos.length){const a=rail(t("Video thực tế","Product videos"),t("Xem video","Watch videos"),()=>openVideos());for(const p of videos){const b=btn("","v20-clip-card"),pic=mk("span","v20-clip-poster");pic.append(img(p),mk("span","v20-play","▶"));b.append(pic,mk("b","v19-price",money(p.price)),mk("strong","",MiniV19.short(p)));b.onclick=()=>openVideos(p.id);a.r.append(b)}const anchor=document.querySelector(en?".card":".offers");if(anchor)anchor.before(a.sec);else grid.after(a.sec)}
+function simpleHome(){
+ const main=document.querySelector("main.wrap"),family=document.querySelector(".md-family"),familyGrid=family?.querySelector(".md-family-grid"),sticky=document.querySelector(en?".sticky":".v13-search-sticky");
+ if(!main||!grid)return;
+ document.body.classList.add("v21-simple-home");
+ // Keep the actual controls and event handlers; only move them into collapsible groups.
+ if(family&&sticky)family.before(sticky);
+ if(familyGrid){const all=family.querySelector("button[data-md-filter]");if(all)familyGrid.prepend(all);const heading=family.querySelector("h2");if(heading)heading.textContent=t("Chọn bộ sưu tập","Collections")}
+ const filters=mk("details","v21-filters"),summary=mk("summary","",t("Bộ lọc & sắp xếp","Filters & sorting")),inside=mk("div","v21-filter-body");filters.append(summary,inside);
+ const title=document.querySelector(en?".catalog-head":".catalog-head-v12");
+ (title||grid).before(filters);
+ const pricebar=document.querySelector(".v20-pricebar");if(pricebar)inside.append(pricebar);
+ const sort=$("sort");if(sort){const label=mk("label","v21-sort",t("Sắp xếp","Sort"));label.append(sort);inside.append(label)}
+ for(const sel of [".grid-switch-v12",".image-tools","#imageSearchStatus","#toolbarV9","#categories",".v17-bar"]){const n=document.querySelector(sel);if(n)inside.append(n)}
+ if(en){const layout=mk("div","v21-layout");for(const id of ["cols2","cols3"]){const n=$(id);if(n)layout.append(n)}if(layout.childElementCount)inside.append(layout)}
+ if(title){const h=title.querySelector("h2");if(h){if(en)h.textContent="All products";else{const result=$("resultCount");h.textContent="Tất cả sản phẩm ";if(result)h.append(result)}}}
+ const more=mk("details","v21-more"),moreBody=mk("div","v21-more-body");more.append(mk("summary","",t("Khám phá thêm · Combo, video, hàng mới","Explore more · Bundles, videos, new arrivals")),moreBody);
+ const target=en?grid:(catalog||grid);target.after(more);
+ // V17's selected-items summary remains outside the collapsed panel.
+ const selected=main.querySelector(".v17-summary");if(selected)grid.after(selected);
+ const moveMore=()=>{for(const n of [...main.querySelectorAll(".v20-arrivals,.v19-section,.combo-panel,.v10-featured,.offers")])if(!moreBody.contains(n))moreBody.append(n)};
+ moveMore();
+ // A newly viewed item can create a history panel after initial page load.
+ const watch=new MutationObserver(moveMore);watch.observe(main,{childList:true});
+ const options=mk("details","v21-more v21-options"),ob=mk("div","v21-option-body");options.append(mk("summary","",t("Tiện ích cửa hàng","Shop options")),ob);more.after(options);
+ for(const n of [document.querySelector(".nav .v14-theme"),$("theme"),document.querySelector(".nav .lookup-trigger"),$("installApp"),document.querySelector(".v14-contact-open"),document.querySelector(".v16-intl")])if(n)ob.append(n);
+ const appHint=document.querySelector(".v10-app-hint");if(appHint)ob.append(appHint);
+ if(!ob.childElementCount)options.hidden=true;
+ // Keep direct contact links at top; the navigation bar already provides cart and saved items.
+ const contact=main.querySelector(en?".contactbar":".contact-priority");if(contact&&sticky)sticky.before(contact);
+}
+simpleHome();
 if(new URLSearchParams(location.search).get("view")==="favorites")showFav();else if(location.hash==="#v20Collections"){mark("collection");family?.scrollIntoView()}else if(location.hash==="#catalog"||location.hash==="#enGrid")mark("collection");
 }
 function openVideos(id){
