@@ -2,7 +2,24 @@
 export function totals(items,domestic=true){const count=items.reduce((s,p)=>s+p.qty,0),subtotal=items.reduce((s,p)=>s+p.qty*p.price,0),discount=domestic&&count>=3?Math.round(subtotal*.1):0,shipping=domestic?(count===1?20000:0):null;return {count,subtotal,discount,shipping,total:shipping===null?null:subtotal-discount+shipping};}
 const fmt=(n,en)=>n.toLocaleString(en?'en-US':'vi-VN')+(en?' VND':'đ');
 function wrapped(ctx,text,max){let lines=[],line='';for(const word of String(text||'').split(/\s+/)){let next=line?line+' '+word:word;if(ctx.measureText(next).width>max&&line){lines.push(line);line=word}else line=next}if(line)lines.push(line);return lines}
-function picture(src){return new Promise(resolve=>{const im=new Image();const timer=setTimeout(()=>resolve(null),5000);im.onload=()=>{clearTimeout(timer);resolve(im)};im.onerror=()=>{clearTimeout(timer);resolve(null)};im.src=src})}
+const pictures=new Map();
+function picture(src){
+ if(!src)return Promise.resolve(null);
+ if(pictures.has(src))return pictures.get(src);
+ const pending=new Promise(resolve=>{
+  const image=new Image();
+  const finish=result=>{clearTimeout(timer);image.onload=image.onerror=null;resolve(result)};
+  const timer=setTimeout(()=>finish(null),2200);
+  image.onload=()=>finish(image);
+  image.onerror=()=>finish(null);
+  image.src=src;
+ });
+ pictures.set(src,pending);
+ pending.then(image=>{if(!image)pictures.delete(src)});
+ if(pictures.size>32)pictures.delete(pictures.keys().next().value);
+ return pending;
+}
+export function prepareBillPictures(items){return Promise.all(items.map(p=>picture(p.image)));}
 export async function renderBill(items,{en=false,id='',name='',phone='',address='',domestic=!en}={}){
  if(!items.length||items.length>100||items.some(p=>!Number.isSafeInteger(p.qty)||p.qty<1||!Number.isSafeInteger(p.price)||p.price<=0))throw Error('Invalid order');
  const t=totals(items,domestic),c=document.createElement('canvas'),ctx=c.getContext('2d'),tr=(v,e)=>en?e:v;const W=1000;
@@ -12,7 +29,7 @@ export async function renderBill(items,{en=false,id='',name='',phone='',address=
  ctx.fillStyle='#fcf8f0';ctx.fillRect(0,0,W,c.height);ctx.fillStyle='#303c2e';ctx.fillRect(0,0,W,112);ctx.fillStyle='#fff';ctx.font='bold 42px system-ui';ctx.fillText('MINI DECOR',44,58);ctx.font='22px system-ui';ctx.fillText(tr('PHIẾU ĐẶT HÀNG • CHỜ XÁC NHẬN','ORDER REQUEST • PENDING CONFIRMATION'),44,91);
  ctx.fillStyle='#303c2e';ctx.font='22px system-ui';ctx.fillText(tr('Mã đơn: ','Order: ')+(id||tr('Bản tạm tính','Estimate')),44,150);ctx.fillText(new Date().toLocaleString(en?'en-GB':'vi-VN',{timeZone:'Asia/Ho_Chi_Minh'}),44,180);
  let y=210;ctx.font='24px system-ui';for(const l of info){ctx.fillText(l,44,y);y+=33}
- const photos=await Promise.all(items.map(p=>picture(p.image)));
+ const photos=await prepareBillPictures(items);
  for(let i=0;i<items.length;i++){const p=items[i],h=heights[i],im=photos[i];ctx.fillStyle=i%2?'#f0ede4':'#fffdf8';ctx.fillRect(30,y,W-60,h-8);ctx.fillStyle='#e9e6dc';ctx.fillRect(46,y+12,130,130);if(im){const k=Math.min(130/im.width,130/im.height);ctx.drawImage(im,46+(130-im.width*k)/2,y+12+(130-im.height*k)/2,im.width*k,im.height*k)}
  ctx.fillStyle='#303c2e';ctx.font='bold 26px system-ui';let yy=y+36;for(const l of lines[i]){ctx.fillText(l,198,yy);yy+=34}ctx.font='22px system-ui';ctx.fillText(p.id+'  •  '+tr('SL: ','Qty: ')+p.qty+'  ×  '+fmt(p.price,en),198,yy+6);ctx.font='bold 25px system-ui';ctx.fillText(tr('Thành tiền: ','Amount: ')+fmt(p.price*p.qty,en),198,yy+40);y+=h}
  y+=12;ctx.font='26px system-ui';ctx.fillStyle='#303c2e';

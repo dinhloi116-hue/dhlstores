@@ -1,4 +1,5 @@
 (function checkout(){
+ const loadBill=()=>import('/bill.js?v=18.6');
  const $=id=>document.getElementById(id),current=PRODUCTS.find(p=>p.url.replace(/\/$/,'')===location.pathname.replace(/\/$/,''));let snapshot=null,confirmedBill=null;const billItems=()=>snapshot.map(i=>{const p=PRODUCTS.find(p=>p.id===i.sku);return {...p,qty:i.qty,price:i.price}});
  const dlg=document.createElement('dialog');dlg.className='checkout-dialog';dlg.innerHTML='<form id="quickForm"><div class="line"><h2>Đặt hàng nhanh</h2><button type="button" class="pill" id="quickClose">Đóng</button></div><div id="quickItems" style="display:grid;gap:8px;margin:10px 0"></div><p id="quickSummary" class="note"></p><label for="quickName">Họ và tên</label><input id="quickName" required maxlength="100" autocomplete="name"><label for="quickPhone">Số điện thoại</label><input id="quickPhone" required type="tel" maxlength="20" autocomplete="tel" inputmode="tel"><p class="muted">Shop sẽ xác nhận đơn và hỏi địa chỉ giao hàng qua Zalo hoặc WhatsApp.</p><button class="primary" type="submit" style="width:100%">Tạo đơn &amp; sao chép</button><p id="quickStatus" class="muted" role="status"></p><div class="quick-contact-actions"><button type="button" class="pill" id="quickBill">Xem ảnh bill</button></div><textarea id="quickMessage" readonly rows="7" hidden aria-label="Nội dung đơn hàng"></textarea><div class="quick-contact-actions"><a id="quickZalo" class="primary zalo" href="https://zalo.me/0963898871" target="_blank" rel="noopener noreferrer" hidden>Mở Zalo · Dán đơn</a><a id="quickWa" class="primary wa" href="https://wa.me/84963898871" target="_blank" rel="noopener noreferrer" hidden>Mở WhatsApp · Gửi đơn</a></div></form>';document.body.append(dlg);
  function projected(){const r=rows().map(p=>({sku:p.id,qty:p.qty,price:p.price}));if(current&&!r.some(x=>x.sku===current.id))r.push({sku:current.id,qty:1,price:current.price});return OrderCore.calc(r)}
@@ -26,6 +27,7 @@
  #drawer .md-cart-summary .total{background:var(--md-total);color:var(--md-total-ink);padding:13px 12px;margin:8px -5px 0;border-radius:10px;align-items:center;font-size:14px;font-weight:700}.md-cart-summary #total{font-size:clamp(22px,6vw,30px);font-weight:900;white-space:nowrap}
  .md-cart-actions{display:grid;gap:8px;margin-top:10px}.md-cart-actions button{min-height:52px;margin:0!important;width:100%;font-size:20px;font-weight:800}.md-cart-actions .md-cart-hint{font-size:12px;line-height:1.4;color:var(--md-sub);margin:0;text-align:center}
  #drawer .md-cart-suggest{margin:8px 0;border:1px solid var(--md-line);border-radius:10px}.md-cart-suggest>summary{font-weight:650;font-size:13px;padding:9px;cursor:pointer}.md-cart-suggest #suggestions{margin:0}
+ .md-bill-loading{display:flex;align-items:center;gap:10px;min-height:28px}.md-bill-loading[hidden],.md-bill-preview img[hidden]{display:none}.md-bill-spinner{width:22px;height:22px;box-sizing:border-box;border:3px solid #d7dfd3;border-top-color:#303c2e;border-radius:50%;animation:md-bill-spin .7s linear infinite}@keyframes md-bill-spin{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){.md-bill-spinner{animation:none}}
  .md-bill-preview{width:min(510px,96vw);max-height:92dvh;overflow:auto;background:#fffdf8;color:#303c2e;border:0;border-radius:18px;padding:14px;box-sizing:border-box}.md-bill-preview::backdrop{background:#0009}.md-bill-preview header{display:flex;align-items:center;justify-content:space-between;background:transparent;color:inherit;padding:0 0 10px;text-align:left}.md-bill-preview header h2{margin:0;font-size:19px}.md-bill-preview img{width:100%;height:auto;display:block;border:1px solid #ddd;border-radius:9px;background:white}.md-bill-preview .md-bill-controls{position:sticky;bottom:0;background:#fffdf8;padding:10px 0 0;display:grid;grid-template-columns:1fr 1fr;gap:8px}.md-bill-preview .md-bill-controls button,.md-bill-preview .md-bill-controls a{min-height:48px}.md-bill-preview .md-bill-controls a:not([hidden]){display:grid;place-items:center;text-align:center}
  html[data-theme=dark] #drawer .panel{--md-card:#29342b;--md-line:#48584a;--md-sub:#bac7b8;--md-accent:#ffd09b;--md-total:#d7e8cb;--md-total-ink:#17271b}html[data-theme=dark] #drawer .md-cart-head{background:#222b24}html[data-theme=dark] #drawer #promo{background:#344d39!important;color:#e3f5dc!important}html[data-theme=dark] .md-cart-summary #discount,html[data-theme=dark] .md-cart-summary #shipping{color:#a3e6b0}
  @media(max-width:365px){#drawer .panel{padding:12px 9px 20px}#drawer #cartItems .md-cart-item{grid-template-columns:52px minmax(0,1fr) auto;gap:6px;padding:7px}.md-cart-img{width:52px;height:52px}.md-cart-text strong{font-size:12px}.md-cart-amount{font-size:13px}.md-cart-item .qty button{width:28px;height:30px}}
@@ -35,11 +37,11 @@
  const actions=document.createElement('div');actions.className='md-cart-actions';summary.after(actions);actions.append(cartExport,cartStatus);cartStatus.className='md-cart-hint';
  const legacyCartActions=document.createElement('div');legacyCartActions.style.display='none';actions.after(legacyCartActions);legacyCartActions.append($('quickFromCart'),$('order'),$('orderZalo').parentElement,$('feedback'));
  const suggestions=$('suggestions'),sd=document.createElement('details');sd.className='md-cart-suggest';const ss=document.createElement('summary');ss.textContent='Gợi ý mua thêm để nhận ưu đãi';sd.append(ss);suggestions.before(sd);sd.append(suggestions);
- function decorateCart(){const r=rows(),t=totals();if(typeof sub!=='undefined')sub.textContent=t.count+' sản phẩm · '+r.length+' mẫu';for(const [i,l] of [...$('cartItems').querySelectorAll('.line')].entries()){const p=r[i];if(!p)continue;const q=l.querySelector('.qty');if(!q)continue;const left=l.firstElementChild;left.className='md-cart-text';const full=p.name;left.querySelector('strong').textContent=full.replace(/^Nam châm tủ lạnh\s*3D\s*[–-]?\s*/i,'');left.querySelector('strong').title=full;const unit=left.querySelector('.muted');unit.className='md-cart-unit';unit.textContent=money(p.price)+' / cái';const sku=document.createElement('small');sku.textContent=p.id;left.prepend(sku);const im=document.createElement('img');im.className='md-cart-img';im.src=p.image;im.alt=full;const side=document.createElement('div');side.className='md-cart-side';const amount=document.createElement('b');amount.className='md-cart-amount';amount.textContent=money(p.price*p.qty);side.append(amount,q);l.className='md-cart-item';l.replaceChildren(im,left,side)}if(typeof sd!=='undefined'){sd.hidden=suggestions.hidden;sd.open=false}if(typeof cartExport!=='undefined'){cartExport.disabled=!t.count;cartStatus.textContent='';$('quickFromCart').disabled=!t.count}}
+ function decorateCart(){const r=rows(),t=totals();if(r.length)loadBill().then(m=>m.prepareBillPictures(r)).catch(()=>{});if(typeof sub!=='undefined')sub.textContent=t.count+' sản phẩm · '+r.length+' mẫu';for(const [i,l] of [...$('cartItems').querySelectorAll('.line')].entries()){const p=r[i];if(!p)continue;const q=l.querySelector('.qty');if(!q)continue;const left=l.firstElementChild;left.className='md-cart-text';const full=p.name;left.querySelector('strong').textContent=full.replace(/^Nam châm tủ lạnh\s*3D\s*[–-]?\s*/i,'');left.querySelector('strong').title=full;const unit=left.querySelector('.muted');unit.className='md-cart-unit';unit.textContent=money(p.price)+' / cái';const sku=document.createElement('small');sku.textContent=p.id;left.prepend(sku);const im=document.createElement('img');im.className='md-cart-img';im.src=p.image;im.alt=full;const side=document.createElement('div');side.className='md-cart-side';const amount=document.createElement('b');amount.className='md-cart-amount';amount.textContent=money(p.price*p.qty);side.append(amount,q);l.className='md-cart-item';l.replaceChildren(im,left,side)}if(typeof sd!=='undefined'){sd.hidden=suggestions.hidden;sd.open=false}if(typeof cartExport!=='undefined'){cartExport.disabled=!t.count;cartStatus.textContent='';$('quickFromCart').disabled=!t.count}}
  async function previewBill(items,opts={}){
   const dialog=document.createElement('dialog');
   dialog.className='md-bill-preview';
-  dialog.innerHTML='<header><h2>Xem trước ảnh bill</h2><button class="pill" type="button">Đóng</button></header><p role="status">Đang tạo ảnh…</p><img alt="Ảnh bill đơn hàng" hidden><div class="md-bill-controls"><button class="primary" type="button" disabled>Tải ảnh</button><a class="primary zalo" hidden href="https://zalo.me/0963898871" target="_blank" rel="noopener noreferrer">Gửi qua Zalo</a></div>';
+  dialog.innerHTML='<header><h2>Xem trước ảnh bill</h2><button class="pill" type="button">Đóng</button></header><p class="md-bill-loading" role="status"><span class="md-bill-spinner" aria-hidden="true"></span><span>Đang tạo ảnh bill…</span></p><img alt="Ảnh bill đơn hàng" hidden><div class="md-bill-controls"><button class="primary" type="button" disabled>Tải ảnh</button><a class="primary zalo" hidden href="https://zalo.me/0963898871" target="_blank" rel="noopener noreferrer">Gửi qua Zalo</a></div>';
   document.body.append(dialog);
   const [close,download]=dialog.querySelectorAll('button');
   const img=dialog.querySelector('img'),status=dialog.querySelector('[role=status]'),zalo=dialog.querySelector('a');
@@ -48,12 +50,14 @@
   close.onclick=()=>dialog.close();
   dialog.showModal();
   try{
-   const {renderBill}=await import('/bill.js');
+   const {renderBill}=await loadBill();
    const blob=await renderBill(items,opts);
    if(!dialog.open)return;
    const filename='Mini-Decor-Bill-'+(opts.id||Date.now())+'.png';
    url=URL.createObjectURL(blob);
    img.src=url;
+   await img.decode();
+   if(!dialog.open)return;
    img.hidden=false;
    status.textContent='Để gửi bill, tải ảnh rồi mở Zalo và đính kèm ảnh vào tin nhắn.';
    download.disabled=false;
@@ -68,7 +72,7 @@
     status.textContent='Khi ảnh tải xong, bấm Gửi qua Zalo để mở chat với shop.';
    };
    zalo.onclick=()=>track('zalo');
-  }catch{status.textContent='Không tạo được ảnh. Vui lòng thử lại.'}
+  }catch{if(dialog.open)status.textContent='Không tạo được ảnh. Vui lòng thử lại.'}
  }
  $('quickBill').onclick=()=>previewBill(billItems(),confirmedBill||{});decorateCart();
  $('quickZalo').onclick=()=>track('zalo');$('quickWa').onclick=()=>track('whatsapp');update();
