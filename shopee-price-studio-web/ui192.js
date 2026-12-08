@@ -4,25 +4,36 @@
  const E=id=>document.getElementById(id), picker=E('category192'), note=E('categoryNote192'), sync=E('categorySync192'), quick=E('quick15_name');
  let lastName=norm($('name').value), candidates=[], sourceRef=null, catalogRef=null, timer=0, serial=0, picking=false, drawing=false;
  const valid=r=>Number.isFinite(r)&&r>=0&&r<100;
+ function searchCategory212(label,query){const normalize=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[đĐ]/g,'d').toLowerCase().replace(/\s+/g,' ').trim();let hay=normalize(label);return normalize(query).split(' ').filter(Boolean).every(w=>hay.includes(w))}
+ const searchLabel=document.createElement('label'),search=E('categorySearch212')||document.createElement('input'),count=E('categoryCount212')||document.createElement('small');
+ if(!search.id){search.id='categorySearch212';search.type='search';search.placeholder='VD: móc khóa, charm, nail…';search.autocomplete='off';searchLabel.textContent='Tìm ngành hàng';searchLabel.append(search);picker.closest('label').before(searchLabel,count)}
+ count.id='categoryCount212';count.setAttribute('aria-live','polite');
+ let available212=[];
+ function filter212(){
+  const query=search.value,selected=$('cat').value,matching=available212.filter(c=>searchCategory212(c.name+' '+(c.rate*100).toFixed(2)+'%',query)),frag=document.createDocumentFragment();
+  frag.append(new Option(query.trim()?'Chọn trong '+matching.length+' kết quả':'Chọn ngành hàng',''));
+  const top=new Set(candidates.slice(0,8).map(c=>c.name));
+  for(let suggested of [true,false]){const group=document.createElement('optgroup');group.label=suggested?'Ngành gợi ý':query.trim()?'Kết quả tìm kiếm':'Tất cả ngành đã đồng bộ';for(let c of matching){if(top.has(c.name)!==suggested)continue;let option=new Option(c.name+' · '+(c.rate*100).toFixed(2)+'%',c.name);option.dataset.rate=String(c.rate);group.append(option)}if(group.children.length)frag.append(group)}
+  if(selected&&!matching.some(c=>c.name===selected)){let c=available212.find(c=>c.name===selected);if(c){let group=document.createElement('optgroup');group.label='Ngành đang chọn';let option=new Option(c.name+' · '+(c.rate*100).toFixed(2)+'%',c.name);option.dataset.rate=String(c.rate);group.append(option);frag.append(group)}}
+  picker.replaceChildren(frag);picker.value=selected&&[...picker.options].some(o=>o.value===selected)?selected:'';
+  count.textContent=query.trim()?(matching.length?matching.length+' ngành phù hợp':'Không tìm thấy ngành. Thử từ khóa ngắn hơn.'):'';
+ }
+ search.addEventListener('input',filter212);
+ search.addEventListener('keydown',e=>{if(e.key==='Escape'){search.value='';filter212()}else if(e.key==='Enter'){e.preventDefault();let matches=available212.filter(c=>searchCategory212(c.name+' '+(c.rate*100).toFixed(2)+'%',search.value));if(search.value.trim()&&matches.length===1){picker.value=matches[0].name;picker.dispatchEvent(new Event('change'))}else picker.focus()}});
+ 
  function choices(name){return category192(name,data,cat141)}
  function fill(name){
   candidates=choices(name);let sel=$('cat'),old=sel.value;
   const all=new Map;for(let c of [...candidates,...data.cats])if(c&&typeof c.name==='string'&&Number.isFinite(c.rate)&&c.rate>=0&&c.rate<1&&!all.has(c.name))all.set(c.name,c);
-  const fragment=document.createDocumentFragment(),pfrag=document.createDocumentFragment();
-  fragment.append(new Option('Chọn ngành',''));pfrag.append(new Option('Chọn ngành hàng',''));
-  let group=document.createElement('optgroup');group.label='Ngành gợi ý';for(let c of candidates.slice(0,8)){let o=new Option(c.name+' · '+(c.rate*100).toFixed(2)+'%',c.name);o.dataset.rate=String(c.rate);group.append(o)}
-  if(group.children.length)pfrag.append(group);
-  let other=document.createElement('optgroup');other.label='Tất cả ngành đã đồng bộ';
-  const top=new Set(candidates.slice(0,8).map(c=>c.name));
-  for(let c of all.values()){let o=new Option(c.name+' · '+(c.rate*100).toFixed(2)+'%',c.name);o.dataset.rate=String(c.rate);fragment.append(o);if(!top.has(c.name))other.append(o.cloneNode(true))}
-  if(other.children.length)pfrag.append(other);
-  sel.replaceChildren(fragment);picker.replaceChildren(pfrag);if([...sel.options].some(o=>o.value===old))sel.value=old;
+  const fragment=document.createDocumentFragment();fragment.append(new Option('Chọn ngành',''));
+  available212=[...all.values()];for(let c of available212){let o=new Option(c.name+' · '+(c.rate*100).toFixed(2)+'%',c.name);o.dataset.rate=String(c.rate);fragment.append(o)}
+  sel.replaceChildren(fragment);if([...sel.options].some(o=>o.value===old))sel.value=old;filter212();
   sourceRef=data;catalogRef=cat141;
  }
  function status(){
   let name=$('name').value,rate=N('rate'),cat=$('cat').value;
   if(sourceRef!==data||catalogRef!==cat141||norm(name)!==lastName){fill(name);lastName=norm(name)}
-  if(cat&&[...picker.options].some(o=>o.value===cat))picker.value=cat;else picker.value='';
+  if(cat&&!([...picker.options].some(o=>o.value===cat)))filter212();if(cat&&[...picker.options].some(o=>o.value===cat))picker.value=cat;else picker.value='';
   const has=data.cats.length>0||data.kw.length>0||data.items.length>0;
   sync.hidden=data.full===true&&data.cats.length>0;
   note.dataset.state=valid(rate)?'ok':'missing';
