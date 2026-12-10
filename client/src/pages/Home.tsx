@@ -116,6 +116,9 @@ export default function Home() {
           ? "Áo đấu, patch tay, nameset và các mẫu cầu thủ."
           : "Jerseys, sleeve patches, namesets and player editions.",
       href: "/products?type=physical",
+      bannerImage: "/manus-storage/public/dhl-banner-football_66fa7397.png",
+      bannerEyebrow: lang === "vi" ? "Bộ sưu tập thể thao" : "Sports collection",
+      bannerCta: lang === "vi" ? "Xem áo bóng đá" : "Shop football apparel",
       icon: Trophy,
       tone: "from-emerald-600 to-teal-700",
       children: categoryRail
@@ -134,6 +137,9 @@ export default function Home() {
           ? "Font, vector, nameset và file thiết kế tải sau thanh toán."
           : "Fonts, vectors, namesets and design files unlocked after payment.",
       href: "/products?type=digital",
+      bannerImage: "/manus-storage/public/dhl-banner-digital_b7d528cb.png",
+      bannerEyebrow: lang === "vi" ? "Thư viện sáng tạo" : "Creative library",
+      bannerCta: lang === "vi" ? "Mở kho file số" : "Open digital library",
       icon: Download,
       tone: "from-blue-700 to-indigo-800",
       children: categories
@@ -152,6 +158,9 @@ export default function Home() {
           ? "Chọn mẫu áo in, xem gallery và đặt theo SKU."
           : "Choose printed designs, browse the gallery and order by SKU.",
       href: "/products?type=physical&categoryId=11070079",
+      bannerImage: "/manus-storage/public/dhl-banner-printed_7e36c1cb.png",
+      bannerEyebrow: lang === "vi" ? "Phong cách cá nhân" : "Personal style",
+      bannerCta: lang === "vi" ? "Xem áo thun in" : "Shop printed T-shirts",
       icon: Shirt,
       tone: "from-sky-600 to-cyan-700",
       children: [
@@ -574,6 +583,67 @@ export default function Home() {
                   </article>
                 );
               })}
+            </div>
+          </section>
+          <section
+            aria-labelledby="home-department-banners"
+            className="space-y-3"
+          >
+            <div className="flex flex-wrap items-end justify-between gap-2 px-1">
+              <div>
+                <p className="text-[10px] font-black uppercase tracking-[0.18em] text-sky-600">
+                  DHL Stores
+                </p>
+                <h2
+                  id="home-department-banners"
+                  className="mt-1 text-xl font-black text-slate-900 sm:text-2xl"
+                >
+                  {lang === "vi"
+                    ? "Khám phá theo cảm hứng"
+                    : "Explore by inspiration"}
+                </h2>
+              </div>
+              <p className="max-w-md text-right text-xs text-slate-500">
+                {lang === "vi"
+                  ? "Mỗi ngành hàng có một không gian riêng để bạn chọn nhanh hơn."
+                  : "Each department has its own visual space so you can choose faster."}
+              </p>
+            </div>
+            <div className="grid gap-4 lg:grid-cols-3">
+              {majorCategoryCards.map(group => (
+                <Link
+                  key={`${group.key}-banner`}
+                  href={group.href}
+                  className="group relative isolate min-h-[190px] overflow-hidden rounded-2xl border border-slate-200 bg-slate-950 shadow-md transition duration-200 hover:-translate-y-1 hover:shadow-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 sm:min-h-[220px]"
+                >
+                  <img
+                    src={group.bannerImage}
+                    alt=""
+                    aria-hidden="true"
+                    loading="lazy"
+                    decoding="async"
+                    className="absolute inset-0 -z-20 h-full w-full object-cover transition duration-500 group-hover:scale-105"
+                  />
+                  <div className="absolute inset-0 -z-10 bg-gradient-to-r from-slate-950/95 via-slate-950/65 to-slate-950/10" />
+                  <div className="relative flex min-h-[190px] flex-col justify-between p-5 sm:min-h-[220px] sm:p-6">
+                    <div>
+                      <p className="text-[10px] font-black uppercase tracking-[0.16em] text-sky-200">
+                        {group.bannerEyebrow}
+                      </p>
+                      <h3 className="mt-2 max-w-[13rem] text-xl font-black leading-tight text-white">
+                        {group.label}
+                      </h3>
+                      <p className="mt-2 max-w-[15rem] text-xs leading-relaxed text-white/75">
+                        {group.description}
+                      </p>
+                    </div>
+                    <span className="inline-flex w-fit items-center gap-1 rounded-full bg-white px-3 py-2 text-[10px] font-black text-slate-900 transition group-hover:bg-sky-100">
+                      {group.bannerCta}
+                      <ArrowRight className="h-3.5 w-3.5" />
+                    </span>
+                  </div>
+                </Link>
+              ))}
             </div>
           </section>
           <section>

@@ -52,4 +52,16 @@ describe("homepage category tabs", () => {
     expect(storeLayoutSource).toContain("group-hover/nav:pointer-events-auto");
     expect(storeLayoutSource).toContain("setMobileMenuOpen(false)");
   });
+
+  it("renders a dedicated responsive visual banner for each major department", () => {
+    expect(homeSource).toContain('id="home-department-banners"');
+    expect(homeSource).toContain("dhl-banner-football_66fa7397.png");
+    expect(homeSource).toContain("dhl-banner-digital_b7d528cb.png");
+    expect(homeSource).toContain("dhl-banner-printed_7e36c1cb.png");
+    expect(homeSource).toContain('loading="lazy"');
+    expect(homeSource).toContain("group.bannerEyebrow");
+    expect(homeSource).toContain("group.bannerCta");
+    expect(homeSource).toContain("lg:grid-cols-3");
+    expect(homeSource).toContain("sm:min-h-[220px]");
+  });
 });
