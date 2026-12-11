@@ -1,6 +1,6 @@
 (function checkout(){
  const loadBill=()=>import('/bill.js?v=18.7');
- const $=id=>document.getElementById(id),current=PRODUCTS.find(p=>p.url.replace(/\/$/,'')===location.pathname.replace(/\/$/,''));let snapshot=null,confirmedBill=null;const billItems=()=>snapshot.map(i=>{const p=PRODUCTS.find(p=>p.id===i.sku);return {...p,qty:i.qty,price:i.price}});
+ const $=id=>document.getElementById(id);let current=PRODUCTS.find(p=>p.url.replace(/\/$/,'')===location.pathname.replace(/\/$/,''));let snapshot=null,confirmedBill=null;const billItems=()=>snapshot.map(i=>{const p=PRODUCTS.find(p=>p.id===i.sku);return {...p,qty:i.qty,price:i.price}});
  const dlg=document.createElement('dialog');dlg.className='checkout-dialog';dlg.innerHTML='<form id="quickForm"><div class="line"><h2>Đặt hàng nhanh</h2><button type="button" class="pill" id="quickClose">Đóng</button></div><div id="quickItems" style="display:grid;gap:8px;margin:10px 0"></div><p id="quickSummary" class="note"></p><label for="quickName">Họ và tên</label><input id="quickName" required maxlength="100" autocomplete="name"><label for="quickPhone">Số điện thoại</label><input id="quickPhone" required type="tel" maxlength="20" autocomplete="tel" inputmode="tel"><p class="muted">Shop sẽ xác nhận đơn và hỏi địa chỉ giao hàng qua Zalo hoặc WhatsApp.</p><button class="primary" type="submit" style="width:100%">Tạo đơn &amp; sao chép</button><p id="quickStatus" class="muted" role="status"></p><div class="quick-contact-actions"><button type="button" class="pill" id="quickBill">Xem ảnh bill</button></div><textarea id="quickMessage" readonly rows="7" hidden aria-label="Nội dung đơn hàng"></textarea><div class="quick-contact-actions"><a id="quickZalo" class="primary zalo" href="https://zalo.me/0963898871" target="_blank" rel="noopener noreferrer" hidden>Mở Zalo · Dán đơn</a><a id="quickWa" class="primary wa" href="https://wa.me/84963898871" target="_blank" rel="noopener noreferrer" hidden>Mở WhatsApp · Gửi đơn</a></div></form>';document.body.append(dlg);
  function projected(){const r=rows().map(p=>({sku:p.id,qty:p.qty,price:p.price}));if(current&&!r.some(x=>x.sku===current.id))r.push({sku:current.id,qty:1,price:current.price});return OrderCore.calc(r)}
  function update(){const t=totals(),p=projected();$('bottomTotal').textContent=money(p.total);$('v6Promo').textContent=p.count>=3?'Giảm 10% + freeship':p.count===2?'Freeship':p.count===1?'Gồm ship SPX 20K':'Chọn sản phẩm';$('v6CartCount').textContent=t.count?'('+t.count+')':''}
@@ -75,5 +75,6 @@
   }catch{if(dialog.open)status.textContent='Không tạo được ảnh. Vui lòng thử lại.'}
  }
  $('quickBill').onclick=()=>previewBill(billItems(),confirmedBill||{});decorateCart();
+ window.addEventListener('mini:variant',e=>{current=e.detail;update()});
  $('quickZalo').onclick=()=>track('zalo');$('quickWa').onclick=()=>track('whatsapp');update();
 })();

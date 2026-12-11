@@ -5,5 +5,5 @@
  copy.onclick=async()=>{try{await navigator.clipboard.writeText(link.value);msg.textContent='Đã sao chép link.'}catch(e){link.select();msg.textContent='Hãy sao chép link đã chọn.'}};
  native.onclick=async()=>{try{await navigator.share({title:activeName,url:link.value})}catch(e){if(e.name!=='AbortError')msg.textContent='Không thể mở chia sẻ. Hãy sao chép link.'}};
  save.onclick=()=>{const a=node('a');a.download='mini-decor-qr.png';a.href=canvas.toDataURL('image/png');a.click()};close.onclick=()=>dialog.close();
- const current=PRODUCTS.find(p=>new URL(p.url,location.origin).pathname.replace(/\/$/,'')===location.pathname.replace(/\/$/,''));const detail=document.getElementById('detailFav');if(current&&detail){const b=node('button','Chia sẻ / QR');b.className='pill';b.onclick=()=>window.showProductShare(current);detail.after(b)}
+ const current=PRODUCTS.find(p=>new URL(p.url,location.origin).pathname.replace(/\/$/,'')===location.pathname.replace(/\/$/,''));const detail=document.getElementById('detailFav');if(current&&detail){const b=node('button','Chia sẻ / QR');b.className='pill';b.onclick=()=>window.showProductShare(window.miniSelectedVariant||current);detail.after(b)}
 })();
