@@ -1,5 +1,5 @@
 (()=>{
- const en=document.documentElement.lang==='en',list=en?EN_PRODUCTS:PRODUCTS,group='GX-MOUSEPAD-V1',variants=list.filter(p=>p.productGroup===group);
+ const en=document.documentElement.lang==='en',list=en?EN_PRODUCTS:PRODUCTS,group=document.querySelector('.gx-variant-picker')?.dataset.productGroup||'GX-MOUSEPAD-V1',variants=list.filter(p=>p.productGroup===group);
  const picker=document.querySelector('.gx-variant-picker');if(!picker||!variants.length)return;
  const byPath=path=>variants.find(p=>p.url.replace(/\/$/,'')===path.replace(/\/$/,''));
  let selected=byPath(location.pathname);if(!selected)return;
@@ -16,11 +16,11 @@
   const name=p.shortName.replace(/ · [SL]$/,'').replace(/^GX\d\d /,''),dim=p.variantSize==='S'?(en?'20.5 × 24.5 cm':'20,5 × 24,5 cm'):(en?'25.5 × 30.5 cm':'25,5 × 30,5 cm');
   if(description)description.textContent=en?'Vietnamese nostalgic mousepad featuring '+name+', size '+dim+'. Illustrative mockup; contact us to confirm availability.':p.description;
   const dd=detail?.querySelectorAll('dd');if(dd?.length>=2){dd[0].textContent=code(p)+' – '+name;dd[1].textContent=dim}
-  const note=detail?.querySelector('p');if(note)note.textContent=(code(p)==='GX04'?(en?'Portrait layout.':'Bố cục dọc.'):(en?'Landscape layout.':'Bố cục ngang.'))+(en?' Contact us to confirm availability and lead time.':' Liên hệ shop xác nhận thời gian và khả năng cung cấp.');
+  const note=detail?.querySelector('p');if(note)note.textContent=(group==='TT-MOUSEPAD-V1'?'':code(p)==='GX04'?(en?'Portrait layout.':'Bố cục dọc.'):(en?'Landscape layout.':'Bố cục ngang.'))+(en?' Contact us to confirm availability and lead time.':' Liên hệ shop xác nhận thời gian và khả năng cung cấp.');
   const crumb=document.querySelector('.breadcrumb');if(crumb&&crumb.lastChild?.nodeType===3)crumb.lastChild.textContent=' / '+p.id;
   const eyebrow=document.querySelector('.detail-layout .eyebrow');if(eyebrow)eyebrow.textContent=p.id+' · PHỤ KIỆN';
   const badge=document.querySelector('.layout .muted'); // language switch retains corresponding SKU
-  const lang=document.querySelector('a[hreflang="'+(en?'vi':'en')+'"]');if(lang){lang.href=en?p.vi:p.url.replace('/san-pham/lot-chuot-goc-xua-','/en/products/goc-xua-mousepad-')}
+  const lang=document.querySelector('a[hreflang="'+(en?'vi':'en')+'"]');if(lang){lang.href=en?p.vi:p.en||p.url.replace('/san-pham/lot-chuot-goc-xua-','/en/products/goc-xua-mousepad-')}
   const query=(en?'Hello Mini Decor, I would like to ask about ':'Chào Mini Decor, tôi muốn hỏi về ')+p.name+' ('+p.id+') '+location.origin+p.url;
   for(const a of document.querySelectorAll('#detailWa,#v13Wa,#contactPriority .contact-priority-whatsapp,[data-contact="whatsapp"]:not(#sendWa)'))a.href='https://wa.me/84963898871?text='+encodeURIComponent(query);
   if(!en){
