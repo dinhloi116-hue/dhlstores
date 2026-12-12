@@ -13,7 +13,7 @@ describe("checkout authentication UX", () => {
     expect(checkout).toContain("https://wa.me/84963898871");
     expect(checkout).not.toContain("emailConfirmed");
     expect(checkout).toContain("aria-invalid={Boolean(emailError)}");
-    expect(checkout).toContain("Đăng nhập Google/Gmail để lưu lịch sử đơn hàng");
+    expect(checkout).toContain("Đăng nhập để lưu đơn hàng");
     expect(checkout).toContain("onClick={() => startLogin()}");
   });
 

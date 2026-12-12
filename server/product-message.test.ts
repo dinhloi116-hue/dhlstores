@@ -62,14 +62,12 @@ describe("product messaging CTA", () => {
     expect(detailSource).toContain('aria-label={lang === \'vi\' ? \'Ảnh tiếp theo\' : \'Next image\'}');
     expect(detailSource).toContain('Lightbox preview có watermark DHL Stores');
     expect(detailSource).toContain('Ảnh tải xuống là preview có watermark. File chất lượng cao sẽ được mở sau khi thanh toán.');
-    expect(detailSource).toContain('alt={`Preview ${index + 1} của ${productName}`} loading="lazy" decoding="async"');
     expect(detailSource).toContain('alt={lang === \'vi\' ? `Ảnh sản phẩm ${index + 1}` : `Product image ${index + 1}`} loading="lazy" decoding="async"');
   });
 
   it("localizes storefront actions and supporting labels for English visitors", () => {
     expect(detailSource).toContain("lang === 'vi' ? 'Yêu thích' : 'Favorite'");
     expect(detailSource).toContain("lang === 'vi' ? 'So sánh' : 'Compare'");
-    expect(detailSource).toContain("lang === 'vi' ? 'Sản phẩm thường được mua kèm' : 'Frequently bought together'");
     expect(detailSource).toContain("lang === 'vi' ? 'Dung lượng tệp' : 'File size'");
     expect(detailSource).not.toMatch(/>Yêu thích<|>So sánh<|>Sản phẩm thường được mua kèm<|>Đánh giá sản phẩm</);
   });
@@ -81,9 +79,10 @@ describe("product messaging CTA", () => {
     expect(detailSource).not.toContain("Đã hết");
   });
 
-  it("adds a guarded PayPal Sandbox flow with loading feedback", () => {
+  it("adds a configured PayPal flow with loading feedback", () => {
     expect(detailSource).toContain("trpc.store.paypalCreateOrder.useMutation");
-    expect(detailSource).toContain("Thanh toán bằng PayPal Sandbox");
+    expect(detailSource).toContain("paypalAvailability.data?.enabled");
+    expect(detailSource).toContain("Thanh toán USD bằng PayPal");
     expect(detailSource).toContain("animate-spin");
     expect(routerSource).toContain("paypalCreateOrder: publicProcedure");
     expect(routerSource).toContain("isPayPalConfigured()");

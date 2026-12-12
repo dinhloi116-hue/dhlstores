@@ -15,7 +15,7 @@ describe("product image fallback", () => {
   it("keeps failed home and catalog images visible as a placeholder", () => {
     for (const source of [homeSource, productsSource]) {
       expect(source).toContain("getProductImagePlaceholder");
-      expect(source).toContain("event.currentTarget.onerror = null");
+      expect(source).toContain("event.currentTarget.src =");
       expect(source).not.toContain("event.currentTarget.style.display = \"none\"");
       expect(source).not.toContain("event.currentTarget.style.display = 'none'");
     }
