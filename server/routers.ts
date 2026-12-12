@@ -12,7 +12,7 @@ import { storagePut } from "./storage";
 import { checkSapoProductReadConnection, pullSapoInventoryBySku } from "./sapo";
 import { invokeLLM } from "./_core/llm";
 import { resolveStoreLocale } from "./locale";
-import { capturePayPalOrder, createPayPalOrder, isPayPalConfigured } from "./paypal";
+import { capturePayPalOrder, createPayPalOrder, isPayPalConfigured, paypalMode } from "./paypal";
 
 const LOCAL_SESSION_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1_000;
 const localUsernameSchema = z.string().trim().min(3, "Tên đăng nhập cần có ít nhất 3 ký tự").max(32, "Tên đăng nhập tối đa 32 ký tự").regex(/^[a-zA-Z0-9_]+$/, "Tên đăng nhập chỉ gồm chữ cái, số và dấu gạch dưới");
@@ -604,29 +604,31 @@ export const appRouter = router({
         return { ...order, qrUrl, paymentFlow: order.hasPhysicalItems ? "manual_techcombank" as const : "sepay_vietinbank" as const };
       }),
 
+    paypalAvailability: publicProcedure.query(() => ({ enabled: isPayPalConfigured(), mode: paypalMode })),
+
     paypalCreateOrder: publicProcedure
       .input(z.object({
         item: z.object({ productId: z.number().int().positive(), quantity: z.number().int().positive().max(99), variantId: z.number().int().positive().optional(), attributes: z.string().max(255).optional() }),
         email: z.string().trim().email().optional(), amountUsd: z.number().positive().max(10_000), returnUrl: z.string().url(), cancelUrl: z.string().url(),
       }))
       .mutation(async ({ ctx, input }) => {
-        if (!isPayPalConfigured()) throw new TRPCError({ code: "PRECONDITION_FAILED", message: "PayPal Sandbox chưa được cấu hình credentials." });
+        if (!isPayPalConfigured()) throw new TRPCError({ code: "PRECONDITION_FAILED", message: "PayPal chưa được cấu hình." });
         const user = await resolveStoreUser(ctx);
         const product = await db.getProductById(input.item.productId);
-        if (!product || product.type !== "digital") throw new TRPCError({ code: "BAD_REQUEST", message: "PayPal Sandbox hiện chỉ áp dụng cho sản phẩm digital." });
-        const expectedAmount = Number(product.priceUsd || 0) * input.item.quantity;
-        if (!expectedAmount || Math.abs(expectedAmount - input.amountUsd) > 0.01) throw new TRPCError({ code: "BAD_REQUEST", message: "Giá PayPal không khớp với giá USD của sản phẩm." });
-        const order = await db.createOrder(user.id, { totalAmount: 0, paypalAmountUsd: expectedAmount, customerEmail: input.email || user.email || undefined, items: [{ ...input.item, price: 0 }], clearCart: false });
+        if (!product || product.type !== "digital") throw new TRPCError({ code: "BAD_REQUEST", message: "PayPal hiện chỉ áp dụng cho file số." });
+        const expectedAmount = Number((Number(product.priceUsd || 0) * input.item.quantity).toFixed(2));
+        if (!expectedAmount || expectedAmount > 10_000 || expectedAmount !== Number(input.amountUsd.toFixed(2))) throw new TRPCError({ code: "BAD_REQUEST", message: "Giá PayPal không khớp với giá USD của sản phẩm." });
+        const order = await db.createOrder(user.id, { totalAmount: 0, paypalAmountUsd: expectedAmount, paypalMode, customerEmail: input.email || user.email || undefined, items: [{ ...input.item, price: 0 }], clearCart: false });
         try {
           const returnUrl = new URL(input.returnUrl);
           returnUrl.searchParams.set("paypal_local_order_id", String(order.orderId));
           const cancelUrl = new URL(input.cancelUrl);
           cancelUrl.searchParams.set("paypal_local_order_id", String(order.orderId));
           const paypal = await createPayPalOrder({ amountUsd: expectedAmount, referenceId: order.orderCode, returnUrl: returnUrl.toString(), cancelUrl: cancelUrl.toString(), description: product.name });
-          return { ...order, ...paypal, paymentFlow: "paypal_sandbox" as const };
+          return { ...order, ...paypal, paymentFlow: "paypal" as const };
         } catch (error) {
           await db.cancelPendingOrderForUser(user.id, order.orderId);
-          const message = error instanceof Error && error.message === "PAYPAL_NOT_CONFIGURED" ? "PayPal Sandbox chưa được cấu hình credentials." : "Không thể tạo phiên PayPal Sandbox. Vui lòng thử lại.";
+          const message = error instanceof Error && error.message === "PAYPAL_NOT_CONFIGURED" ? "PayPal chưa được cấu hình." : "Không thể tạo phiên thanh toán PayPal. Vui lòng thử lại.";
           throw new TRPCError({ code: "BAD_REQUEST", message });
         }
       }),
@@ -634,13 +636,16 @@ export const appRouter = router({
     paypalCaptureOrder: publicProcedure
       .input(z.object({ orderId: z.number().int().positive(), paypalOrderId: z.string().min(8).max(80) }))
       .mutation(async ({ ctx, input }) => {
-        if (!isPayPalConfigured()) throw new TRPCError({ code: "PRECONDITION_FAILED", message: "PayPal Sandbox chưa được cấu hình credentials." });
+        if (!isPayPalConfigured()) throw new TRPCError({ code: "PRECONDITION_FAILED", message: "PayPal chưa được cấu hình." });
         const user = await resolveStoreUser(ctx);
         const order = await db.getOrderPaymentForUser(user.id, input.orderId);
         if (!order) throw new TRPCError({ code: "NOT_FOUND", message: "Không tìm thấy đơn PayPal." });
         try {
-          const capture = await capturePayPalOrder(input.paypalOrderId);
-          return await db.confirmPayPalPayment({ orderId: input.orderId, paypalOrderId: capture.paypalOrderId, captureId: capture.captureId, amountUsd: capture.amountUsd });
+          if (order.paymentMethod !== `paypal_${paypalMode}` || order.hasPhysicalItems) throw new Error("PAYPAL_ORDER_MISMATCH");
+          if (order.paymentStatus === "paid") return { success: true as const, orderId: order.id, paymentStatus: "paid" as const };
+          if (order.status !== "pending" || order.paymentStatus !== "pending") throw new Error("PAYPAL_ORDER_NOT_PENDING");
+          const capture = await capturePayPalOrder(input.paypalOrderId, order.orderCode, Number(order.totalAmount) / 2);
+          return await db.confirmPayPalPayment({ orderId: input.orderId, paypalOrderId: capture.paypalOrderId, captureId: capture.captureId, amountUsd: capture.amountUsd, mode: paypalMode });
         } catch (error) {
           const message = error instanceof Error ? error.message : "PAYPAL_CAPTURE_FAILED";
           const messages: Record<string, string> = { PAYPAL_PAYMENT_PENDING: "PayPal vẫn đang xử lý; link tải chưa được mở.", PAYPAL_CAPTURE_NOT_COMPLETED: "PayPal chưa xác nhận thanh toán hoàn tất.", PAYPAL_AMOUNT_MISMATCH: "Số tiền PayPal không khớp với đơn hàng." };

@@ -2525,6 +2525,7 @@ export async function clearCart(userId: number) {
 export async function createOrder(userId: number, data: {
   totalAmount: number;
   paypalAmountUsd?: number;
+  paypalMode?: "live" | "sandbox";
   internationalPricing?: boolean;
   items: Array<{ productId: number; quantity: number; price: number; variantId?: number; attributes?: string; fulfillmentMode?: 'in_stock' | 'preorder' }>;
   discountCode?: string;
@@ -2608,7 +2609,7 @@ export async function createOrder(userId: number, data: {
         await transaction.insert(inventoryMovements).values({ productId: claim.productId, variantId: claim.variantId, quantityBefore: quantityAfter + claim.quantity, quantityAfter, reason: inventoryReason, performedByUserId: inventoryPerformedByUserId });
       }
       const inserted = await transaction.insert(ordersTable).values({
-        userId, orderCode, totalAmount: verifiedTotal.toFixed(2), status: "pending", paymentStatus: "pending", paymentMethod: hasPhysicalItems ? "techcombank_manual" : "sepay_vietqr",
+        userId, orderCode, totalAmount: verifiedTotal.toFixed(2), status: "pending", paymentStatus: "pending", paymentMethod: data.paypalMode ? `paypal_${data.paypalMode}` : hasPhysicalItems ? "techcombank_manual" : "sepay_vietqr",
         discountCode: discount.code, discountAmount: totalDiscountAmount.toFixed(2),
         customerEmail: data.customerEmail?.trim().toLowerCase() || null,
         shippingName: data.shipping?.name ?? null, shippingPhone: data.shipping?.phone ?? null, shippingAddress: data.shipping?.address ?? null, shippingNote: data.shipping?.note ?? null,
@@ -2637,7 +2638,7 @@ export async function createOrder(userId: number, data: {
   }
   const orderId = nextOrderId++;
   memoryOrders.unshift({
-    id: orderId, userId, orderCode, totalAmount: verifiedTotal.toString(), status: "pending", paymentStatus: "pending", paymentMethod: hasPhysicalItems ? "techcombank_manual" : "sepay_vietqr", discountCode: discount.code, discountAmount: totalDiscountAmount.toFixed(2),
+    id: orderId, userId, orderCode, totalAmount: verifiedTotal.toString(), status: "pending", paymentStatus: "pending", paymentMethod: data.paypalMode ? `paypal_${data.paypalMode}` : hasPhysicalItems ? "techcombank_manual" : "sepay_vietqr", discountCode: discount.code, discountAmount: totalDiscountAmount.toFixed(2),
     customerEmail: data.customerEmail?.trim().toLowerCase() || null, confirmationEmailClaimedAt: null, confirmationEmailSentAt: null,
     shippingName: data.shipping?.name ?? null, shippingPhone: data.shipping?.phone ?? null, shippingAddress: data.shipping?.address ?? null, shippingNote: data.shipping?.note ?? null,
     shippingMethod: hasPhysicalItems ? shipping.code : null, shippingFee: shipping.fee.toFixed(2), shippingWeightGrams, hasPhysicalItems, hasPreorderItems, preorderDiscountAmount: preorderDiscountAmount.toFixed(2), preorderEstimatedDays: hasPreorderItems ? "7–10 ngày" : null, trackingStage: "ordered", trackingUrl: null, isDeleted: false, createdAt: new Date(),
@@ -3142,54 +3143,41 @@ export async function confirmPayPalPayment(input: {
   paypalOrderId: string;
   captureId: string;
   amountUsd: number;
+  mode: "live" | "sandbox";
 }) {
   const connection = await getDb();
   if (connection) {
-    const duplicate = await connection.select().from(paymentTransactions).where(and(
-      eq(paymentTransactions.provider, "paypal"),
-      eq(paymentTransactions.providerTransactionId, input.captureId),
-    )).limit(1);
-    if (duplicate[0]) {
-      await safeNotifyOrderPaidEmail(input.orderId);
-      return { success: true as const, alreadyProcessed: true };
-    }
-    const order = (await connection.select().from(ordersTable).where(and(
-      eq(ordersTable.id, input.orderId), eq(ordersTable.paymentStatus, "pending"),
-      eq(ordersTable.status, "pending"), eq(ordersTable.isDeleted, false),
-    )).limit(1))[0];
-    if (!order || order.hasPhysicalItems) throw new Error("PAYPAL_ORDER_NOT_PENDING");
-    const expectedUsd = Number(order.totalAmount) / 2;
-    if (!Number.isFinite(input.amountUsd) || Math.abs(expectedUsd - input.amountUsd) > 0.01) throw new Error("PAYPAL_AMOUNT_MISMATCH");
-    try {
-      await connection.insert(paymentTransactions).values({
+    await connection.transaction(async transaction => {
+      const [order] = await transaction.select().from(ordersTable)
+        .where(and(eq(ordersTable.id, input.orderId), eq(ordersTable.isDeleted, false))).for("update");
+      if (!order || order.hasPhysicalItems || order.paymentMethod !== `paypal_${input.mode}`) throw new Error("PAYPAL_ORDER_NOT_PENDING");
+      if (order.paymentStatus === "paid" && order.paymentReference === input.captureId) return;
+      if (order.status !== "pending" || order.paymentStatus !== "pending") throw new Error("PAYPAL_ORDER_NOT_PENDING");
+      if (Number(order.totalAmount) / 2 !== input.amountUsd) throw new Error("PAYPAL_AMOUNT_MISMATCH");
+
+      await transaction.insert(paymentTransactions).values({
         provider: "paypal", providerTransactionId: input.captureId, orderId: order.id,
-        transferAmount: input.amountUsd.toFixed(2), transferContent: `PayPal order ${input.paypalOrderId}`, gateway: "PayPal Sandbox",
+        transferAmount: input.amountUsd.toFixed(2), transferContent: `PayPal order ${input.paypalOrderId}`, gateway: input.mode === "live" ? "PayPal" : "PayPal Sandbox",
       });
-    } catch {
-      await safeNotifyOrderPaidEmail(input.orderId);
-      return { success: true as const, alreadyProcessed: true };
-    }
-    const updated = await connection.update(ordersTable).set({
-      status: "completed", paymentStatus: "paid", paymentMethod: "paypal_sandbox",
-      paymentReference: input.captureId, paymentConfirmedAt: new Date(),
-    }).where(and(eq(ordersTable.id, order.id), eq(ordersTable.paymentStatus, "pending"), eq(ordersTable.status, "pending")));
-    if (Number(updated[0]?.affectedRows ?? 0) !== 1) throw new Error("PAYPAL_ORDER_NOT_PENDING");
-    if (order.discountCode) await connection.update(discountCodes).set({ usedCount: sql`${discountCodes.usedCount} + 1` }).where(eq(discountCodes.code, order.discountCode));
-    await safeNotifyOrderPaidEmail(order.id);
-    return { success: true as const, orderId: order.id, paymentStatus: "paid" as const };
+      await transaction.update(ordersTable).set({
+        status: "completed", paymentStatus: "paid", paymentReference: input.captureId, paymentConfirmedAt: new Date(),
+      }).where(eq(ordersTable.id, order.id));
+    });
+    await safeNotifyOrderPaidEmail(input.orderId);
+    return { success: true as const, orderId: input.orderId, paymentStatus: "paid" as const };
   }
   const duplicateKey = `paypal:${input.captureId}`;
   const duplicateOrderId = memoryProcessedTransactions.get(duplicateKey);
   if (duplicateOrderId) {
-    await safeNotifyOrderPaidEmail(duplicateOrderId);
-    return { success: true as const, alreadyProcessed: true };
+    if (duplicateOrderId !== input.orderId) throw new Error("PAYPAL_ORDER_MISMATCH");
+    return { success: true as const, orderId: input.orderId, paymentStatus: "paid" as const };
   }
   const order = memoryOrders.find(item => item.id === input.orderId && !item.isDeleted && !item.hasPhysicalItems && item.status === "pending" && item.paymentStatus === "pending");
   if (!order) throw new Error("PAYPAL_ORDER_NOT_PENDING");
   const expectedUsd = Number(order.totalAmount) / 2;
   if (Math.abs(expectedUsd - input.amountUsd) > 0.01) throw new Error("PAYPAL_AMOUNT_MISMATCH");
   memoryProcessedTransactions.set(duplicateKey, order.id);
-  order.status = "completed"; order.paymentStatus = "paid"; order.paymentMethod = "paypal_sandbox"; order.paymentReference = input.captureId; order.paymentConfirmedAt = new Date();
+  order.status = "completed"; order.paymentStatus = "paid"; order.paymentMethod = `paypal_${input.mode}`; order.paymentReference = input.captureId; order.paymentConfirmedAt = new Date();
   if (order.discountCode) {
     const discount = memoryDiscountCodes.find(item => item.code === order.discountCode);
     if (discount) discount.usedCount += 1;
