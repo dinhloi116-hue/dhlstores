@@ -2,7 +2,7 @@ import { nanoid } from "nanoid";
 import { z } from "zod";
 import * as db from "../db";
 import { storagePut } from "../storage";
-import { adminProcedure, ownerProcedure, router } from "../_core/trpc";
+import { adminProcedure, catalogProcedure, ownerProcedure, router } from "../_core/trpc";
 import { parseExcelProducts, toOptionGroups } from "../excelProductImport";
 import { isNationalTeamPlayerProduct, isPlayerProduct, CLUB_PLAYER_CATEGORY, NATIONAL_TEAM_PLAYER_CATEGORY } from "../catalogAutoCategorization";
 
@@ -121,17 +121,17 @@ async function materializeImportedImages(product: Awaited<ReturnType<typeof read
 }
 
 export const catalogAdminRouter = router({
-  categories: adminProcedure.query(() => db.getAdminCategories()),
+  categories: catalogProcedure.query(() => db.getAdminCategories()),
   createCategory: ownerProcedure.input(categoryInput).mutation(({ input }) => db.createCategory(input)),
   updateCategory: ownerProcedure.input(z.object({ categoryId: z.number().int().positive(), data: categoryInput })).mutation(({ input }) =>
     db.updateCategory(input.categoryId, input.data),
   ),
 
-  products: adminProcedure.query(() => db.getAdminProducts()),
-  createProduct: adminProcedure.input(productInput).mutation(({ input }) =>
+  products: catalogProcedure.query(() => db.getAdminProducts()),
+  createProduct: catalogProcedure.input(productInput).mutation(({ input }) =>
     db.createProduct({ ...input, price: String(input.price), priceUsd: input.priceUsd === undefined ? undefined : String(input.priceUsd), fileUrl: input.fileUrl || undefined, videoUrl: input.videoUrl || undefined, fileSize: input.fileSize || undefined, specs: input.specs || undefined, supplierUrl: input.supplierUrl || undefined }),
   ),
-  updateProduct: adminProcedure.input(z.object({ productId: z.number().int().positive(), data: productInput })).mutation(({ input }) =>
+  updateProduct: catalogProcedure.input(z.object({ productId: z.number().int().positive(), data: productInput })).mutation(({ input }) =>
     db.updateProduct(input.productId, {
       ...input.data,
       price: String(input.data.price),
@@ -148,13 +148,13 @@ export const catalogAdminRouter = router({
     db.deleteProduct(input.productId),
   ),
 
-  productVariants: adminProcedure.input(z.object({ productId: z.number().int().positive().optional() }).optional()).query(({ input }) =>
+  productVariants: catalogProcedure.input(z.object({ productId: z.number().int().positive().optional() }).optional()).query(({ input }) =>
     db.getAdminProductVariants(input?.productId),
   ),
-  createProductVariant: adminProcedure.input(productVariantInput).mutation(({ input }) =>
+  createProductVariant: catalogProcedure.input(productVariantInput).mutation(({ input }) =>
     db.createProductVariant({ ...input, priceAdjustment: String(input.priceAdjustment), costPrice: String(input.costPrice) }),
   ),
-  updateProductVariant: adminProcedure.input(z.object({
+  updateProductVariant: catalogProcedure.input(z.object({
     variantId: z.number().int().positive(),
     data: productVariantInput.omit({ productId: true }),
   })).mutation(({ input }) =>
@@ -163,7 +163,7 @@ export const catalogAdminRouter = router({
   deleteProductVariant: adminProcedure.input(z.object({ variantId: z.number().int().positive() })).mutation(({ input }) =>
     db.deleteProductVariant(input.variantId),
   ),
-  bulkUpdateProductVariants: adminProcedure.input(z.object({
+  bulkUpdateProductVariants: catalogProcedure.input(z.object({
     productId: z.number().int().positive(),
     changes: z.array(z.object({
       variantId: z.number().int().positive(),
@@ -266,7 +266,7 @@ export const catalogAdminRouter = router({
   }),
 
   media: adminProcedure.query(() => db.getMediaAssets()),
-  uploadMedia: adminProcedure.input(z.object({
+  uploadMedia: catalogProcedure.input(z.object({
     fileName: z.string().trim().min(1).max(255),
     mimeType: z.string().trim().min(3).max(128),
     base64: z.string().min(1),

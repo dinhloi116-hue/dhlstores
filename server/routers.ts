@@ -1,7 +1,7 @@
 import { COOKIE_NAME } from "@shared/const";
 import { getSessionCookieOptions } from "./_core/cookies";
 import { systemRouter } from "./_core/systemRouter";
-import { adminProcedure, publicProcedure, protectedProcedure, ownerProcedure, router } from "./_core/trpc";
+import { adminProcedure, catalogProcedure, publicProcedure, protectedProcedure, ownerProcedure, router } from "./_core/trpc";
 import { z } from "zod";
 import * as db from "./db";
 import { TRPCError } from "@trpc/server";
@@ -226,9 +226,9 @@ export const appRouter = router({
         throw error;
       }
     }),
-    inventory: adminProcedure.query(() => db.getInventoryBoard()),
-    inventoryMovements: adminProcedure.query(() => db.getInventoryMovements()),
-    bulkSetInventory: adminProcedure.input(z.object({ changes: z.array(z.object({ target: z.enum(["product", "variant"]), id: z.number().int().positive(), stock: z.number().int().min(0).max(999_999) })).min(1).max(100), reason: z.string().trim().min(3).max(255) })).mutation(({ ctx, input }) => db.bulkSetInventory({ ...input, performedByUserId: ctx.user!.id })),
+    inventory: catalogProcedure.query(() => db.getInventoryBoard()),
+    inventoryMovements: catalogProcedure.query(() => db.getInventoryMovements()),
+    bulkSetInventory: catalogProcedure.input(z.object({ changes: z.array(z.object({ target: z.enum(["product", "variant"]), id: z.number().int().positive(), stock: z.number().int().min(0).max(999_999) })).min(1).max(100), reason: z.string().trim().min(3).max(255) })).mutation(({ ctx, input }) => db.bulkSetInventory({ ...input, performedByUserId: ctx.user!.id })),
     siteSettings: ownerProcedure.query(() => db.getSiteSettings()),
     uploadWithdrawalQr: ownerProcedure.input(z.object({ fileName: z.string().trim().min(1).max(255), mimeType: z.enum(["image/jpeg", "image/png", "image/webp"]), base64: z.string().min(1) })).mutation(async ({ ctx, input }) => {
       const buffer = Buffer.from(input.base64, "base64");
@@ -837,7 +837,7 @@ export const appRouter = router({
       return db.getAdminProductDownloadLinks();
     }),
 
-    saveProductDownloadLink: protectedProcedure
+    saveProductDownloadLink: catalogProcedure
       .input(z.object({
         productId: z.number().int().positive(),
         driveUrl: z.string().url().refine(value => {

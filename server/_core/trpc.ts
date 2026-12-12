@@ -1,6 +1,8 @@
 import { NOT_ADMIN_ERR_MSG, UNAUTHED_ERR_MSG } from '@shared/const';
 import { initTRPC, TRPCError } from "@trpc/server";
 import superjson from "superjson";
+import { createHash, timingSafeEqual } from "node:crypto";
+import { getDb, getUserByUsername } from "../db";
 import type { TrpcContext } from "./context";
 import { ENV } from "./env";
 
@@ -56,5 +58,33 @@ export const ownerProcedure = t.procedure.use(
       throw new TRPCError({ code: "FORBIDDEN", message: "Chỉ chủ cửa hàng mới có quyền thực hiện thao tác này" });
     }
     return next({ ctx: { ...ctx, user: ctx.user } });
+  }),
+);
+
+// Only procedures that explicitly opt in accept this credential. It never
+// creates a session or supplies an identity to the general request context.
+export const catalogProcedure = t.procedure.use(
+  t.middleware(async ({ ctx, next }) => {
+    if (isOwnerIdentity(ctx.user)) return next({ ctx: { ...ctx, user: ctx.user! } });
+
+    const token = ctx.req.get("x-dhl-catalog-token");
+    const digest = process.env.DHL_CATALOG_TOKEN_SHA256;
+    const ownerUsername = process.env.DHL_CATALOG_OWNER_USERNAME;
+    if (!token || !/^[a-f0-9]{64}$/.test(token) || !digest ||
+        !/^[a-f0-9]{64}$/.test(digest) || !ownerUsername ||
+        !timingSafeEqual(createHash("sha256").update(token).digest(), Buffer.from(digest, "hex"))) {
+      throw new TRPCError({ code: "FORBIDDEN", message: NOT_ADMIN_ERR_MSG });
+    }
+
+    if (!(await getDb())) {
+      throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: "Catalog database unavailable" });
+    }
+
+    const owner = await getUserByUsername(ownerUsername);
+    if (!owner || owner.status !== "active" || !isOwnerIdentity(owner)) {
+      throw new TRPCError({ code: "FORBIDDEN", message: NOT_ADMIN_ERR_MSG });
+    }
+
+    return next({ ctx: { ...ctx, user: owner } });
   }),
 );
