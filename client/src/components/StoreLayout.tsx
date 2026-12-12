@@ -17,7 +17,7 @@ import { formatLocalizedPrice } from "@/lib/pricing";
 import { FIRST_CART_ADD_EVENT, FirstCartAddDetail } from "@/lib/cart-events";
 
 export default function StoreLayout({ children, hideCart = false }: { children: React.ReactNode; hideCart?: boolean }) {
-  const [location, setLocation] = useLocation();
+  const [location] = useLocation();
   const { user, isAuthenticated, logout } = useAuth();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [cartOpen, setCartOpen] = useState(false);
@@ -30,7 +30,6 @@ export default function StoreLayout({ children, hideCart = false }: { children: 
   const [accountNavPending, setAccountNavPending] = useState(false);
   const [comparedCount, setComparedCount] = useState(() => getComparedProductIds().length);
   const [imageSearchOpen, setImageSearchOpen] = useState(false);
-  const [mobileSearchQuery, setMobileSearchQuery] = useState("");
   const [imageSearchPreview, setImageSearchPreview] = useState<string | null>(null);
   const [imageSearchResults, setImageSearchResults] = useState<Array<{ productId: number; confidence: number; reason: string; product?: { id: number; name: string; slug: string; image?: string | null; price: string | number; type: string } }>>([]);
   const imageSearchMutation = trpc.store.imageSearch.useMutation({ onSuccess: result => { setImageSearchResults(result.matches as typeof imageSearchResults); if (!result.matches.length) toast.info(result.message); }, onError: error => toast.error(error.message) });
@@ -217,17 +216,16 @@ export default function StoreLayout({ children, hideCart = false }: { children: 
     <div className="min-h-screen flex flex-col bg-slate-50 pb-16 text-slate-900 font-sans selection:bg-sky-400 selection:text-slate-950 md:pb-0">
       {/* Mobile marketplace header */}
       <header className="sticky top-0 z-50 border-b border-stone-200 bg-white px-3 py-2 text-slate-950 lg:hidden">
-        <div className="mx-auto max-w-lg">
-          <div className="flex items-center gap-2">
-            <Link href="/" aria-label="DHL Stores" className="shrink-0 px-2 py-1 text-xs font-black leading-none text-slate-950">DHL<br /><span className="text-slate-950">STORES</span></Link>
-            <form className="flex min-w-0 flex-1 items-center gap-1 rounded-lg border border-stone-200 bg-stone-50 px-3 py-2 text-slate-700" onSubmit={event => { event.preventDefault(); const query = mobileSearchQuery.trim(); setLocation(query ? `/products?search=${encodeURIComponent(query)}` : "/products"); }}>
-              <Search className="h-5 w-5 shrink-0 text-slate-500" />
-              <input value={mobileSearchQuery} onChange={event => setMobileSearchQuery(event.target.value)} placeholder={lang === 'vi' ? 'Tìm áo, file, font...' : 'Search jerseys, files, fonts...'} className="min-w-0 flex-1 bg-transparent text-sm font-medium outline-none placeholder:text-slate-400" aria-label={lang === 'vi' ? 'Tìm kiếm sản phẩm' : 'Search products'} />
-              <button type="button" onClick={() => setImageSearchOpen(true)} aria-label={lang === 'vi' ? 'Tìm kiếm bằng hình ảnh' : 'Search by image'} className="rounded-lg p-1 text-slate-500 transition hover:bg-slate-100"><Camera className="h-5 w-5" /></button>
-            </form>
-            {!hideCart && <button type="button" onClick={() => setCartOpen(true)} aria-label={lang === 'vi' ? 'Mở giỏ hàng' : 'Open cart'} className="relative grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white/95 text-[#0b1f5e] shadow-sm transition active:scale-95"><ShoppingBag className="h-5 w-5" />{cartItemCount > 0 && <span className="absolute -right-1 -top-1 grid min-h-5 min-w-5 place-items-center rounded-full bg-sky-300 px-1 text-[10px] font-black text-slate-950">{cartItemCount > 99 ? '99+' : cartItemCount}</span>}</button>}
+        <div className="mx-auto flex max-w-2xl items-center justify-between gap-2">
+          <Link href="/" className="shrink-0 px-1 text-base font-black tracking-tight text-slate-950">DHL STORES</Link>
+          <div className="flex items-center gap-1">
+            <button type="button" onClick={() => setImageSearchOpen(true)} aria-label={lang === 'vi' ? 'Tìm kiếm bằng hình ảnh' : 'Search by image'} className="grid h-10 w-10 place-items-center rounded-lg hover:bg-slate-100"><Camera className="h-5 w-5" /></button>
+            <button type="button" onClick={toggleLanguage} aria-label={lang === 'vi' ? 'Chuyển sang tiếng Anh' : 'Switch to Vietnamese'} className="h-10 min-w-9 rounded-lg text-xs font-bold hover:bg-slate-100">{lang === 'vi' ? 'VI' : 'EN'}</button>
+            {!hideCart && <button type="button" onClick={() => setCartOpen(true)} aria-label={lang === 'vi' ? 'Mở giỏ hàng' : 'Open cart'} className="relative grid h-10 w-10 place-items-center rounded-lg hover:bg-slate-100">
+              <ShoppingBag className="h-5 w-5" />
+              {cartItemCount > 0 && <span className="absolute right-0 top-0 grid min-h-5 min-w-5 place-items-center rounded-full bg-slate-950 px-1 text-[10px] font-bold text-white">{cartItemCount}</span>}
+            </button>}
           </div>
-          <div className="mt-2 flex items-center justify-end px-1 text-xs font-semibold text-slate-700"><div className="flex items-center gap-2"><Link href="/orders" aria-label={lang === 'vi' ? 'Thông báo đơn hàng' : 'Order notifications'} className="relative rounded-md p-1 hover:bg-white/10"><Bell className="h-4 w-4" />{attentionOrderCount > 0 && <span className="absolute -right-1 -top-1 grid min-h-4 min-w-4 place-items-center rounded-full bg-sky-300 px-0.5 text-[8px] font-black text-slate-950">{attentionOrderCount > 9 ? '9+' : attentionOrderCount}</span>}</Link><Link href="/account" aria-label={lang === 'vi' ? 'Tài khoản' : 'Account'} className="flex max-w-[11rem] items-center gap-1 rounded-md p-1 hover:bg-white/10">{isAuthenticated && user ? (user.avatarUrl ? <img src={user.avatarUrl} alt="" className="h-5 w-5 rounded-full object-cover" /> : <span className="grid h-5 w-5 place-items-center rounded-full bg-sky-300 text-[9px] font-black text-slate-950">{userInitial}</span>) : <UserIcon className="h-4 w-4" />}{isAuthenticated && user ? <span className="flex min-w-0 flex-col leading-none"><span className="truncate">{displayUserName}</span><span className="mt-0.5 truncate text-[8px] font-medium text-white/65">{displayUserEmail}</span></span> : <span>{lang === 'vi' ? 'Tài khoản' : 'Account'}</span>}</Link></div></div>
         </div>
       </header>
 
