@@ -12,11 +12,10 @@ export function getStoragePreviewFallback(value?: string | null) {
   return `https://cuahangtoit-9a4r8wsz.manus.space${url}`;
 }
 
-/** Always use the public deployment for storage images so storefronts do not depend on a local proxy. */
+/** Prefer the current storefront’s storage proxy. Manus previews use their existing fallback. */
 export function getPublicImageUrl(value?: string | null) {
   const url = String(value || '').trim();
   if (!url) return '';
-  if (/^\/(?:manus-storage|storage)\//i.test(url)) return `https://cuahangtoit-9a4r8wsz.manus.space${url}`;
   return url;
 }
 
