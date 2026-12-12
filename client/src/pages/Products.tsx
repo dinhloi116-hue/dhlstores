@@ -2,7 +2,7 @@ import { useState, useEffect, useMemo } from "react";
 import { toast } from "sonner";
 import StoreLayout from "@/components/StoreLayout";
 import { trpc } from "@/lib/trpc";
-import { Link } from "wouter";
+import { Link, useSearch } from "wouter";
 import { translations, getClientLanguage, Language } from "@/lib/i18n";
 import { catalogDescription, catalogName } from "@/lib/catalogLocale";
 import { Button } from "@/components/ui/button";
@@ -35,7 +35,8 @@ export default function Products({ wholesaleOnly = false }: any) {
     addToCartMutation.mutate({ productId: product.id, quantity: 1 }, { onSuccess: () => { dispatchFirstCartAdd({ productName: catalogName(product, lang), itemCount: 1 }); toast.success(lang === 'vi' ? 'Đã thêm nhanh vào giỏ hàng' : 'Added to cart', { icon: <img src={product.image} alt="" className="h-8 w-8 rounded object-cover" /> }); } });
   };
 
-  const searchParams = new URLSearchParams(window.location.search);
+  const routeSearch = useSearch();
+  const searchParams = new URLSearchParams(routeSearch);
   const initialCategory = searchParams.get("categoryId") ? Number(searchParams.get("categoryId")) : undefined;
   const initialType = searchParams.get("type");
   const isPhysicalCatalog = wholesaleOnly || initialType === "physical";
@@ -46,6 +47,12 @@ export default function Products({ wholesaleOnly = false }: any) {
   const [selectedCategory, setSelectedCategory] = useState<number | undefined>(initialCategory);
   const [searchQuery, setSearchQuery] = useState<string>(searchParams.get("search") || "");
   const [debouncedSearchQuery, setDebouncedSearchQuery] = useState<string>("");
+  useEffect(() => {
+    const params = new URLSearchParams(routeSearch);
+    setSearchQuery(params.get("search") ?? "");
+    setSelectedCategory(params.has("categoryId") ? Number(params.get("categoryId")) : undefined);
+  }, [routeSearch]);
+
   const [sortBy, setSortBy] = useState<string>("default");
   const [minPrice, setMinPrice] = useState("");
   const [maxPrice, setMaxPrice] = useState("");
@@ -83,6 +90,7 @@ export default function Products({ wholesaleOnly = false }: any) {
   let products = (productsQuery.data || []).filter(product => {
     if (wholesaleOnly) return product.categorySlug === "si";
     if (product.categorySlug === "si") return false;
+    if (product.categorySlug === "do-thanh-ly" && selectedCategory !== product.categoryId) return false;
     return !isTypeScoped || product.type === (isPhysicalCatalog ? "physical" : "digital");
   });
   if (catalogQuickFilter === "digital") products = products.filter(product => product.type === "digital");
@@ -131,15 +139,12 @@ export default function Products({ wholesaleOnly = false }: any) {
 
   return (
     <StoreLayout>
-      <div className={`mx-auto flex max-w-[1600px] items-end justify-between gap-4 border-b px-4 py-5 sm:px-6 lg:px-8 2xl:px-10 ${isPhysicalCatalog ? 'border-sky-200 bg-[#f5f5f5]' : 'border-slate-200'}`}>
-        <div><p className="text-[10px] font-black uppercase tracking-[0.16em] text-sky-600">DHL Stores · {wholesaleOnly ? (lang === 'vi' ? 'Khu Sỉ' : 'Wholesale') : isPrintShop ? 'Shop áo in' : isPhysicalCatalog ? 'Shop hàng thể thao' : isDigitalCatalog ? 'Kho tải xuống' : 'Cửa hàng'}</p><h1 className="mt-1 font-display text-3xl font-black uppercase leading-none text-slate-900 sm:text-4xl">{wholesaleOnly ? (lang === 'vi' ? 'Trang bán Sỉ' : 'Wholesale') : isPrintShop ? (lang === 'vi' ? 'Shop áo in' : 'Printed apparel shop') : isPhysicalCatalog ? (lang === 'vi' ? 'Hàng thể thao' : 'Sports shop') : isDigitalCatalog ? (lang === 'vi' ? 'Tài nguyên số' : 'Digital resources') : (lang === 'vi' ? 'Tất cả sản phẩm' : 'All products')}</h1></div>
-        <p className="hidden max-w-sm text-right text-xs leading-relaxed text-slate-500 md:block">{wholesaleOnly ? (lang === 'vi' ? 'Khu riêng dành cho khách nhập hàng. Giá Sỉ chỉ hiện sau khi đăng nhập; MOQ và điều kiện từng sản phẩm nằm trong trang chi tiết.' : 'A separate area for wholesale buyers. Wholesale prices appear after sign-in; product detail shows MOQ and terms.') : isPrintShop ? (lang === 'vi' ? 'Khu vực áo in của cửa hàng. Chủ shop có thể thêm sản phẩm, ảnh, giá và SKU trong quản trị.' : 'Your printed apparel shop. Add products, images, prices, SKUs and stock from admin.') : isPhysicalCatalog ? (lang === 'vi' ? 'Chọn áo bóng đá, patch tay và nameset. Kiểm tra SKU, địa chỉ và phí SPX trước khi mua.' : 'Shop jerseys, patches and namesets with live SKU stock and SPX estimates.') : isDigitalCatalog ? (lang === 'vi' ? 'Chọn font, vector, file in, mockup và tài nguyên tải xuống. Thanh toán xong nhận link trong 7 ngày.' : 'Choose fonts, vectors, print files and downloadable assets. Get the link for 7 days after payment.') : (lang === 'vi' ? 'Chọn trước loại sản phẩm để lọc đúng cách nhận hàng và phương thức thanh toán.' : 'Choose a product type first to match delivery and payment.')}</p>
-      </div>
-
-      <div className={`mx-auto max-w-[1600px] px-4 py-6 sm:px-6 lg:px-8 2xl:px-10 ${isPhysicalCatalog ? 'bg-[#f5f5f5]' : ''}`}>
+      <div className="mx-auto max-w-7xl px-4 py-6 sm:px-8 sm:py-9">
+        <h1 className="mb-5 text-3xl font-black tracking-tight text-slate-950 sm:text-4xl">
+          {wholesaleOnly ? (lang === "vi" ? "Sản phẩm sỉ" : "Wholesale products") : isPrintShop ? (lang === "vi" ? "Áo in hình" : "Printed T-shirts") : isPhysicalCatalog ? (lang === "vi" ? "Áo bóng đá & phụ kiện" : "Football kits & accessories") : isDigitalCatalog ? (lang === "vi" ? "File thiết kế" : "Design files") : (lang === "vi" ? "Tất cả sản phẩm" : "All products")}
+        </h1>
         {/* Toolbar */}
-	        {isPhysicalCatalog && <div className="mb-3 flex items-center justify-between gap-3 rounded-xl border border-emerald-100 bg-emerald-50 px-3 py-2.5 text-xs text-emerald-900 sm:hidden"><span className="font-bold">{isPrintShop ? 'Shop áo in của tôi' : 'Mua hàng vật lý dễ hơn'}</span><span className="text-right text-[11px]">SPX · QR thanh toán</span></div>}
-        <div className={`bg-white border border-slate-200 p-3 sm:p-4 rounded-2xl mb-8 space-y-4 shadow-sm ${isPhysicalCatalog ? 'border-t-4 border-t-sky-500 sm:rounded-md' : ''}`}>
+        <div className={`bg-white border border-slate-200 p-3 sm:p-4 rounded-xl mb-4 space-y-3 ${isPhysicalCatalog ? '' : ''}`}>
           <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
             <div className="md:col-span-8 relative">
               <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
@@ -189,29 +194,16 @@ export default function Products({ wholesaleOnly = false }: any) {
             </div>
           </details>
         </div>
-        <section aria-labelledby="catalog-major-categories" className="mb-5 rounded-2xl border border-sky-100 bg-white p-3 shadow-sm sm:p-4">
-          <div className="mb-3 flex items-center justify-between gap-3">
-            <div>
-              <p className="text-[10px] font-black uppercase tracking-[0.18em] text-sky-600">DHL Stores</p>
-              <h2 id="catalog-major-categories" className="mt-0.5 text-base font-black text-slate-900 sm:text-lg">{lang === 'vi' ? 'Danh mục lớn' : 'Main categories'}</h2>
-            </div>
-            <span className="text-[11px] font-bold text-slate-500">{lang === 'vi' ? 'Chọn để lọc nhanh' : 'Choose to filter'}</span>
-          </div>
-          <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 snap-x sm:flex-wrap sm:overflow-visible">
-            <button type="button" onClick={() => setSelectedCategory(undefined)} className={`flex min-w-[128px] snap-start items-center gap-2 rounded-xl border px-3 py-2.5 text-left text-xs font-black transition hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 sm:min-w-0 ${selectedCategory === undefined ? 'border-sky-500 bg-sky-500 text-white shadow-md shadow-sky-100' : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-sky-300 hover:bg-sky-50'}`}>
-              <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg text-sm font-black ${selectedCategory === undefined ? 'bg-white/20 text-white' : 'bg-sky-100 text-sky-700'}`}>All</span>
-              <span>{t.allCategories}</span>
-            </button>
-            {categories.map(category => {
-              const categoryLabel = catalogName(category, lang);
-              return <button key={category.id} type="button" onClick={() => setSelectedCategory(category.id)} className={`flex min-w-[158px] snap-start items-center gap-2 rounded-xl border px-3 py-2.5 text-left text-xs font-black transition hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 sm:min-w-0 ${selectedCategory === category.id ? 'border-sky-500 bg-sky-500 text-white shadow-md shadow-sky-100' : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-sky-300 hover:bg-sky-50'}`}>
-                <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg text-sm font-black ${selectedCategory === category.id ? 'bg-white/20 text-white' : 'bg-sky-100 text-sky-700'}`}>{categoryLabel.trim().charAt(0).toUpperCase() || '•'}</span>
-                <span className="line-clamp-2">{categoryLabel}</span>
-              </button>;
-            })}
-          </div>
-        </section>
-        {!isCatalogLoading && <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs"><p className="text-slate-600">Hiển thị <span key={`${products.length}-${searchQuery}-${selectedCategory ?? 'all'}`} className="inline-block animate-in fade-in-0 slide-in-from-bottom-1 font-black text-slate-900">{products.length}</span> sản phẩm phù hợp</p>{hasActiveCatalogFilters && <Button type="button" variant="ghost" size="sm" onClick={clearCatalogFilters} className="h-7 px-2.5 text-xs font-black text-sky-700 transition hover:bg-sky-100 hover:text-sky-800"><span aria-hidden="true">×</span> Xóa bộ lọc</Button>}</div>}
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+          <label className="flex items-center gap-2 text-sm font-semibold">
+            {lang === "vi" ? "Danh mục" : "Category"}
+            <select value={selectedCategory ?? ""} onChange={event => setSelectedCategory(event.target.value ? Number(event.target.value) : undefined)} className="max-w-[58vw] rounded-lg border border-slate-200 bg-white px-2 py-2 text-sm font-medium">
+              <option value="">{t.allCategories}</option>
+              {categories.map(category => <option key={category.id} value={category.id}>{catalogName(category, lang)}</option>)}
+            </select>
+          </label>
+          {!isCatalogLoading && <span className="text-sm text-slate-500">{lang === "vi" ? `${products.length} sản phẩm` : `${products.length} products`}</span>}
+        </div>
 
         {/* Product Grid */}
         {isCatalogLoading ? (
@@ -241,21 +233,15 @@ export default function Products({ wholesaleOnly = false }: any) {
               const activeCardImage = hoverPreview?.productId === p.id ? cardGallery[hoverPreview.index % cardGallery.length] : productCardImage(p);
               return <div key={p.id} className="group relative" onMouseEnter={() => cardGallery.length > 1 && setHoverPreview({ productId: p.id, index: 1 })} onMouseLeave={() => setHoverPreview(current => current?.productId === p.id ? null : current)}>
               <Link href={`/product/${p.slug}`} className="block h-full">
-                  <div className={`dhl-hover-card flex h-full flex-col overflow-hidden border border-slate-200 bg-white ${isPhysicalCatalog ? 'rounded-2xl shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-sky-300 hover:shadow-lg' : ''}`}>
-                  <div className="group/media relative aspect-square overflow-hidden bg-[#0b1220] [background-image:linear-gradient(rgba(255,255,255,.06)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,.06)_1px,transparent_1px)] [background-size:22px_22px]">
-                    <div className="absolute inset-0 grid place-items-center p-6 text-center text-white/80"><div><p className="font-display text-2xl font-black uppercase leading-none text-white/90">DHL</p><p className="mt-1 text-[9px] font-black uppercase tracking-[0.22em] text-sky-300">{p.type === 'physical' ? 'Sports gear' : 'Resource file'}</p></div></div>
+                  <div className={`dhl-hover-card flex h-full flex-col overflow-hidden border border-slate-200 bg-white ${'rounded-xl transition-colors hover:border-slate-500'}`}>
+                  <div className="group/media relative aspect-square overflow-hidden bg-stone-50">
                     {activeCardImage ? <img key={activeCardImage} src={activeCardImage} alt={catalogName(p, lang)} loading={index < 4 ? "eager" : "lazy"} decoding="async" onError={event => { const fallback = getStoragePreviewFallback(activeCardImage); if (fallback && event.currentTarget.src !== fallback) event.currentTarget.src = fallback; else { event.currentTarget.onerror = null; event.currentTarget.src = getProductImagePlaceholder(lang === "vi" ? "Ảnh sản phẩm đang cập nhật" : "Product image updating"); } }} className={`relative z-10 h-full w-full transition-transform duration-300 group-hover/media:scale-105 motion-safe:animate-[dhl-card-image-in_220ms_ease-out] ${isPhysicalCatalog ? 'object-cover' : 'object-contain'}`} /> : <div className="relative z-10 grid h-full w-full place-items-center p-6 text-center text-white/75"><div><p className="font-display text-2xl font-black uppercase leading-none text-white/90">DHL</p><p className="mt-2 text-[10px] font-black uppercase tracking-[0.18em] text-sky-300">{lang === 'vi' ? 'Ảnh đang cập nhật' : 'Image updating'}</p></div></div>}
-                    {cardGallery.length > 1 && <div className="pointer-events-none absolute bottom-2 left-2 z-20 hidden items-center gap-1 rounded-full bg-slate-950/65 px-2 py-1 text-[9px] font-black text-white backdrop-blur-sm sm:flex" aria-label={lang === 'vi' ? `Đang xem ảnh ${((hoverPreview?.productId === p.id ? hoverPreview.index : 0) % cardGallery.length) + 1} trên ${cardGallery.length}` : `Preview image ${((hoverPreview?.productId === p.id ? hoverPreview.index : 0) % cardGallery.length) + 1} of ${cardGallery.length}`}><span className="text-sky-300">●</span>{((hoverPreview?.productId === p.id ? hoverPreview.index : 0) % cardGallery.length) + 1}/{cardGallery.length}</div>}
                   </div>
                   <div className={`flex flex-1 flex-col justify-between ${isPhysicalCatalog ? 'space-y-2 p-3 sm:p-4' : 'space-y-2 p-2.5 sm:space-y-3 sm:p-4'}`}>
                     <div>
-                      {p.type !== 'physical' && <Badge className="mb-2 bg-purple-100 px-2 py-0.5 text-[10px] font-bold text-purple-800">{lang === 'vi' ? 'Tài liệu số' : 'Digital asset'}</Badge>}
-                      <h3 className={`font-black text-slate-800 transition-colors group-hover:text-sky-600 line-clamp-2 leading-tight ${isPhysicalCatalog ? "text-[17px] text-center sm:text-sm" : "text-[12px] sm:text-xs"}`}>
+                      <h3 className={`font-semibold text-slate-900 group-hover:underline line-clamp-2 leading-snug ${isPhysicalCatalog ? "text-sm sm:text-base" : "text-sm sm:text-base"}`}>
                         {catalogName(p, lang)}
                       </h3>
-                      {!isPhysicalCatalog && <p className="mt-1 line-clamp-2 text-[10px] text-slate-500 sm:text-[11px]">
-                        {catalogDescription(p, lang)}
-                      </p>}
                     </div>
                     <div className="flex items-center justify-between pt-2 border-t border-slate-100">
                       <span className={`${isPhysicalCatalog ? 'text-[1.15rem] text-[#0759b8] text-center w-full' : 'text-sm text-sky-600'} font-black`}>
