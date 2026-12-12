@@ -90,8 +90,9 @@ export default function Home() {
   const productsQuery = trpc.store.products.useQuery({});
   const categoriesQuery = trpc.store.categories.useQuery();
   const allProducts = productsQuery.data || [];
+  const clearanceCount = allProducts.filter(product => product.categorySlug === "do-thanh-ly").length;
   const retailProducts = allProducts.filter(
-    product => product.categorySlug !== "si"
+    product => product.categorySlug !== "si" && product.categorySlug !== "do-thanh-ly"
   );
   const [hoverPreview, setHoverPreview] = useState<{
     productId: number;
@@ -304,6 +305,23 @@ export default function Home() {
   return (
     <StoreLayout>
       <div className="min-h-screen bg-[#f5f5f5]">
+        {clearanceCount > 0 && (
+          <Link href="/product/thanh-ly" className="block bg-gradient-to-r from-rose-700 via-red-600 to-orange-600 text-white hover:brightness-110 focus-visible:outline focus-visible:outline-4 focus-visible:-outline-offset-4 focus-visible:outline-yellow-200">
+            <div className="mx-auto flex max-w-[1600px] items-center justify-between gap-4 px-4 py-4 sm:px-8 sm:py-5">
+              <div className="flex items-center gap-3 sm:gap-5">
+                <Flame aria-hidden="true" className="h-9 w-9 shrink-0 fill-yellow-300 text-yellow-300 sm:h-12 sm:w-12" />
+                <div>
+                  <h2 className="text-3xl font-black uppercase leading-none text-yellow-200 sm:text-5xl">Thanh Lý</h2>
+                  <p className="mt-1.5 text-xs font-semibold sm:text-sm">{lang === "vi" ? `${clearanceCount} mẫu áo bóng đá giá thanh lý` : `${clearanceCount} football kits on clearance`}</p>
+                </div>
+              </div>
+              <span className="flex shrink-0 items-center gap-1.5 rounded-full bg-yellow-300 px-3 py-2 text-xs font-black text-rose-950 sm:px-5 sm:text-sm">
+                {lang === "vi" ? "Xem mẫu" : "View kits"}
+                <ArrowRight aria-hidden="true" className="h-4 w-4" />
+              </span>
+            </div>
+          </Link>
+        )}
         <section className="bg-gradient-to-r from-[#0875e1] via-[#0b1f5e] to-[#17b8f5] text-white">
           <div className="mx-auto max-w-[1600px] px-4 pb-4 pt-3 sm:px-6 lg:px-8">
             <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-bold text-white/90">
