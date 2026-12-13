@@ -33,11 +33,12 @@ function planPrices(rr,products,book,mode){let map=new Map(book.map(x=>[x.sku,x]
  rr.forEach((r,i)=>{if(skus[i]&&Number.isSafeInteger(r.qty)&&r.qty>0)count.set(skus[i],(count.get(skus[i])||0)+r.qty)});
  return rr.map((r,i)=>{let sku=skus[i];if(!sku||!r.qty)return {id:r.id,price:null,reason:'Chưa liên kết SKU'};let result=priceAt(map.get(sku),count.get(sku),mode);if(result.price!==null&&amount(r.cost)!==null&&result.price<r.cost)return {id:r.id,price:null,reason:'Giá thấp hơn vốn đã nhập'};return {id:r.id,sku,...result}})
 }
-function finances(d){let f=d.fields||{},rr=(d.rows||[]).filter(r=>r.qty>0&&(r.name||r.image||r.price>0)),sub=rr.reduce((n,r)=>n+r.price*r.qty,0),shipping=entered(f.shipping)??0,discount=f.discountMode==='percent'?Math.round(sub*Math.max(0,Math.min(100,Number(String(f.discount||'').replace(',','.'))||0))/100):(entered(f.discount)??0);discount=Math.min(sub,discount);
+function roundAdjustment(total,mode){return mode==='down1000'&&Number.isSafeInteger(total)&&total>=0?total%1000:0}
+function finances(d){let f=d.fields||{},rr=(d.rows||[]).filter(r=>r.qty>0&&(r.name||r.image||r.price>0)),sub=rr.reduce((n,r)=>n+r.price*r.qty,0),shipping=entered(f.shipping)??0,discount=f.discountMode==='percent'?Math.round(sub*Math.max(0,Math.min(100,Number(String(f.discount||'').replace(',','.'))||0))/100):(entered(f.discount)??0);discount=Math.min(sub,discount);let rounding=roundAdjustment(sub+shipping-discount,f.totalRound);discount+=rounding;
  let total=sub+shipping-discount,cost=0,missing=0;for(let r of rr){let c=amount(r.cost);if(c===null)missing++;else cost+=c*r.qty}
  let shipCost=entered(f.actualShipping),other=entered(f.otherFees),expenseKnown=shipCost!==null&&other!==null,expenses=(shipCost??0)+(other??0),gross=missing?null:sub-discount-cost,net=missing||!expenseKnown?null:total-cost-expenses,estimated=missing?null:total-cost-expenses;
  let known=['waiting','deposit','paid','sent'].includes(f.orderStatus),paid=known?(f.orderStatus==='paid'?total:Math.min(total,entered(f.paidAmount)??0)):0;
- return {count:rr.length,qty:rr.reduce((n,r)=>n+r.qty,0),sub,discount,total,revenue:sub-discount,shipping,cost,missing,shipCost,other,expenses,expenseKnown,gross,net,estimated,paid,due:known?Math.max(0,total-paid):0,unknown:known?0:total};
+ return {count:rr.length,qty:rr.reduce((n,r)=>n+r.qty,0),sub,discount,rounding,total,revenue:sub-discount,shipping,cost,missing,shipCost,other,expenses,expenseKnown,gross,net,estimated,paid,due:known?Math.max(0,total-paid):0,unknown:known?0:total};
 }
 function periodBounds(period,date){if(period==='all')return ['0000-01-01','9999-12-31'];if(!/^\d{4}-\d{2}(?:-\d{2})?$/.test(date||''))return null;
  if(period==='month'){let m=date.slice(0,7);let [y,n]=m.split('-').map(Number);if(n<1||n>12)return null;return [m+'-01',m+'-'+String(new Date(Date.UTC(y,n,0)).getUTCDate()).padStart(2,'0')]}
@@ -51,6 +52,6 @@ function dashboard(bills,products,period,date,shop,includeDraft=false){let range
  list.push(x);let day=daily.get(f.date)||{date:f.date,revenue:0,net:0,complete:0};day.revenue+=m.revenue;if(m.net!==null){day.net+=m.net;day.complete++}daily.set(f.date,day);
  for(let r of x.d.rows){if(!r.qty||!r.name&&!r.image&&!r.price)continue;let sku=resolveSKU(r,products),k=sku||'NAME:'+key(r.name||r.productId||'(ảnh)'),p=top.get(k)||{sku,name:r.name||'(Sản phẩm ảnh)',qty:0,sales:0};p.qty+=r.qty;p.sales+=r.qty*r.price;top.set(k,p)}}
  t.duplicates=duplicates;return {totals:t,range,list:list.sort((a,b)=>b.d.fields.date.localeCompare(a.d.fields.date)),top:[...top.values()].sort((a,b)=>b.qty-a.qty||b.sales-a.sales),daily:[...daily.values()].sort((a,b)=>a.date.localeCompare(b.date))}}
-const api={priceBook,priceAt,resolveSKU,planPrices,finances,periodBounds,dashboard,entered};
+const api={priceBook,priceAt,resolveSKU,planPrices,finances,periodBounds,dashboard,entered,roundAdjustment};
 if(typeof module==='object'&&module.exports)module.exports=api;else root.BillV20=api;
 })(globalThis);
