@@ -22,7 +22,8 @@ function priceAt(p,qty,mode='tier'){
  if(p.kind==='shirt'){if(mode!=='shirt')return {price:null,reason:'Áo: chọn chế độ giá sỉ áo'};index=0}
  let price=index<0?p.retail:p.tiers[index],label=p.kind==='shirt'?'Sỉ áo':index<0?'Lẻ':['2–9','10–24','25–49','50+'][index];
  if(price===null||price===undefined||p.cost===null)return {price:null,reason:'Thiếu giá/vốn '+label};
- if(price<p.cost)return {price:null,reason:'Giá '+label+' thấp hơn vốn'};
+ if(label==='Lẻ')price=Math.floor(price/1000)*1000;
+ if(price<p.cost)return {price:null,reason:'Giá '+label+' thấp hơn vốn sau làm tròn'};
  return {price,label};
 }
 function resolveSKU(r,products){let p=r.productId&&products.find(x=>x.id===r.productId);if(p&&(key(p.name)===key(r.name)||r.image&&r.image===p.image))return key(p.sku);
