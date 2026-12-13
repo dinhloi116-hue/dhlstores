@@ -7,6 +7,7 @@ import { registerOAuthRoutes } from "./oauth";
 import { registerStorageProxy } from "./storageProxy";
 import { registerSePayWebhook } from "../sepay";
 import { handleSapoInventoryHeartbeat } from "../sapo-scheduled";
+import { applyClearanceDecember13 } from "../migrations/clearance-2026-12-13";
 import { appRouter } from "../routers";
 import { createContext } from "./context";
 import { serveStatic, setupVite } from "./vite";
@@ -31,6 +32,7 @@ async function findAvailablePort(startPort: number = 3000): Promise<number> {
 }
 
 async function startServer() {
+  await applyClearanceDecember13().catch(error => console.error("Clearance inventory update failed:", error instanceof Error ? error.message.split("\n")[0] : "unknown error"));
   const app = express();
   const server = createServer(app);
   // Configure body parser with larger size limit for file uploads
