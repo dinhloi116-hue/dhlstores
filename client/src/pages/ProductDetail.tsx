@@ -1,3 +1,4 @@
+import { germanyLegendsListing, germanyLegendsPlayers, germanyLegendsSlug, germanyLegendsUrl } from "@shared/germany-legends-listing";
 import { useEffect, useMemo, useState } from "react";
 import vietnamAdminData from "@/data/vietnam-admin-2025.json";
 import StoreLayout from "@/components/StoreLayout";
@@ -139,16 +140,17 @@ export default function ProductDetail() {
   const productQuery = trpc.store.productBySlug.useQuery({ slug: lookupSlug }, { enabled: !!lookupSlug, retry: false });
   const product = productQuery.data;
   const productName = product ? catalogName(product, lang) : "";
+  const germanyListing = product?.slug === germanyLegendsSlug ? germanyLegendsListing[lang] : undefined;
   const productDescription = product ? catalogDescription(product, lang) : "";
   const productSpecs = product ? (lang === "en" ? product.specsEn || product.specs : product.specs) : "";
   const youtubeVideo = parseYouTubeUrl(product?.videoUrl);
   const sizeGuideRows = Array.from((productSpecs || "").matchAll(/\b(S|M|L|XL|XXL)\s+(\d+cm)\/([^/]+)\/([^.;]+kg)/gi)).map(match => ({ size: match[1].toUpperCase(), length: match[2], height: match[3], weight: match[4] }));
   useEffect(() => {
     if (!product) return;
-    const canonicalUrl = `${window.location.origin}/product/${product.slug}`;
+    const canonicalUrl = germanyListing ? germanyLegendsUrl : `${window.location.origin}/product/${product.slug}`;
     const imageUrl = product.gallery?.[0] || product.image;
-    const description = productDescription.slice(0, 160).trim() || `${productName} — DHL Stores`;
-    document.title = `${productName} | DHL Stores`;
+    const description = germanyListing?.meta ?? (productDescription.slice(0, 160).trim() || `${productName} — DHL Stores`);
+    document.title = germanyListing?.title ?? `${productName} | DHL Stores`;
     const setMeta = (name: string, content: string, property = false) => {
       const selector = property ? `meta[property="${name}"]` : `meta[name="${name}"]`;
       let element = document.head.querySelector<HTMLMetaElement>(selector);
@@ -157,12 +159,12 @@ export default function ProductDetail() {
     };
     setMeta("description", description);
     setMeta("og:type", "product", true);
-    setMeta("og:title", productName, true);
+    setMeta("og:title", germanyListing?.title ?? productName, true);
     setMeta("og:description", description, true);
     setMeta("og:url", canonicalUrl, true);
     setMeta("og:image", imageUrl, true);
     setMeta("twitter:card", "summary_large_image");
-    setMeta("twitter:title", productName);
+    setMeta("twitter:title", germanyListing?.title ?? productName);
     setMeta("twitter:description", description);
     setMeta("twitter:image", imageUrl);
     let canonical = document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]');
@@ -173,7 +175,7 @@ export default function ProductDetail() {
     if (!schema) { schema = document.createElement("script"); schema.id = "dhl-product-jsonld"; schema.type = "application/ld+json"; document.head.appendChild(schema); }
     schema.textContent = JSON.stringify(youtubeVideo ? { ...jsonLd, subjectOf: { "@type": "VideoObject", name: `${productName} — ${lang === "en" ? "product video" : "video giới thiệu"}`, description, thumbnailUrl: youtubeVideo.thumbnailUrl, embedUrl: youtubeVideo.embedUrl, contentUrl: youtubeVideo.watchUrl, uploadDate: new Date(product.createdAt).toISOString() } } : jsonLd);
     return () => { schema?.remove(); };
-  }, [product, productName, productDescription, youtubeVideo?.id]);
+  }, [product, productName, productDescription, germanyListing, lang, youtubeVideo?.id]);
   const productsQuery = trpc.store.products.useQuery({}, { staleTime: 60_000 });
   const variantsQuery = trpc.store.productVariants.useQuery({ productId: product?.id || 1 }, { enabled: Boolean(product?.id) });
   const wholesaleTiersQuery = trpc.store.productWholesaleTiers.useQuery({ productId: product?.id || 1 }, { enabled: Boolean(product?.id) });
@@ -750,11 +752,37 @@ export default function ProductDetail() {
         </div>
         {skuBatchSelector && <div className="mt-6 hidden lg:block">{skuBatchSelector}</div>}
         {!isHdFootballProduct && <section id="digital-description" className={`mt-6 grid gap-4 ${product.type === 'digital' ? 'bg-white p-5 shadow-sm sm:p-8' : ''}`}>
-{productDescription && <div className="order-3 lg:order-none">
+{germanyListing && <div className="mx-auto w-full max-w-4xl space-y-7 text-sm leading-7 text-slate-700 sm:text-base">
+              <p>{germanyListing.overview}</p>
+              <section>
+                <h2 className="mb-3 text-xl font-bold text-slate-950">{germanyListing.playersHeading}</h2>
+                <ul className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                  {germanyLegendsPlayers.map(([name, number]) => <li key={name} className="rounded-lg border border-slate-200 px-3 py-2">{name} <strong>{number}</strong></li>)}
+                </ul>
+                <p className="mt-3">{germanyListing.playersNote}</p>
+              </section>
+              <section>
+                <h2 className="mb-2 text-xl font-bold text-slate-950">{germanyListing.formatsHeading}</h2>
+                <dl className="divide-y divide-slate-200">
+                  {germanyListing.formats.map(([format, text]) => <div key={format} className="grid grid-cols-[3rem_1fr] gap-2 py-2"><dt className="font-bold text-slate-950">{format}</dt><dd>{text}</dd></div>)}
+                </dl>
+              </section>
+              <section>
+                <h2 className="mb-2 text-xl font-bold text-slate-950">{germanyListing.instructionsHeading}</h2>
+                <ol className="list-decimal space-y-2 pl-5">{germanyListing.steps.map(step => <li key={step}>{step}</li>)}</ol>
+              </section>
+              <section>
+                <h2 className="mb-2 text-xl font-bold text-slate-950">{germanyListing.faqHeading}</h2>
+                <dl className="space-y-3">
+                  {germanyListing.faq.map(([question, answer]) => <div key={question} className="rounded-lg border border-slate-200 p-3"><dt className="font-semibold text-slate-950">{question}</dt><dd className="mt-1">{answer}</dd></div>)}
+                </dl>
+              </section>
+            </div>}
+            {!germanyListing && productDescription && <div className="order-3 lg:order-none">
               {product.type === 'physical' && <details className="mt-3 border-y border-slate-200 bg-white px-4 py-3 sm:hidden"><summary className="cursor-pointer list-none text-base font-bold text-slate-800">{lang === 'vi' ? 'Thông số & Mô tả' : 'Details & description'} <span className="float-right text-slate-400">⌄</span></summary><p className="mt-3 text-sm leading-relaxed text-slate-600">{productDescription}</p></details>}
               <section className={`${product.type === 'physical' ? 'hidden sm:block' : ''} mt-4 rounded-xl border border-slate-200 bg-slate-50/70 p-4 ${product.type === 'digital' ? 'border-0 bg-white p-0' : ''}`}><div className="flex items-center justify-between gap-3"><h2 className="text-xs font-black uppercase tracking-wide text-slate-800">{lang === 'vi' ? 'Mô tả sản phẩm' : 'Product description'}</h2>{productDescription.length > 260 && <button type="button" onClick={() => setDescriptionExpanded(current => !current)} className="shrink-0 text-xs font-black text-sky-700 hover:text-sky-900">{descriptionExpanded ? (lang === 'vi' ? 'Thu gọn' : 'Show less') : (lang === 'vi' ? 'Xem thêm' : 'Read more')}</button>}</div><p className={`mt-2 text-xs leading-relaxed text-slate-600 sm:text-sm ${descriptionExpanded || product.type === 'digital' ? '' : 'line-clamp-5'}`}>{productDescription}</p></section>
             </div>}
-            {productSpecs && <section id="product-specs" className="hidden mt-4 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:block" aria-labelledby="product-specs-title"><div className="flex items-center justify-between gap-3"><h2 id="product-specs-title" className="text-xs font-black uppercase tracking-wide text-slate-800">{lang === "vi" ? "Thông số sản phẩm" : "Product specifications"}</h2><span className="rounded-full bg-sky-50 px-2 py-1 text-[10px] font-black text-sky-700">{lang === "vi" ? "VI" : "EN"}</span></div><p className="mt-2 whitespace-pre-line text-xs leading-relaxed text-slate-600 sm:text-sm">{productSpecs}</p></section>}
+            {!germanyListing && productSpecs && <section id="product-specs" className="hidden mt-4 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:block" aria-labelledby="product-specs-title"><div className="flex items-center justify-between gap-3"><h2 id="product-specs-title" className="text-xs font-black uppercase tracking-wide text-slate-800">{lang === "vi" ? "Thông số sản phẩm" : "Product specifications"}</h2><span className="rounded-full bg-sky-50 px-2 py-1 text-[10px] font-black text-sky-700">{lang === "vi" ? "VI" : "EN"}</span></div><p className="mt-2 whitespace-pre-line text-xs leading-relaxed text-slate-600 sm:text-sm">{productSpecs}</p></section>}
         </section>}
         {youtubeVideo && isHdFootballProduct && <section className="mt-3 rounded-xl border border-sky-200 bg-sky-50/60 p-3" aria-label={lang === "vi" ? "Video Shorts sản phẩm" : "Product Shorts video"}>
           <a href={youtubeVideo.watchUrl} target="_blank" rel="noreferrer" className="mb-2 inline-flex min-h-9 w-full items-center justify-center rounded-lg border border-sky-200 bg-white px-3 py-2 text-[11px] font-black text-sky-800 transition hover:bg-sky-100">{lang === "vi" ? "Mở video giới thiệu áo" : "Open jersey video"}</a>

@@ -1,3 +1,5 @@
+import { germanyLegendsCover, germanyLegendsListing, germanyLegendsSlug, germanyLegendsUrl } from "../../shared/germany-legends-listing";
+import { getProductBySlug } from "../db";
 import express, { type Express } from "express";
 import fs from "fs";
 import { type Server } from "http";
@@ -47,6 +49,50 @@ export async function setupVite(app: Express, server: Server) {
   });
 }
 
+function withGermanyLegendsMetadata(html: string, price: string) {
+  const { title, meta } = germanyLegendsListing.vi;
+  const escape = (text: string) => text.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+  const tags = {
+    description: meta,
+    "og:type": "product",
+    "og:url": germanyLegendsUrl,
+    "og:title": title,
+    "og:description": meta,
+    "og:locale": "vi_VN",
+    "og:locale:alternate": "en_US",
+    "og:image": germanyLegendsCover,
+    "twitter:title": title,
+    "twitter:description": meta,
+    "twitter:image": germanyLegendsCover,
+  };
+  for (const [key, value] of Object.entries(tags)) {
+    const attribute = key.startsWith("og:") ? "property" : "name";
+    html = html.replace(new RegExp(`<meta ${attribute}="${key}" content="[^"]*"\\s*/?>`),
+      `<meta ${attribute}="${key}" content="${escape(value)}" />`);
+  }
+  const schema = {
+    "@context": "https://schema.org",
+    "@type": "Product",
+    name: "Bộ tên số Đức Huyền thoại 2026–2027 – 8 mẫu SVG, PDF, EPS, PNG",
+    description: meta,
+    url: germanyLegendsUrl,
+    image: [germanyLegendsCover],
+    brand: { "@type": "Brand", name: "DHL SPORTS" },
+    offers: {
+      "@type": "Offer",
+      url: germanyLegendsUrl,
+      priceCurrency: "VND",
+      price,
+      availability: "https://schema.org/InStock",
+    },
+  };
+  return html
+    .replace('<html lang="en"', '<html lang="vi"')
+    .replace(/<title>[^<]*<\/title>/, `<title>${escape(title)}</title>`)
+    .replace(/<link rel="canonical" href="[^"]*"\s*\/?>/, `<link rel="canonical" href="${germanyLegendsUrl}" />`)
+    .replace("</head>", `<script id="dhl-product-jsonld" type="application/ld+json">${JSON.stringify(schema).replaceAll("<", "\\u003c")}</script></head>`);
+}
+
 export function serveStatic(app: Express) {
   const distPath =
     process.env.NODE_ENV === "development"
@@ -58,10 +104,21 @@ export function serveStatic(app: Express) {
     );
   }
 
+  const indexPath = path.resolve(distPath, "index.html");
+  const indexHtml = fs.readFileSync(indexPath, "utf8");
+  app.get([`/product/${germanyLegendsSlug}`, `/products/${germanyLegendsSlug}`], async (_req, res, next) => {
+    try {
+      const product = await getProductBySlug(germanyLegendsSlug);
+      if (!product) { next(); return; }
+      res.type("html").send(withGermanyLegendsMetadata(indexHtml, product.price));
+    } catch (error) {
+      next(error);
+    }
+  });
   app.use(express.static(distPath));
 
   // fall through to index.html if the file doesn't exist
   app.use("*", (_req, res) => {
-    res.sendFile(path.resolve(distPath, "index.html"));
+    res.sendFile(indexPath);
   });
 }
