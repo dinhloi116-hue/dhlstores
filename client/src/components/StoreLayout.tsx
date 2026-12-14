@@ -1,5 +1,7 @@
+import { departments } from "@/lib/departments";
+import { Shirt, Hash, BadgeCheck, Palette, Files, Flame } from "lucide-react";
 import React, { useState, useEffect } from "react";
-import { Link, useLocation } from "wouter";
+import { Link, useLocation, useSearch } from "wouter";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { startLogin } from "@/const";
 import { trpc } from "@/lib/trpc";
@@ -18,6 +20,8 @@ import { FIRST_CART_ADD_EVENT, FirstCartAddDetail } from "@/lib/cart-events";
 
 export default function StoreLayout({ children, hideCart = false }: { children: React.ReactNode; hideCart?: boolean }) {
   const [location] = useLocation();
+  const params = new URLSearchParams(useSearch());
+  const active = location === "/" ? "football" : location === "/products" ? params.get("department") || params.get("type") : location === "/product/thanh-ly" ? "sale" : null;
   const { user, isAuthenticated, logout } = useAuth();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [cartOpen, setCartOpen] = useState(false);
@@ -246,9 +250,7 @@ export default function StoreLayout({ children, hideCart = false }: { children: 
 
           {/* Navigation: go from a main department to its subcategories. */}
           <nav aria-label={lang === 'vi' ? 'Điều hướng chính' : 'Main navigation'} className="flex items-center gap-5 text-sm font-semibold text-slate-800">
-            <Link href="/products?type=physical" className="hover:underline">{lang === 'vi' ? 'Áo bóng đá' : 'Football kits'}</Link>
-            <Link href="/products?type=digital" className="hover:underline">{lang === 'vi' ? 'File thiết kế' : 'Design files'}</Link>
-            <Link href="/product/thanh-ly" className="text-rose-700 hover:underline">Thanh Lý</Link>
+            <Link href="/" className="hover:underline">{navHome}</Link>
             <Link href="/tools" className="hover:underline">{lang === 'vi' ? 'Công cụ' : 'Tools'}</Link>
           </nav>
 
@@ -433,7 +435,7 @@ export default function StoreLayout({ children, hideCart = false }: { children: 
           <div className="lg:hidden max-h-[calc(100vh-5rem)] overflow-y-auto bg-white border-b border-slate-200 px-4 py-5 shadow-lg">
             <Link href="/" onClick={() => setMobileMenuOpen(false)} className="mb-3 block text-sm font-semibold text-slate-800 hover:text-sky-600">{navHome}</Link>
             <div className="grid gap-3 text-sm font-semibold">
-              <Link href="/products?type=physical" onClick={() => setMobileMenuOpen(false)}>{lang === 'vi' ? 'Áo bóng đá' : 'Football kits'}</Link>
+              <Link href="/products?department=football" onClick={() => setMobileMenuOpen(false)}>{lang === 'vi' ? 'Áo bóng đá' : 'Football kits'}</Link>
               <Link href="/products?type=digital" onClick={() => setMobileMenuOpen(false)}>{lang === 'vi' ? 'File thiết kế' : 'Design files'}</Link>
               <Link href="/product/thanh-ly" onClick={() => setMobileMenuOpen(false)}>Thanh Lý</Link>
             </div>
@@ -522,6 +524,21 @@ export default function StoreLayout({ children, hideCart = false }: { children: 
       </Dialog>
 
       {/* Main Content */}
+      {(location === "/" || location.startsWith("/product")) && (
+        <nav aria-label={lang === "vi" ? "Danh mục sản phẩm" : "Shop by category"} className="bg-slate-950 text-white">
+          <div className="mx-auto grid max-w-7xl grid-cols-3 gap-1.5 px-2 py-2 sm:grid-cols-6 sm:px-5 lg:px-8">
+            {departments.map((item, index) => {
+              const Icon = [Shirt, Hash, BadgeCheck, Palette, Files, Flame][index];
+              const current = active === item.key;
+              return <Link key={item.key} href={item.href} aria-current={current ? "page" : undefined}
+                className={`flex min-h-11 items-center justify-center gap-1 rounded-lg px-1 text-center text-xs font-bold transition sm:flex-col lg:flex-row lg:gap-2 lg:text-base ${current ? "bg-sky-300 text-slate-950" : item.key === "sale" ? "bg-rose-700 hover:bg-rose-600" : "bg-slate-800 hover:bg-slate-700"}`}>
+                <Icon aria-hidden="true" className="h-4 w-4 shrink-0 lg:h-5 lg:w-5" />
+                {lang === "vi" ? item.vi : item.en}
+              </Link>;
+            })}
+          </div>
+        </nav>
+      )}
       <main key={location} className="dhl-page-enter flex-1">
         {children}
       </main>

@@ -1,3 +1,4 @@
+import { departments, kitCategories, isKit } from "@/lib/departments";
 import { useState, useEffect, useMemo } from "react";
 import { toast } from "sonner";
 import StoreLayout from "@/components/StoreLayout";
@@ -37,9 +38,11 @@ export default function Products({ wholesaleOnly = false }: any) {
 
   const routeSearch = useSearch();
   const searchParams = new URLSearchParams(routeSearch);
-  const initialCategory = searchParams.get("categoryId") ? Number(searchParams.get("categoryId")) : undefined;
+  const department = wholesaleOnly ? undefined : departments.find(d => (d.id || d.key === "football") && d.key === searchParams.get("department"));
+  const football = department?.key === "football";
+  const initialCategory = department?.id ?? ( searchParams.get("categoryId") ? Number(searchParams.get("categoryId")) : undefined);
   const initialType = searchParams.get("type");
-  const isPhysicalCatalog = wholesaleOnly || initialType === "physical";
+  const isPhysicalCatalog = wholesaleOnly || !!department || initialType === "physical";
   const isDigitalCatalog = initialType === "digital";
   const isTypeScoped = wholesaleOnly || isPhysicalCatalog || isDigitalCatalog;
   const isPrintShop = initialCategory === 11070079;
@@ -50,7 +53,13 @@ export default function Products({ wholesaleOnly = false }: any) {
   useEffect(() => {
     const params = new URLSearchParams(routeSearch);
     setSearchQuery(params.get("search") ?? "");
-    setSelectedCategory(params.has("categoryId") ? Number(params.get("categoryId")) : undefined);
+    setSelectedCategory(initialCategory);
+    setDebouncedSearchQuery(params.get("search") ?? "");
+    setColorFilter("");
+    setMinPrice("");
+    setMaxPrice("");
+    setCatalogQuickFilter("all");
+    setQuickViewProduct(null);
   }, [routeSearch]);
 
   const [sortBy, setSortBy] = useState<string>("default");
@@ -63,7 +72,7 @@ export default function Products({ wholesaleOnly = false }: any) {
     return () => window.clearTimeout(timer);
   }, [searchQuery]);
   const clearCatalogFilters = () => {
-    setSelectedCategory(undefined);
+    setSelectedCategory(department?.id);
     setSearchQuery("");
     setMinPrice("");
     setMaxPrice("");
@@ -72,9 +81,9 @@ export default function Products({ wholesaleOnly = false }: any) {
   };
 
   const categoriesQuery = trpc.store.categories.useQuery();
-  const facetsQuery = trpc.store.productVariantFacets.useQuery(isPhysicalCatalog ? { categoryId: selectedCategory } : undefined, { enabled: isPhysicalCatalog });
+  const facetsQuery = trpc.store.productVariantFacets.useQuery(isPhysicalCatalog ? { categoryId: department?.id ?? selectedCategory } : undefined, { enabled: isPhysicalCatalog });
   const productsQuery = trpc.store.products.useQuery({
-    categoryId: selectedCategory,
+    categoryId: department?.id ?? selectedCategory,
     search: debouncedSearchQuery || undefined,
     type: isTypeScoped ? (isPhysicalCatalog ? "physical" : "digital") : undefined,
     minPrice: minPrice ? Number(minPrice) : undefined,
@@ -84,11 +93,14 @@ export default function Products({ wholesaleOnly = false }: any) {
 
   const categories = (categoriesQuery.data || []).filter(category => {
     if (wholesaleOnly) return category.slug === "si";
+    if (football) return kitCategories.has(category.slug);
     if (category.slug === "si") return false;
     return !isTypeScoped || category.type === (isPhysicalCatalog ? "physical" : "digital");
   });
   let products = (productsQuery.data || []).filter(product => {
     if (wholesaleOnly) return product.categorySlug === "si";
+    if (football) return isKit(product);
+    if (department?.id) return product.categoryId === department.id;
     if (product.categorySlug === "si") return false;
     if (product.categorySlug === "do-thanh-ly" && selectedCategory !== product.categoryId) return false;
     return !isTypeScoped || product.type === (isPhysicalCatalog ? "physical" : "digital");
@@ -109,7 +121,7 @@ export default function Products({ wholesaleOnly = false }: any) {
   const hasWholesalePreviewPrice = (product: (typeof products)[number]) => lowestWholesalePriceByProduct.has(product.id);
   const isWholesale = (product: (typeof products)[number]) => product.categorySlug === "si";
   const isCatalogLoading = categoriesQuery.isLoading || productsQuery.isLoading;
-	  const hasActiveCatalogFilters = selectedCategory !== undefined || Boolean(searchQuery || minPrice || maxPrice || colorFilter) || catalogQuickFilter !== "all";
+	  const hasActiveCatalogFilters = (!department?.id && selectedCategory !== undefined) || Boolean(searchQuery || minPrice || maxPrice || colorFilter) || catalogQuickFilter !== "all";
   const [quickViewProduct, setQuickViewProduct] = useState<(typeof products)[number] | null>(null);
   const [hoverPreview, setHoverPreview] = useState<{ productId: number; index: number } | null>(null);
 
@@ -141,7 +153,7 @@ export default function Products({ wholesaleOnly = false }: any) {
     <StoreLayout>
       <div className="mx-auto max-w-7xl px-4 py-6 sm:px-8 sm:py-9">
         <h1 className="mb-5 text-3xl font-black tracking-tight text-slate-950 sm:text-4xl">
-          {wholesaleOnly ? (lang === "vi" ? "Sản phẩm sỉ" : "Wholesale products") : isPrintShop ? (lang === "vi" ? "Áo in hình" : "Printed T-shirts") : isPhysicalCatalog ? (lang === "vi" ? "Áo bóng đá & phụ kiện" : "Football kits & accessories") : isDigitalCatalog ? (lang === "vi" ? "File thiết kế" : "Design files") : (lang === "vi" ? "Tất cả sản phẩm" : "All products")}
+          {department ? (lang === "vi" ? department.vi : department.en) : wholesaleOnly ? (lang === "vi" ? "Sản phẩm sỉ" : "Wholesale products") : isPrintShop ? (lang === "vi" ? "Áo in hình" : "Printed T-shirts") : isPhysicalCatalog ? (lang === "vi" ? "Áo bóng đá & phụ kiện" : "Football kits & accessories") : isDigitalCatalog ? (lang === "vi" ? "File thiết kế" : "Design files") : (lang === "vi" ? "Tất cả sản phẩm" : "All products")}
         </h1>
         {/* Toolbar */}
         <div className={`bg-white border border-slate-200 p-3 sm:p-4 rounded-xl mb-4 space-y-3 ${isPhysicalCatalog ? '' : ''}`}>
@@ -177,10 +189,10 @@ export default function Products({ wholesaleOnly = false }: any) {
               <span className="text-lg leading-none text-slate-400 transition-transform group-open:rotate-180" aria-hidden="true">⌄</span>
             </summary>
             <div className="space-y-2 pb-2">
-	          <div className="flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3">
+	          {!isTypeScoped && <div className="flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3">
 	            <span className="text-xs font-bold text-slate-500">Lọc nhanh:</span>
 	            {([['all', 'Tất cả'], ...(!isPhysicalCatalog ? [['digital', 'Tài nguyên số'], ['physical', 'Hàng vật lý']] : []), ] as Array<["all" | "digital" | "physical", string]>).map(([value, label]) => <button key={value} type="button" onClick={() => setCatalogQuickFilter(value)} className={`rounded-full border px-3 py-1.5 text-xs font-black transition ${catalogQuickFilter === value ? 'border-emerald-400 bg-emerald-50 text-emerald-800' : 'border-slate-200 bg-white text-slate-600 hover:border-emerald-200 hover:bg-emerald-50'}`}>{label}</button>)}
-	          </div>
+	          </div>}
           <div className={`grid grid-cols-2 gap-2 border-t border-slate-100 pt-3 ${isPhysicalCatalog ? 'border-sky-100 sm:grid-cols-3' : 'sm:grid-cols-2'}`}>
             <Input type="number" min="0" placeholder={lang === 'vi' ? 'Giá từ (đ)' : 'Min price'} value={minPrice} onChange={(event) => setMinPrice(event.target.value)} className={`h-9 rounded-lg text-xs ${isPhysicalCatalog ? 'bg-sky-50/40' : 'bg-slate-50'}`} />
             <Input type="number" min="0" placeholder={lang === 'vi' ? 'Giá đến (đ)' : 'Max price'} value={maxPrice} onChange={(event) => setMaxPrice(event.target.value)} className={`h-9 rounded-lg text-xs ${isPhysicalCatalog ? 'bg-sky-50/40' : 'bg-slate-50'}`} />
@@ -195,13 +207,13 @@ export default function Products({ wholesaleOnly = false }: any) {
           </details>
         </div>
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-          <label className="flex items-center gap-2 text-sm font-semibold">
+          {!department?.id && <label className="flex items-center gap-2 text-sm font-semibold">
             {lang === "vi" ? "Danh mục" : "Category"}
             <select value={selectedCategory ?? ""} onChange={event => setSelectedCategory(event.target.value ? Number(event.target.value) : undefined)} className="max-w-[58vw] rounded-lg border border-slate-200 bg-white px-2 py-2 text-sm font-medium">
               <option value="">{t.allCategories}</option>
               {categories.map(category => <option key={category.id} value={category.id}>{catalogName(category, lang)}</option>)}
             </select>
-          </label>
+          </label>}
           {!isCatalogLoading && <span className="text-sm text-slate-500">{lang === "vi" ? `${products.length} sản phẩm` : `${products.length} products`}</span>}
         </div>
 
