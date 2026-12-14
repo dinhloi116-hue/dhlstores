@@ -170,7 +170,7 @@ export default function ProductDetail() {
     let canonical = document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]');
     if (!canonical) { canonical = document.createElement("link"); canonical.rel = "canonical"; document.head.appendChild(canonical); }
     canonical.href = canonicalUrl;
-    const jsonLd = { "@context": "https://schema.org", "@type": "Product", name: productName, alternateName: lang === "vi" ? product.nameEn : product.name, inLanguage: lang === "en" ? "en" : "vi", description, disambiguatingDescription: lang === "vi" ? product.descriptionEn : product.description, image: product.gallery?.length ? product.gallery : [product.image], url: canonicalUrl, brand: { "@type": "Brand", name: "DHL Stores" }, additionalProperty: sizeGuideRows.map(row => ({ "@type": "PropertyValue", name: `Size ${row.size}`, value: `${row.length} / ${row.height} / ${row.weight}` })), offers: { "@type": "Offer", url: canonicalUrl, priceCurrency: lang === "en" ? "USD" : "VND", price: lang === "en" ? localizedPriceUsd(Number(product.price), lang, product.priceUsd) : product.price, availability: "https://schema.org/InStock" } };
+    const jsonLd = { "@context": "https://schema.org", "@type": "Product", name: productName, alternateName: lang === "vi" ? product.nameEn : product.name, inLanguage: lang === "en" ? "en" : "vi", description, disambiguatingDescription: lang === "vi" ? product.descriptionEn : product.description, image: product.gallery?.length ? product.gallery : [product.image], url: canonicalUrl, brand: { "@type": "Brand", name: "DHL Stores" }, additionalProperty: sizeGuideRows.map(row => ({ "@type": "PropertyValue", name: `Size ${row.size}`, value: `${row.length} / ${row.height} / ${row.weight}` })), offers: { "@type": "Offer", url: canonicalUrl, priceCurrency: lang === "en" ? "USD" : "VND", price: lang === "en" ? localizedPriceUsd(Number(product.price), lang, product.priceUsd) : product.price, availability: product.orderOnly ? "https://schema.org/PreOrder" : "https://schema.org/InStock" } };
     let schema = document.getElementById("dhl-product-jsonld") as HTMLScriptElement | null;
     if (!schema) { schema = document.createElement("script"); schema.id = "dhl-product-jsonld"; schema.type = "application/ld+json"; document.head.appendChild(schema); }
     schema.textContent = JSON.stringify(youtubeVideo ? { ...jsonLd, subjectOf: { "@type": "VideoObject", name: `${productName} — ${lang === "en" ? "product video" : "video giới thiệu"}`, description, thumbnailUrl: youtubeVideo.thumbnailUrl, embedUrl: youtubeVideo.embedUrl, contentUrl: youtubeVideo.watchUrl, uploadDate: new Date(product.createdAt).toISOString() } } : jsonLd);
@@ -279,7 +279,7 @@ export default function ProductDetail() {
     { label: "Cân nặng phù hợp", values: ["<60 kg", "<70 kg", "<80 kg", "<85 kg", "<90 kg", "<100 kg"] },
     { label: "Chiều cao phù hợp", values: ["160–175 cm", "175–180 cm", "180–185 cm", "185–190 cm", "190–195 cm", "195–200 cm"] },
   ];
-  const isOrderOnly = false;
+  const isOrderOnly = product?.slug === "nameset-psg-2026-2027-c1-san-khach-2-vang-vien-do-xanh";
   const isWholesale = product?.categorySlug === "si";
   const minimumOrderQuantity = isWholesale ? Math.max(1, product?.minimumOrderQuantity ?? 1) : 1;
   useEffect(() => {
@@ -705,7 +705,24 @@ export default function ProductDetail() {
             {product.type === "physical" && !isHdFootballProduct && sizeGuideRows.length > 0 && <section id="size-chart" className="rounded-xl border border-amber-200 bg-amber-50/70 p-4" aria-labelledby="size-chart-title"><div className="flex items-start justify-between gap-3"><div><p className="text-xs font-black uppercase tracking-wide text-amber-900">{lang === "vi" ? "Bảng size áo" : "Jersey size chart"}</p><p id="size-chart-title" className="mt-1 text-[11px] leading-relaxed text-amber-800">{lang === "vi" ? "Đối chiếu chiều dài, chiều cao và cân nặng trước khi chọn SKU." : "Compare length, height and weight before choosing a SKU."}</p></div><Ruler className="h-5 w-5 shrink-0 text-amber-700" /></div><div className="mt-3 overflow-hidden rounded-lg border border-amber-200 bg-white"><table className="w-full text-left text-[11px]"><thead className="bg-amber-100/70 text-amber-900"><tr><th className="px-3 py-2 font-black">{lang === "vi" ? "Size" : "Size"}</th><th className="px-3 py-2 font-black">{lang === "vi" ? "Dài áo" : "Length"}</th><th className="px-3 py-2 font-black">{lang === "vi" ? "Chiều cao" : "Height"}</th><th className="px-3 py-2 font-black">{lang === "vi" ? "Cân nặng" : "Weight"}</th></tr></thead><tbody className="divide-y divide-amber-100">{sizeGuideRows.map(row => <tr key={row.size}><td className="px-3 py-2 font-black text-slate-900">{row.size}</td><td className="px-3 py-2 text-slate-700">{row.length}</td><td className="px-3 py-2 text-slate-700">{row.height}</td><td className="px-3 py-2 text-slate-700">{row.weight}</td></tr>)}</tbody></table></div><p className="mt-2 text-[10px] font-semibold text-amber-800">{lang === "vi" ? "Nếu ở giữa hai size hoặc thích mặc rộng, nên tăng một size." : "Size up when between sizes or when you prefer a looser fit."}</p></section>}
 
 
-            {product.type === "physical" && variants.length > 0 && (
+            {isOrderOnly && <section className="space-y-3">
+              <h2 className="font-bold">{lang === "vi" ? "Chọn mẫu đặt trước" : "Select a design to preorder"}</h2>
+              <div className="grid grid-cols-3 gap-2">
+                {sortedVariants.map(v => <button key={v.id} type="button" aria-pressed={selectedVariantId === v.id}
+                  className="rounded-lg border p-1 text-xs aria-pressed:border-sky-600 aria-pressed:bg-sky-50"
+                  onClick={() => {
+                    setSelectedVariantId(v.id);
+                    setVariantQuantities({[v.id]:1});
+                    const index = galleryImages.findIndex(url => url === v.image);
+                    if (index >= 0) setGalleryIndex(index);
+                  }}>
+                  <img src={v.image || ""} alt="" loading="lazy" className="aspect-square w-full rounded" />
+                  <span className="block break-words">{v.attributes?.replace(/^Mẫu: /,"")}</span>
+                  <strong>{(Number(product.price)+Number(v.priceAdjustment)).toLocaleString("vi-VN")}đ</strong>
+                </button>)}
+              </div>
+            </section>}
+            {!isOrderOnly && product.type === "physical" && variants.length > 0 && (
               <section className="space-y-4 rounded-md border border-sky-200 bg-sky-50/60 p-4">
                 <div>
                   <label className="text-xs font-black uppercase tracking-wide text-emerald-800">{isHdFootballProduct ? (lang === "vi" ? "Chọn Kiểu và Kích cỡ" : "Choose style and size") : "Chọn phiên bản"}</label>
@@ -720,7 +737,10 @@ export default function ProductDetail() {
 
 
             <div id="product-purchase-actions" className={`sticky bottom-0 z-20 flex items-stretch gap-2 rounded-xl bg-white/95 p-2 pt-3 shadow-[0_-8px_18px_rgba(15,23,42,0.08)] backdrop-blur-sm sm:flex-row sm:gap-4 ${product.type === 'physical' ? 'fixed inset-x-0 bottom-16 rounded-none border-t border-slate-200 px-3 pb-[calc(env(safe-area-inset-bottom)+0.5rem)] sm:static sm:bottom-auto sm:rounded-xl sm:border-0 sm:p-2' : ''}`}>
-              {isFanRetroProduct ? <a href={zaloOrderHref} target="_blank" rel="noreferrer" className="inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#0068ff] to-[#0759b8] px-4 py-3 text-base font-black text-white shadow-[0_10px_24px_rgba(0,104,255,0.35)] ring-2 ring-blue-200 transition hover:-translate-y-0.5 hover:from-[#0057d9] hover:to-[#06458f] active:translate-y-0 active:scale-[0.98] focus:outline-none focus:ring-2 focus:ring-blue-300"><MessageCircle className="h-5 w-5" />{lang === "vi" ? "Nhắn Zalo để đặt hàng" : "Message on Zalo to order"}</a> : <>
+              {isOrderOnly ? <a className="flex min-h-12 w-full items-center justify-center rounded-xl bg-blue-600 font-bold text-white" target="_blank" rel="noreferrer"
+                href={"https://zalo.me/0963898871?text="+encodeURIComponent("Đặt trước nameset PSG C1 sân khách 2 – "+selectedProductOptions)}>
+                {lang === "vi" ? "Đặt trước qua Zalo" : "Preorder via Zalo"} · {selectedVariant?.attributes?.replace(/^Mẫu: /,"")}
+              </a> : isFanRetroProduct ? <a href={zaloOrderHref} target="_blank" rel="noreferrer" className="inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#0068ff] to-[#0759b8] px-4 py-3 text-base font-black text-white shadow-[0_10px_24px_rgba(0,104,255,0.35)] ring-2 ring-blue-200 transition hover:-translate-y-0.5 hover:from-[#0057d9] hover:to-[#06458f] active:translate-y-0 active:scale-[0.98] focus:outline-none focus:ring-2 focus:ring-blue-300"><MessageCircle className="h-5 w-5" />{lang === "vi" ? "Nhắn Zalo để đặt hàng" : "Message on Zalo to order"}</a> : <>
                 {product.type === "physical" && <button type="button" onClick={() => window.dispatchEvent(new CustomEvent("dhlstores-open-product-chat", { detail: { productName: catalogName(product, lang), productSlug: product.slug } }))} className="flex min-h-12 w-20 shrink-0 flex-col items-center justify-center gap-0.5 rounded-xl border border-slate-200 bg-white px-1 text-[10px] font-black text-slate-700 sm:hidden"><MessageCircle className="h-4 w-4 text-cyan-600" />{lang === "vi" ? "Chat" : "Chat"}</button>}
                 <Button onClick={handleAddToCart} disabled={adding || !hasSellablePrice || (product.type === "physical" && (variants.length > 0 && selectedSkuTotal < minimumOrderQuantity))} variant="outline" className={`flex-1 bg-white font-bold py-3.5 rounded-xl shadow-xs text-sm ${product.type === 'physical' ? 'border-[#0875e1] text-[#0875e1] hover:bg-sky-50' : 'border-sky-500 text-sky-700 hover:bg-sky-50'}`}><ShoppingBag className="w-4 h-4 mr-2" />{adding ? (lang === "vi" ? "Đang thêm…" : "Adding…") : t.addToCart}</Button>
                 <Button onClick={handleBuyNow} disabled={adding || buyNowLoading || !hasSellablePrice || (product.type === "physical" && ((requiresVariant && (!selectedVariantId || directPurchaseQuantity < minimumOrderQuantity))))} className="min-w-0 max-w-full flex-1 whitespace-normal break-words px-2 text-center font-bold leading-tight py-3.5 rounded-xl shadow-md text-sm bg-gradient-to-r from-[#0875e1] via-[#0875e1] to-[#0759b8] text-white shadow-[0_8px_20px_rgba(7,89,184,0.35)] ring-2 ring-sky-200 hover:from-[#0759b8] hover:to-[#06458f]">{buyNowLoading ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Zap className="w-4 h-4 mr-2" />}{buyNowLoading ? (lang === "vi" ? "Đang mở thanh toán…" : "Opening checkout…") : product.type === "physical" ? (lang === 'vi' ? 'Mua ngay & chọn giao hàng' : 'Buy now & choose delivery') : (lang === 'vi' ? 'Mua ngay' : 'Instant 1-Click Buy')}</Button>
