@@ -35,7 +35,7 @@ export function filterTeams<T extends Item>(items:T[], team:string, season:strin
   const options=teams.filter(([id])=>rows.some(r=>r.id===id));
   const active=options.some(t=>t[0]===team)?team:"";
   const scoped=rows.filter(r=>!active||r.id===active);
-  const seasons=[...new Set(scoped.map(r=>r.year).filter(Boolean))].sort((a,b)=>a==="Retro"?1:b==="Retro"?-1:b.localeCompare(a));
+  const seasons=Array.from(new Set(scoped.map(r=>r.year).filter(Boolean))).sort((a,b)=>a==="Retro"?1:b==="Retro"?-1:b.localeCompare(a));
   const year=seasons.includes(season)?season:"";
   return {options,seasons,active,year,items:scoped.filter(r=>!year||r.year===year).map(r=>r.item)};
 }

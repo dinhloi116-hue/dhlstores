@@ -5,7 +5,7 @@ describe("cart quantity controls", () => {
   it("links to the main catalog sections and clearance", () => {
     const source = readFileSync(new URL("../client/src/components/StoreLayout.tsx", import.meta.url), "utf8");
 
-    expect(source).toContain("/products?type=physical");
+    expect(source).toContain("/products?department=football");
     expect(source).toContain("/products?type=digital");
     expect(source).toContain('href="/tools"');
     expect(source).toContain('href="/product/thanh-ly"');

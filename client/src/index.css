@@ -85,3 +85,23 @@ button, a {
 }
 
 @keyframes dhl-shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+
+/* Storefront only. Avoid retaining a transform above fixed mobile actions. */
+.shop-v3 .dhl-page-enter {animation-fill-mode: backwards}
+.shop-v3 .shop-scroll {scrollbar-width:thin;scrollbar-color:#cbd5e1 transparent;scroll-snap-type:x proximity}
+.shop-v3 .shop-scroll a {scroll-snap-align:start}
+.shop-v3 :is(button,a,input,select):focus-visible {outline:3px solid #2563eb;outline-offset:2px}
+.shop-v3 .dhl-hover-card {border-color:#e8ebf0;border-radius:16px}
+.shop-v3 #product-purchase-actions button {min-height:46px;box-shadow:none}
+.shop-v3 #product-purchase-actions {isolation:isolate}
+.shop-v3 .order-panel :is(input,select,textarea):not([type=checkbox]){font-size:16px;min-height:44px;border-radius:10px}
+.shop-v3 .order-panel > div:not(:last-child){border-color:#e2e8f0;background-color:#f8fafc}
+.shop-v3 footer {padding-bottom:env(safe-area-inset-bottom)}
+@media(max-width:767px){
+  .shop-v3 .shop-scroll {scrollbar-width:none}
+  .shop-v3 main :is(input,select,textarea){font-size:16px}
+  .shop-v3 div#product-purchase-actions:not(.bill-bar){position:fixed;left:0;right:0;bottom:calc(4.25rem + env(safe-area-inset-bottom));z-index:38;padding:8px;background:white;border-top:1px solid #e2e8f0;border-radius:0}
+  .shop-v3 div#product-purchase-actions button{font-size:13px;min-width:0;padding-inline:6px;white-space:normal}
+  .shop-v3:has(#product-purchase-actions:not(.bill-bar)){padding-bottom:calc(9rem + env(safe-area-inset-bottom))}
+}
+@media(prefers-reduced-motion:reduce){.shop-v3 .dhl-page-enter,.shop-v3 .dhl-hover-card{animation:none;transition:none}}

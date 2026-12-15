@@ -159,7 +159,7 @@ export default function Products({ wholesaleOnly = false }: any) {
   return (
     <StoreLayout>
       <div className="mx-auto max-w-7xl px-4 py-6 sm:px-8 sm:py-9">
-        <h1 className="mb-5 text-3xl font-black tracking-tight text-slate-950 sm:text-4xl">
+        <h1 className="mb-5 text-2xl font-black tracking-tight text-slate-950 sm:text-4xl">
           {department ? (lang === "vi" ? department.vi : department.en) : wholesaleOnly ? (lang === "vi" ? "Sản phẩm sỉ" : "Wholesale products") : isPrintShop ? (lang === "vi" ? "Áo in hình" : "Printed T-shirts") : isPhysicalCatalog ? (lang === "vi" ? "Áo bóng đá & phụ kiện" : "Football kits & accessories") : isDigitalCatalog ? (lang === "vi" ? "File thiết kế" : "Design files") : (lang === "vi" ? "Tất cả sản phẩm" : "All products")}
         </h1>
         {!isCatalogLoading && groups.tabs}
@@ -246,7 +246,7 @@ export default function Products({ wholesaleOnly = false }: any) {
             </Button>
           </div>
         ) : (
-          <div className={`grid grid-cols-2 gap-3 sm:gap-6 ${isPhysicalCatalog ? 'lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5' : 'lg:grid-cols-3 xl:grid-cols-4'}`}>
+          <div className={`grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5 ${isPhysicalCatalog ? 'lg:grid-cols-4 xl:grid-cols-5' : 'lg:grid-cols-4 xl:grid-cols-5'}`}>
             {products.map((p, index) => {
               const cardGallery = productCardGallery(p);
               const activeCardImage = hoverPreview?.productId === p.id ? cardGallery[hoverPreview.index % cardGallery.length] : productCardImage(p);
@@ -256,14 +256,14 @@ export default function Products({ wholesaleOnly = false }: any) {
                   <div className="group/media relative aspect-square overflow-hidden bg-stone-50">
                     {activeCardImage ? <img key={activeCardImage} src={activeCardImage} alt={catalogName(p, lang)} loading={index < 4 ? "eager" : "lazy"} decoding="async" onError={event => { const fallback = getStoragePreviewFallback(activeCardImage); if (fallback && event.currentTarget.src !== fallback) event.currentTarget.src = fallback; else { event.currentTarget.onerror = null; event.currentTarget.src = getProductImagePlaceholder(lang === "vi" ? "Ảnh sản phẩm đang cập nhật" : "Product image updating"); } }} className={`relative z-10 h-full w-full transition-transform duration-300 group-hover/media:scale-105 motion-safe:animate-[dhl-card-image-in_220ms_ease-out] ${isPhysicalCatalog ? 'object-cover' : 'object-contain'}`} /> : <div className="relative z-10 grid h-full w-full place-items-center p-6 text-center text-white/75"><div><p className="font-display text-2xl font-black uppercase leading-none text-white/90">DHL</p><p className="mt-2 text-[10px] font-black uppercase tracking-[0.18em] text-sky-300">{lang === 'vi' ? 'Ảnh đang cập nhật' : 'Image updating'}</p></div></div>}
                   </div>
-                  <div className={`flex flex-1 flex-col justify-between ${isPhysicalCatalog ? 'space-y-2 p-3 sm:p-4' : 'space-y-2 p-2.5 sm:space-y-3 sm:p-4'}`}>
+                  <div className={`flex flex-1 flex-col justify-between ${isPhysicalCatalog ? 'space-y-2 p-2.5' : 'space-y-2 p-2.5 sm:space-y-3 sm:p-4'}`}>
                     <div>
                       <h3 className={`font-semibold text-slate-900 group-hover:underline line-clamp-2 leading-snug ${isPhysicalCatalog ? "text-sm sm:text-base" : "text-sm sm:text-base"}`}>
                         {catalogName(p, lang)}
                       </h3>
                     </div>
-                    <div className="flex items-center justify-between pt-2 border-t border-slate-100">
-                      <span className={`${isPhysicalCatalog ? 'text-[1.15rem] text-[#0759b8] text-center w-full' : 'text-sm text-sky-600'} font-black`}>
+                    <div className="flex items-center justify-between pt-1">
+                      <span className={`${isPhysicalCatalog ? 'text-base text-blue-700' : 'text-base text-blue-700'} font-black`}>
                         {formatCurrency(isPhysicalCatalog ? previewPrice(p) : p.price, p.type === "digital" ? p.priceUsd : undefined)}
                       </span>
                       <span className={`${isPhysicalCatalog ? 'hidden sm:inline-flex' : 'inline-flex'} text-[11px] font-bold text-slate-700 bg-slate-100 px-2.5 py-1 rounded group-hover:bg-sky-500 group-hover:text-slate-950 transition-colors`}>

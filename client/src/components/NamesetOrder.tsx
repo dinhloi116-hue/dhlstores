@@ -55,7 +55,15 @@ export default function NamesetOrder({ variants, base, vi }: {
   base: number; vi: boolean;
 }) {
   const money = currency(vi);
-  const [counts,setCounts] = useState<Record<number,number>>({});
+  const key="dhl:psg-a2:selection";
+  const [counts,setCounts] = useState<Record<number,number>>(()=>{
+    try {
+      const saved:Record<string,number>=JSON.parse(localStorage.getItem(key)||"{}");
+      return Object.fromEntries(Object.entries(saved).filter(([,q])=>typeof q==="number"&&Number.isInteger(q)&&q>0&&q<=9999));
+    }catch{return {}}
+  });
+  useEffect(()=>{try{localStorage.setItem(key,JSON.stringify(counts))}catch{}},[counts]);
+  const [onlySelected,setOnlySelected]=useState(false);
   const [photo,setPhoto] = useState<Row>();
   const [bill,setBill] = useState<{file:File;url:string}>();
   const [busy,setBusy] = useState(false);
@@ -91,7 +99,11 @@ export default function NamesetOrder({ variants, base, vi }: {
     <h2 className="px-3 pt-3 text-base font-bold">{vi?"Chọn mẫu và số lượng":"Designs and quantities"}</h2>
     <p className="px-3 pb-2 text-xs text-slate-500">{vi?"Hàng đặt trước · Chạm vào ảnh để xem lớn":"Preorder · Tap an image to enlarge"}</p>
     <div className="divide-y divide-slate-100 lg:max-h-[56vh] lg:overflow-y-auto">
-      {rows.map(r=>{
+      {count>0 && <div className="flex items-center justify-between gap-2 p-3 text-sm font-bold">
+        <button className="text-blue-700" onClick={()=>setOnlySelected(v=>!v)}>{onlySelected?(vi?"Hiện tất cả":"Show all"):(vi?"Xem đã chọn":"Selected")+" ("+selected.length+")"}</button>
+        <button className="text-rose-700" onClick={()=>{if(confirm(vi?"Xóa các mẫu đã chọn?":"Clear selection?")){setCounts({});setOnlySelected(false)}}}>{vi?"Xóa chọn":"Clear"}</button>
+      </div>}
+      {(onlySelected&&count?selected:rows).map(r=>{
         const change = (n:number)=>setCounts(old=>({...old,[r.id]:Math.max(0,Math.min(9999,Math.floor(n)||0))}));
         return <div key={r.id} className={`flex items-center gap-2 p-2 ${r.quantity?"bg-sky-50":""}`}>
           <button onClick={()=>setPhoto(r)}><img className="size-12 rounded-md object-contain" src={r.image} alt={r.name} loading="lazy"/></button>
@@ -106,7 +118,7 @@ export default function NamesetOrder({ variants, base, vi }: {
         </div>
       })}
     </div>
-    <div id="product-purchase-actions" className="sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-30 flex items-center justify-between gap-2 rounded-xl border-t bg-white p-3 shadow-lg md:bottom-0">
+    <div id="product-purchase-actions" className="bill-bar sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-30 flex items-center justify-between gap-2 rounded-xl border-t bg-white p-3 shadow-lg md:bottom-0">
       <div><p className="text-xs">{count} {vi?"sản phẩm":"items"}</p><strong>{money(total(selected))}</strong></div>
       <button className="rounded-xl bg-blue-600 px-4 py-3 font-bold text-white disabled:bg-slate-400" onClick={preview} disabled={busy||!count}>{busy?"…":vi?"Xem ảnh bill":"View bill"}</button>
       {!bill && note && <p role="alert">{note}</p>}

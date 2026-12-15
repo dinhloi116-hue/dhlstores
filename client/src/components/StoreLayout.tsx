@@ -1,6 +1,5 @@
 import { ShopContacts } from "@/components/ShopContacts";
-import { departments } from "@/lib/departments";
-import { Shirt, Type, Hash, BadgeCheck, Palette, Files, Flame } from "lucide-react";
+import ShopRail from "./ShopRail";
 import React, { useState, useEffect } from "react";
 import { Link, useLocation, useSearch } from "wouter";
 import { useAuth } from "@/_core/hooks/useAuth";
@@ -17,7 +16,7 @@ import CustomerContactHub from "@/components/CustomerContactHub";
 import { getComparedProductIds } from "@/lib/customer-tools";
 import { dhlSportsLogo } from "@/lib/dhlSportsLogo";
 import { formatLocalizedPrice, localizedPriceUsd } from "@/lib/pricing";
-import { FIRST_CART_ADD_EVENT, FirstCartAddDetail } from "@/lib/cart-events";
+import { FIRST_CART_ADD_EVENT } from "@/lib/cart-events";
 
 export default function StoreLayout({ children, hideCart = false }: { children: React.ReactNode; hideCart?: boolean }) {
   const [location] = useLocation();
@@ -27,8 +26,6 @@ export default function StoreLayout({ children, hideCart = false }: { children: 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [cartOpen, setCartOpen] = useState(false);
   const [authDialogOpen, setAuthDialogOpen] = useState(false);
-  const [firstCartPromptOpen, setFirstCartPromptOpen] = useState(false);
-  const [firstCartProductName, setFirstCartProductName] = useState("");
   const [showLegacyAuth, setShowLegacyAuth] = useState(false);
   const [authMode, setAuthMode] = useState<'signin' | 'signup'>('signin');
   const [authForm, setAuthForm] = useState({ name: '', username: '', email: '', password: '', confirmPassword: '' });
@@ -174,7 +171,7 @@ export default function StoreLayout({ children, hideCart = false }: { children: 
   const cartItemCount = cartItems.reduce((sum, item) => sum + item.quantity, 0);
 
   useEffect(() => {
-    const handleFirstCartAdd = (event: Event) => {
+    const handleFirstCartAdd = () => {
       if (isAuthenticated || cartItems.length > 0) return;
       try {
         if (sessionStorage.getItem("dhlstores-first-cart-google-prompt") === "shown") return;
@@ -182,9 +179,7 @@ export default function StoreLayout({ children, hideCart = false }: { children: 
       } catch {
         // Private browsing can reject sessionStorage; the prompt is still optional.
       }
-      const detail = (event as CustomEvent<FirstCartAddDetail>).detail;
-      setFirstCartProductName(detail?.productName || "");
-      setFirstCartPromptOpen(true);
+      setCartOpen(true);
     };
     window.addEventListener(FIRST_CART_ADD_EVENT, handleFirstCartAdd);
     return () => window.removeEventListener(FIRST_CART_ADD_EVENT, handleFirstCartAdd);
@@ -223,11 +218,11 @@ export default function StoreLayout({ children, hideCart = false }: { children: 
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50 pb-16 text-slate-900 font-sans selection:bg-sky-400 selection:text-slate-950 md:pb-0">
+    <div className="shop-v3 min-h-screen flex flex-col bg-white pb-16 text-slate-900 font-sans selection:bg-sky-400 selection:text-slate-950 md:pb-0">
       {/* Mobile marketplace header */}
       <header className="sticky top-0 z-50 border-b border-stone-200 bg-white px-3 py-2 text-slate-950 lg:hidden">
         <div className="mx-auto flex max-w-2xl items-center justify-between gap-2">
-          <Link href="/" className="shrink-0 px-1 text-base font-black tracking-tight text-slate-950">DHL STORES</Link>
+          <Link href="/" className="flex items-center gap-2 text-lg font-black italic tracking-tight text-slate-950"><img alt="" src={logoPath} className="size-8 rounded-full object-cover"/>ĐHL SPORTS</Link>
           <div className="flex items-center gap-1">
             <button type="button" onClick={() => setImageSearchOpen(true)} aria-label={lang === 'vi' ? 'Tìm kiếm bằng hình ảnh' : 'Search by image'} className="grid h-10 w-10 place-items-center rounded-lg hover:bg-slate-100"><Camera className="h-5 w-5" /></button>
             <button type="button" onClick={toggleLanguage} aria-label={lang === 'vi' ? 'Chuyển sang tiếng Anh' : 'Switch to Vietnamese'} className="h-10 min-w-9 rounded-lg text-xs font-bold hover:bg-slate-100">{lang === 'vi' ? 'VI' : 'EN'}</button>
@@ -241,7 +236,7 @@ export default function StoreLayout({ children, hideCart = false }: { children: 
 
       {/* Main Header */}
       <header className="sticky top-0 z-50 hidden border-b border-slate-200 bg-white shadow-sm lg:block">
-        <div className="mx-auto flex h-16 max-w-[1600px] items-center justify-between gap-2 px-2 sm:h-[4.5rem] sm:px-6 lg:px-8 2xl:px-10">
+        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-2 sm:h-[4.5rem] sm:px-6 lg:px-8 2xl:px-10">
           {/* Logo */}
           <Link href="/" className="flex items-center gap-2 sm:gap-3 group">
             <div className="h-9 w-9 shrink-0 overflow-hidden rounded-full border-2 border-sky-300 bg-slate-900 shadow-sm sm:h-10 sm:w-10">
@@ -249,7 +244,7 @@ export default function StoreLayout({ children, hideCart = false }: { children: 
             </div>
             <div>
               <span className="font-display block text-2xl font-black leading-none tracking-wider text-slate-900 transition-colors group-hover:text-sky-600 sm:text-[1.65rem]">
-                DHL <span className="text-sky-600">STORES</span>
+                ĐHL <span className="text-blue-700">SPORTS</span>
               </span>
             </div>
           </Link>
@@ -260,6 +255,9 @@ export default function StoreLayout({ children, hideCart = false }: { children: 
             <Link href="/tools" className="hover:underline">{lang === 'vi' ? 'Công cụ' : 'Tools'}</Link>
           </nav>
 
+          <form action="/products" className="hidden min-w-0 max-w-md flex-1 items-center rounded-full bg-slate-100 px-4 xl:flex">
+            <Search className="size-4 text-slate-500"/><input type="search" name="search" aria-label={lang==="vi"?"Tìm kiếm":"Search"} placeholder={lang==="vi"?"Tìm sản phẩm, đội bóng, SKU…":"Search products, teams, SKUs…"} className="min-w-0 flex-1 px-3 py-2.5 text-sm outline-none"/>
+          </form>
           {/* Right Actions */}
           <div className="flex items-center gap-1.5 sm:gap-3">
             <Button variant="outline" size="sm" onClick={() => setImageSearchOpen(true)} className="h-9 w-9 shrink-0 border-cyan-200 bg-cyan-50 px-0 text-xs font-bold text-cyan-800 hover:bg-cyan-100 sm:w-auto sm:px-3" aria-label={lang === "vi" ? "Tìm kiếm bằng hình ảnh" : "Search by image"}>
@@ -304,14 +302,7 @@ export default function StoreLayout({ children, hideCart = false }: { children: 
                 </SheetHeader>
 
                 <div className="flex-1 overflow-y-auto py-4 space-y-4">
-                  {!isAuthenticated ? (
-                    <div className="text-center py-12 text-slate-500">
-                      <p className="mb-4 text-sm">{lang === 'vi' ? 'Vui lòng đăng nhập để xem giỏ hàng.' : 'Please sign in to view your cart.'}</p>
-                      <Button onClick={openCustomerAuth} className="bg-sky-500 hover:bg-sky-600 text-slate-950 font-bold">
-                        {t.login}
-                      </Button>
-                    </div>
-                  ) : cartItems.length === 0 ? (
+                  {cartItems.length === 0 ? (
                     <div className="text-center py-16 text-slate-500">
                       <ShoppingBag className="w-12 h-12 mx-auto mb-3 text-slate-300" />
                       <p className="font-semibold">{t.emptyCart}</p>
@@ -323,7 +314,7 @@ export default function StoreLayout({ children, hideCart = false }: { children: 
                       if (!p) return null;
                       return (
                         <div key={item.id} className="flex gap-3 items-center bg-slate-50 p-3 rounded-xl border border-slate-200">
-                          <img src={p.image} alt={p.name} className="w-14 h-14 object-cover rounded-lg border border-slate-200" />
+                          <img src={item.variant?.image || p.image} alt={p.name} className="w-14 h-14 object-cover rounded-lg border border-slate-200" />
                           <div className="flex-1 min-w-0">
                             <h4 className="text-sm font-semibold truncate text-slate-900">{p.name}</h4>
                             {(item.attributes || item.variant) && <p className="text-xs text-sky-600 font-semibold">{item.attributes || [item.variant?.size && `Size: ${item.variant.size}`, item.variant?.color && `Màu: ${item.variant.color}`, ...(item.variant?.attributes || "").split(/\n|;/).map(value => value.trim()).filter(Boolean)].filter(Boolean).join(" · ")}</p>}
@@ -368,7 +359,7 @@ export default function StoreLayout({ children, hideCart = false }: { children: 
                   )}
                 </div>
 
-                {isAuthenticated && cartItems.length > 0 && (
+                {cartItems.length > 0 && (
                   <div className="border-t border-slate-100 pt-4 space-y-4">
                     <div className="flex items-center justify-between gap-3 text-sm font-semibold">
                       <span className="text-slate-500">{t.subtotal}:</span>
@@ -510,47 +501,15 @@ export default function StoreLayout({ children, hideCart = false }: { children: 
         </DialogContent>
       </Dialog>
 
-      <Dialog open={firstCartPromptOpen} onOpenChange={setFirstCartPromptOpen}>
-        <DialogContent className="max-w-md overflow-hidden border-sky-200 bg-white p-0 text-slate-900">
-          <div className="bg-gradient-to-br from-sky-50 via-white to-cyan-50 p-6 sm:p-7">
-            <div className="flex items-start gap-3">
-              <div className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-sky-500 text-slate-950 shadow-sm"><ShoppingBag className="h-5 w-5" /></div>
-              <DialogHeader className="text-left">
-                <DialogTitle className="text-xl font-black text-slate-950">{lang === "vi" ? "Lưu giỏ hàng và lịch sử đơn?" : "Save your cart and order history?"}</DialogTitle>
-                <DialogDescription className="mt-1 text-sm leading-relaxed text-slate-600">{firstCartProductName ? (lang === "vi" ? `${firstCartProductName} đã được thêm vào giỏ. Đăng nhập Google để lần sau dễ tìm lại đơn hàng và giỏ hàng của bạn.` : `${firstCartProductName} was added to your cart. Sign in with Google to find your cart and orders again.`) : (lang === "vi" ? "Đăng nhập Google để lưu giỏ hàng và xem lại lịch sử đơn hàng trên nhiều lần mua." : "Sign in with Google to save your cart and review orders across purchases.")}</DialogDescription>
-              </DialogHeader>
-            </div>
-            <p className="mt-5 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-xs font-semibold leading-relaxed text-emerald-900">{lang === "vi" ? "Bạn vẫn có thể tiếp tục mua và thanh toán với tư cách khách, không bắt buộc đăng nhập." : "You can still keep shopping and check out as a guest; sign-in is optional."}</p>
-            <div className="mt-5 grid gap-2 sm:grid-cols-2">
-              <Button type="button" onClick={() => startLogin()} className="min-h-11 bg-slate-950 font-black text-white hover:bg-slate-800">{lang === "vi" ? "TIẾP TỤC VỚI GOOGLE" : "CONTINUE WITH GOOGLE"}</Button>
-              <Button type="button" variant="outline" onClick={() => setFirstCartPromptOpen(false)} className="min-h-11 border-slate-300 font-bold">{lang === "vi" ? "Để sau" : "Maybe later"}</Button>
-            </div>
-          </div>
-        </DialogContent>
-      </Dialog>
-
       {/* Main Content */}
-      {(location === "/" || location.startsWith("/product")) && (
-        <nav aria-label={lang === "vi" ? "Danh mục sản phẩm" : "Shop by category"} className="bg-slate-950 text-white">
-          <div className="mx-auto grid max-w-7xl grid-cols-4 gap-1.5 px-2 py-2 md:grid-cols-7 sm:px-5 lg:px-8">
-            {departments.map((item, index) => {
-              const Icon = [Shirt, Type, Hash, BadgeCheck, Palette, Files, Flame][index];
-              const current = active === item.key;
-              return <Link key={item.key} href={item.href} aria-current={current ? "page" : undefined}
-                className={`flex min-h-12 flex-col items-center justify-center gap-1 rounded-lg px-1 py-1 text-center text-xs font-bold transition xl:flex-row xl:gap-2 xl:text-sm ${item.key === "fonts" ? "col-span-2 md:col-span-1" : ""} ${current ? "bg-sky-300 text-slate-950" : item.key === "sale" ? "bg-rose-700 hover:bg-rose-600" : "bg-slate-800 hover:bg-slate-700"}`}>
-                <Icon aria-hidden="true" className="h-4 w-4 shrink-0 lg:h-5 lg:w-5" />
-                {lang === "vi" ? item.vi : item.en}
-              </Link>;
-            })}
-          </div>
-        </nav>
-      )}
+      {(location === "/" || location.startsWith("/product")) &&
+        <ShopRail home={location==="/"} active={active} vi={lang==="vi"} />}
       <main key={location} className="dhl-page-enter flex-1">
         {children}
       </main>
       <nav aria-label={lang === 'vi' ? 'Điều hướng nhanh trên điện thoại' : 'Mobile quick navigation'} className="fixed inset-x-0 bottom-0 z-50 border-t border-slate-200 bg-white/95 px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 shadow-[0_-8px_24px_rgba(15,23,42,0.1)] backdrop-blur md:hidden">
         <div className="mx-auto grid max-w-lg grid-cols-4 gap-1">
-          {[{ href: '/', label: lang === 'vi' ? 'Trang chủ' : 'Home', icon: Sparkles, active: location === '/' }, { href: '/products', label: lang === 'vi' ? 'Danh mục' : 'Catalog', icon: ShoppingBag, active: location.startsWith('/products') || location.startsWith('/product') }, { href: '/tools', label: lang === 'vi' ? 'Công cụ' : 'Tools', icon: WandSparkles, active: location.startsWith('/tools') }, { href: '/account', label: lang === 'vi' ? 'Tài khoản' : 'Account', icon: UserIcon, active: location.startsWith('/account') || location.startsWith('/orders') }].map(item => { const Icon = item.icon; return <Link key={item.href} href={item.href} aria-current={item.active ? 'page' : undefined} className={`flex min-h-12 flex-col items-center justify-center gap-1 rounded-xl px-1 text-[10px] font-black transition-colors active:scale-95 ${item.active ? 'bg-slate-950 text-sky-300' : 'text-slate-500 hover:bg-slate-100 hover:text-slate-900'}`}><Icon className="h-4 w-4" /><span>{item.label}</span></Link>; })}
+          {[{ href: '/', label: lang === 'vi' ? 'Trang chủ' : 'Home', icon: Sparkles, active: location === '/' }, { href: '/products', label: lang === 'vi' ? 'Danh mục' : 'Catalog', icon: ShoppingBag, active: location.startsWith('/products') || location.startsWith('/product') }, { href: '/tools', label: lang === 'vi' ? 'Công cụ' : 'Tools', icon: WandSparkles, active: location.startsWith('/tools') }, { href: '/account', label: lang === 'vi' ? 'Tài khoản' : 'Account', icon: UserIcon, active: location.startsWith('/account') || location.startsWith('/orders') }].map(item => { const Icon = item.icon; return <Link key={item.href} href={item.href} aria-current={item.active ? 'page' : undefined} className={`flex min-h-12 flex-col items-center justify-center gap-1 rounded-xl px-1 text-[10px] font-black transition-colors active:scale-95 ${item.active ? 'bg-blue-50 text-blue-700' : 'text-slate-500 hover:bg-slate-100 hover:text-slate-900'}`}><Icon className="h-4 w-4" /><span>{item.label}</span></Link>; })}
         </div>
       </nav>
       {comparedCount > 0 && <Link href="/compare" className="fixed bottom-20 left-4 z-40 md:bottom-5 inline-flex items-center gap-2 rounded-full border border-slate-200 bg-slate-950 px-4 py-3 text-xs font-black text-white shadow-xl transition hover:-translate-y-0.5 hover:bg-indigo-700 sm:left-6"><Scale className="h-4 w-4 text-indigo-200" />So sánh <span className="grid h-5 min-w-5 place-items-center rounded-full bg-sky-400 px-1 text-[10px] text-slate-950">{comparedCount}</span></Link>}

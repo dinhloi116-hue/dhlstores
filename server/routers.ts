@@ -398,17 +398,17 @@ export const appRouter = router({
     addToCart: publicProcedure
       .input(z.object({
         productId: z.number(),
-        quantity: z.number().min(1).default(1),
+        quantity: z.number().int().min(1).max(99).default(1),
         variantId: z.number().int().positive().optional(),
         attributes: z.string().optional(),
         fulfillmentMode: z.enum(["in_stock", "preorder"]).optional(),
       }))
       .mutation(async ({ ctx, input }) => {
-        await requireActiveAccount(ctx.user!.id);
-        return await db.addToCart(ctx.user!.id, input.productId, input.quantity, input.variantId, input.attributes, input.fulfillmentMode);
+        const user = await resolveStoreUser(ctx);
+        return await db.addToCart(user.id, input.productId, input.quantity, input.variantId, input.attributes, input.fulfillmentMode);
       }),
 
-    addManyToCart: protectedProcedure
+    addManyToCart: publicProcedure
       .input(z.object({
         productId: z.number().int().positive(),
         items: z.array(z.object({
@@ -419,32 +419,32 @@ export const appRouter = router({
         fulfillmentMode: z.enum(["in_stock", "preorder"]).optional(),
       }))
       .mutation(async ({ ctx, input }) => {
-        await requireActiveAccount(ctx.user!.id);
-        return await db.addManyToCart(ctx.user!.id, input.productId, input.items, input.fulfillmentMode);
+        const user = await resolveStoreUser(ctx);
+        return await db.addManyToCart(user.id, input.productId, input.items, input.fulfillmentMode);
       }),
 
-    updateCart: protectedProcedure
+    updateCart: publicProcedure
       .input(z.object({
         cartItemId: z.number(),
-        quantity: z.number(),
+        quantity: z.number().int().min(0).max(99),
         fulfillmentMode: z.enum(["in_stock", "preorder"]).optional(),
       }))
       .mutation(async ({ ctx, input }) => {
-        await requireActiveAccount(ctx.user!.id);
-        return await db.updateCartItem(ctx.user!.id, input.cartItemId, input.quantity, input.fulfillmentMode);
+        const user = await resolveStoreUser(ctx);
+        return await db.updateCartItem(user.id, input.cartItemId, input.quantity, input.fulfillmentMode);
       }),
 
-    removeFromCart: protectedProcedure
+    removeFromCart: publicProcedure
       .input(z.object({ cartItemId: z.number() }))
       .mutation(async ({ ctx, input }) => {
-        await requireActiveAccount(ctx.user!.id);
-        return await db.removeFromCart(ctx.user!.id, input.cartItemId);
+        const user = await resolveStoreUser(ctx);
+        return await db.removeFromCart(user.id, input.cartItemId);
       }),
 
-    clearCart: protectedProcedure
+    clearCart: publicProcedure
       .mutation(async ({ ctx }) => {
-        await requireActiveAccount(ctx.user!.id);
-        return await db.clearCart(ctx.user!.id);
+        const user = await resolveStoreUser(ctx);
+        return await db.clearCart(user.id);
       }),
 
     shippingAddresses: protectedProcedure.query(async ({ ctx }) => {
@@ -623,6 +623,7 @@ export const appRouter = router({
           const returnUrl = new URL(input.returnUrl);
           returnUrl.searchParams.set("paypal_local_order_id", String(order.orderId));
           const cancelUrl = new URL(input.cancelUrl);
+          cancelUrl.searchParams.set("paypal_cancelled","1");
           cancelUrl.searchParams.set("paypal_local_order_id", String(order.orderId));
           const paypal = await createPayPalOrder({ amountUsd: expectedAmount, referenceId: order.orderCode, returnUrl: returnUrl.toString(), cancelUrl: cancelUrl.toString(), description: product.name });
           return { ...order, ...paypal, paymentFlow: "paypal" as const };
