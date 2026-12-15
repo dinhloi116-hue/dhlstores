@@ -36,6 +36,12 @@ export default function StoreLayout({ children, hideCart = false }: { children: 
   const [imageSearchResults, setImageSearchResults] = useState<Array<{ productId: number; confidence: number; reason: string; product?: { id: number; name: string; slug: string; image?: string | null; price: string | number; type: string } }>>([]);
   const imageSearchMutation = trpc.store.imageSearch.useMutation({ onSuccess: result => { setImageSearchResults(result.matches as typeof imageSearchResults); if (!result.matches.length) toast.info(result.message); }, onError: error => toast.error(error.message) });
   const recordVisit = trpc.analytics.recordVisit.useMutation();
+  const visitors = trpc.analytics.todayVisitors.useQuery(undefined, {
+    enabled: recordVisit.isSuccess || recordVisit.isError,
+    refetchInterval: 60000,
+    staleTime: 15000,
+    retry: 1,
+  });
   const siteSettingsQuery = trpc.store.siteSettings.useQuery();
   const localeQuery = trpc.store.locale.useQuery(undefined, { staleTime: 24 * 60 * 60 * 1_000, retry: false });
   const notificationOrdersQuery = trpc.store.myOrders.useQuery(undefined, { enabled: isAuthenticated, staleTime: 20_000, refetchInterval: isAuthenticated ? 30_000 : false });
@@ -219,6 +225,15 @@ export default function StoreLayout({ children, hideCart = false }: { children: 
 
   return (
     <div className="shop-v3 min-h-screen flex flex-col bg-white pb-16 text-slate-900 font-sans selection:bg-sky-400 selection:text-slate-950 md:pb-0">
+      {visitors.data != null && (
+        <div className="flex items-center justify-center gap-2 bg-slate-950 py-1 text-xs font-medium text-slate-100">
+          <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+            <path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/>
+          </svg>
+          {lang === "vi" ? "Khách truy cập hôm nay" : "Visitors today"}
+          <strong className="tabular-nums text-sky-300">{visitors.data.toLocaleString(lang === "vi" ? "vi-VN" : "en-US")}</strong>
+        </div>
+      )}
       {/* Mobile marketplace header */}
       <header className="sticky top-0 z-50 border-b border-stone-200 bg-white px-3 py-2 text-slate-950 lg:hidden">
         <div className="mx-auto flex max-w-2xl items-center justify-between gap-2">

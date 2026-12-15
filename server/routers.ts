@@ -139,6 +139,7 @@ export const appRouter = router({
   catalogAdmin: catalogAdminRouter,
 
   analytics: router({
+    todayVisitors: publicProcedure.query(() => db.todayVisitors()),
     recordVisit: publicProcedure.input(z.object({ visitorId: z.string().min(8).max(128), path: z.string().min(1).max(512) })).mutation(({ input }) => db.recordVisitorEvent(input.visitorId, input.path)),
   }),
 

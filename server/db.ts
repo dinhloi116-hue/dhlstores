@@ -1627,6 +1627,19 @@ export async function saveSiteSettings(entries: Record<string, string>, updatedB
   return { success: true };
 }
 
+export async function todayVisitors() {
+  const start = Math.floor((Date.now() + 7 * 3600000) / 86400000) * 86400000 - 7 * 3600000;
+  const connection = await getDb();
+  if (!connection) {
+    if (process.env.DATABASE_URL && !process.env.VITEST) return null;
+    return new Set(memoryVisitorEvents.filter(e => e.createdAt.getTime() >= start).map(e => e.visitorId)).size;
+  }
+  const [row] = await connection.select({
+    count: sql<number>`COUNT(DISTINCT ${visitorEvents.visitorId})`,
+  }).from(visitorEvents).where(sql`${visitorEvents.createdAt} >= FROM_UNIXTIME(${start / 1000})`);
+  return Number(row.count);
+}
+
 export async function recordVisitorEvent(visitorId: string, path: string) {
   if (!visitorId || visitorId.length > 128 || !path.startsWith("/")) return { success: false };
   const connection = await getDb();
