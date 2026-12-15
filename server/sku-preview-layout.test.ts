@@ -61,10 +61,10 @@ describe("public SKU inventory presentation", () => {
     const layoutSource = readFileSync(new URL("../client/src/components/StoreLayout.tsx", import.meta.url), "utf8");
 
     expect(productSource).toContain("<StoreLayout hideCart={isFanRetroProduct}>");
-    expect(productSource).toContain("Nhắn Zalo để đặt hàng");
+    expect(productSource).toContain("<ShopContacts message={contactText}");
     expect(productSource).toContain('href="tel:+84963898871"');
     expect(productSource).toContain("Hotline/Zalo/WhatsApp: ");
-    expect(productSource).toContain("isFanRetroProduct ? <a href={zaloOrderHref}");
+    expect(productSource).toContain("isFanRetroProduct ? <ShopContacts");
     expect(layoutSource).toContain("hideCart = false");
     expect(layoutSource).toContain("{!hideCart && isAuthenticated && <div className=\"group/floating-cart");
     expect(layoutSource).toContain("{!hideCart && <div className=\"group/cart relative\">");
@@ -74,9 +74,9 @@ describe("public SKU inventory presentation", () => {
     const productSource = readFileSync(new URL("../client/src/pages/ProductDetail.tsx", import.meta.url), "utf8");
     const layoutSource = readFileSync(new URL("../client/src/components/StoreLayout.tsx", import.meta.url), "utf8");
 
-    expect(productSource).toContain("const zaloOrderHref = `https://zalo.me/0963898871?text=${encodeURIComponent(");
-    expect(productSource).toContain("Xin chào shop, tôi muốn đặt áo: ${productName}");
-    expect(productSource).toContain("href={zaloOrderHref}");
+    expect(productSource).toContain("const contactText = [orderMessage");
+    expect(productSource).toContain("Xin chào shop, tôi quan tâm đến ${productName}");
+    expect(productSource).toContain("<ShopContacts message={contactText}");
     expect(productSource).toContain("Hỗ trợ 8:00–22:00 hằng ngày");
     expect(layoutSource).toContain('href="tel:+84963898871"');
     expect(layoutSource).toContain("Gọi ngay");
@@ -89,7 +89,7 @@ describe("public SKU inventory presentation", () => {
     const layoutSource = readFileSync(new URL("../client/src/components/StoreLayout.tsx", import.meta.url), "utf8");
 
     expect(productSource).toContain("const selectedProductOptions = selectedVariant ? formatVariantOptions(selectedVariant)");
-    expect(productSource).toContain("Kích thước/màu sắc: ${selectedProductOptions}");
+    expect(productSource).toContain("selectedVariant && !isOrderOnly ? selectedProductOptions");
     expect(productSource).toContain("const supportIsOpen = supportNow.getHours() >= 8 && supportNow.getHours() < 22;");
     expect(productSource).toContain("Đang hỗ trợ");
     expect(productSource).toContain("Ngoài giờ");

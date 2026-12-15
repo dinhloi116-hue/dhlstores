@@ -1,3 +1,4 @@
+import { ShopContacts } from "@/components/ShopContacts";
 import { useEffect, useMemo, useState } from "react";
 import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
@@ -149,7 +150,7 @@ export default function CustomerContactHub() {
               {!user && <div className="rounded-xl border border-sky-200 bg-sky-50 p-3 text-xs leading-relaxed text-sky-900"><p className="font-black">Đăng nhập để gửi góp ý</p><p className="mt-1">Tài khoản giúp DHL Stores phản hồi đúng hội thoại và bảo vệ ảnh bạn đính kèm.</p><button type="button" onClick={() => startLogin()} className="mt-2 font-black underline underline-offset-4">Đăng nhập ngay</button></div>}
               <div className="grid grid-cols-2 gap-3">
                 <input value={feedback.displayName} onChange={event => setFeedback(current => ({ ...current, displayName: event.target.value }))} maxLength={128} placeholder="Tên của bạn (không bắt buộc)" className="h-10 rounded-xl border border-slate-200 px-3 text-sm outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-100" />
-                <input value={feedback.contact} onChange={event => setFeedback(current => ({ ...current, contact: event.target.value }))} maxLength={255} placeholder="Zalo hoặc email (tùy chọn)" className="h-10 rounded-xl border border-slate-200 px-3 text-sm outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-100" />
+                <input value={feedback.contact} onChange={event => setFeedback(current => ({ ...current, contact: event.target.value }))} maxLength={255} placeholder="Zalo, WhatsApp hoặc email (tùy chọn)" className="h-10 rounded-xl border border-slate-200 px-3 text-sm outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-100" />
               </div>
               <select value={feedback.topic} onChange={event => setFeedback(current => ({ ...current, topic: event.target.value as typeof current.topic }))} className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold outline-none focus:border-sky-500">
                 <option value="suggestion">Đề xuất cải thiện</option>
@@ -183,6 +184,7 @@ export default function CustomerContactHub() {
               <Sparkles className="h-5 w-5 text-sky-300" />
             </div>
             <div className="flex-1 space-y-3 overflow-y-auto bg-slate-50 p-4">
+              <ShopContacts showNumber />
               {!user && <div className="rounded-2xl border border-cyan-200 bg-cyan-50 p-4 text-sm leading-relaxed text-cyan-950"><p className="font-black">Bạn có thể nhắn tin ngay, không cần đăng nhập</p><p className="mt-1 text-xs">Tin nhắn được gắn với phiên truy cập hiện tại. Nếu muốn đồng bộ lịch sử trên nhiều thiết bị, bạn có thể đăng nhập sau.</p><input value={chatName} onChange={event => setChatName(event.target.value)} maxLength={128} placeholder="Tên của bạn (không bắt buộc)" className="mt-3 h-10 w-full rounded-lg border border-cyan-200 bg-white px-3 text-sm outline-none focus:border-cyan-500" /></div>}
               {!messages.length && <div className="rounded-2xl border border-cyan-100 bg-white p-4 text-sm leading-relaxed text-slate-600"><p className="font-black text-slate-900">Chào bạn!</p><p className="mt-1">Bạn cần tư vấn về sản phẩm, SKU, thanh toán hoặc đơn hàng? Hãy để lại tin nhắn tại đây.</p></div>}
               {messages.map(message => (

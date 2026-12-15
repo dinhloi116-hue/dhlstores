@@ -1,10 +1,11 @@
+import { ShopContacts } from "@/components/ShopContacts";
 import { useEffect, useState } from "react";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 
 type Row = { id: number; name: string; price: number; image: string; quantity: number };
 const money = (v: number) => v.toLocaleString("vi-VN") + "đ";
 const total = (rows: Row[]) => rows.reduce((n, item) => n + item.price * item.quantity, 0);
-const phone = "0963898871";
+
 
 export async function billImage(rows: Row[], vi: boolean) {
   const canvas = document.createElement("canvas");
@@ -23,7 +24,7 @@ export async function billImage(rows: Row[], vi: boolean) {
   ctx.fillRect(0, 0, 1080, 150);
   label("ĐHL SPORTS", 46, 65, 44, "#7dd3fc");
   label(vi ? "PHIẾU ĐẶT TRƯỚC" : "PREORDER", 1034, 62, 31, "white", "right");
-  label("dhlstores.com   ·   Zalo 0963 898 871", 46, 115, 26, "white");
+  label("dhlstores.com   ·   Zalo / WhatsApp +84 963 898 871", 46, 115, 26, "white");
   label(vi ? "Nameset PSG 2026/27 C1 sân khách 2" : "PSG 2026/27 UCL Away 2 namesets", 46, 205, 37);
   label(new Date().toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" }) + "  ·  GMT+7", 46, 247, 24, "#475569");
   await Promise.all(rows.map(async (r, i) => {
@@ -60,7 +61,7 @@ export default function NamesetOrder({ variants, base, vi }: {
   const rows = variants.map(v=>({id:v.id,name:v.attributes?.replace(/^Mẫu: /,"") || v.sku || "",image:v.image || "",price:base+Number(v.priceAdjustment || 0),quantity:counts[v.id] || 0}));
   const selected = rows.filter(r=>r.quantity);
   const count = selected.reduce((n,r)=>n+r.quantity,0);
-  const message = ["PSG 2026/27 C1", ...selected.map(r=>r.name+" × "+r.quantity),money(total(selected))].join("\n");
+  const message = [vi ? "Đặt trước nameset PSG 2026/27 C1" : "PSG 2026/27 UCL nameset preorder", ...selected.map(r=>r.name+" × "+r.quantity),(vi ? "Tạm tính " : "Subtotal ")+money(total(selected)),location.origin+location.pathname].join("\n");
   async function preview() {
     setBusy(true);
     setNote("");
@@ -77,10 +78,10 @@ export default function NamesetOrder({ variants, base, vi }: {
       if(shareable) await navigator.share({files:[bill.file]});
       else {
         await navigator.clipboard.write([new ClipboardItem({"image/png":bill.file})]);
-        setNote(vi?"Đã sao chép ảnh. Mở Zalo và dán ảnh vào tin nhắn.":"Image copied. Paste it in Zalo.");
+        setNote(vi?"Đã sao chép ảnh. Mở Zalo hoặc WhatsApp và dán ảnh vào tin nhắn.":"Image copied. Paste it in Zalo or WhatsApp.");
       }
     } catch(e) {
-      if((e as Error).name!=="AbortError") setNote(vi?"Hãy tải PNG rồi đính kèm ảnh trong Zalo.":"Download the PNG and attach it in Zalo.");
+      if((e as Error).name!=="AbortError") setNote(vi?"Hãy tải PNG rồi đính kèm ảnh trong Zalo hoặc WhatsApp.":"Download the PNG and attach it in Zalo or WhatsApp.");
     }
   }
   return <section className="rounded-xl border border-slate-200 bg-white text-slate-950">
@@ -112,12 +113,13 @@ export default function NamesetOrder({ variants, base, vi }: {
       <DialogTitle>{vi?"Ảnh bill đặt trước":"Preorder bill"}</DialogTitle>
       {bill && <>
         <div className="max-h-[52dvh] overflow-y-auto"><img src={bill.url} className="w-full" alt="Bill PNG"/></div>
-        <p className="text-sm">{note || (vi ? shareable?"Chọn Zalo trong bảng chia sẻ, sau đó chọn shop 0963 898 871.":"Sao chép hoặc tải ảnh rồi gửi cho shop qua Zalo.": "Share or attach the PNG in Zalo to 0963 898 871.")}</p>
+        <p className="text-sm">{note || (vi ? shareable?"Chọn Chia sẻ ảnh rồi chọn Zalo hoặc WhatsApp.":"Sao chép hoặc tải ảnh rồi gửi qua Zalo hoặc WhatsApp.": shareable?"Choose Share image, then Zalo or WhatsApp.":"Copy or save the image, then attach it in Zalo or WhatsApp.")}</p>
         <div className="flex flex-wrap gap-2 text-sm font-bold">
           <a className="rounded-lg border p-3" download={bill.file.name} href={bill.url}>{vi?"Tải PNG":"Save PNG"}</a>
           <button className="rounded-lg bg-slate-900 p-3 text-white" onClick={share}>{shareable?(vi?"Chia sẻ ảnh":"Share image"):(vi?"Sao chép ảnh":"Copy image")}</button>
-          <a className="rounded-lg bg-blue-600 p-3 text-white" target="_blank" rel="noreferrer" href={"https://zalo.me/"+phone+"?text="+encodeURIComponent(message)}>{vi?"Mở Zalo shop":"Open Zalo"}</a>
+
         </div>
+        <ShopContacts message={message} showNumber />
       </>}
     </DialogContent></Dialog>
   </section>;

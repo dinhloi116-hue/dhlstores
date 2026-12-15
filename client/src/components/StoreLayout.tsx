@@ -1,3 +1,4 @@
+import { ShopContacts } from "@/components/ShopContacts";
 import { departments } from "@/lib/departments";
 import { Shirt, Type, Hash, BadgeCheck, Palette, Files, Flame } from "lucide-react";
 import React, { useState, useEffect } from "react";
@@ -555,7 +556,7 @@ export default function StoreLayout({ children, hideCart = false }: { children: 
           <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
             <Link href="/orders" className="hover:underline">{lang === 'vi' ? 'Theo dõi đơn' : 'Track order'}</Link>
             <Link href="/account#downloads" className="hover:underline">{lang === 'vi' ? 'File đã mua' : 'Downloads'}</Link>
-            <a href={lang === 'vi' ? 'https://zalo.me/0963898871' : 'https://wa.me/84963898871'} target="_blank" rel="noreferrer" className="hover:underline">{lang === 'vi' ? 'Zalo 0963.898.871' : 'WhatsApp +84 963 898 871'}</a>
+            <ShopContacts showNumber />
             <CustomerContactHub />
           </div>
         </div>

@@ -13,15 +13,15 @@ describe("product messaging CTA", () => {
     expect(detailSource).toContain("dhlstores-open-product-chat");
     expect(detailSource).toContain("productName: catalogName(product, lang)");
     expect(detailSource).toContain("productSlug: product.slug");
-    expect(detailSource).toContain('https://wa.me/84963898871');
-    expect(detailSource).toContain('Message on WhatsApp');
+    expect(detailSource).toContain('<ShopContacts message={contactText}');
+    expect(detailSource).toContain('selectedProductOptions');
   });
 
   it("opens the existing internal conversation with product context", () => {
     expect(hubSource).toContain("dhlstores-open-product-chat");
     expect(hubSource).toContain("Tôi muốn hỏi về sản phẩm:");
     expect(hubSource).toContain("trpc.support.send.useMutation");
-    expect(hubSource).not.toContain("zalo.me");
+    expect(hubSource).toContain("<ShopContacts");
   });
 
   it("localizes the inline checkout modal for English visitors", () => {
@@ -36,8 +36,7 @@ describe("product messaging CTA", () => {
     expect(detailSource).toContain("Email nhận bản sao link tải (tùy chọn)");
     expect(detailSource).toContain("10 * 60 * 1_000");
     expect(detailSource).toContain("inlineDownloadDeadline");
-    expect(detailSource).toContain("https://zalo.me/0963898871");
-    expect(detailSource).toContain("https://wa.me/84963898871");
+    expect(detailSource.slice(detailSource.indexOf("Checkout on product page"))).toContain("<ShopContacts");
     expect(detailSource).not.toContain("emailConfirmed");
     expect(detailSource).toContain('lang === "vi" ? "HIỆN QR THANH TOÁN" : "SHOW PAYMENT QR"');
   });
