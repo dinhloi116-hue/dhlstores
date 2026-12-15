@@ -16,7 +16,7 @@ import { toast } from "sonner";
 import CustomerContactHub from "@/components/CustomerContactHub";
 import { getComparedProductIds } from "@/lib/customer-tools";
 import { dhlSportsLogo } from "@/lib/dhlSportsLogo";
-import { formatLocalizedPrice } from "@/lib/pricing";
+import { formatLocalizedPrice, localizedPriceUsd } from "@/lib/pricing";
 import { FIRST_CART_ADD_EVENT, FirstCartAddDetail } from "@/lib/cart-events";
 
 export default function StoreLayout({ children, hideCart = false }: { children: React.ReactNode; hideCart?: boolean }) {
@@ -195,6 +195,11 @@ export default function StoreLayout({ children, hideCart = false }: { children: 
     return sum + price * item.quantity;
   }, 0);
 
+  const cartUsd = cartItems.reduce((sum, {product, variant, quantity}) => {
+    if (!product) return sum;
+    const price = Number(product.price) + Number(variant?.priceAdjustment || 0);
+    return sum + quantity * localizedPriceUsd(price, "en", product.type === "digital" ? product.priceUsd : undefined);
+  }, 0);
   const formatCurrency = (val: number) => {
     return formatLocalizedPrice(val, lang);
   };
@@ -322,7 +327,7 @@ export default function StoreLayout({ children, hideCart = false }: { children: 
                           <div className="flex-1 min-w-0">
                             <h4 className="text-sm font-semibold truncate text-slate-900">{p.name}</h4>
                             {(item.attributes || item.variant) && <p className="text-xs text-sky-600 font-semibold">{item.attributes || [item.variant?.size && `Size: ${item.variant.size}`, item.variant?.color && `Màu: ${item.variant.color}`, ...(item.variant?.attributes || "").split(/\n|;/).map(value => value.trim()).filter(Boolean)].filter(Boolean).join(" · ")}</p>}
-                            <p className="text-xs text-slate-500 mt-1">{formatCurrency(parseFloat(p.price) + Number(item.variant?.priceAdjustment || 0))} x {item.quantity}</p>
+                            <p className="text-xs text-slate-500 mt-1">{formatLocalizedPrice(parseFloat(p.price) + Number(item.variant?.priceAdjustment || 0), lang, p.type === "digital" ? p.priceUsd : undefined)} x {item.quantity}</p>
                           </div>
                           <div className="flex flex-col items-end gap-2">
                             <button
@@ -367,7 +372,7 @@ export default function StoreLayout({ children, hideCart = false }: { children: 
                   <div className="border-t border-slate-100 pt-4 space-y-4">
                     <div className="flex items-center justify-between gap-3 text-sm font-semibold">
                       <span className="text-slate-500">{t.subtotal}:</span>
-                      <span className="text-lg font-black text-sky-600">{formatCurrency(cartSubtotal)}</span>
+                      <span className="text-lg font-black text-sky-600">{formatLocalizedPrice(cartSubtotal, lang, cartUsd)}</span>
                     </div>
                     <button type="button" disabled={clearCartMutation.isPending} onClick={() => { if (window.confirm(lang === 'vi' ? 'Xóa toàn bộ sản phẩm khỏi giỏ hàng?' : 'Remove all items from cart?')) clearCartMutation.mutate(); }} className="w-full rounded-lg border border-rose-200 bg-white px-3 py-2 text-xs font-black text-rose-700 transition hover:bg-rose-50 disabled:opacity-50">{clearCartMutation.isPending ? (lang === 'vi' ? 'Đang xóa…' : 'Clearing…') : (lang === 'vi' ? 'Xóa toàn bộ giỏ hàng' : 'Clear cart')}</button>
                     <Button

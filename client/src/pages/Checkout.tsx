@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { ArrowLeft, CheckCircle2, Download, MapPin, Plus, QrCode, ShieldCheck, ShoppingBag, Trash2 } from "lucide-react";
 import { toast } from "sonner";
+import { orderUnitVnd } from "../../../shared/fontPrice";
 import { formatLocalizedPrice, localizedPriceUsd, INTERNATIONAL_PRICE_MULTIPLIER } from "@/lib/pricing";
 import { getRememberedGmail, isValidGmail } from "@/lib/remembered-gmail";
 import { getStorePromotion } from "../../../shared/store-promotions";
@@ -85,12 +86,12 @@ export default function Checkout() {
     const quantity = cartQuantityByProduct.get(item.productId) || item.quantity;
     const tier = (wholesaleTiersByProduct.get(item.productId) || []).filter(candidate => quantity >= candidate.minQuantity).sort((a, b) => b.minQuantity - a.minQuantity)[0];
     const basePrice = Number(tier?.unitPrice ?? item.product?.price ?? 0) + Number(item.variant?.priceAdjustment || 0);
-    return lang === "en" ? basePrice * INTERNATIONAL_PRICE_MULTIPLIER : basePrice;
+    return orderUnitVnd(item.product, basePrice, lang === "en");
   };
   const getCartUnitUsdPrice = (item: typeof cartItems[number]) => {
     const fixedUsd = Number(item.product?.priceUsd);
     if (item.product?.type === "digital" && Number.isFinite(fixedUsd) && fixedUsd > 0) return localizedPriceUsd(Number(item.product?.price ?? 0), lang, fixedUsd);
-    return localizedPriceUsd(getCartUnitPrice(item), lang);
+    return localizedPriceUsd(getCartUnitPrice(item) / (lang === "en" ? INTERNATIONAL_PRICE_MULTIPLIER : 1), lang);
   };
   const addressesQuery = trpc.store.shippingAddresses.useQuery(undefined, { enabled: isAuthenticated });
   const savedAddresses = addressesQuery.data || [];

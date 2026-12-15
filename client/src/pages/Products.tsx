@@ -259,7 +259,7 @@ export default function Products({ wholesaleOnly = false }: any) {
                     </div>
                     <div className="flex items-center justify-between pt-2 border-t border-slate-100">
                       <span className={`${isPhysicalCatalog ? 'text-[1.15rem] text-[#0759b8] text-center w-full' : 'text-sm text-sky-600'} font-black`}>
-                        {formatCurrency(isPhysicalCatalog ? previewPrice(p) : p.price)}
+                        {formatCurrency(isPhysicalCatalog ? previewPrice(p) : p.price, p.type === "digital" ? p.priceUsd : undefined)}
                       </span>
                       <span className={`${isPhysicalCatalog ? 'hidden sm:inline-flex' : 'inline-flex'} text-[11px] font-bold text-slate-700 bg-slate-100 px-2.5 py-1 rounded group-hover:bg-sky-500 group-hover:text-slate-950 transition-colors`}>
                         {t.details}

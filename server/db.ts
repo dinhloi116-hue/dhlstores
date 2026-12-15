@@ -1,3 +1,4 @@
+import { isFootballFont, FONT_USD, orderUnitVnd } from "../shared/fontPrice";
 import { and, desc, eq, gte, inArray, lte, ne, sql } from "drizzle-orm";
 import { createHash, randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
 import { drizzle } from "drizzle-orm/mysql2";
@@ -594,7 +595,7 @@ function toProductType(product: typeof products.$inferSelect, categorySlug?: str
     description: product.description ?? "",
     descriptionEn: product.descriptionEn ?? undefined,
     price: String(product.price),
-    priceUsd: product.priceUsd ?? undefined,
+    priceUsd: isFootballFont(product) ? String(FONT_USD) : product.priceUsd ?? undefined,
     type: product.type,
     categoryId: product.categoryId,
     categorySlug,
@@ -2550,7 +2551,7 @@ export async function createOrder(userId: number, data: {
     assertMinimumOrderQuantity(product, quantityByProduct.get(product.id) ?? item.quantity);
     const wholesaleTier = product.type === "physical" ? selectWholesaleTier(await getProductWholesaleTiers(product.id), quantityByProduct.get(product.id) ?? item.quantity) : undefined;
     const baseImmediatePrice = Number(wholesaleTier?.unitPrice ?? product.price) + Number(variant?.priceAdjustment ?? 0);
-    const immediatePrice = data.internationalPricing ? baseImmediatePrice * 2 : baseImmediatePrice;
+    const immediatePrice = orderUnitVnd(product, baseImmediatePrice, data.internationalPricing);
     const finalPrice = immediatePrice;
     return {
       productId: product.id,

@@ -2,7 +2,8 @@ import type { Language } from "./i18n";
 
 /** International storefront prices are intentionally set at 2x the Vietnam price. */
 export const INTERNATIONAL_PRICE_MULTIPLIER = 2;
-export const VND_PER_USD = 25_000;
+import { VND_PER_USD } from "../../../shared/fontPrice";
+export { VND_PER_USD };
 
 export function internationalVnd(value: number): number {
   return value * INTERNATIONAL_PRICE_MULTIPLIER;
