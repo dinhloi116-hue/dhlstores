@@ -1,0 +1,124 @@
+import { useEffect, useState } from "react";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+
+type Row = { id: number; name: string; price: number; image: string; quantity: number };
+const money = (v: number) => v.toLocaleString("vi-VN") + "đ";
+const total = (rows: Row[]) => rows.reduce((n, item) => n + item.price * item.quantity, 0);
+const phone = "0963898871";
+
+export async function billImage(rows: Row[], vi: boolean) {
+  const canvas = document.createElement("canvas");
+  canvas.width = 1080;
+  canvas.height = 470 + rows.length * 116;
+  const ctx = canvas.getContext("2d")!;
+  function label(value: string, x: number, y: number, size: number, color = "#0f172a", align: CanvasTextAlign = "left", width = 970) {
+    ctx.fillStyle = color;
+    ctx.textAlign = align;
+    ctx.font = "bold " + size + "px Arial, sans-serif";
+    ctx.fillText(value, x, y, width);
+  }
+  ctx.fillStyle = "white";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = "#0f172a";
+  ctx.fillRect(0, 0, 1080, 150);
+  label("ĐHL SPORTS", 46, 65, 44, "#7dd3fc");
+  label(vi ? "PHIẾU ĐẶT TRƯỚC" : "PREORDER", 1034, 62, 31, "white", "right");
+  label("dhlstores.com   ·   Zalo 0963 898 871", 46, 115, 26, "white");
+  label(vi ? "Nameset PSG 2026/27 C1 sân khách 2" : "PSG 2026/27 UCL Away 2 namesets", 46, 205, 37);
+  label(new Date().toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" }) + "  ·  GMT+7", 46, 247, 24, "#475569");
+  await Promise.all(rows.map(async (r, i) => {
+    const y = 270 + 116*i;
+    ctx.fillStyle = i%2 ? "#ffffff" : "#f1f5f9";
+    ctx.fillRect(30, y, 1020, 116);
+    label(r.name, 164, y+48, 32, "#0f172a", "left", 550);
+    label(r.quantity + " × " + money(r.price), 164, y+89, 28, "#475569");
+    label(money(r.quantity*r.price), 1020, y+70, 32, "#0f172a", "right", 290);
+    try {
+      const img = new Image();
+      img.src = new URL(r.image, location.href).pathname;
+      await Promise.race([img.decode(), new Promise((_, reject) => setTimeout(reject, 4500))]);
+      ctx.drawImage(img, 46, y+8, 100, 100);
+    } catch { label(String(i+1), 92, y+68, 28); }
+  }));
+  const y = canvas.height - 130;
+  label((vi ? "Tạm tính" : "Subtotal") + " (" + rows.reduce((n,r)=>n+r.quantity,0) + ")", 46, y, 38);
+  label(money(total(rows)), 1034, y, 46, "#0369a1", "right");
+  label(vi ? "Chưa gồm phí ship · Chưa thanh toán · Chờ shop xác nhận" : "Shipping excluded · Unpaid · Awaiting confirmation", 46, y+76, 28, "#475569");
+  return new Promise<File>((resolve,reject)=>canvas.toBlob(blob => blob ? resolve(new File([blob], "DHL-PSG-"+Date.now()+".png", {type:"image/png"})) : reject(), "image/png"));
+}
+
+export default function NamesetOrder({ variants, base, vi }: {
+  variants: {id:number; attributes?:string|null; image?:string|null; priceAdjustment?:string|number|null; sku?:string|null}[];
+  base: number; vi: boolean;
+}) {
+  const [counts,setCounts] = useState<Record<number,number>>({});
+  const [photo,setPhoto] = useState<Row>();
+  const [bill,setBill] = useState<{file:File;url:string}>();
+  const [busy,setBusy] = useState(false);
+  const [note,setNote] = useState("");
+  useEffect(()=>()=>{ if(bill) URL.revokeObjectURL(bill.url); },[bill]);
+  const rows = variants.map(v=>({id:v.id,name:v.attributes?.replace(/^Mẫu: /,"") || v.sku || "",image:v.image || "",price:base+Number(v.priceAdjustment || 0),quantity:counts[v.id] || 0}));
+  const selected = rows.filter(r=>r.quantity);
+  const count = selected.reduce((n,r)=>n+r.quantity,0);
+  const message = ["PSG 2026/27 C1", ...selected.map(r=>r.name+" × "+r.quantity),money(total(selected))].join("\n");
+  async function preview() {
+    setBusy(true);
+    setNote("");
+    try {
+      const file = await billImage(selected,vi);
+      setBill({file,url:URL.createObjectURL(file)});
+    } catch { setNote(vi?"Không tạo được ảnh. Vui lòng thử lại.":"Please retry creating the image."); }
+    finally { setBusy(false); }
+  }
+  const shareable = !!bill && !!navigator.share && !!navigator.canShare?.({files:[bill.file]});
+  async function share() {
+    if(!bill) return;
+    try {
+      if(shareable) await navigator.share({files:[bill.file]});
+      else {
+        await navigator.clipboard.write([new ClipboardItem({"image/png":bill.file})]);
+        setNote(vi?"Đã sao chép ảnh. Mở Zalo và dán ảnh vào tin nhắn.":"Image copied. Paste it in Zalo.");
+      }
+    } catch(e) {
+      if((e as Error).name!=="AbortError") setNote(vi?"Hãy tải PNG rồi đính kèm ảnh trong Zalo.":"Download the PNG and attach it in Zalo.");
+    }
+  }
+  return <section className="rounded-xl border border-slate-200 bg-white text-slate-950">
+    <h2 className="px-3 pt-3 text-base font-bold">{vi?"Chọn mẫu và số lượng":"Designs and quantities"}</h2>
+    <p className="px-3 pb-2 text-xs text-slate-500">{vi?"Hàng đặt trước · Chạm vào ảnh để xem lớn":"Preorder · Tap an image to enlarge"}</p>
+    <div className="divide-y divide-slate-100 lg:max-h-[56vh] lg:overflow-y-auto">
+      {rows.map(r=>{
+        const change = (n:number)=>setCounts(old=>({...old,[r.id]:Math.max(0,Math.min(9999,Math.floor(n)||0))}));
+        return <div key={r.id} className={`flex items-center gap-2 p-2 ${r.quantity?"bg-sky-50":""}`}>
+          <button onClick={()=>setPhoto(r)}><img className="size-12 rounded-md object-contain" src={r.image} alt={r.name} loading="lazy"/></button>
+          <div className="min-w-0 flex-1 text-sm font-semibold sm:flex sm:justify-between sm:gap-2">
+            <span className="break-words">{r.name}</span><span className="block text-orange-700">{money(r.price)}</span>
+          </div>
+          <div className="flex items-center rounded-lg border bg-white">
+            <button disabled={busy||!r.quantity} aria-label={"− "+r.name} className="size-9 text-xl disabled:opacity-25" onClick={()=>change(r.quantity-1)}>−</button>
+            <input disabled={busy} aria-label={r.name} className="w-10 text-center text-base" inputMode="numeric" value={r.quantity} onFocus={e=>e.target.select()} onChange={e=>{if(/^\d*$/.test(e.target.value)) change(Number(e.target.value))}}/>
+            <button disabled={busy||r.quantity>=9999} aria-label={"+ "+r.name} className="size-9 rounded-r-lg bg-slate-100 text-xl" onClick={()=>change(r.quantity+1)}>+</button>
+          </div>
+        </div>
+      })}
+    </div>
+    <div id="product-purchase-actions" className="sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-30 flex items-center justify-between gap-2 rounded-xl border-t bg-white p-3 shadow-lg md:bottom-0">
+      <div><p className="text-xs">{count} {vi?"sản phẩm":"items"}</p><strong>{money(total(selected))}</strong></div>
+      <button className="rounded-xl bg-blue-600 px-4 py-3 font-bold text-white disabled:bg-slate-400" onClick={preview} disabled={busy||!count}>{busy?"…":vi?"Xem ảnh bill":"View bill"}</button>
+      {!bill && note && <p role="alert">{note}</p>}
+    </div>
+    <Dialog open={!!photo} onOpenChange={o=>{if(!o)setPhoto(undefined)}}><DialogContent><DialogTitle>{photo?.name}</DialogTitle><img className="max-h-[75vh] w-full object-contain" src={photo?.image} alt={photo?.name}/></DialogContent></Dialog>
+    <Dialog open={!!bill} onOpenChange={o=>{if(!o){setBill(undefined);setNote("")}}}><DialogContent className="max-h-[95dvh] overflow-y-auto bg-white p-4 text-slate-950">
+      <DialogTitle>{vi?"Ảnh bill đặt trước":"Preorder bill"}</DialogTitle>
+      {bill && <>
+        <div className="max-h-[52dvh] overflow-y-auto"><img src={bill.url} className="w-full" alt="Bill PNG"/></div>
+        <p className="text-sm">{note || (vi ? shareable?"Chọn Zalo trong bảng chia sẻ, sau đó chọn shop 0963 898 871.":"Sao chép hoặc tải ảnh rồi gửi cho shop qua Zalo.": "Share or attach the PNG in Zalo to 0963 898 871.")}</p>
+        <div className="flex flex-wrap gap-2 text-sm font-bold">
+          <a className="rounded-lg border p-3" download={bill.file.name} href={bill.url}>{vi?"Tải PNG":"Save PNG"}</a>
+          <button className="rounded-lg bg-slate-900 p-3 text-white" onClick={share}>{shareable?(vi?"Chia sẻ ảnh":"Share image"):(vi?"Sao chép ảnh":"Copy image")}</button>
+          <a className="rounded-lg bg-blue-600 p-3 text-white" target="_blank" rel="noreferrer" href={"https://zalo.me/"+phone+"?text="+encodeURIComponent(message)}>{vi?"Mở Zalo shop":"Open Zalo"}</a>
+        </div>
+      </>}
+    </DialogContent></Dialog>
+  </section>;
+}
