@@ -1,13 +1,15 @@
+import { formatLocalizedPrice } from "@/lib/pricing";
 import { ShopContacts } from "@/components/ShopContacts";
 import { useEffect, useState } from "react";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 
 type Row = { id: number; name: string; price: number; image: string; quantity: number };
-const money = (v: number) => v.toLocaleString("vi-VN") + "đ";
+const currency = (vi:boolean) => (v:number) => vi ? v.toLocaleString("vi-VN")+"đ" : v ? formatLocalizedPrice(v,"en") : "$0.00";
 const total = (rows: Row[]) => rows.reduce((n, item) => n + item.price * item.quantity, 0);
 
 
 export async function billImage(rows: Row[], vi: boolean) {
+  const money = currency(vi);
   const canvas = document.createElement("canvas");
   canvas.width = 1080;
   canvas.height = 470 + rows.length * 116;
@@ -52,13 +54,14 @@ export default function NamesetOrder({ variants, base, vi }: {
   variants: {id:number; attributes?:string|null; image?:string|null; priceAdjustment?:string|number|null; sku?:string|null}[];
   base: number; vi: boolean;
 }) {
+  const money = currency(vi);
   const [counts,setCounts] = useState<Record<number,number>>({});
   const [photo,setPhoto] = useState<Row>();
   const [bill,setBill] = useState<{file:File;url:string}>();
   const [busy,setBusy] = useState(false);
   const [note,setNote] = useState("");
   useEffect(()=>()=>{ if(bill) URL.revokeObjectURL(bill.url); },[bill]);
-  const rows = variants.map(v=>({id:v.id,name:v.attributes?.replace(/^Mẫu: /,"") || v.sku || "",image:v.image || "",price:base+Number(v.priceAdjustment || 0),quantity:counts[v.id] || 0}));
+  const rows = variants.map(v=>({id:v.id,name:v.attributes?.replace(/^Mẫu: /,"").replace(/^Số (?:lẻ )?/i,vi?"Số ":"Digit ") || v.sku || "",image:v.image || "",price:base+Number(v.priceAdjustment || 0),quantity:counts[v.id] || 0}));
   const selected = rows.filter(r=>r.quantity);
   const count = selected.reduce((n,r)=>n+r.quantity,0);
   const message = [vi ? "Đặt trước nameset PSG 2026/27 C1" : "PSG 2026/27 UCL nameset preorder", ...selected.map(r=>r.name+" × "+r.quantity),(vi ? "Tạm tính " : "Subtotal ")+money(total(selected)),location.origin+location.pathname].join("\n");

@@ -1,3 +1,4 @@
+import { useCatalogTabs } from "@/components/CatalogTabs";
 import { departments, kitCategories, isKit } from "@/lib/departments";
 import { useState, useEffect, useMemo } from "react";
 import { toast } from "sonner";
@@ -13,7 +14,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Download, Search, Filter, Eye, ShoppingCart, Zap } from "lucide-react";
 import { getProductImagePlaceholder, getStoragePreviewFallback, isRenderableImageUrl } from "@/lib/image";
-import { formatLocalizedPrice } from "@/lib/pricing";
+import { formatLocalizedPrice, localizedPriceUsd } from "@/lib/pricing";
 import { dispatchFirstCartAdd } from "@/lib/cart-events";
 
 export default function Products({ wholesaleOnly = false }: any) {
@@ -86,8 +87,8 @@ export default function Products({ wholesaleOnly = false }: any) {
     categoryId: department?.id ?? selectedCategory,
     search: debouncedSearchQuery || undefined,
     type: isTypeScoped ? (isPhysicalCatalog ? "physical" : "digital") : undefined,
-    minPrice: minPrice ? Number(minPrice) : undefined,
-    maxPrice: maxPrice ? Number(maxPrice) : undefined,
+    minPrice: lang === "vi" && minPrice ? Number(minPrice) : undefined,
+    maxPrice: lang === "vi" && maxPrice ? Number(maxPrice) : undefined,
     color: isPhysicalCatalog ? (colorFilter || undefined) : undefined,
   });
 
@@ -137,10 +138,14 @@ export default function Products({ wholesaleOnly = false }: any) {
     return () => window.clearInterval(timer);
   }, [hoverPreview, products]);
 
+  const displayPrice = (p: (typeof products)[number]) => localizedPriceUsd(isPhysicalCatalog ? previewPrice(p) : Number(p.price), lang, p.type === "digital" ? p.priceUsd : undefined);
+  if (lang === "en") products = products.filter(p=>(!minPrice || displayPrice(p)>=Number(minPrice)) && (!maxPrice || displayPrice(p)<=Number(maxPrice)));
+  const groups = useCatalogTabs(products, routeSearch, lang==="vi");
+  products = groups.items;
   if (sortBy === "price-asc") {
-    products = [...products].sort((a, b) => Number(a.price) - Number(b.price));
+    products = [...products].sort((a, b) => displayPrice(a) - displayPrice(b));
   } else if (sortBy === "price-desc") {
-    products = [...products].sort((a, b) => Number(b.price) - Number(a.price));
+    products = [...products].sort((a, b) => displayPrice(b) - displayPrice(a));
   } else if (sortBy === "name") {
     products = [...products].sort((a, b) => a.name.localeCompare(b.name));
   }
@@ -157,7 +162,7 @@ export default function Products({ wholesaleOnly = false }: any) {
         <h1 className="mb-5 text-3xl font-black tracking-tight text-slate-950 sm:text-4xl">
           {department ? (lang === "vi" ? department.vi : department.en) : wholesaleOnly ? (lang === "vi" ? "Sản phẩm sỉ" : "Wholesale products") : isPrintShop ? (lang === "vi" ? "Áo in hình" : "Printed T-shirts") : isPhysicalCatalog ? (lang === "vi" ? "Áo bóng đá & phụ kiện" : "Football kits & accessories") : isDigitalCatalog ? (lang === "vi" ? "File thiết kế" : "Design files") : (lang === "vi" ? "Tất cả sản phẩm" : "All products")}
         </h1>
-        {/* Toolbar */}
+        {!isCatalogLoading && groups.tabs}
         <div className={`bg-white border border-slate-200 p-3 sm:p-4 rounded-xl mb-4 space-y-3 ${isPhysicalCatalog ? '' : ''}`}>
           <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
             <div className="md:col-span-8 relative">
@@ -196,8 +201,8 @@ export default function Products({ wholesaleOnly = false }: any) {
 	            {([['all', 'Tất cả'], ...(!isPhysicalCatalog ? [['digital', 'Tài nguyên số'], ['physical', 'Hàng vật lý']] : []), ] as Array<["all" | "digital" | "physical", string]>).map(([value, label]) => <button key={value} type="button" onClick={() => setCatalogQuickFilter(value)} className={`rounded-full border px-3 py-1.5 text-xs font-black transition ${catalogQuickFilter === value ? 'border-emerald-400 bg-emerald-50 text-emerald-800' : 'border-slate-200 bg-white text-slate-600 hover:border-emerald-200 hover:bg-emerald-50'}`}>{label}</button>)}
 	          </div>}
           <div className={`grid grid-cols-2 gap-2 border-t border-slate-100 pt-3 ${isPhysicalCatalog ? 'border-sky-100 sm:grid-cols-3' : 'sm:grid-cols-2'}`}>
-            <Input type="number" min="0" placeholder={lang === 'vi' ? 'Giá từ (đ)' : 'Min price'} value={minPrice} onChange={(event) => setMinPrice(event.target.value)} className={`h-9 rounded-lg text-xs ${isPhysicalCatalog ? 'bg-sky-50/40' : 'bg-slate-50'}`} />
-            <Input type="number" min="0" placeholder={lang === 'vi' ? 'Giá đến (đ)' : 'Max price'} value={maxPrice} onChange={(event) => setMaxPrice(event.target.value)} className={`h-9 rounded-lg text-xs ${isPhysicalCatalog ? 'bg-sky-50/40' : 'bg-slate-50'}`} />
+            <Input type="number" min="0" placeholder={lang === 'vi' ? 'Giá từ (đ)' : 'Min price ($)'} value={minPrice} onChange={(event) => setMinPrice(event.target.value)} className={`h-9 rounded-lg text-xs ${isPhysicalCatalog ? 'bg-sky-50/40' : 'bg-slate-50'}`} />
+            <Input type="number" min="0" placeholder={lang === 'vi' ? 'Giá đến (đ)' : 'Max price ($)'} value={maxPrice} onChange={(event) => setMaxPrice(event.target.value)} className={`h-9 rounded-lg text-xs ${isPhysicalCatalog ? 'bg-sky-50/40' : 'bg-slate-50'}`} />
             {isPhysicalCatalog && <>
               <Select value={colorFilter || 'all'} onValueChange={(value) => setColorFilter(value === 'all' ? '' : value)}>
                 <SelectTrigger className="h-9 rounded-lg bg-sky-50/40 text-xs"><SelectValue placeholder={lang === 'vi' ? 'Màu sắc' : 'Color'} /></SelectTrigger>

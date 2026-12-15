@@ -1,3 +1,4 @@
+import { useCatalogTabs } from "@/components/CatalogTabs";
 import { isKit } from "@/lib/departments";
 import { useEffect, useState } from "react";
 import { ArrowRight, Flame, Search } from "lucide-react";
@@ -27,8 +28,8 @@ export default function Home() {
   const clearanceCount = (products.data ?? []).filter(product => product.categorySlug === "do-thanh-ly").length;
   const newest = (products.data ?? [])
     .filter(isKit)
-    .sort((a, b) => new Date(String(b.createdAt)).getTime() - new Date(String(a.createdAt)).getTime() || b.id - a.id)
-    .slice(0, 8);
+    .sort((a, b) => new Date(String(b.createdAt)).getTime() - new Date(String(a.createdAt)).getTime() || b.id - a.id);
+  const groups = useCatalogTabs(newest,"home",vi);
 
   return (
     <StoreLayout>
@@ -68,10 +69,11 @@ export default function Home() {
             <h2 id="new-products-title" className="text-2xl font-black tracking-tight text-slate-950 sm:text-3xl">{vi ? "Mẫu áo mới" : "New arrivals"}</h2>
             <Link href="/products?department=football" className="flex min-h-10 shrink-0 items-center gap-1 text-sm font-semibold text-slate-800 hover:underline">{vi ? "Xem tất cả" : "View all"} <ArrowRight aria-hidden="true" className="h-4 w-4" /></Link>
           </div>
+          {!products.isLoading && groups.tabs}
           {products.isLoading && <HomeSkeleton />}
           {products.isError && <button className="rounded-lg border border-stone-300 bg-white px-4 py-2 font-semibold" onClick={() => void products.refetch()}>{vi ? "Tải lại sản phẩm" : "Retry loading products"}</button>}
           <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
-            {newest.map(product => {
+            {groups.items.slice(0,8).map(product => {
               const name = catalogName(product, lang);
               const placeholder = getProductImagePlaceholder(name);
               return <Link key={product.id} href={`/product/${product.slug}`} className="group flex flex-col overflow-hidden rounded-xl border border-stone-200 bg-white hover:border-slate-500 focus-visible:outline-offset-4">
