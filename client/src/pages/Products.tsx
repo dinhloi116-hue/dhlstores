@@ -42,8 +42,8 @@ export default function Products({ wholesaleOnly = false }: any) {
   const football = department?.key === "football";
   const initialCategory = department?.id ?? ( searchParams.get("categoryId") ? Number(searchParams.get("categoryId")) : undefined);
   const initialType = searchParams.get("type");
-  const isPhysicalCatalog = wholesaleOnly || !!department || initialType === "physical";
-  const isDigitalCatalog = initialType === "digital";
+  const isPhysicalCatalog = wholesaleOnly || (department ? department.key !== "fonts" : initialType === "physical");
+  const isDigitalCatalog = department?.key === "fonts" || initialType === "digital";
   const isTypeScoped = wholesaleOnly || isPhysicalCatalog || isDigitalCatalog;
   const isPrintShop = initialCategory === 11070079;
 
@@ -93,12 +93,14 @@ export default function Products({ wholesaleOnly = false }: any) {
 
   const categories = (categoriesQuery.data || []).filter(category => {
     if (wholesaleOnly) return category.slug === "si";
+    if (isDigitalCatalog && !department && category.id === 1 && initialCategory !== 1) return false;
     if (football) return kitCategories.has(category.slug);
     if (category.slug === "si") return false;
     return !isTypeScoped || category.type === (isPhysicalCatalog ? "physical" : "digital");
   });
   let products = (productsQuery.data || []).filter(product => {
     if (wholesaleOnly) return product.categorySlug === "si";
+    if (isDigitalCatalog && !department && product.categoryId === 1 && initialCategory !== 1) return false;
     if (football) return isKit(product);
     if (department?.id) return product.categoryId === department.id;
     if (product.categorySlug === "si") return false;

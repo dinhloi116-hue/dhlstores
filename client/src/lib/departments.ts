@@ -1,5 +1,6 @@
 export const departments = [
   { key: "football", vi: "Áo bóng đá", en: "Football kits", href: "/products?department=football" },
+  { key: "fonts", vi: "Font số bóng đá", en: "Football fonts", href: "/products?department=fonts", id: 1 },
   { key: "nameset", vi: "Nameset", en: "Namesets", href: "/products?department=nameset", id: 30013 },
   { key: "patch", vi: "Patch tay", en: "Patches", href: "/products?department=patch", id: 30012 },
   { key: "print", vi: "Áo in hình", en: "Printed tees", href: "/products?department=print", id: 11070079 },

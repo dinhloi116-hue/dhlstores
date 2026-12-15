@@ -1,5 +1,5 @@
 import { departments } from "@/lib/departments";
-import { Shirt, Hash, BadgeCheck, Palette, Files, Flame } from "lucide-react";
+import { Shirt, Type, Hash, BadgeCheck, Palette, Files, Flame } from "lucide-react";
 import React, { useState, useEffect } from "react";
 import { Link, useLocation, useSearch } from "wouter";
 import { useAuth } from "@/_core/hooks/useAuth";
@@ -526,12 +526,12 @@ export default function StoreLayout({ children, hideCart = false }: { children: 
       {/* Main Content */}
       {(location === "/" || location.startsWith("/product")) && (
         <nav aria-label={lang === "vi" ? "Danh mục sản phẩm" : "Shop by category"} className="bg-slate-950 text-white">
-          <div className="mx-auto grid max-w-7xl grid-cols-3 gap-1.5 px-2 py-2 sm:grid-cols-6 sm:px-5 lg:px-8">
+          <div className="mx-auto grid max-w-7xl grid-cols-4 gap-1.5 px-2 py-2 md:grid-cols-7 sm:px-5 lg:px-8">
             {departments.map((item, index) => {
-              const Icon = [Shirt, Hash, BadgeCheck, Palette, Files, Flame][index];
+              const Icon = [Shirt, Type, Hash, BadgeCheck, Palette, Files, Flame][index];
               const current = active === item.key;
               return <Link key={item.key} href={item.href} aria-current={current ? "page" : undefined}
-                className={`flex min-h-11 items-center justify-center gap-1 rounded-lg px-1 text-center text-xs font-bold transition sm:flex-col lg:flex-row lg:gap-2 lg:text-base ${current ? "bg-sky-300 text-slate-950" : item.key === "sale" ? "bg-rose-700 hover:bg-rose-600" : "bg-slate-800 hover:bg-slate-700"}`}>
+                className={`flex min-h-12 flex-col items-center justify-center gap-1 rounded-lg px-1 py-1 text-center text-xs font-bold transition xl:flex-row xl:gap-2 xl:text-sm ${item.key === "fonts" ? "col-span-2 md:col-span-1" : ""} ${current ? "bg-sky-300 text-slate-950" : item.key === "sale" ? "bg-rose-700 hover:bg-rose-600" : "bg-slate-800 hover:bg-slate-700"}`}>
                 <Icon aria-hidden="true" className="h-4 w-4 shrink-0 lg:h-5 lg:w-5" />
                 {lang === "vi" ? item.vi : item.en}
               </Link>;
