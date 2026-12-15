@@ -262,7 +262,7 @@ export const appRouter = router({
       }).optional())
       .query(async ({ ctx, input }) => {
         const products = await db.getProducts(input);
-        const storefrontProducts = products.map(product => ({ ...product, stock: product.categorySlug === "do-thanh-ly" ? product.stock : db.STOREFRONT_STOCK }));
+        const storefrontProducts = products.map(product => ({ ...product, stock: db.STOREFRONT_STOCK }));
         return ctx.user ? storefrontProducts : storefrontProducts.map(hideWholesalePrices);
       }),
 

@@ -25,13 +25,13 @@ export default function Home() {
     return () => window.removeEventListener("dhlstores-language-detected", syncLanguage);
   }, []);
 
-  const clearanceCount = (products.data ?? []).filter(product => product.categorySlug === "do-thanh-ly").length;
+  const clearance = (products.data ?? []).filter(product => product.categorySlug === "do-thanh-ly").sort((a,b) => b.id - a.id);
   const newest = (products.data ?? [])
     .filter(isKit)
     .sort((a, b) => new Date(String(b.createdAt)).getTime() - new Date(String(a.createdAt)).getTime() || b.id - a.id);
   const groups = useCatalogTabs(newest,"home",vi);
 
-  const hero = newest.find(p=>p.id===570001);
+  const cover = clearance.find(item => item.image)?.image;
   return (
     <StoreLayout>
       <div className="mx-auto max-w-7xl px-3 pt-3 sm:px-6 lg:px-8 lg:pt-5">
@@ -43,23 +43,18 @@ export default function Home() {
           <input type="search" aria-label={vi?"Tìm áo":"Search kits"} className="min-w-0 flex-1 outline-none" placeholder={vi?"Tìm áo, cầu thủ, đội bóng…":"Find a kit, player or team…"} value={search} onChange={e=>setSearch(e.target.value)}/>
           <button className="rounded-full bg-slate-950 px-5 py-2.5 text-sm font-bold text-white">{vi?"Tìm":"Search"}</button>
         </form>
-        <div className="grid gap-3 lg:grid-cols-[2.2fr_1fr]">
-          <Link href={hero?"/product/"+hero.slug:"/products?department=football"} className="kit-hero group relative isolate flex min-h-52 items-center overflow-hidden rounded-2xl bg-[#081631] px-5 py-7 text-white sm:min-h-72 sm:px-10 lg:min-h-[350px]">
-            <img src="/store/23.webp" fetchPriority="high" alt="Arsenal 2011/12 Away" className="absolute inset-y-0 right-0 -z-20 h-full w-[60%] object-cover transition duration-500 group-hover:scale-105"/>
-            <div className="absolute inset-0 -z-10 bg-[linear-gradient(90deg,#081631_24%,#081631_40%,transparent_77%)]"/>
-            <div><p className="text-[10px] font-bold tracking-[.18em] text-cyan-300 sm:text-xs">RETRO / 2011–12</p>
-              <h1 className="mt-3 text-[clamp(2rem,6vw,4.7rem)] font-black uppercase italic leading-[.94] tracking-tighter">Arsenal<br/>Away</h1>
-              <span className="mt-5 inline-flex items-center gap-2 rounded-full bg-white px-4 py-2.5 text-xs font-bold text-slate-950 sm:text-sm">{vi?"Xem mẫu áo":"Shop the kit"}<ArrowRight className="size-4"/></span>
-            </div>
-          </Link>
-          <Link href="/product/thanh-ly" className="relative isolate flex items-center justify-between overflow-hidden rounded-2xl bg-[#ac1626] px-4 py-3 text-white lg:flex-col lg:items-start lg:justify-end lg:p-6">
-            <img alt="" className="absolute inset-0 -z-20 hidden h-full w-full object-cover lg:block" src="/clearance/2026-12-13/20.webp"/>
-            <div className="absolute inset-0 -z-10 hidden bg-gradient-to-t from-black/90 via-black/20 to-transparent lg:block"/>
-            <div><strong className="flex items-center gap-1 text-lg font-black italic uppercase lg:text-4xl"><Flame className="size-5 fill-yellow-300 text-yellow-300"/>{vi?"Thanh lý":"Clearance"}</strong>
-            <p className="text-xs lg:mt-2 lg:text-sm">{clearanceCount || ""} {vi?"mẫu áo · Số lượng có hạn":"kits · Limited stock"}</p></div>
-            <span className="flex items-center gap-2 text-sm font-bold lg:mt-4">{vi?"Xem ngay":"Shop sale"}<ArrowRight className="size-4"/></span>
-          </Link>
-        </div>
+        <Link href="/product/thanh-ly" className="group relative isolate flex min-h-56 items-center overflow-hidden rounded-2xl bg-red-800 px-5 py-7 text-white sm:min-h-72 sm:px-10 lg:min-h-[370px] lg:px-16">
+          <img src={cover ? getPublicImageUrl(cover) : "/clearance/2026-12-13/20.webp"} alt="" fetchPriority="high"
+            onError={e => { if (!e.currentTarget.src.endsWith("/20.webp")) e.currentTarget.src="/clearance/2026-12-13/20.webp"; }}
+            className="absolute inset-y-0 right-0 -z-20 h-full w-[58%] object-cover transition duration-500 group-hover:scale-105 lg:object-contain"/>
+          <div className="absolute inset-0 -z-10 bg-[linear-gradient(105deg,#710717_0%,#de1827_39%,transparent_65%)]"/>
+          <div>
+            <span className="inline-flex items-center gap-1 rounded-full bg-yellow-300 px-3 py-1 text-xs font-black tracking-widest text-red-950"><Flame className="size-4 fill-orange-500"/>SALE</span>
+            <h1 className="mt-3 text-[clamp(1.65rem,8vw,6.5rem)] font-black uppercase italic leading-none tracking-tighter">{vi?"Thanh lý":"Clearance"}</h1>
+            <p className="mt-2 text-xs font-bold sm:text-lg">{clearance.length || ""} {vi?"mẫu áo bóng đá":"football kits"}</p>
+            <span className="mt-5 inline-flex items-center gap-2 rounded-full bg-white px-4 py-2.5 text-xs font-bold text-red-900 sm:text-sm">{vi?"Xem áo thanh lý":"Shop clearance"}<ArrowRight className="size-4"/></span>
+          </div>
+        </Link>
         <section aria-labelledby="new-products-title" className="py-6 sm:py-9">
           <div className="mb-4 flex items-center justify-between gap-3 sm:mb-6">
             <h2 id="new-products-title" className="text-2xl font-black tracking-tight text-slate-950 sm:text-3xl">{vi ? "Quần áo bóng đá" : "Football kits"}</h2>
