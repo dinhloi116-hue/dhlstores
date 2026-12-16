@@ -160,13 +160,13 @@ export default function Products({ wholesaleOnly = false }: any) {
   return (
     <StoreLayout>
       <div className="mx-auto max-w-7xl px-4 py-6 sm:px-8 sm:py-9">
-        <h1 className="mb-5 text-2xl font-black tracking-tight text-slate-950 sm:text-4xl">
+        <h1 className="mb-2 md:mb-5 text-2xl font-black tracking-tight text-slate-950 sm:text-4xl">
           {department ? (lang === "vi" ? department.vi : department.en) : wholesaleOnly ? (lang === "vi" ? "Sản phẩm sỉ" : "Wholesale products") : isPrintShop ? (lang === "vi" ? "Áo in hình" : "Printed T-shirts") : isPhysicalCatalog ? (lang === "vi" ? "Áo bóng đá & phụ kiện" : "Football kits & accessories") : isDigitalCatalog ? (lang === "vi" ? "File thiết kế" : "Design files") : (lang === "vi" ? "Tất cả sản phẩm" : "All products")}
         </h1>
-        {isDigitalCatalog && <div className="my-3 rounded-lg bg-emerald-50 px-3 py-2 text-sm font-bold text-emerald-800">{digitalOffer(lang==="vi")}</div>}
+        {isDigitalCatalog && <div className="hidden md:block my-3 rounded-lg bg-emerald-50 px-3 py-2 text-sm font-bold text-emerald-800">{digitalOffer(lang==="vi")}</div>}
         {!isCatalogLoading && groups.tabs}
         <div className={`bg-white border border-slate-200 p-3 sm:p-4 rounded-xl mb-4 space-y-3 ${isPhysicalCatalog ? '' : ''}`}>
-          <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-2 md:gap-4 items-center">
             <div className="md:col-span-8 relative">
               <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
               <Input
@@ -282,7 +282,7 @@ export default function Products({ wholesaleOnly = false }: any) {
         )}
       </div>
       <Dialog open={Boolean(quickViewProduct)} onOpenChange={open => { if (!open) setQuickViewProduct(null); }}>
-        <DialogContent className="max-w-2xl overflow-hidden border-slate-200 bg-white p-0 text-slate-900">
+        <DialogContent className="max-w-2xl max-h-[90dvh] overflow-y-auto border-slate-200 bg-white p-0 text-slate-900">
           {quickViewProduct && <div className="grid sm:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]"><div className="aspect-square bg-slate-50 p-4">{isRenderableImageUrl(quickViewProduct.image) ? <img src={quickViewProduct.image} alt={catalogName(quickViewProduct, lang)} className="h-full w-full object-contain" /> : <div className="grid h-full place-items-center text-center text-xs font-black text-slate-400">{lang === 'vi' ? 'Ảnh đang cập nhật' : 'Image updating'}</div>}</div><div className="flex flex-col p-6"><DialogHeader><Badge className={`w-fit ${quickViewProduct.type === "physical" ? "bg-sky-100 text-sky-800" : "bg-violet-100 text-violet-800"}`}>{quickViewProduct.type === "physical" ? (lang === 'vi' ? 'Hàng vật lý' : 'Physical item') : (lang === 'vi' ? 'Tài nguyên số' : 'Digital asset')}</Badge><DialogTitle className="mt-3 text-left font-display text-3xl font-black uppercase leading-none text-slate-900">{catalogName(quickViewProduct, lang)}</DialogTitle><DialogDescription className="mt-3 text-left text-xs leading-relaxed text-slate-600">{catalogDescription(quickViewProduct, lang) || (lang === 'vi' ? 'Mở chi tiết để xem toàn bộ thông tin sản phẩm.' : 'Open details to view the full product information.')}</DialogDescription></DialogHeader><div className="mt-5 space-y-3"><p className="text-2xl font-black text-[#0759b8]">{formatCurrency(quickViewProduct.type === "physical" ? previewPrice(quickViewProduct) : quickViewProduct.price, quickViewProduct.type === "digital" ? quickViewProduct.priceUsd : undefined)}</p>{quickViewProduct.type === "physical" ? <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-900"><p className="font-black">{lang === 'vi' ? 'Có sẵn để đặt hàng' : 'Available to order'}</p><p className="mt-1 leading-relaxed">{lang === 'vi' ? 'Mở chi tiết để chọn màu, size và số lượng theo từng SKU.' : 'Open details to choose colour, size and quantity by SKU.'}</p></div> : <div className="rounded-xl border border-violet-200 bg-violet-50 p-3 text-xs leading-relaxed text-violet-900"><p className="font-black">{lang === 'vi' ? 'Tài nguyên số' : 'Digital asset'}</p><p className="mt-1">{lang === 'vi' ? 'Liên kết tải được mở sau khi giao dịch được xác nhận.' : 'Your download link becomes available once payment is confirmed.'}</p></div>}</div><Link href={`/product/${quickViewProduct.slug}`} onClick={() => setQuickViewProduct(null)} className="mt-auto inline-flex justify-center rounded-xl bg-slate-900 px-4 py-3 text-sm font-black text-white transition hover:bg-sky-500 hover:text-slate-950">{lang === 'vi' ? 'Xem chi tiết & chọn SKU' : 'View details & choose SKU'}</Link></div></div>}
         </DialogContent>
       </Dialog>

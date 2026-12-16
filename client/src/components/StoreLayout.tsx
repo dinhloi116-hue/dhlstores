@@ -244,7 +244,7 @@ export default function StoreLayout({ children, hideCart = false }: { children: 
       <aside data-digital-deal aria-label={lang==="vi"?"Ưu đãi file số":"Digital deals"}
         className="sticky top-0 z-40 shrink-0 text-white shadow-md"
         style={{background:"linear-gradient(112deg,#881337 0%,#be123c 48%,#9f1239 100%)"}}>
-        <Link href="/products?type=digital" className="mx-auto flex h-12 max-w-7xl items-center justify-center gap-2 px-1.5 leading-none sm:gap-6 lg:h-16 lg:gap-9">
+        <Link href="/products?type=digital" className="mx-auto flex h-10 md:h-12 max-w-7xl items-center justify-center gap-2 px-1.5 leading-none sm:gap-6 lg:h-16 lg:gap-9">
           <span className="flex shrink-0 flex-col items-center gap-0.5 text-[10px] font-black uppercase tracking-wide sm:text-sm">
             <span className="rounded bg-yellow-300 px-1.5 py-1 text-rose-950">{lang==="vi"?"File số":"Digital"}</span>
             <span className="hidden lg:block lg:text-[11px]">{lang==="vi"?"Tự động giảm":"Auto discount"}</span>
@@ -263,9 +263,9 @@ export default function StoreLayout({ children, hideCart = false }: { children: 
         </Link>
       </aside>
       {/* Mobile marketplace header */}
-      <header className="sticky top-12 z-50 border-b border-stone-200 bg-white px-3 py-2 text-slate-950 lg:hidden">
+      <header className="sticky top-10 md:top-12 z-30 border-b border-stone-200 bg-white px-2 py-1 sm:px-3 sm:py-2 text-slate-950 lg:hidden">
         <div className="mx-auto flex max-w-2xl items-center justify-between gap-2">
-          <Link href="/" className="flex items-center gap-2 text-lg font-black italic tracking-tight text-slate-950"><img alt="" src={logoPath} className="size-8 rounded-full object-cover"/>ĐHL SPORTS</Link>
+          <Link href="/" className="flex items-center gap-1 text-base sm:text-lg font-black italic tracking-tight text-slate-950"><img alt="" src={logoPath} className="size-8 rounded-full object-cover"/>ĐHL SPORTS</Link>
           <div className="flex items-center gap-1">
             <button type="button" onClick={() => setImageSearchOpen(true)} aria-label={lang === 'vi' ? 'Tìm kiếm bằng hình ảnh' : 'Search by image'} className="grid h-10 w-10 place-items-center rounded-lg hover:bg-slate-100"><Camera className="h-5 w-5" /></button>
             <button type="button" onClick={toggleLanguage} aria-label={lang === 'vi' ? 'Chuyển sang tiếng Anh' : 'Switch to Vietnamese'} className="h-10 min-w-9 rounded-lg text-xs font-bold hover:bg-slate-100">{lang === 'vi' ? 'VI' : 'EN'}</button>
@@ -334,7 +334,7 @@ export default function StoreLayout({ children, hideCart = false }: { children: 
                   )}
                 </Button>
               </SheetTrigger>
-              <SheetContent className="flex w-[min(100vw,26rem)] flex-col border-slate-200 bg-white text-slate-900 max-lg:inset-x-0 max-lg:bottom-0 max-lg:top-auto max-lg:h-[min(78vh,42rem)] max-lg:w-full max-lg:max-w-none max-lg:rounded-t-3xl max-lg:rounded-b-none sm:max-w-md">
+              <SheetContent className="flex w-[min(100vw,26rem)] flex-col border-slate-200 bg-white text-slate-900 max-lg:inset-x-0 max-lg:bottom-0 max-lg:top-auto mobile-cart max-lg:h-[min(90dvh,42rem)] max-lg:w-full max-lg:max-w-none max-lg:rounded-t-3xl max-lg:rounded-b-none sm:max-w-md">
                 <SheetHeader className="border-b border-slate-100 pb-4">
                   <SheetTitle className="text-slate-900 flex items-center justify-between font-bold">
                     <span>{t.cartTitle}</span>
@@ -344,7 +344,7 @@ export default function StoreLayout({ children, hideCart = false }: { children: 
                   </SheetTitle>
                 </SheetHeader>
 
-                <div className="flex-1 overflow-y-auto py-4 space-y-4">
+                <div className="cart-items min-h-0 flex-1 overflow-y-auto py-4 space-y-4">
                   {cartItems.length === 0 ? (
                     <div className="text-center py-16 text-slate-500">
                       <ShoppingBag className="w-12 h-12 mx-auto mb-3 text-slate-300" />
