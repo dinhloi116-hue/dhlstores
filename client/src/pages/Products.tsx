@@ -1,3 +1,4 @@
+import { digitalOffer } from "../../../shared/store-promotions";
 import { useCatalogTabs } from "@/components/CatalogTabs";
 import { departments, kitCategories, isKit } from "@/lib/departments";
 import { useState, useEffect, useMemo } from "react";
@@ -162,6 +163,7 @@ export default function Products({ wholesaleOnly = false }: any) {
         <h1 className="mb-5 text-2xl font-black tracking-tight text-slate-950 sm:text-4xl">
           {department ? (lang === "vi" ? department.vi : department.en) : wholesaleOnly ? (lang === "vi" ? "Sản phẩm sỉ" : "Wholesale products") : isPrintShop ? (lang === "vi" ? "Áo in hình" : "Printed T-shirts") : isPhysicalCatalog ? (lang === "vi" ? "Áo bóng đá & phụ kiện" : "Football kits & accessories") : isDigitalCatalog ? (lang === "vi" ? "File thiết kế" : "Design files") : (lang === "vi" ? "Tất cả sản phẩm" : "All products")}
         </h1>
+        {isDigitalCatalog && <div className="my-3 rounded-lg bg-emerald-50 px-3 py-2 text-sm font-bold text-emerald-800">{digitalOffer(lang==="vi")}</div>}
         {!isCatalogLoading && groups.tabs}
         <div className={`bg-white border border-slate-200 p-3 sm:p-4 rounded-xl mb-4 space-y-3 ${isPhysicalCatalog ? '' : ''}`}>
           <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">

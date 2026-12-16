@@ -1,3 +1,4 @@
+import { digitalOffer, orderSavings } from "../../../shared/store-promotions";
 import { shopStorage } from "@/lib/shopStorage";
 import { ShopContacts } from "@/components/ShopContacts";
 import ShopRail from "./ShopRail";
@@ -202,6 +203,11 @@ export default function StoreLayout({ children, hideCart = false }: { children: 
     const price = Number(product.price) + Number(variant?.priceAdjustment || 0);
     return sum + quantity * localizedPriceUsd(price, "en", product.type === "digital" ? product.priceUsd : undefined);
   }, 0);
+  const cartSavings = orderSavings(cartItems.map(({product, variant, quantity})=>{
+    const base=Number(product?.price || 0)+Number(variant?.priceAdjustment || 0);
+    const digital=product?.type==="digital";
+    return {digital,quantity,amount:quantity*(lang==="vi"?base:localizedPriceUsd(base,"en",digital?product?.priceUsd:undefined))};
+  }));
   const formatCurrency = (val: number) => {
     return formatLocalizedPrice(val, lang);
   };
@@ -381,6 +387,13 @@ export default function StoreLayout({ children, hideCart = false }: { children: 
                       <span className="text-slate-500">{t.subtotal}:</span>
                       <span className="text-lg font-black text-sky-600">{formatLocalizedPrice(cartSubtotal, lang, cartUsd)}</span>
                     </div>
+                    {cartSavings.digitalCount>0 && <div className="space-y-1 text-xs font-semibold text-emerald-800">
+                      <div>{digitalOffer(lang==="vi")}</div>
+                      {cartSavings.amount>0 && <>
+                        <div className="flex justify-between"><span>{lang==="vi"?"Giảm tự động":"Automatic discount"}</span><span>−{formatLocalizedPrice(cartSavings.amount,lang,cartSavings.amount)}</span></div>
+                        <div className="flex justify-between text-base font-black"><span>{lang==="vi"?"Sau giảm":"After discount"}</span><span>{formatLocalizedPrice(cartSubtotal-cartSavings.amount,lang,cartUsd-cartSavings.amount)}</span></div>
+                      </>}
+                    </div>}
                     <button type="button" disabled={clearCartMutation.isPending} onClick={() => { if (window.confirm(lang === 'vi' ? 'Xóa toàn bộ sản phẩm khỏi giỏ hàng?' : 'Remove all items from cart?')) clearCartMutation.mutate(); }} className="w-full rounded-lg border border-rose-200 bg-white px-3 py-2 text-xs font-black text-rose-700 transition hover:bg-rose-50 disabled:opacity-50">{clearCartMutation.isPending ? (lang === 'vi' ? 'Đang xóa…' : 'Clearing…') : (lang === 'vi' ? 'Xóa toàn bộ giỏ hàng' : 'Clear cart')}</button>
                     <Button
                       onClick={() => {

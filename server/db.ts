@@ -1,3 +1,4 @@
+import { orderSavings } from "../shared/store-promotions";
 import { isFootballFont, FONT_USD, orderUnitVnd } from "../shared/fontPrice";
 import { and, desc, eq, gte, inArray, lte, ne, sql } from "drizzle-orm";
 import { createHash, randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
@@ -2580,6 +2581,7 @@ export async function createOrder(userId: number, data: {
   const inventoryReason = `${data.inventoryReason?.trim() || "Tạo đơn hàng"} #${orderCode}`;
   const quantityByProduct = new Map<number, number>();
   data.items.forEach(item => quantityByProduct.set(item.productId, (quantityByProduct.get(item.productId) ?? 0) + item.quantity));
+  if (data.items.some(i=>!Number.isSafeInteger(i.quantity) || i.quantity < 1)) throw new Error("Số lượng không hợp lệ");
   const verifiedItems = await Promise.all(data.items.map(async item => {
     const product = await getProductById(item.productId);
     if (!product || product.isActive === false) throw new Error("Một sản phẩm trong giỏ hiện không khả dụng");
@@ -2628,7 +2630,9 @@ export async function createOrder(userId: number, data: {
   const shipping = hasPhysicalItems ? { code: "spx", fee: promotion.shippingFee } : { code: "digital", fee: 0 };
   const productSubtotal = verifiedItems.reduce((sum, item) => sum + item.price * item.quantity, 0);
   const preorderDiscountAmount = verifiedItems.reduce((sum, item) => sum + item.preorderDiscount * item.quantity, 0);
-  const automaticDiscountAmount = productSubtotal * promotion.discountRate;
+  const automaticDiscountAmount = orderSavings(verifiedItems.map(item => ({
+    digital: !item.isPhysical, quantity: item.quantity, amount: item.price * item.quantity
+  }))).amount;
   const discount = await validateDiscountCode(data.discountCode || "", Math.max(0, productSubtotal - automaticDiscountAmount));
   const totalDiscountAmount = automaticDiscountAmount + discount.amount;
   const verifiedTotal = data.paypalAmountUsd !== undefined

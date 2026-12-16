@@ -1,3 +1,4 @@
+import { digitalTotal } from "../shared/store-promotions";
 import { COOKIE_NAME } from "@shared/const";
 import { getSessionCookieOptions } from "./_core/cookies";
 import { systemRouter } from "./_core/systemRouter";
@@ -618,7 +619,7 @@ export const appRouter = router({
         const user = await resolveStoreUser(ctx);
         const product = await db.getProductById(input.item.productId);
         if (!product || product.type !== "digital") throw new TRPCError({ code: "BAD_REQUEST", message: "PayPal hiện chỉ áp dụng cho file số." });
-        const expectedAmount = Number((Number(product.priceUsd || 0) * input.item.quantity).toFixed(2));
+        const expectedAmount = digitalTotal(Number(product.priceUsd || 0) * input.item.quantity, input.item.quantity);
         if (!expectedAmount || expectedAmount > 10_000 || expectedAmount !== Number(input.amountUsd.toFixed(2))) throw new TRPCError({ code: "BAD_REQUEST", message: "Giá PayPal không khớp với giá USD của sản phẩm." });
         const order = await db.createOrder(user.id, { totalAmount: 0, paypalAmountUsd: expectedAmount, paypalMode, customerEmail: input.email || user.email || undefined, items: [{ ...input.item, price: 0 }], clearCart: false });
         try {
