@@ -1,5 +1,6 @@
 import { publishBvbYellow } from "../migrations/bvb-ucl-yellow";
 import "dotenv/config";
+import { publishTolucaVega } from "../migrations/toluca-vega9";
 import { publishPsgAway2 } from "../migrations/psg-away2";
 import { publishReal13 } from "../migrations/real-champions-13";
 import express from "express";
@@ -46,6 +47,7 @@ async function startServer() {
   await publishPsgUclThird().catch(error => console.error("PSG catalog update failed:", error instanceof Error ? error.message.split("\n")[0] : "unknown error"));
   await publishBvbYellow().catch(()=>console.error("BVB Yellow catalog update failed"));
   await publishReal13().catch(()=>console.error("Real Champions 13 catalog update failed"));
+  await publishTolucaVega().catch(()=>console.error("Toluca Vega 9 catalog update failed"));
   await publishPsgAway2().catch(()=>console.error("PSG Away2 catalog update failed"));
   const app = express();
   const server = createServer(app);
