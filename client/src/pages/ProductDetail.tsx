@@ -707,7 +707,7 @@ export default function ProductDetail() {
                     setZoomPoint(null);
                     return;
                   }
-                  setZoomPoint({ x: 50 + dx / w * 100, y: 50 + dy / h * 100 });
+                  setZoomPoint({ x: 50 + dx / rect.width * 100, y: 50 + dy / rect.height * 100 });
                 }}
                 onPointerLeave={() => setZoomPoint(null)}
                 onPointerCancel={() => setZoomPoint(null)}
