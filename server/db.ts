@@ -30,6 +30,7 @@ export async function getDb() {
 }
 
 export interface ProductType {
+  clearanceSizes?: Record<string, number>;
   id: number;
   name: string;
   nameEn?: string;
@@ -2292,6 +2293,21 @@ export async function getProducts(filter?: {
     ]);
     const categorySlugById = new Map(categoryRows.map(category => [category.id, category.slug]));
     list = rows.map(product => toProductType(product, categorySlugById.get(product.categoryId))).filter(product => product.isActive !== false);
+    const sale = new Map(list.filter(p=>p.categorySlug==="do-thanh-ly").map(p=>[p.id,p] as const));
+    if(sale.size){
+      const sizes = await connection.select({id:productVariants.productId,size:productVariants.size,stock:productVariants.stock})
+        .from(productVariants).where(and(inArray(productVariants.productId,Array.from(sale.keys())),eq(productVariants.isActive,true)))
+        .orderBy(productVariants.id);
+      for(const variant of sizes){
+        const p=sale.get(variant.id);
+        const size=variant.size?.trim().toUpperCase();
+        if(p && size && variant.stock>0){
+          p.clearanceSizes ??= {};
+          p.clearanceSizes[size]=variant.stock;
+        }
+      }
+      list=list.filter(p=>!sale.has(p.id)||p.clearanceSizes);
+    }
   } else {
     list = [...memoryProducts];
   }

@@ -87,4 +87,55 @@ export async function applyClearanceDecember13() {
       });
     }
   });
+
+  // Apply the 16 December sheet once, without resetting sales at subsequent starts.
+  await db.transaction(async tx => {
+    const [category] = await tx.select({ id: categories.id }).from(categories)
+      .where(eq(categories.slug,"do-thanh-ly")).for("update");
+    if (!category) return;
+    const rows = await tx.select().from(products).where(eq(products.categoryId,category.id));
+    const retired = rows.find(row=>row.slug==="thanh-ly-argentina-messi-10-co-patch");
+    const items: Record<string,{sizes:Record<string,number>,price:number,photos:string[]}> = {
+      "thanh-ly-viet-nam-bo-do": {"sizes":{"XXL":1},"price":140000,"photos":["128la8u8sos2Tyg7z3ZfTWeOKdWU9oRDP","1-Cxa8JEgOluEKwXT7zJdWvEB_rqtiqfy","1O3p3Mvy2d3qDZE6pts5Dpf4csxL6hxml","13xZ0RxMTH1d1Xierx45qtIIBWZ42BGvm"]},
+      "thanh-ly-chelsea-xanh-25-26": {"sizes":{"M":1},"price":150000,"photos":["1eAa0whNjlSHnzY2ilmQWqst2qkCy9EjG","1F4kTrS8FS7igBrxRCsg_uORlE52dWruZ","1FdCp-2ts35Q6HyM40ShMPQTFS0LKWa5f","18AalzVwHZ8sDlCOi68M82pCglUlLEIO0","10xcwBpeaszA6j7kpi0nOkx7Pa_2wGC92","1vnMap1aVXF8yTH7Rw6bzO0ZwG_HmnEGD"]},
+      "thanh-ly-real-madrid-arda-guler-15": {"sizes":{"XL":1},"price":150000,"photos":["1n9N-gT5ksEB1M44MCnCcxUTlIrF4wVDw","14-Zq6ob-uicQg56spLHDTRATTkhHu_q7"]},
+      "thanh-ly-man-city-bo-den-vang": {"sizes":{"S":1},"price":140000,"photos":["1tPCrXbr_uT7V3wpH1kruUM3coS03RUfq","1WmWXSfdWyhtwNsyHYrQ-DIfr9TuXjoQu","1t4D5J-FZJYZqnjpotBOxuWuqFkT3KE9N","1wc9EqeLHXeloC2NYX9yGInSYZ0MpvwZg","155Bh5R3OiJT4-p5ghNQWkp0mEb3A6Yyh"]},
+      "brazil-neymar-jr-10": {"sizes":{"XL":1},"price":160000,"photos":["1c4ezURtojOgGtjnYUWkff9deF0GiDC8C","1bZYD-hu7xjfVHMIruvN5vAc0dO5qWIVG","1Wu7HQUN603SujaRaVpzsJkUsOeOoMpeg","1YDgAiBecjciIQbXI-YFmzl7eQkhBpSzv","1h2Vek6RRTfP4Jopr26pW6oSA1tJA_LFi","1FWqxx-ZOTZkoZnu29_6TzkmcbXaK5wKF","1Y3L3oCAh3Eay_j9fIip8uV79VgWjO0l2","10I0ymvKQ3uzyy64Ztvtxc8uILYnyHpHQ","1bpK1tse8elxZWo2EyR9SGj_Ded3khqOD"]},
+      "mexico-raul-9": {"sizes":{"M":1},"price":160000,"photos":["1TrYeVT2YARbGdCnwVet21s-X763LcCYg","1CGFFo4FY3VFcNi5Fk7EuekP3vI5rlZ2Z","1_svevmFBry2C_-k6pQQsjqNO6BhVUes7","13UQUo9t8fw2CxSNGlAgZSrGMMNZKUVOt","174IH75Mca7ve4LhbadCcna9kl8boRAjn","1WzmyRekiKbfElXNCOnxorS5nvkJTVrib","1Ut_2oA3WGEOjlhST_Bt5_kjIbIkA0QEz","1ZoGF2cn_gKry4QyPhqXBBwBx1hXBTSBn","1cJha_Mn2xQudrejxpbbfkdoLmGGQbU_s","1U_uv7qazGdYYIBEqxJshMfxGF3ZJwI_R"]},
+      "mu-do-aig-retro-dai-tay": {"sizes":{"M":1},"price":250000,"photos":["1tlT2aCX586tOtPocckInyVnjKdT7xNRz","169ozg7-QbjdDGVo8YHvEniplEnkPitVM","1MY2h2i8DLMusX1RkcZgR51V2tJqihnh3","1UMrUQq9igbOGykgNNB_R0XPAY_WpDWWV","1V1nY0Ke0Jp_YTeZvHUgyJ5xDLEN0FQax","1ekHe8ciyS3aMzaQTMuhbuhTl_Y_wOb8p","1RWTvHZKDLxzPNszukHhvAQx2jK2HGXLl","1HaVclYQlo_uFDAiknt_jRWbOhaRbx4th","1t6zkpRF3Q3hvwwwHbjoKG2yxsOeANCp_"]},
+      "atletico-madrid-do-trang": {"sizes":{"XL":1},"price":250000,"photos":["1h5yQF3pzXMTPNxEIW5OFqbdeuDQgIrdA","1OYyHCS9dUGlnbzirTiddnPOzuXbyfj8F"]},
+      "manchester-city-haaland-9": {"sizes":{"XL":1},"price":190000,"photos":["1ljRHj1nbX1IZi4FbXLItT-XKr2izLpfv","1fNRNLks5lnkdjaJBlaebPiccmgR1eugY"]},
+      "liverpool-szoboszlai-8": {"sizes":{"XL":1},"price":190000,"photos":["1pW0VCLEfJPGs4_F2dLOMEBcryy0W6oWB","14nlbqOoWUMLsUc7_lgJSOCeRprwwnA9-","1tNzBLFxp5vUrIKoeuP8eAUHIZeu2dsQO","1w2mej2Q8vqAoP8ek9hSOQVdCrK_UzSZF"]},
+      "barcelona-xanh-do-player": {"sizes":{"XL":1,"XXL":1},"price":150000,"photos":["1aAzkT-YnDMdoCp5ShBKL-XNCDYrnVmj1","1M0twAtocW0Me8gcUYKkquE1ysdqlKas_","11ZwOOrHp5DBEBV4J2bMVp3NjTzlDCZyw","19zvXPGA8--vtOAMl2RQkVeMyGLs3Ml5u","1SrB8AKQ3f2JfoENVbHTOw9ER6gRhSZrt","1L7oYFwg5LdOk2WHhimUmkAuWCPb8EfOd"]},
+      "argentina-messi-10": {"sizes":{"S":9,"L":3},"price":150000,"photos":["1hdTU9vdJhYuJvZf095eSxXsxiJv0aWrF","1fpd8uCYGmEOLCK8Cm3V6hb0SLxzk_5MZ","1CVNUGVR5i4XGmDX_xJx-Ckb2-iMQgzEr","1wM9PLRbH_CE5CocyiC8wSY0IfyOv8gRc","11fXKSBtZ5a4Fl0CyTzkcf1MOe_m3Rrmu","1HmLZXDbYOTo3Qf0z8z6ftprGw2LsqIdd","1knWfBYc7ep47xAYdE7RNBQlfcUBJST2h","1ucYW6vr-M3mwf7ndnjQBbD1KjSLQJX81","1QjwUqa-Drgw_-Ch3afBBBjbrtMi5v1Gp","1zk5ZQ37E5JcJPJGPqVK_4735P9CzzL-H","1tTwYBuJ-GvN9HWtp5DpRVm96MQGhmn1q","1TS58ZolZ6qHjluZuaX-sSFyIhYWhf8er"]},
+      "barcelona-bo-ao-quan": {"sizes":{"S":1,"M":1},"price":140000,"photos":["1OEsCtj7VI9NiOG7rgF6G_dhO1vgCmqKA","1ifTAr4RFsqAMGLD4u_z-x5MCCCb2j8Pr"]},
+      "mu-den-vang-player": {"sizes":{"S":1,"XL":1,"XXL":1},"price":150000,"photos":["12wOqRL69kVCOWAVZoeT1Cw_25s9HNtTv","18YxbDsIumoRytlFPWgrGsEMbBdi1Drpz","1F6NrEGgkbr7uua_GHACzYLDIjcchLOMe","179ROrZaTzM8kVXkG30CcEYKM0WkVqTFJ","1NipRSBnIhmbyIT_CuHX2p1odZmw4vQp-","1osJeodqXcBbA2SiNQXWIRwLfQUYoF3W2","1cU9kIAydglFANa5K2ofUM6BiyezDlVnW"]},
+      "liverpool-wirtz-7": {"sizes":{"L":1},"price":160000,"photos":["1SiOZ2cjPYERHglWreAEXuwDvV-Vaw0kd","1a8gQ7Ftd-34Lvty6YsHHCsSvaHxBhb06","1Svg1C_421ayampzvMmvYTJSJLhWQZoa6","1o8Rrq-TiDqLdihLS07YDzfr9VNqfW5Bh"]},
+      "celtic-soc-xanh-trang": {"sizes":{"L":1},"price":150000,"photos":["1b0yqfK5Rbc3wDRDGAaC7A9YXxwxYvLOz","1FPud_oanYHHJsSL2ypv-rZ_EyX4uBGKX","1eEk8kZbSSV_MDHwhOSuUpeYHb5QKqVoJ","1zM6EvIzjeftvzKuuYT5fSEZak7RTs9C8","1zpUGJvC5Wu-To-3guBSDt3M1ZGkm7GTG","1kztAtZceWg7PWhKSlMiqG4_IBoHMahIo","1fJqsWX91rF990xAsC22tYsTbXBDO25YB","1tRy2CxoF95v7UC81e-igbyDepQFCA__b"]},
+    };
+    const marker = rows.find(row=>row.slug==="barcelona-xanh-do-player");
+    if (marker?.gallery?.includes(items["barcelona-xanh-do-player"].photos[0]) && !retired?.isActive) return;
+    for(const [slug,item] of Object.entries(items)){
+      const row=rows.find(r=>r.slug===slug);
+      if(!row) throw new Error("Missing clearance product "+slug);
+      const gallery=Array.from(new Set([...(JSON.parse(row.gallery || "[]") as string[]), ...item.photos.map(id=>"https://lh3.googleusercontent.com/d/"+id+"=w2048")]));
+      await tx.update(products).set({gallery:JSON.stringify(gallery), price:String(item.price),
+        stock:Object.values(item.sizes).reduce((a,b)=>a+b,0), isActive:true,
+        ...(slug==="barcelona-xanh-do-player"?{description:"Player · Size XL, XXL. Hàng thanh lý mới, chưa sử dụng."}:{})
+      }).where(eq(products.id,row.id));
+      const variants=await tx.select().from(productVariants).where(eq(productVariants.productId,row.id));
+      const remaining=new Map(Object.entries(item.sizes));
+      for(const v of variants.sort((a,b)=>Number(b.isActive)-Number(a.isActive)||a.id-b.id)){
+        const size=v.size?.trim().toUpperCase()||"";
+        const stock=remaining.get(size)??0;
+        remaining.delete(size);
+        await tx.update(productVariants).set({stock,isActive:stock>0}).where(eq(productVariants.id,v.id));
+      }
+      for(const [size,stock] of remaining) await tx.insert(productVariants).values({productId:row.id,size,stock,isActive:true});
+    }
+    if(retired){
+      await tx.update(products).set({isActive:false,stock:0}).where(eq(products.id,retired.id));
+      await tx.update(productVariants).set({isActive:false,stock:0}).where(eq(productVariants.productId,retired.id));
+    }
+  });
 }
