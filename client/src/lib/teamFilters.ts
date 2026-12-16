@@ -28,6 +28,7 @@ export function teamInfo(item:Item) {
 }
 export function seasonOf(item:Item) {
   const text = [item.name,item.nameEn,item.slug].join(" ").toLowerCase();
+  if (/2023[-–—/]2027/.test(text)) return "2023–2027";
   if (/2006[-–—/]0?7|2006[-–—/]2007/.test(text)) return "2006/07";
   if (/retro|cổ điển|2011[/-]12|2012[/-]13/.test(text)) return "Retro";
   if (/\b(?:20)?25\s*[-–—/]\s*(?:20)?26\b/.test(text)) return "2025/26";
