@@ -336,15 +336,15 @@ export default function StoreLayout({ children, hideCart = false }: { children: 
               </SheetTrigger>
               <SheetContent className="flex w-[min(100vw,26rem)] flex-col border-slate-200 bg-white text-slate-900 max-lg:inset-x-0 max-lg:bottom-0 max-lg:top-auto mobile-cart max-lg:h-[min(90dvh,42rem)] max-lg:w-full max-lg:max-w-none max-lg:rounded-t-3xl max-lg:rounded-b-none sm:max-w-md">
                 <SheetHeader className="border-b border-slate-100 pb-4">
-                  <SheetTitle className="text-slate-900 flex items-center justify-between font-bold">
+                  <SheetTitle className="text-slate-900 flex items-center justify-between gap-2 pr-7 font-bold">
                     <span>{t.cartTitle}</span>
                     <Badge variant="outline" className="border-sky-500 text-sky-600">
-                      {cartItemCount} items
+                      {cartItemCount} {lang === "vi" ? "món" : "items"}
                     </Badge>
                   </SheetTitle>
                 </SheetHeader>
 
-                <div className="cart-items min-h-0 flex-1 overflow-y-auto py-4 space-y-4">
+                <div className="cart-items px-2 min-h-0 flex-1 overflow-y-auto py-4 space-y-4">
                   {cartItems.length === 0 ? (
                     <div className="text-center py-16 text-slate-500">
                       <ShoppingBag className="w-12 h-12 mx-auto mb-3 text-slate-300" />
@@ -359,7 +359,7 @@ export default function StoreLayout({ children, hideCart = false }: { children: 
                         <div key={item.id} className="flex gap-3 items-center bg-slate-50 p-3 rounded-xl border border-slate-200">
                           <img src={item.variant?.image || p.image} alt={p.name} className="w-14 h-14 object-cover rounded-lg border border-slate-200" />
                           <div className="flex-1 min-w-0">
-                            <h4 className="text-sm font-semibold truncate text-slate-900">{p.name}</h4>
+                            <h4 className="text-sm font-semibold line-clamp-2 break-words text-slate-900">{p.name}</h4>
                             {(item.attributes || item.variant) && <p className="text-xs text-sky-600 font-semibold">{item.attributes || [item.variant?.size && `Size: ${item.variant.size}`, item.variant?.color && `Màu: ${item.variant.color}`, ...(item.variant?.attributes || "").split(/\n|;/).map(value => value.trim()).filter(Boolean)].filter(Boolean).join(" · ")}</p>}
                             <p className="text-xs text-slate-500 mt-1">{formatLocalizedPrice(parseFloat(p.price) + Number(item.variant?.priceAdjustment || 0), lang, p.type === "digital" ? p.priceUsd : undefined)} x {item.quantity}</p>
                           </div>
