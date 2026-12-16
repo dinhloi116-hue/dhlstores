@@ -1,5 +1,6 @@
 import { germanyLegendsCover, germanyLegendsListing, germanyLegendsSlug, germanyLegendsUrl } from "../../shared/germany-legends-listing";
 import { getProductBySlug } from "../db";
+import { withProductSearchMetadata } from "./sitemap";
 import express, { type Express } from "express";
 import fs from "fs";
 import { type Server } from "http";
@@ -115,6 +116,18 @@ export function serveStatic(app: Express) {
       const product = await getProductBySlug(germanyLegendsSlug);
       if (!product) { next(); return; }
       res.type("html").send(withGermanyLegendsMetadata(indexHtml, product.price));
+    } catch (error) {
+      next(error);
+    }
+  });
+  app.get(["/product/:slug", "/products/:slug"], async (req, res, next) => {
+    try {
+      const product = await getProductBySlug(req.params.slug);
+      if (!product || product.isActive === false) { next(); return; }
+      const description = product.description.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().slice(0, 180);
+      res.type("html").send(withProductSearchMetadata(indexHtml, {
+        slug: product.slug, title: product.name, description,
+      }));
     } catch (error) {
       next(error);
     }

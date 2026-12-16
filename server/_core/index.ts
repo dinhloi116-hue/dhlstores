@@ -17,6 +17,8 @@ import { publishGermanyLegends } from "../migrations/germany-legends-2026-12-14"
 import { appRouter } from "../routers";
 import { createContext } from "./context";
 import { serveStatic, setupVite } from "./vite";
+import { getPublicProductSlugs } from "../db";
+import { buildSitemapXml } from "./sitemap";
 
 function isPortAvailable(port: number): Promise<boolean> {
   return new Promise(resolve => {
@@ -64,6 +66,15 @@ async function startServer() {
   );
   // Preserve legacy wholesale links with a real HTTP 301 before the SPA fallback.
   app.get(/^\/wholesale\/?$/, (_req, res) => res.redirect(301, "/products"));
+  app.get("/sitemap.xml", async (_req, res) => {
+    try {
+      const xml = buildSitemapXml(await getPublicProductSlugs());
+      res.set("Cache-Control", "public, max-age=300").type("application/xml").send(xml);
+    } catch {
+      // A temporary database outage must not replace the indexed catalogue with an empty sitemap.
+      res.set("Cache-Control", "no-store").set("Retry-After", "60").sendStatus(503);
+    }
+  });
   // development mode uses Vite, production mode uses static files
   if (process.env.NODE_ENV === "development") {
     await setupVite(app, server);

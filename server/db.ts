@@ -2273,6 +2273,16 @@ export async function saveProductDownloadLink(productId: number, driveUrl: strin
   return { success: true };
 }
 
+// Sitemap needs only public slugs, not stock calculations or private download fields.
+export async function getPublicProductSlugs() {
+  const connection = await getDb();
+  if (!connection) {
+    if (process.env.DATABASE_URL) throw new Error("Catalogue database unavailable");
+    return memoryProducts.filter(product => product.isActive !== false).map(({ slug }) => ({ slug }));
+  }
+  return connection.select({ slug: products.slug }).from(products).where(eq(products.isActive, true));
+}
+
 export async function getProducts(filter?: {
   categoryId?: number;
   search?: string;
