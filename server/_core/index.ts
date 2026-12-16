@@ -1,3 +1,4 @@
+import { publishMilan0607 } from "../migrations/milan-0607";
 import { publishBvbYellow } from "../migrations/bvb-ucl-yellow";
 import "dotenv/config";
 import { publishTolucaVega } from "../migrations/toluca-vega9";
@@ -49,6 +50,7 @@ async function startServer() {
   await publishReal13().catch(()=>console.error("Real Champions 13 catalog update failed"));
   await publishTolucaVega().catch(()=>console.error("Toluca Vega 9 catalog update failed"));
   await publishPsgAway2().catch(()=>console.error("PSG Away2 catalog update failed"));
+  await publishMilan0607().catch(()=>console.error("Milan 0607 catalog update failed"));
   const app = express();
   const server = createServer(app);
   // Configure body parser with larger size limit for file uploads

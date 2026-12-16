@@ -13,7 +13,7 @@ export function useCatalogTabs<T extends {slug:string;name:string;categorySlug?:
   const all=vi?"Tất cả":"All";
   const tabs = <nav aria-label={vi?"Nhóm sản phẩm":"Product groups"} className="mb-4 space-y-3">
     <div className="flex flex-wrap gap-2">
-      {group.tabs.filter(t=>t.key!=="retro").map(t=><button type="button" key={t.key} aria-pressed={group.active===t.key}
+      {group.tabs.filter(t=>t.key!=="retro" || items.some(i=>i.categorySlug==="font-chu-the-thao")).map(t=><button type="button" key={t.key} aria-pressed={group.active===t.key}
         onClick={()=>setChoice({scope,...empty,key:t.key})} className={chip}>
         {t.label}<span className="rounded-full bg-sky-100 px-1.5 text-xs leading-5 text-sky-950">{t.count}</span>
       </button>)}
@@ -27,7 +27,7 @@ export function useCatalogTabs<T extends {slug:string;name:string;categorySlug?:
           const season=filterTeams(group.items,team,result.year).year;
           setChoice({scope,key:group.active,team,season});
         }}>
-        <img src={id==="toluca"?"/teams/toluca.svg":`/teams/${id}.webp`} width="30" height="30" className="size-[30px] object-contain" alt=""/>{vi?local:en}
+        <img src={id==="ac-milan"?"/teams/ac-milan.png":id==="toluca"?"/teams/toluca.svg":`/teams/${id}.webp`} width="30" height="30" className="size-[30px] object-contain" alt=""/>{vi?local:en}
       </button>)}
     </div>}
     {!!result.seasons.length && <div role="group" aria-label={vi?"Mùa giải":"Season"} className="flex flex-wrap items-center gap-2">

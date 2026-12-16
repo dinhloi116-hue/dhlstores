@@ -4,7 +4,7 @@ const rules: [string,string,string,RegExp][] = [
   ["club","CLB","Clubs",/clb|toluca|dortmund|bvb|psg|barcelona|arsenal|manchester|liverpool|li-vo-pun|atletico|madrid|chelsea|celtic|man-city|the-reds|bayern|juventus|milan|(?:^|-)mu-/],
   ["league","Giải đấu","Competitions",/giai-dau|uefa|ucl|champions-league|premier-league|ligue-1|la-liga|world-cup|copa-america|aff-cup|v-league|(?:^|-)c1(?:-|$)/],
   ["player","Player","Player",/player/],
-  ["retro","Retro","Retro",/retro/],
+  ["retro","Retro","Retro",/retro|2006-2007|2006-07/],
   ["hd","HD","HD",/(?:^|-)hd(?:-|$)/],
   ["print","Áo in thể thao","Sports prints",/ao-in-the-thao/],
   ["artwork","Mẫu vector lẻ","Single artwork",/nameset-toluca-2026-2027-special-a-vega-9-vector|real-madrid-champions-13-2018-vector/],

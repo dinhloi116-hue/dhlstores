@@ -1,6 +1,7 @@
 type Item = { name:string; slug:string; nameEn?:string|null };
 type Team = [string,string,string,RegExp];
 const teams:Team[] = [
+  ["ac-milan","AC Milan","AC Milan",/ac-milan/],
   ["toluca","Toluca","Toluca",/toluca/],
   ["165","Dortmund","Dortmund",/bvb|dortmund/],
   ["359","Arsenal","Arsenal",/arsenal/],
@@ -27,6 +28,7 @@ export function teamInfo(item:Item) {
 }
 export function seasonOf(item:Item) {
   const text = [item.name,item.nameEn,item.slug].join(" ").toLowerCase();
+  if (/2006[-–—/]0?7|2006[-–—/]2007/.test(text)) return "2006/07";
   if (/retro|cổ điển|2011[/-]12|2012[/-]13/.test(text)) return "Retro";
   if (/\b(?:20)?25\s*[-–—/]\s*(?:20)?26\b/.test(text)) return "2025/26";
   if (/\b(?:20)?26\s*[-–—/]\s*(?:20)?27\b/.test(text)) return "2026/27";
