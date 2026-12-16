@@ -1,3 +1,4 @@
+import { publishBvbYellow } from "../migrations/bvb-ucl-yellow";
 import "dotenv/config";
 import express from "express";
 import { createServer } from "http";
@@ -39,6 +40,7 @@ async function startServer() {
   await publishGermanyLegends().catch(error => console.error("Germany Legends catalog update failed:", error instanceof Error ? error.message.split("\n")[0] : "unknown error"));
   await publishBvbAway().catch(() => console.error("BVB catalog update failed"));
   await publishPsgUclThird().catch(error => console.error("PSG catalog update failed:", error instanceof Error ? error.message.split("\n")[0] : "unknown error"));
+  await publishBvbYellow().catch(()=>console.error("BVB Yellow catalog update failed"));
   const app = express();
   const server = createServer(app);
   // Configure body parser with larger size limit for file uploads
