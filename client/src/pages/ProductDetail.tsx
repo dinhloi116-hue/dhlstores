@@ -694,20 +694,32 @@ export default function ProductDetail() {
               <div
                 className="group relative aspect-square overflow-hidden rounded-none border-y border-slate-200 bg-white shadow-inner sm:rounded-2xl sm:border md:cursor-crosshair"
                 title={primaryImageUrl && !primaryImageFailed ? 'Rê chuột để xem vùng phóng to' : undefined}
-                onMouseMove={(event) => {
-                  if (!primaryImageUrl || primaryImageFailed) return;
-                  const rect = event.currentTarget.getBoundingClientRect();
-                  setZoomPoint({
-                    x: Math.min(100, Math.max(0, ((event.clientX - rect.left) / rect.width) * 100)),
-                    y: Math.min(100, Math.max(0, ((event.clientY - rect.top) / rect.height) * 100)),
-                  });
+                onPointerMove={event => {
+                  if (event.pointerType !== "mouse" || !primaryImageUrl || primaryImageFailed || mobileZoomOpen) return;
+                  const img = event.currentTarget.querySelector<HTMLImageElement>("[data-product-primary-image]");
+                  if (!img?.naturalWidth || !img.naturalHeight) return;
+                  const rect = img.getBoundingClientRect();
+                  const fit = Math.min(rect.width / img.naturalWidth, rect.height / img.naturalHeight);
+                  const w = img.naturalWidth * fit, h = img.naturalHeight * fit;
+                  const dx = event.clientX - rect.left - rect.width / 2;
+                  const dy = event.clientY - rect.top - rect.height / 2;
+                  if (Math.abs(dx) > w / 2 || Math.abs(dy) > h / 2) {
+                    setZoomPoint(null);
+                    return;
+                  }
+                  setZoomPoint({ x: 50 + dx / w * 100, y: 50 + dy / h * 100 });
                 }}
-                onMouseLeave={() => setZoomPoint(null)}
-                onClick={() => { if (primaryImageUrl && !primaryImageFailed) setMobileZoomOpen(true); }}
+                onPointerLeave={() => setZoomPoint(null)}
+                onPointerCancel={() => setZoomPoint(null)}
+                onClick={() => { if (primaryImageUrl && !primaryImageFailed) { setZoomPoint(null); setMobileZoomOpen(true); } }}
               >
                 {primaryImageUrl && !primaryImageFailed ? <img data-product-primary-image src={getPublicImageUrl(primaryImageUrl)} alt={selectedVariant ? `${productName} · ${formatVariantOptions(selectedVariant)}` : productName} loading="eager" decoding="async" onError={event => { const fallback = getStoragePreviewFallback(primaryImageUrl); if (fallback && event.currentTarget.src !== fallback) event.currentTarget.src = fallback; else { setPrimaryImageFailed(true); setZoomPoint(null); } }} className="h-full w-full object-contain" /> : <AssetVisual categoryId={product.categoryId} title={productName} fileSize={product.fileSize} />}
-                {zoomPoint && <span className="pointer-events-none absolute hidden h-24 w-24 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-white/10 shadow-[0_0_0_1px_rgba(15,23,42,0.25)] md:block" style={{ left: `${zoomPoint.x}%`, top: `${zoomPoint.y}%` }} />}
-                <span className="pointer-events-none absolute bottom-3 right-3 flex items-center gap-1.5 rounded-full bg-slate-950/80 px-3 py-1.5 text-[10px] font-black text-white shadow-lg md:opacity-0 md:transition-opacity md:group-hover:opacity-100"><ZoomIn className="h-3 w-3" />{zoomPoint ? (lang === 'vi' ? 'Đang phóng to' : 'Zooming') : (lang === 'vi' ? 'Chạm để phóng to' : 'Tap to zoom')}</span>
+                {zoomPoint && <span aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden bg-white">
+                  <img alt="" src={getPublicImageUrl(primaryImageUrl)} className="h-full w-full object-contain"
+                    style={{ transform: "scale(4)", transformOrigin: zoomPoint.x + "% " + zoomPoint.y + "%" }}
+                    onError={e=>{const fallback=getStoragePreviewFallback(primaryImageUrl); if(fallback && e.currentTarget.src!==fallback)e.currentTarget.src=fallback;else setZoomPoint(null);}} />
+                </span>}
+                <span className="pointer-events-none absolute bottom-3 right-3 flex items-center gap-1.5 rounded-full bg-slate-950/80 px-3 py-1.5 text-[10px] font-black text-white shadow-lg md:opacity-0 md:transition-opacity md:group-hover:opacity-100"><ZoomIn className="h-3 w-3" />{zoomPoint ? (lang === 'vi' ? 'Phóng to 4×' : '4× zoom') : (lang === 'vi' ? 'Chạm để phóng to' : 'Tap to zoom')}</span>
               </div>
             </div>
                 {galleryImages.length > 1 && <div className="order-1 mt-2 min-w-0 px-3 lg:order-none lg:mt-3 lg:px-0"><div className="mb-1.5 flex items-center justify-between gap-3 sm:mb-2"><div className="flex min-w-0 items-center gap-2"><p className="text-[10px] font-black uppercase tracking-wide text-slate-600">{lang === "vi" ? "Toàn bộ ảnh preview" : "All preview images"}</p><span className="rounded-full bg-slate-100 px-2 py-1 text-[10px] font-black text-slate-600">{galleryImages.length} {lang === 'vi' ? 'ảnh' : 'images'}</span></div>{product.type === "digital" && samplePreviewDownloadUrl && <Tooltip><TooltipTrigger asChild><a href={samplePreviewDownloadUrl} download={`${product.slug}-preview.png`} className="inline-flex shrink-0 items-center gap-1 rounded-md border border-sky-200 bg-sky-50 px-2 py-1 text-[10px] font-black text-sky-700 transition hover:border-sky-300 hover:bg-sky-100" aria-label={lang === "vi" ? "Tải ảnh mẫu có watermark" : "Download watermarked sample image"}><Download className="h-3 w-3" />{lang === "vi" ? "Tải ảnh mẫu" : "Download sample"}</a></TooltipTrigger><TooltipContent side="top" className="max-w-[250px] text-center">{lang === "vi" ? "Ảnh tải xuống là preview có watermark. File chất lượng cao sẽ được mở sau khi thanh toán." : "This download is a watermarked preview. High-quality files unlock after payment."}</TooltipContent></Tooltip>}</div><div className="flex max-w-full gap-1.5 overflow-x-auto pb-1 sm:gap-2 sm:grid sm:grid-cols-4 sm:overflow-visible" aria-label={lang === 'vi' ? 'Thư viện ảnh sản phẩm' : 'Product image gallery'}>{galleryImages.map((image, index) => <button key={`${image}-${index}`} type="button" onClick={() => { setGalleryIndex(index); setPrimaryImageFailed(false); }} aria-label={lang === 'vi' ? `Xem ảnh ${index + 1}` : `View image ${index + 1}`} className={`h-14 w-14 shrink-0 overflow-hidden rounded-md border-2 bg-white transition sm:h-auto sm:w-auto sm:min-w-0 sm:flex-1 sm:rounded-lg ${galleryIndex === index ? "border-[#0875e1] ring-2 ring-sky-100" : "border-slate-200 hover:border-sky-300"}`}><img src={getPublicImageUrl(image)} alt={lang === 'vi' ? `Ảnh sản phẩm ${index + 1}` : `Product image ${index + 1}`} loading="lazy" decoding="async" onError={event => { const fallback = getStoragePreviewFallback(image); if (fallback && event.currentTarget.src !== fallback) event.currentTarget.src = fallback; else event.currentTarget.style.opacity = "0.35"; }} className="h-full w-full object-contain p-0.5" /></button>)}</div></div>}
