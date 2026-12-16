@@ -241,8 +241,29 @@ export default function StoreLayout({ children, hideCart = false }: { children: 
           <strong className="tabular-nums text-sky-300">{visitors.data.toLocaleString(lang === "vi" ? "vi-VN" : "en-US")}</strong>
         </div>
       )}
+      <aside data-digital-deal aria-label={lang==="vi"?"Ưu đãi file số":"Digital deals"}
+        className="sticky top-0 z-40 shrink-0 text-white shadow-md"
+        style={{background:"linear-gradient(112deg,#881337 0%,#be123c 48%,#9f1239 100%)"}}>
+        <Link href="/products?type=digital" className="mx-auto flex h-12 max-w-7xl items-center justify-center gap-2 px-1.5 leading-none sm:gap-6 lg:h-16 lg:gap-9">
+          <span className="flex shrink-0 flex-col items-center gap-0.5 text-[10px] font-black uppercase tracking-wide sm:text-sm">
+            <span className="rounded bg-yellow-300 px-1.5 py-1 text-rose-950">{lang==="vi"?"File số":"Digital"}</span>
+            <span className="hidden lg:block lg:text-[11px]">{lang==="vi"?"Tự động giảm":"Auto discount"}</span>
+          </span>
+          {[[2,10],[5,20]].map(([qty,percent])=>(
+            <span key={qty} className="flex shrink-0 items-center gap-1 border-l border-white/30 pl-2 sm:gap-3 sm:pl-6">
+              <span className="flex flex-col gap-0.5 text-[10px] font-black uppercase sm:text-sm lg:text-base">
+                <span>{lang==="vi"?"Từ "+qty:qty+"+"}</span><span>{lang==="vi"?"Giảm":"Off"}</span>
+              </span>
+              <strong className="font-black italic tracking-tight text-yellow-300" style={{fontSize:"clamp(24px,7.6vw,44px)",lineHeight:1}}>{percent}%</strong>
+            </span>
+          ))}
+          <span className="hidden rounded-full bg-white px-4 py-2 text-sm font-extrabold text-rose-900 sm:inline-flex">
+            {lang==="vi"?"Xem file":"Browse files"} →
+          </span>
+        </Link>
+      </aside>
       {/* Mobile marketplace header */}
-      <header className="sticky top-0 z-50 border-b border-stone-200 bg-white px-3 py-2 text-slate-950 lg:hidden">
+      <header className="sticky top-12 z-50 border-b border-stone-200 bg-white px-3 py-2 text-slate-950 lg:hidden">
         <div className="mx-auto flex max-w-2xl items-center justify-between gap-2">
           <Link href="/" className="flex items-center gap-2 text-lg font-black italic tracking-tight text-slate-950"><img alt="" src={logoPath} className="size-8 rounded-full object-cover"/>ĐHL SPORTS</Link>
           <div className="flex items-center gap-1">
@@ -257,7 +278,7 @@ export default function StoreLayout({ children, hideCart = false }: { children: 
       </header>
 
       {/* Main Header */}
-      <header className="sticky top-0 z-50 hidden border-b border-slate-200 bg-white shadow-sm lg:block">
+      <header className="sticky top-16 z-50 hidden border-b border-slate-200 bg-white shadow-sm lg:block">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-2 sm:h-[4.5rem] sm:px-6 lg:px-8 2xl:px-10">
           {/* Logo */}
           <Link href="/" className="flex items-center gap-2 sm:gap-3 group">
