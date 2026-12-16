@@ -1,10 +1,11 @@
+import { shopStorage } from "@/lib/shopStorage";
 const COMPARE_KEY = "dhlstores.compare.productIds";
 const RECENT_KEY = "dhlstores.recent.productIds";
 
 function readIds(key: string, limit: number) {
   if (typeof window === "undefined") return [] as number[];
   try {
-    const parsed = JSON.parse(window.localStorage.getItem(key) || "[]");
+    const parsed = JSON.parse(shopStorage.getItem(key) || "[]");
     return Array.isArray(parsed) ? parsed.map(Number).filter(id => Number.isInteger(id) && id > 0).slice(0, limit) : [];
   } catch {
     return [] as number[];
@@ -13,7 +14,7 @@ function readIds(key: string, limit: number) {
 
 function writeIds(key: string, ids: number[]) {
   if (typeof window === "undefined") return;
-  window.localStorage.setItem(key, JSON.stringify(ids));
+  shopStorage.setItem(key, JSON.stringify(ids));
   window.dispatchEvent(new CustomEvent("dhlstores-customer-tools"));
 }
 

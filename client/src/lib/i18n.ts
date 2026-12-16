@@ -1,3 +1,4 @@
+import { shopStorage } from "@/lib/shopStorage";
 export type Language = 'vi' | 'en';
 
 export const translations = {
@@ -158,29 +159,29 @@ export const translations = {
 };
 
 export function getClientLanguage(): Language {
-  if (typeof window === 'undefined' || typeof localStorage === 'undefined') {
+  if (typeof window === 'undefined') {
     return 'vi';
   }
-  const saved = localStorage.getItem('dhl_lang_selected');
+  const saved = shopStorage.getItem('dhl_lang_selected');
   if (saved === 'vi' || saved === 'en') return saved;
-  const detected = localStorage.getItem('dhl_lang_detected');
+  const detected = shopStorage.getItem('dhl_lang_detected');
   if (detected === 'vi' || detected === 'en') return detected;
   const browserLanguages = [...(navigator.languages || []), navigator.language].filter(Boolean).map(value => value.toLowerCase());
   return browserLanguages.some(value => value === 'vi' || value.startsWith('vi-')) ? 'vi' : 'en';
 }
 
 export function setDetectedLanguage(language: Language) {
-  if (typeof window === 'undefined' || typeof localStorage === 'undefined') return false;
-  const selected = localStorage.getItem('dhl_lang_selected');
+  if (typeof window === 'undefined') return false;
+  const selected = shopStorage.getItem('dhl_lang_selected');
   if (selected === 'vi' || selected === 'en') return false;
-  localStorage.setItem('dhl_lang_detected', language);
+  shopStorage.setItem('dhl_lang_detected', language);
   window.dispatchEvent(new Event('dhlstores-language-detected'));
   return true;
 }
 
 export function setSelectedLanguage(language: Language) {
-  if (typeof window === 'undefined' || typeof localStorage === 'undefined') return;
-  localStorage.setItem('dhl_lang_selected', language);
-  localStorage.setItem('dhl_lang', language);
+  if (typeof window === 'undefined') return;
+  shopStorage.setItem('dhl_lang_selected', language);
+  shopStorage.setItem('dhl_lang', language);
   window.dispatchEvent(new Event('dhlstores-language-detected'));
 }

@@ -106,6 +106,10 @@ export function serveStatic(app: Express) {
 
   const indexPath = path.resolve(distPath, "index.html");
   const indexHtml = fs.readFileSync(indexPath, "utf8");
+  app.use((req, res, next) => {
+    if ((!path.extname(req.path) || req.path.endsWith(".html"))) res.set("Cache-Control","no-store");
+    next();
+  });
   app.get([`/product/${germanyLegendsSlug}`, `/products/${germanyLegendsSlug}`], async (_req, res, next) => {
     try {
       const product = await getProductBySlug(germanyLegendsSlug);
@@ -117,7 +121,18 @@ export function serveStatic(app: Express) {
   });
   app.use(express.static(distPath));
 
-  // fall through to index.html if the file doesn't exist
+  // Old webviews can request an entry bundle removed by a new deployment.
+  app.get(/^\/assets\/index-[\w-]+\.js$/, (_req,res) => {
+    res.set("Cache-Control","no-store").type("application/javascript").send(`
+      const url = new URL(location.href);
+      if (!url.searchParams.has("_shopRetry")) {
+        url.searchParams.set("_shopRetry", Date.now().toString());
+        location.replace(url.href);
+      }
+    `);
+  });
+  app.use("/assets", (_req,res) => { res.set("Cache-Control","no-store").sendStatus(404); });
+
   app.use("*", (_req, res) => {
     res.sendFile(indexPath);
   });

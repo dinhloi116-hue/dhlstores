@@ -1,3 +1,4 @@
+import { shopStorage } from "@/lib/shopStorage";
 import { ShopContacts } from "@/components/ShopContacts";
 import ShopRail from "./ShopRail";
 import React, { useState, useEffect } from "react";
@@ -103,10 +104,10 @@ export default function StoreLayout({ children, hideCart = false }: { children: 
 
   useEffect(() => {
     const key = 'dhl_visitor_id';
-    let visitorId = localStorage.getItem(key);
+    let visitorId = shopStorage.getItem(key);
     if (!visitorId) {
       visitorId = typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
-      localStorage.setItem(key, visitorId);
+      shopStorage.setItem(key, visitorId);
     }
     recordVisit.mutate({ visitorId, path: location });
   }, [location]);

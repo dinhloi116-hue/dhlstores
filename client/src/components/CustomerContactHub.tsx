@@ -1,3 +1,4 @@
+import { shopStorage } from "@/lib/shopStorage";
 import { ShopContacts } from "@/components/ShopContacts";
 import { useEffect, useMemo, useState } from "react";
 import { trpc } from "@/lib/trpc";
@@ -10,12 +11,12 @@ import { startLogin } from "@/const";
 
 function getVisitorKey() {
   const storageKey = "dhl_support_visitor_key";
-  const existing = localStorage.getItem(storageKey);
+  const existing = shopStorage.getItem(storageKey);
   if (existing && /^[a-zA-Z0-9_-]{16,96}$/.test(existing)) return existing;
   const next = typeof crypto !== "undefined" && "randomUUID" in crypto
     ? `dhl_${crypto.randomUUID().replace(/-/g, "_")}`
     : `dhl_${Date.now()}_${Math.random().toString(36).slice(2, 18)}`;
-  localStorage.setItem(storageKey, next);
+  shopStorage.setItem(storageKey, next);
   return next;
 }
 

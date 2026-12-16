@@ -33,16 +33,36 @@
     <link rel="apple-touch-icon" href="https://files.manuscdn.com/user_upload_by_module/web_dev_logo/310519663887957752/nKVsxnSiWuKcjfpp.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;0,900;1,800;1,900&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;0,900;1,800;1,900&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
   </head>
 
   <body class="notranslate">
-    <div id="root"></div>
+    <div id="root">
+      <main style="padding:20vh 20px 20px;text-align:center;font:16px system-ui;color:#112240">
+        <strong style="font-size:24px">ĐHL SPORTS</strong>
+        <p id="shop-status">Đang mở cửa hàng… · Loading…</p>
+        <a href="" style="color:#134bb5">Tải lại / Reload</a> · <a href="https://zalo.me/0963898871">Zalo</a> · <a href="https://wa.me/84963898871">WhatsApp</a>
+      </main>
+    </div>
+    <script>
+      (function () {
+        function recover() {
+          var url = new URL(location.href);
+          if (url.searchParams.has('_shopRetry')) return;
+          url.searchParams.set('_shopRetry', Date.now());
+          location.replace(url.href);
+        }
+        window.addEventListener('error', function (e) {
+          if (e.target && e.target.tagName === 'SCRIPT' && e.target.type === 'module') recover();
+        }, true);
+        window.addEventListener('vite:preloadError', recover);
+        setTimeout(function () {
+          var status = document.getElementById('shop-status');
+          if (status) status.textContent = 'Trang tải chậm. Hãy tải lại hoặc mở bằng Safari / Chrome.';
+        }, 12000);
+      })();
+    </script>
     <script type="module" src="/src/main.tsx"></script>
-    <script
-      defer
-      src="%VITE_ANALYTICS_ENDPOINT%/umami"
-      data-website-id="%VITE_ANALYTICS_WEBSITE_ID%"></script>
   </body>
 
 </html>

@@ -1,3 +1,4 @@
+import { shopStorage } from "@/lib/shopStorage";
 import { useEffect, useState } from "react";
 import { Download, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -18,7 +19,7 @@ export default function PwaInstallPrompt() {
 
   useEffect(() => {
     const standalone = window.matchMedia("(display-mode: standalone)").matches || Boolean((window.navigator as Navigator & { standalone?: boolean }).standalone);
-    const dismissedAt = Number(localStorage.getItem(DISMISS_KEY));
+    const dismissedAt = Number(shopStorage.getItem(DISMISS_KEY));
     if (standalone || (Number.isFinite(dismissedAt) && dismissedAt > 0 && Date.now() - dismissedAt < DISMISS_WINDOW_MS)) return;
 
     const ios = /iphone|ipad|ipod/i.test(window.navigator.userAgent);
@@ -45,7 +46,7 @@ export default function PwaInstallPrompt() {
   if (!visible) return null;
 
   const dismiss = () => {
-    localStorage.setItem(DISMISS_KEY, String(Date.now()));
+    shopStorage.setItem(DISMISS_KEY, String(Date.now()));
     setVisible(false);
   };
 
