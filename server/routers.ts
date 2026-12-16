@@ -328,11 +328,12 @@ export const appRouter = router({
     productBySlug: publicProcedure
       .input(z.object({ slug: z.string() }))
       .query(async ({ ctx, input }) => {
+        ctx.res.setHeader("X-Robots-Tag", "noindex");
         const product = await db.getProductBySlug(input.slug);
         if (!product) {
           throw new TRPCError({ code: "NOT_FOUND", message: "Không tìm thấy tài nguyên" });
         }
-        const storefrontProduct = { ...product, stock: db.STOREFRONT_STOCK };
+        const storefrontProduct = { ...product, fileUrl: undefined, stock: db.STOREFRONT_STOCK };
         return ctx.user ? storefrontProduct : hideWholesalePrices(storefrontProduct);
       }),
 
