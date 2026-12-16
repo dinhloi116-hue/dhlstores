@@ -1,5 +1,0 @@
-<!doctype html><meta name="robots" content="noindex,nofollow"><title>Mobile layout check</title><style>body{margin:0;background:#ccc}iframe{border:none;vertical-align:top}button{padding:6px}</style><div id="bar"></div><div id="frames"></div><script>
-let routes=['/','/products?department=fonts','/product/font-vector-epl-2023-2027-full-5-colors','/product/thanh-ly','/product/ao-retro-manchester-united-2012-13-do-caro-van-persie-20','/product/barcelona-xanh-do-player','/checkout','/products?department=football','/products?type=digital','/products?department=nameset','/products?department=patch','/products?department=print','/tools','/account','/orders','/compare','/saved'];
-function view(url){framesBox.replaceChildren();for(let [w,h] of [[320,568],[390,844],[430,932]]){let f=document.createElement("iframe");f.title=String(w);f.width=w;f.height=h;f.src=url;framesBox.append(f)}}
-let framesBox=document.getElementById('frames');routes.forEach((url,i)=>{let b=document.createElement('button');b.textContent=i;b.title=url;b.onclick=()=>view(url);document.getElementById('bar').append(b)});view(routes[0])
-</script>
