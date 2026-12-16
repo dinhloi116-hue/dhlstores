@@ -27,7 +27,7 @@ export function useCatalogTabs<T extends {slug:string;name:string;categorySlug?:
           const season=filterTeams(group.items,team,result.year).year;
           setChoice({scope,key:group.active,team,season});
         }}>
-        <img src={`/teams/${id}.webp`} width="30" height="30" className="size-[30px] object-contain" alt=""/>{vi?local:en}
+        <img src={id==="toluca"?"/teams/toluca.svg":`/teams/${id}.webp`} width="30" height="30" className="size-[30px] object-contain" alt=""/>{vi?local:en}
       </button>)}
     </div>}
     {!!result.seasons.length && <div role="group" aria-label={vi?"Mùa giải":"Season"} className="flex flex-wrap items-center gap-2">

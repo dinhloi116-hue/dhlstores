@@ -1,12 +1,13 @@
 type Item = { slug: string; name: string; categorySlug?: string | null };
 const rules: [string,string,string,RegExp][] = [
   ["national","Đội tuyển","National teams",/doi-tuyen|tuyen-|viet-nam|argentina|scotland|brazil|mexico|bo-dao-nha|duc-den|italy|italia|tay-ban-nha|england|france|netherlands|messi-10-last-dance|aff-cup|world-cup|copa-america/],
-  ["club","CLB","Clubs",/clb|psg|barcelona|arsenal|manchester|liverpool|li-vo-pun|atletico|madrid|chelsea|celtic|man-city|the-reds|bayern|juventus|milan|(?:^|-)mu-/],
+  ["club","CLB","Clubs",/clb|toluca|dortmund|bvb|psg|barcelona|arsenal|manchester|liverpool|li-vo-pun|atletico|madrid|chelsea|celtic|man-city|the-reds|bayern|juventus|milan|(?:^|-)mu-/],
   ["league","Giải đấu","Competitions",/giai-dau|uefa|ucl|champions-league|premier-league|ligue-1|la-liga|world-cup|copa-america|aff-cup|v-league|(?:^|-)c1(?:-|$)/],
   ["player","Player","Player",/player/],
   ["retro","Retro","Retro",/retro/],
   ["hd","HD","HD",/(?:^|-)hd(?:-|$)/],
   ["print","Áo in thể thao","Sports prints",/ao-in-the-thao/],
+  ["artwork","Mẫu vector lẻ","Single artwork",/nameset-toluca-2026-2027-special-a-vega-9-vector|real-madrid-champions-13-2018-vector/],
   ["vector","Vector","Vectors",/vector|svg/],
   ["patch","Patch","Patches",/patch|huy-hieu/],
   ["design","Mẫu thiết kế","Templates",/template|mockup|texture|pattern|dtf|bundle/],
