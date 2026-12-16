@@ -1,6 +1,7 @@
 type Item = { name:string; slug:string; nameEn?:string|null };
 type Team = [string,string,string,RegExp];
 const teams:Team[] = [
+  ["165","Dortmund","Dortmund",/bvb|dortmund/],
   ["359","Arsenal","Arsenal",/arsenal/],
   ["1068","Atlético Madrid","Atlético Madrid",/atletico-madrid/],
   ["83","Barcelona","Barcelona",/barcelona|barca/],

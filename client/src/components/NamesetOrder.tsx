@@ -8,7 +8,7 @@ const currency = (vi:boolean) => (v:number) => vi ? v.toLocaleString("vi-VN")+"�
 const total = (rows: Row[]) => rows.reduce((n, item) => n + item.price * item.quantity, 0);
 
 
-export async function billImage(rows: Row[], vi: boolean) {
+export async function billImage(rows: Row[], vi: boolean, bvb = false) {
   const money = currency(vi);
   const canvas = document.createElement("canvas");
   canvas.width = 1080;
@@ -27,7 +27,7 @@ export async function billImage(rows: Row[], vi: boolean) {
   label("ĐHL SPORTS", 46, 65, 44, "#7dd3fc");
   label(vi ? "PHIẾU ĐẶT TRƯỚC" : "PREORDER", 1034, 62, 31, "white", "right");
   label("dhlstores.com   ·   Zalo / WhatsApp +84 963 898 871", 46, 115, 26, "white");
-  label(vi ? "Nameset PSG 2026/27 C1 sân khách 2" : "PSG 2026/27 UCL Away 2 namesets", 46, 205, 37);
+  label(bvb ? (vi ? "Nameset BVB 2026/27 sân khách vàng" : "BVB 2026/27 Away Yellow Nameset") : vi ? "Nameset PSG 2026/27 C1 sân khách 2" : "PSG 2026/27 UCL Away 2 namesets", 46, 205, 37);
   label(new Date().toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" }) + "  ·  GMT+7", 46, 247, 24, "#475569");
   await Promise.all(rows.map(async (r, i) => {
     const y = 270 + 116*i;
@@ -47,7 +47,7 @@ export async function billImage(rows: Row[], vi: boolean) {
   label((vi ? "Tạm tính" : "Subtotal") + " (" + rows.reduce((n,r)=>n+r.quantity,0) + ")", 46, y, 38);
   label(money(total(rows)), 1034, y, 46, "#0369a1", "right");
   label(vi ? "Chưa gồm phí ship · Chưa thanh toán · Chờ shop xác nhận" : "Shipping excluded · Unpaid · Awaiting confirmation", 46, y+76, 28, "#475569");
-  return new Promise<File>((resolve,reject)=>canvas.toBlob(blob => blob ? resolve(new File([blob], "DHL-PSG-"+Date.now()+".png", {type:"image/png"})) : reject(), "image/png"));
+  return new Promise<File>((resolve,reject)=>canvas.toBlob(blob => blob ? resolve(new File([blob], (bvb?"DHL-BVB-":"DHL-PSG-")+Date.now()+".png", {type:"image/png"})) : reject(), "image/png"));
 }
 
 export default function NamesetOrder({ variants, base, vi }: {
@@ -55,7 +55,8 @@ export default function NamesetOrder({ variants, base, vi }: {
   base: number; vi: boolean;
 }) {
   const money = currency(vi);
-  const key="dhl:psg-a2:selection";
+  const bvb = variants.some(v=>v.sku?.startsWith("BVB-2627-AWAY-YELLOW-"));
+  const key=bvb?"dhl:bvb-away:selection":"dhl:psg-a2:selection";
   const [counts,setCounts] = useState<Record<number,number>>(()=>{
     try {
       const saved:Record<string,number>=JSON.parse(localStorage.getItem(key)||"{}");
@@ -69,15 +70,15 @@ export default function NamesetOrder({ variants, base, vi }: {
   const [busy,setBusy] = useState(false);
   const [note,setNote] = useState("");
   useEffect(()=>()=>{ if(bill) URL.revokeObjectURL(bill.url); },[bill]);
-  const rows = variants.map(v=>({id:v.id,name:v.attributes?.replace(/^Mẫu: /,"").replace(/^Số (?:lẻ )?/i,vi?"Số ":"Digit ") || v.sku || "",image:v.image || "",price:base+Number(v.priceAdjustment || 0),quantity:counts[v.id] || 0}));
+  const rows = variants.map(v=>({id:v.id,name:v.attributes?.replace(/^Mẫu: /,"").replace(/^Số lớn /i,vi?"Số lớn ":"Large digit ").replace(/^Số (?:lẻ )?/i,vi?"Số ":"Digit ") || v.sku || "",image:v.image || "",price:base+Number(v.priceAdjustment || 0),quantity:counts[v.id] || 0}));
   const selected = rows.filter(r=>r.quantity);
   const count = selected.reduce((n,r)=>n+r.quantity,0);
-  const message = [vi ? "Đặt trước nameset PSG 2026/27 C1" : "PSG 2026/27 UCL nameset preorder", ...selected.map(r=>r.name+" × "+r.quantity),(vi ? "Tạm tính " : "Subtotal ")+money(total(selected)),location.origin+location.pathname].join("\n");
+  const message = [bvb ? (vi?"Đặt nameset BVB 2026/27 sân khách vàng":"BVB 2026/27 Away Yellow nameset order") : vi ? "Đặt trước nameset PSG 2026/27 C1" : "PSG 2026/27 UCL nameset preorder", ...selected.map(r=>r.name+" × "+r.quantity),(vi ? "Tạm tính " : "Subtotal ")+money(total(selected)),location.origin+location.pathname].join("\n");
   async function preview() {
     setBusy(true);
     setNote("");
     try {
-      const file = await billImage(selected,vi);
+      const file = await billImage(selected,vi,bvb);
       setBill({file,url:URL.createObjectURL(file)});
     } catch { setNote(vi?"Không tạo được ảnh. Vui lòng thử lại.":"Please retry creating the image."); }
     finally { setBusy(false); }

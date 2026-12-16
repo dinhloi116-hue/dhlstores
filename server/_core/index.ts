@@ -8,6 +8,7 @@ import { registerStorageProxy } from "./storageProxy";
 import { registerSePayWebhook } from "../sepay";
 import { handleSapoInventoryHeartbeat } from "../sapo-scheduled";
 import { applyClearanceDecember13 } from "../migrations/clearance-2026-12-13";
+import { publishBvbAway } from "../migrations/bvb-away";
 import { publishPsgUclThird } from "../migrations/psg-ucl-third-2026-12-14";
 import { publishGermanyLegends } from "../migrations/germany-legends-2026-12-14";
 import { appRouter } from "../routers";
@@ -36,6 +37,7 @@ async function findAvailablePort(startPort: number = 3000): Promise<number> {
 async function startServer() {
   await applyClearanceDecember13().catch(error => console.error("Clearance inventory update failed:", error instanceof Error ? error.message.split("\n")[0] : "unknown error"));
   await publishGermanyLegends().catch(error => console.error("Germany Legends catalog update failed:", error instanceof Error ? error.message.split("\n")[0] : "unknown error"));
+  await publishBvbAway().catch(() => console.error("BVB catalog update failed"));
   await publishPsgUclThird().catch(error => console.error("PSG catalog update failed:", error instanceof Error ? error.message.split("\n")[0] : "unknown error"));
   const app = express();
   const server = createServer(app);
