@@ -138,4 +138,29 @@ export async function applyClearanceDecember13() {
       await tx.update(productVariants).set({isActive:false,stock:0}).where(eq(productVariants.productId,retired.id));
     }
   });
+
+  // 17 Dec: apply only the two changes. Never replenish sold stock on restart.
+  await db.transaction(async tx => {
+    const [category] = await tx.select({id:categories.id}).from(categories)
+      .where(eq(categories.slug,"do-thanh-ly")).for("update");
+    if (!category) throw new Error("Missing clearance category");
+    const slug = "thanh-ly-mu-xanh-dai-tay-player-super-f";
+    const rows = await tx.select({id:products.id,slug:products.slug}).from(products)
+      .where(eq(products.categoryId,category.id));
+    if (rows.some(r=>r.slug===slug)) return;
+    const old = rows.find(r=>r.slug==="atletico-madrid-do-trang");
+    if (old) {
+      await tx.update(productVariants).set({stock:0,isActive:false}).where(eq(productVariants.productId,old.id));
+      await tx.update(products).set({stock:0,isActive:false}).where(eq(products.id,old.id));
+    }
+    const photos = Array.from({length:14},(_,i)=>"https://dhlstores.com/clearance/2026-12-17/21-"+(i+1)+".jpg");
+    const [result] = await tx.insert(products).values({
+      slug, categoryId:category.id, type:"physical", stock:1, isActive:true,
+      name:"MU xanh dài tay Player Super F", nameEn:"MU Blue Long Sleeve – Player Super F",
+      price:"470000", image:photos[0], gallery:JSON.stringify(photos),
+      description:"Size M · Áo mới, chưa sử dụng. Giá áp dụng cho áo trơn. Hai ảnh cuối minh họa patch, sponsor và tên số Bruno Fernandes 8. Nhắn shop để nhận báo giá in thêm.",
+      descriptionEn:"Size M · New, unworn. Price is for the blank shirt. The last two photos show optional patches, sponsors and Bruno Fernandes 8 printing. Contact us for a printing quote."
+    });
+    await tx.insert(productVariants).values({productId:Number(result.insertId),sku:"TL-21-M",size:"M",stock:1,isActive:true,image:photos[0]});
+  });
 }
