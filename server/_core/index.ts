@@ -8,6 +8,8 @@ import "dotenv/config";
 import { publishTolucaVega } from "../migrations/toluca-vega9";
 import { publishPsgAway2 } from "../migrations/psg-away2";
 import { publishReal13 } from "../migrations/real-champions-13";
+import { sql as counterSql } from "drizzle-orm";
+import { createHash as hashCounter } from "node:crypto";
 import express from "express";
 import { createServer } from "http";
 import net from "net";
@@ -121,6 +123,52 @@ async function startServer() {
     })).catch(() => console.error("Barcelona and demo EPL catalog update failed"));
   }
   const app = express();
+  // Independent wholesale traffic. No customer, IP, order or page data is stored.
+  let counterReady = false;
+  const recentPings = new Map<string, number>();
+  let counterCache: { time: number; stats: Record<string, number> } | undefined;
+  app.post("/api/wholesale/traffic", express.text({type:"text/plain",limit:"128b"}), async (req, res) => {
+    const origin = "https://si.dhlstores.com";
+    if(req.get("origin") !== origin){ res.sendStatus(403); return }
+    res.set({"Access-Control-Allow-Origin":origin,"Cache-Control":"no-store","Vary":"Origin"});
+    if(typeof req.body!=="string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(req.body)){
+      res.sendStatus(400);return
+    }
+    const key=hashCounter("sha256").update("si:"+req.body).digest("hex");
+    const now=Math.floor(Date.now()/1000);
+    const midnight=Math.floor((now+25200)/86400)*86400-25200;
+    try {
+      const db=await getDb();
+      if(!db)throw Error("No traffic database");
+      if(!counterReady){
+        await db.execute(counterSql`CREATE TABLE IF NOT EXISTS wholesale_traffic_v1 (
+          token CHAR(64) PRIMARY KEY,
+          seen BIGINT NOT NULL,
+          visits BIGINT NOT NULL DEFAULT 1
+        )`);
+        counterReady=true;
+      }
+      const last=recentPings.get(key)||0;
+      if(last<midnight||now-last>=20){
+        await db.execute(counterSql`INSERT INTO wholesale_traffic_v1 (token,seen,visits)
+          VALUES (${key},${now},1)
+          ON DUPLICATE KEY UPDATE visits=visits+IF(seen<=${now-1800},1,0),seen=GREATEST(seen,${now})`);
+        if(recentPings.size>=10000)recentPings.clear();
+        recentPings.set(key,now);
+        if(!last||last<midnight||now-last>=120)counterCache=undefined;
+      }
+      if(!counterCache||counterCache.time<midnight||now-counterCache.time>=10){
+        const [rows]=await db.execute(counterSql`SELECT SUM(IF(seen>${now-120},1,0)) AS activeCount,
+          SUM(IF(seen>=${midnight},1,0)) AS dailyCount, SUM(visits) AS visitCount FROM wholesale_traffic_v1`);
+        const row=(rows as unknown as Record<string,number>[])[0];
+        const stats={online:Number(row.activeCount),today:Number(row.dailyCount),total:Number(row.visitCount)};
+        if(!Object.values(stats).every(Number.isSafeInteger))throw Error("Invalid count");
+        counterCache={time:now,stats};
+      }
+      res.json(counterCache.stats);
+    } catch { res.status(503).json({unavailable:true}); }
+  });
+
   const server = createServer(app);
   // Configure body parser with larger size limit for file uploads
   app.use(express.json({ limit: "50mb" }));
