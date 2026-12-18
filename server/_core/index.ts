@@ -64,6 +64,23 @@ async function startServer() {
   if (process.env.NODE_ENV === "production" && process.env.DATABASE_URL &&
       new URL(process.env.DATABASE_URL).pathname === "/dhl_migration_20261211_v3") {
     await getDb().then(db => db?.transaction(async tx => {
+      const settingKey = "catalog_20261218_barca_overview_cover";
+      const [done] = await tx.select({id: siteSettings.id}).from(siteSettings).where(eq(siteSettings.settingKey, settingKey)).limit(1);
+      if (done) return;
+      const [row] = await tx.select({id: products.id, image: products.image, gallery: products.gallery})
+        .from(products).where(eq(products.slug, "barcelona-uefa-home-2026-27-font-viet-hoa")).limit(1).for("update");
+      if (!row?.gallery) return;
+      const gallery: string[] = JSON.parse(row.gallery);
+      const cover = gallery.find(url => url.split("?")[0].endsWith("/VeFHSuiTfWmzTFZk.png"));
+      if (!cover) return;
+      const images = Array.from(new Set([cover, row.image, ...gallery].filter(Boolean)));
+      await tx.insert(siteSettings).values({settingKey, settingValue: "1"});
+      await tx.update(products).set({image: cover, gallery: JSON.stringify(images)}).where(eq(products.id, row.id));
+    })).catch(() => console.error("Barcelona cover update failed"));
+  }
+  if (process.env.NODE_ENV === "production" && process.env.DATABASE_URL &&
+      new URL(process.env.DATABASE_URL).pathname === "/dhl_migration_20261211_v3") {
+    await getDb().then(db => db?.transaction(async tx => {
       const settingKey = "catalog_20261218_barca99_retire_demo_epl";
       const [done] = await tx.select({id: siteSettings.id}).from(siteSettings).where(eq(siteSettings.settingKey, settingKey)).limit(1);
       if (done) return;
