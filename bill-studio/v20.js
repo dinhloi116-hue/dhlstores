@@ -11,13 +11,28 @@ function priceBook(sets){
  {name:'Nameset cầu thủ',kind:'tier',heads:{1:'MÃ SKU',6:'GIÁ VỐN / BỘ',8:'GIÁ 2–9',9:'SỈ TỪ 10',10:'SỈ TỪ 25',11:'SỈ TỪ 50'},retail:7,cost:6,columns:[8,9,10,11]},
  {name:'Áo bóng đá',kind:'shirt',heads:{1:'MÃ SKU',4:'GIÁ LẺ',6:'GIÁ SỈ',9:'GIÁ VỐN'},retail:4,cost:9,columns:[6]}
  ];
- for(let i=0;i<defs.length;i++){let d=defs[i],r=sets[i]||[],head=r[0]||[];if(Object.entries(d.heads).some(([c,t])=>!key(head[c]).startsWith(t))){warnings.push('Không đọc giá sỉ: tiêu đề '+d.name+' đã đổi');continue}
+ for(let i=0;i<defs.length;i++){let d=defs[i],r=sets[i]||[],head=r[0]||[];
+ // In both Sheet layouts the retail and cost columns are stable.
+ if(d.kind==='tier' && key(head[d.columns[0]]).startsWith('SỈ 1 ×3')){
+   d.heads={1:'MÃ SKU',[d.cost]:'GIÁ VỐN',[d.retail]:i===0?'LẺ':'GIÁ LẺ'};
+   d.columns=[];
+ }
+ if(Object.entries(d.heads).some(([c,t])=>!key(head[c]).startsWith(t))){warnings.push('Không đọc giá sỉ: tiêu đề '+d.name+' đã đổi');continue}
  for(let row of r.slice(1)){let sku=key(row[1]);if(!sku)continue;let p={sku,kind:d.kind,source:d.name,retail:amount(row[d.retail]),cost:amount(row[d.cost]),tiers:d.columns.map(c=>amount(row[c]))};
  if(result[sku]&&JSON.stringify(result[sku])!==JSON.stringify(p)){conflicts.add(sku);continue}result[sku]=p}}
  for(let sku of conflicts)delete result[sku];return {items:Object.values(result),warnings:[...warnings,...[...conflicts].map(k=>'Giá sỉ mâu thuẫn: '+k)]};
 }
 function priceAt(p,qty,mode='tier'){
  if(!p||!Number.isSafeInteger(qty)||qty<1)return {price:null,reason:'Thiếu SKU hoặc số lượng'};
+ if(['retail','wholesale','withShirts'].includes(mode)){
+   if(!amount(p.cost))return {price:null,reason:'Thiếu vốn'};
+   const wholesale=mode!=='retail' && p.kind==='tier';
+   const shirt=mode==='withShirts' && p.kind==='shirt';
+   const factor=qty>=20?1.5:qty>=2?2:3;
+   const price=amount(wholesale?Math.ceil(p.cost*factor/1000)*1000:shirt?p.tiers?.[0]:p.retail);
+   const label=wholesale?'Sỉ · '+qty+' SP × '+String(factor).replace('.',','):shirt?'Sỉ áo':'Lẻ';
+   return !price||price<p.cost?{price:null,reason:'Thiếu giá hoặc dưới vốn · '+label}:{price,label};
+ }
  let index=qty>=50?3:qty>=25?2:qty>=10?1:qty>=2?0:-1;
  if(p.kind==='shirt'){if(mode!=='shirt')return {price:null,reason:'Áo: chọn chế độ giá sỉ áo'};index=0}
  let price=index<0?p.retail:p.tiers[index],label=p.kind==='shirt'?'Sỉ áo':index<0?'Lẻ':['2–9','10–24','25–49','50+'][index];
@@ -31,7 +46,20 @@ function resolveSKU(r,products){let p=r.productId&&products.find(x=>x.id===r.pro
  matches=products.filter(x=>key(x.name)===key(r.name)&&key(x.sku)&&(!r.image||r.image===x.image));return matches.length===1?key(matches[0].sku):''}
 function planPrices(rr,products,book,mode){let map=new Map(book.map(x=>[x.sku,x])),count=new Map(),skus=rr.map(r=>resolveSKU(r,products));
  rr.forEach((r,i)=>{if(skus[i]&&Number.isSafeInteger(r.qty)&&r.qty>0)count.set(skus[i],(count.get(skus[i])||0)+r.qty)});
- return rr.map((r,i)=>{let sku=skus[i];if(!sku||!r.qty)return {id:r.id,price:null,reason:'Chưa liên kết SKU'};let result=priceAt(map.get(sku),count.get(sku),mode);if(result.price!==null&&amount(r.cost)!==null&&result.price<r.cost)return {id:r.id,price:null,reason:'Giá thấp hơn vốn đã nhập'};return {id:r.id,sku,...result}})
+ const explicit=['retail','wholesale','withShirts'].includes(mode);
+ let total=0;
+ if(explicit)for(const [sku,n] of count)if(map.get(sku)?.kind==='tier')total+=n;
+ return rr.map((r,i)=>{let sku=skus[i];
+ if(explicit){
+   const product=map.get(sku);
+   const skip=reason=>({id:r.id,price:null,reason,eligibleQty:total});
+   if(!product||!Number.isSafeInteger(r.qty)||r.qty<1)return skip('Kiểm tra SKU / SL');
+   if(r.comboId||r.priceFactor)return skip('Giữ giá combo hoặc công thức riêng');
+   if(amount(r.cost)!==product.cost)return skip('Vốn khác danh mục');
+   const result=priceAt(product,product.kind==='tier'?total:r.qty,mode);
+   return {id:r.id,sku,eligibleQty:total,...result};
+ }
+ if(!sku||!r.qty)return {id:r.id,price:null,reason:'Chưa liên kết SKU'};let result=priceAt(map.get(sku),count.get(sku),mode);if(result.price!==null&&amount(r.cost)!==null&&result.price<r.cost)return {id:r.id,price:null,reason:'Giá thấp hơn vốn đã nhập'};return {id:r.id,sku,...result}})
 }
 function roundAdjustment(total,mode){return mode==='down1000'&&Number.isSafeInteger(total)&&total>=0?total%1000:0}
 function finances(d){let f=d.fields||{},rr=(d.rows||[]).filter(r=>r.qty>0&&(r.name||r.image||r.price>0)),sub=rr.reduce((n,r)=>n+r.price*r.qty,0),shipping=entered(f.shipping)??0,discount=f.discountMode==='percent'?Math.round(sub*Math.max(0,Math.min(100,Number(String(f.discount||'').replace(',','.'))||0))/100):(entered(f.discount)??0);discount=Math.min(sub,discount);let rounding=roundAdjustment(sub+shipping-discount,f.totalRound);discount+=rounding;
