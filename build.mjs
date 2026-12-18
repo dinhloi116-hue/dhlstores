@@ -65,7 +65,12 @@ const client=fs.readFileSync(dir+'app.js','utf8');
 const fn=client.slice(client.indexOf('function group('),client.indexOf('function card('));
 const pricing=Function('products','basket',fn+';return {price,group,total}')(shirts,[{slug:shirts[0].slug,i:0,qty:2}]);
 assert.equal(pricing.total(shirts[0].slug),2);
-assert.equal(pricing.price(shirts[0],0,2)*2,718000);
+assert.equal(pricing.price(shirts[0],0,2)*2,658000);
+for(const shirt of shirts){
+ const expected=shirt.slug.includes('neymar')?[369000,329000,299000]:[399000,359000,319000];
+ for(const [i] of shirt.models.entries())for(const n of [1,2,9,10,20])
+  assert.equal(pricing.price(shirt,i,n),expected[n>=10?2:n>=2?1:0]);
+}
 assert.equal(pricing.price(shirts[1],0,1),399000);
 for(const p of products)for(const [i,opt] of p.options.entries())for(const [min,amount] of (p.rates?.[p.rateKeys?.[i]]||p.tiers))assert.equal(pricing.price(p,i,min),amount)
 console.log('PASS cart and all tier boundaries');

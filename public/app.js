@@ -3,7 +3,7 @@ let products=[],basket=JSON.parse(localStorage.cart||'[]');
 $('lang').textContent=en?'VI':'EN';$('lang').onclick=()=>{localStorage.lang=en?'vi':'en';location.reload()};$('old').textContent=t('Web cũ & tra cứu đơn','Original shop & past orders');
 function save(){localStorage.cart=JSON.stringify(basket);$('bag').textContent=t('Giỏ hàng','Cart')+' ('+basket.reduce((a,b)=>a+b.qty,0)+')'}
 function group(p,i){return p.price?p.slug:p.pools?.[i]||p.pool||JSON.stringify([p.unit||'áo',tiers(p,i)])}
-function tiers(p,i){return p.price?[[1,p.price]]:p.rates?.[p.rateKeys?.[i]]||p.tiers}
+function tiers(p,i){return p.price?(p.tiers||[[1,p.price]]):p.rates?.[p.rateKeys?.[i]]||p.tiers}
 function total(g){return basket.reduce((s,l)=>s+(group(products.find(p=>p.slug===l.slug),l.i)===g?l.qty:0),0)}
 function price(p,i,n){return tiers(p,i).filter(x=>x[0]<=n).at(-1)?.[1]||tiers(p,i)[0][1]}
 function card(p){let vals=p.models.flatMap((m,i)=>tiers(p,i).map(x=>x[1])),a=Math.min(...vals),b=Math.max(...vals);return '<a class="card" href="'+url(p)+'">'+tile(p)+'<div><b>'+esc(p.title)+'</b><span class="foot"><strong>'+money(a)+(a===b?'':' – '+money(b))+'</strong><span class="more">'+t('Xem chi tiết','Details')+'</span></span></div></a>'}
@@ -26,7 +26,7 @@ function tile(p){
  return '<span class="tiles">'+indexes.map(i=>'<img loading="lazy" decoding="async" src="/'+models[i].images[0]+'" alt="">').join('')+'<img class="hover-shot" alt="" hidden></span>'
 }
 function home(){
-let p=products[0];$('app').innerHTML='<div class="hero"><div><small>ĐHL SPORTS　/　RETRO</small><h1>'+t('Áo retro dài tay','Long sleeve retro shirts')+'</h1><p>76 '+t('mẫu CLB & đội tuyển','club & national designs')+' · S–XXL<br>'+money(p.price)+'</p><a class="btn lime" href="'+url(p)+'">'+t('Chọn mẫu','Browse designs')+' →</a></div><img src="/'+p.cover+'" alt="Retro"></div><input type="search" id="q" placeholder="'+t('Tìm cầu thủ, CLB, giải đấu, mã mẫu…','Search player, club or SKU…')+'"><nav id="tabs"></nav><div id="grid" class="grid"></div>';
+let p=products[0];$('app').innerHTML='<div class="hero"><div><small>ĐHL SPORTS　/　RETRO</small><h1>'+t('Áo retro dài tay','Long sleeve retro shirts')+'</h1><p>76 '+t('mẫu CLB & đội tuyển','club & national designs')+' · S–XXL<br>'+money(price(p,0,10))+' – '+money(p.price)+'</p><a class="btn lime" href="'+url(p)+'">'+t('Chọn mẫu','Browse designs')+' →</a></div><img src="/'+p.cover+'" alt="Retro"></div><input type="search" id="q" placeholder="'+t('Tìm cầu thủ, CLB, giải đấu, mã mẫu…','Search player, club or SKU…')+'"><nav id="tabs"></nav><div id="grid" class="grid"></div>';
 let cat=0;const draw=()=>{let q=norm($('q').value.trim());let items=products.filter(p=>(!cat||p.cat===cat)&&norm([p.title,p.slug,p.family,p.competition,...p.models.map(m=>m.id+' '+m.title)].join(' ')).includes(q));$('grid').innerHTML=items.map(card).join('')||t('Không có mẫu phù hợp','No results')};[t('Tất cả','All'),t('Áo retro','Shirts'),'Nameset','Patch & Badge'].forEach((a,i)=>{let b=document.createElement('button');b.textContent=a;b.onclick=()=>{cat=i;for(let x of $('tabs').children)x.className='';b.className='active';draw()};$('tabs').append(b)});$('q').oninput=draw;$('tabs').firstChild.click()}
 function applyWholesale(items){
  const patchGroups=new Set(["patch-world-cup-2014-2026-golden-awards-legacy","WC26-PATCH-THEO-VONG-12MAU","UEFA-FND-RESPECT-5","PATCH-FIFA-CWC","patch-c1-starball-vien-den-2024-2025-5-mau","PATCH-C1-STARBALL-DOI-CU-KHONG-VIEN-DEN-7-MAU","PATCH-NHUNG-C1-TRON-XANH-2012-2022","PATCH-NHUNG-C1-BADGE-OVAL-XANH","DHL-PATCH-UCL-BOH-OVAL-BAC-DEN"]);
@@ -38,13 +38,13 @@ function applyWholesale(items){
 }
 function wholesaleTable(p){
  const title=t('Bảng giá sỉ','Wholesale prices');
- if(p.price)return '<div class="fixed"><b>'+title+'</b><strong>'+money(p.price)+t(' / áo',' / shirt')+'</strong></div>';
+ if(p.price&&!p.tiers)return '<div class="fixed"><b>'+title+'</b><strong>'+money(p.price)+t(' / áo',' / shirt')+'</strong></div>';
  const groups=new Map();
  p.models.forEach((_,i)=>groups.set(p.rateKeys?.[i]||'',i));
  const names={'Tên + 1 số':'Name + 1 digit','Tên + 2 số':'Name + 2 digits','Số lẻ':'Single digit'};
  const columns=[...groups].sort(([a],[b])=>a.localeCompare(b,'vi'));
  const cuts=[...new Set(columns.flatMap(([,i])=>tiers(p,i).map(([n])=>n)))].sort((a,b)=>a-b);
- const caption='<caption>'+title+'</caption>';
+ const caption='<caption>'+title+(p.price?t(' / áo · Cộng các mẫu và size trong bộ này',' / shirt · Mix designs and sizes in this collection'):'')+'</caption>';
  if(columns.length===1){
   return '<table>'+caption+'<thead><tr>'+cuts.map(n=>'<th scope="col">'+n+'+</th>').join('')+'</tr></thead><tbody><tr>'+cuts.map(n=>'<td>'+money(price(p,0,n))+'</td>').join('')+'</tr></tbody></table>'
  }
