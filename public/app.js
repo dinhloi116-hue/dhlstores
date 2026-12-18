@@ -28,9 +28,24 @@ function tile(p){
 function home(){
 let p=products[0];$('app').innerHTML='<div class="hero"><div><small>ĐHL SPORTS　/　RETRO</small><h1>'+t('Áo retro dài tay','Long sleeve retro shirts')+'</h1><p>76 '+t('mẫu CLB & đội tuyển','club & national designs')+' · S–XXL<br>'+money(p.price)+'</p><a class="btn lime" href="'+url(p)+'">'+t('Chọn mẫu','Browse designs')+' →</a></div><img src="/'+p.cover+'" alt="Retro"></div><input type="search" id="q" placeholder="'+t('Tìm cầu thủ, CLB, giải đấu, mã mẫu…','Search player, club or SKU…')+'"><nav id="tabs"></nav><div id="grid" class="grid"></div>';
 let cat=0;const draw=()=>{let q=norm($('q').value.trim());let items=products.filter(p=>(!cat||p.cat===cat)&&norm([p.title,p.slug,p.family,p.competition,...p.models.map(m=>m.id+' '+m.title)].join(' ')).includes(q));$('grid').innerHTML=items.map(card).join('')||t('Không có mẫu phù hợp','No results')};[t('Tất cả','All'),t('Áo retro','Shirts'),'Nameset','Patch & Badge'].forEach((a,i)=>{let b=document.createElement('button');b.textContent=a;b.onclick=()=>{cat=i;for(let x of $('tabs').children)x.className='';b.className='active';draw()};$('tabs').append(b)});$('q').oninput=draw;$('tabs').firstChild.click()}
+function wholesaleTable(p){
+ const title=t('Bảng giá sỉ','Wholesale prices');
+ if(p.price)return '<div class="fixed"><b>'+title+'</b><strong>'+money(p.price)+t(' / áo',' / shirt')+'</strong></div>';
+ const groups=new Map();
+ p.models.forEach((_,i)=>groups.set(p.rateKeys?.[i]||'',i));
+ const names={'Tên + 1 số':'Name + 1 digit','Tên + 2 số':'Name + 2 digits','Số lẻ':'Single digit'};
+ const columns=[...groups].sort(([a],[b])=>a.localeCompare(b,'vi'));
+ const cuts=[...new Set(columns.flatMap(([,i])=>tiers(p,i).map(([n])=>n)))].sort((a,b)=>a-b);
+ const caption='<caption>'+title+'</caption>';
+ if(columns.length===1){
+  return '<table>'+caption+'<thead><tr>'+cuts.map(n=>'<th scope="col">'+n+'+</th>').join('')+'</tr></thead><tbody><tr>'+cuts.map(n=>'<td>'+money(price(p,0,n))+'</td>').join('')+'</tr></tbody></table>'
+ }
+ return '<table>'+caption+'<thead><tr><th scope="col">'+t('SL','Qty')+'</th>'+columns.map(([k])=>'<th scope="col">'+esc(en?names[k]||k:k)+'</th>').join('')+'</tr></thead><tbody>'+cuts.map(n=>'<tr><th scope="row">'+n+'+</th>'+columns.map(([,i])=>'<td>'+money(price(p,i,n))+'</td>').join('')+'</tr>').join('')+'</tbody></table>'
+}
 function detail(p){
 let shirt=!!p.price,i=0;
-$('app').innerHTML='<a href="/">← '+t('Tất cả sản phẩm','All products')+'</a><div class="detail"><div class="left"><img class="photo" id="pic"><div class="bar" id="thumb"></div></div><div><h2>'+esc(p.title)+'</h2><div class="muted">'+p.models.length+t(' mẫu · Đặt trước',' designs · Preorder')+'</div><input type="search" id="filter" placeholder="'+t('Tìm trong bộ mẫu…','Search designs…')+'"><div class="bulk" id="opts"></div><section><b id="chosen"></b><div class="bar" id="sizes"></div><div id="rate"></div><div class="bar"><span id="count"></span><strong class="price" id="sum"></strong></div><button class="dark" id="add">'+t('Thêm vào giỏ','Add to cart')+'</button> <span role="status" id="note"></span></section><p>'+esc(shirt?t('Tên số theo ảnh. Shop sẽ xác nhận mẫu, size và ngày giao trước khi chốt đơn.','Printing as pictured. Confirm design, size and delivery date with us.')+(p.slug.includes('neymar')?t(' Mẫu 20 cần xác nhận thêm mặt trước.',' Confirm front design for #20.'):''):p.description||'')+'</p><div id="chart"></div></div></div>';
+$('app').innerHTML='<a href="/">← '+t('Tất cả sản phẩm','All products')+'</a><div class="detail"><div class="left"><img class="photo" id="pic"><div class="bar" id="thumb"></div></div><div><h2>'+esc(p.title)+'</h2><div class="muted">'+p.models.length+t(' mẫu · Đặt trước',' designs · Preorder')+'</div><div id="rate"></div><input type="search" id="filter" placeholder="'+t('Tìm trong bộ mẫu…','Search designs…')+'"><div class="bulk" id="opts"></div><section><b id="chosen"></b><div class="bar"><span id="count"></span><strong class="price" id="sum"></strong></div><button class="dark" id="add">'+t('Thêm vào giỏ','Add to cart')+'</button> <span role="status" id="note"></span></section><p>'+esc(shirt?t('Tên số theo ảnh. Shop sẽ xác nhận mẫu, size và ngày giao trước khi chốt đơn.','Printing as pictured. Confirm design, size and delivery date with us.')+(p.slug.includes('neymar')?t(' Mẫu 20 cần xác nhận thêm mặt trước.',' Confirm front design for #20.'):''):p.description||'')+'</p><div id="chart"></div></div></div>';
+$('rate').innerHTML=wholesaleTable(p);
 if(p.details)$('chart').innerHTML='<details><summary>'+t('Chi tiết và hướng dẫn ép','Details and pressing instructions')+'</summary><div style="white-space:pre-line;line-height:1.55">'+esc(en&&p.detailsEn?p.detailsEn:p.details)+'</div></details>';
 if(p.chart)$('chart').innerHTML='<details><summary>'+t('Bảng size tham khảo','Size guide')+'</summary><table><tr><th>Size</th><th>'+t('Ngang × dài','Width × length')+'</th><th>cm</th><th>kg</th></tr>'+p.chart.map(([s,w,h,a,b,c,d])=>'<tr><td>'+s+'</td><td>'+w+' × '+h+' cm</td><td>'+a+'–'+b+'</td><td>'+c+'–'+d+'</td></tr>').join('')+'</table></details>';
 const rows=[], pending=new Map(), list=$('opts');
@@ -51,7 +66,15 @@ style.textContent=`
 .bulk .variant{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
 .bulk small{grid-column:1/-1;color:#176747}
 .bulk [hidden]{display:none}
-#rate{font-size:13px;color:#476155}
+#rate{margin-top:14px;border:1px solid #d4e2d9;border-radius:12px;overflow:auto;background:white;color:#143d30}
+#rate table{font-size:14px;font-variant-numeric:tabular-nums}
+#rate caption{text-align:left;font-size:15px;font-weight:700;padding:10px 12px;color:white;background:#14543f}
+#rate th,#rate td{padding:8px 4px;border-bottom:1px solid #e5ede8}
+#rate th{background:#edf5ef;font-weight:600}
+#rate td{white-space:nowrap;font-weight:600}
+#rate tbody tr:last-child>*{border-bottom:0}
+#rate .fixed{display:flex;justify-content:space-between;align-items:center;padding:12px;background:#edf5ef}
+@media(max-width:520px){#rate table{font-size:12px}#rate th,#rate td{padding:8px 2px}}
 @media(max-width:1150px){.bulk article{grid-template-columns:minmax(0,1fr) auto;gap:4px}.bulk .design{grid-row:1/3}.bulk .variant{justify-content:end}.bulk .step{justify-self:end}.bulk .design img{width:34px;height:42px}}
 `;
 $('app').append(style);
@@ -82,7 +105,7 @@ function calc(){
  $('count').textContent=count+t(' sản phẩm',' items');
  $('add').disabled=!count
 }
-function show(){let m=p.models[i];$('chosen').textContent=m.title;$('pic').src='/'+m.images[0];$('pic').alt=m.title;$('thumb').innerHTML='';if(m.images.length>1)for(let src of m.images){let b=document.createElement('button');b.innerHTML='<img class="mini" src="/'+src+'">';b.onclick=()=>$('pic').src='/'+src;$('thumb').append(b)}$('rate').textContent=tiers(p,i).map(([n,v])=>n+'+ · '+money(v)).join('　');for(const row of rows)row.el.classList.toggle('current',row.j===i)}
+function show(){let m=p.models[i];$('chosen').textContent=m.title;$('pic').src='/'+m.images[0];$('pic').alt=m.title;$('thumb').innerHTML='';if(m.images.length>1)for(let src of m.images){let b=document.createElement('button');b.innerHTML='<img class="mini" src="/'+src+'">';b.onclick=()=>$('pic').src='/'+src;$('thumb').append(b)}for(const row of rows)row.el.classList.toggle('current',row.j===i)}
 $('pic').onclick=()=>{$('view').innerHTML='<img src="'+$('pic').src+'">';$('view').showModal()};
 p.models.forEach((m,j)=>{
  const el=document.createElement('article');
