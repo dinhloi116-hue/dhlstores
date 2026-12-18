@@ -16,7 +16,7 @@ function incentive(p,i,n){
  const next=tiers(p,i).find(([q,v])=>q>Math.max(n,1)&&v<price(p,i,n));
  if(!next)return t('Đã đạt giá tốt nhất','Best price reached');
  const diff=next[0]-n;
- const noun=p.price?t(' áo cùng bộ',' shirts in this collection'):t(' Patch hoặc Nameset',' patches or namesets');
+ const noun=p.price?t(' áo cùng bộ',' shirts in this collection'):t(' Patch hoặc Name loại A',' patches or Type A namesets');
  return t('Thêm ','Add ')+diff+noun+t(' để đạt mốc ',' to reach ')+next[0]+'+'
 }
 function savings(v){return t('Tiết kiệm ','You save ')+money(v)+t(' so với giá 1+',' vs. 1+ prices')}
@@ -70,9 +70,10 @@ function tile(p){
  let indexes=p.slug==='ao-bong-da-retro-dai-tay-in-ten-so'&&models.length===76?[0,15,9,48,34,24,54,56,4]:Array.from({length:9},(_,n)=>Math.round(n*(models.length-1)/8));
  return '<span class="tiles">'+indexes.map(i=>'<img loading="lazy" decoding="async" src="/'+models[i].images[0]+'" alt="">').join('')+'<img class="hover-shot" alt="" hidden></span>'
 }
+const nameA=t('Name loại A','Type A Nameset');
 function home(){
 let p=products[0];$('app').innerHTML='<div class="hero"><div><small>ĐHL SPORTS　/　RETRO</small><h1>'+t('Áo retro dài tay','Long sleeve retro shirts')+'</h1><p>76 '+t('mẫu CLB & đội tuyển','club & national designs')+' · S–XXL<br>'+money(price(p,0,10))+' – '+money(p.price)+'</p><a class="btn lime" href="'+url(p)+'">'+t('Chọn mẫu','Browse designs')+' →</a></div><img src="/'+p.cover+'" alt="Retro"></div><input type="search" id="q" placeholder="'+t('Tìm cầu thủ, CLB, giải đấu, mã mẫu…','Search player, club or SKU…')+'"><nav id="tabs"></nav><div id="grid" class="grid"></div>';
-let cat=0;const draw=()=>{let q=norm($('q').value.trim());let items=products.filter(p=>(!cat||p.cat===cat)&&norm([p.title,p.slug,p.family,p.competition,...p.models.map(m=>m.id+' '+m.title)].join(' ')).includes(q));$('grid').innerHTML=items.map(card).join('')||t('Không có mẫu phù hợp','No results')};[t('Tất cả','All'),t('Áo retro','Shirts'),'Nameset','Patch & Badge'].forEach((a,i)=>{let b=document.createElement('button');b.textContent=a;b.onclick=()=>{cat=i;for(let x of $('tabs').children)x.className='';b.className='active';draw()};$('tabs').append(b)});$('q').oninput=draw;$('tabs').firstChild.click()}
+let cat=0;const draw=()=>{let q=norm($('q').value.trim());let items=products.filter(p=>(!cat||p.cat===cat)&&norm([p.title,p.name,p.slug,p.family,p.competition,...p.models.map(m=>m.id+' '+m.title)].join(' ')).includes(q));$('grid').innerHTML=items.map(card).join('')||t('Không có mẫu phù hợp','No results')};[t('Tất cả','All'),t('Áo retro','Shirts'),nameA,'Patch & Badge'].forEach((a,i)=>{let b=document.createElement('button');b.textContent=a;b.onclick=()=>{cat=i;for(let x of $('tabs').children)x.className='';b.className='active';draw()};$('tabs').append(b)});$('q').oninput=draw;$('tabs').firstChild.click()}
 function applyWholesale(items){
  const typeACollections=new Set(["nameset-ac-milan-2006-07-san-nha-vang-vien-den","nameset-bvb-dortmund-2026-2027-san-khach-vang","nameset-psg-2026-2027-c1-san-khach-2-vang-vien-do-xanh"]);
  const typeA={
@@ -83,6 +84,9 @@ function applyWholesale(items){
  const patchGroups=new Set(["patch-world-cup-2014-2026-golden-awards-legacy","WC26-PATCH-THEO-VONG-12MAU","UEFA-FND-RESPECT-5","PATCH-FIFA-CWC","patch-c1-starball-vien-den-2024-2025-5-mau","PATCH-C1-STARBALL-DOI-CU-KHONG-VIEN-DEN-7-MAU","PATCH-NHUNG-C1-TRON-XANH-2012-2022","PATCH-NHUNG-C1-BADGE-OVAL-XANH","DHL-PATCH-UCL-BOH-OVAL-BAC-DEN"]);
  for(const p of items){
   if(p.cat===2&&typeACollections.has(p.id)){
+   p.gradeLabel=nameA;
+   p.title=nameA+' '+p.title.replace(/^(?:Nameset|Name loại A|Type A Nameset)\s+/i,'');
+   p.description=p.description?.replace(/\bNamesets?\b/gi,nameA);
    p.rates={...p.rates,...typeA};
    p.tiers=p.rates[p.rateKeys[0]];
    continue;
@@ -99,7 +103,7 @@ function wholesaleTable(p){
  const names={'Tên + 1 số':'Name + 1 digit','Tên + 2 số':'Name + 2 digits','Số lẻ':'Single digit'};
  const columns=[...groups].sort(([a],[b])=>a.localeCompare(b,'vi'));
  const cuts=[...new Set(columns.flatMap(([,i])=>tiers(p,i).map(([n])=>n)))].sort((a,b)=>a-b);
- const caption='<caption>'+title+(p.price?t(' / áo · Cộng các mẫu và size trong bộ này',' / shirt · Mix designs and sizes in this collection'):t(' · Cộng tất cả Patch và Nameset trong giỏ, không tính áo',' · All patches and namesets in your cart count, excluding shirts'))+'</caption>';
+ const caption='<caption>'+title+(p.price?t(' / áo · Cộng các mẫu và size trong bộ này',' / shirt · Mix designs and sizes in this collection'):t(' · Cộng tất cả Patch và Name loại A trong giỏ, không tính áo',' · All patches and Type A namesets in your cart count, excluding shirts'))+'</caption>';
  if(columns.length===1){
   return '<table>'+caption+'<thead><tr>'+cuts.map(n=>'<th scope="col">'+n+'+</th>').join('')+'</tr></thead><tbody><tr>'+cuts.map(n=>'<td>'+money(price(p,0,n))+'</td>').join('')+'</tr></tbody></table>'
  }
@@ -217,8 +221,8 @@ $('filter').oninput();show();calc()
 function openCart(){
  const box=$('cart');
  const lines=basket.map(l=>{const p=products.find(x=>x.slug===l.slug);return {l,p,m:p.models[l.i]}});
- const body=lines.map(({l,m},k)=>{
-  const name=esc(m.title+' '+(l.size||''));
+ const body=lines.map(({l,m,p},k)=>{
+  const name=esc((p.gradeLabel?p.gradeLabel+' · ':'')+m.title+' '+(l.size||''));
   return '<section><div class="lineTop"><img alt="" class="mini" src="/'+esc(m.images[0])+'"><b>'+name+'</b><button data-k="'+k+'" data-d="0" aria-label="'+t('Xóa ','Remove ')+name+'">×</button></div>'+
    '<div class="lineMoney"><span>'+t('Đơn giá','Unit')+' <b id="unit'+k+'"></b></span><span>'+t('Thành tiền','Total')+' <strong id="amount'+k+'"></strong></span></div>'+
    '<div class="change"><button data-k="'+k+'" data-d="-1" aria-label="'+t('Giảm ','Decrease ')+name+'">−</button><input inputmode="numeric" aria-label="'+t('Số lượng ','Quantity ')+name+'" value="'+l.qty+'"><button data-k="'+k+'" data-d="1" aria-label="'+t('Tăng ','Increase ')+name+'">+</button></div></section>'
@@ -237,8 +241,8 @@ function openCart(){
    const n=total(group(p,l.i)),unit=unitAt(p,l.i,n),amount=unit*l.qty;
    sum+=amount;base+=unitAt(p,l.i,1)*l.qty;
    $('unit'+k).textContent=money(unit);$('amount'+k).textContent=money(amount);
-   msg.push([m.id,m.title,l.size].filter(Boolean).join(' ')+' × '+l.qty+' × '+money(unit)+' = '+money(amount));
-   const label=p.price?p.title:p.cat===3?'Patch':'Nameset';
+   msg.push([m.id,p.gradeLabel,m.title,l.size].filter(Boolean).join(' ')+' × '+l.qty+' × '+money(unit)+' = '+money(amount));
+   const label=p.price?p.title:p.cat===3?'Patch':p.gradeLabel||'Nameset';
    deals.set(label,incentive(p,l.i,n))
   }
   $('cartTotal').textContent=t('Tạm tính','Subtotal')+' · '+money(sum);
@@ -292,7 +296,7 @@ async function makeBill(){
  const btn=$('bill'),box=$('cart'),snapshot=JSON.stringify(basket);
  btn.disabled=true;
  try{
- const rows=basket.map(l=>{let p=products.find(x=>x.slug===l.slug),m=p.models[l.i],unit=unitAt(p,l.i,total(group(p,l.i)));return {...l,m,unit,amount:unit*l.qty}});
+ const rows=basket.map(l=>{let p=products.find(x=>x.slug===l.slug),m=p.models[l.i],unit=unitAt(p,l.i,total(group(p,l.i)));return {...l,p,m,unit,amount:unit*l.qty}});
  const sum=rows.reduce((s,l)=>s+l.amount,0),stamp=new Date().toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'}),pages=Math.ceil(rows.length/12);
  const wrap=document.createElement('section');wrap.id='bills';$('bills')?.remove();
  wrap.innerHTML='<b>'+t('Lưu ảnh rồi gửi cho shop qua Zalo','Save and send the image to the shop')+'</b>';
@@ -304,7 +308,7 @@ async function makeBill(){
  let y=184;
  for(let l of list){
  let img=new Image();img.src='/'+l.m.images[0];try{await img.decode();ctx.drawImage(img,42,y+6,158,158)}catch{}
- label(l.m.title,224,y+40,32,true,'#102822',802);label(l.m.id+(l.size?'   •   Size '+l.size:''),224,y+88,26,false,'#51625c',800);
+ label((l.p.gradeLabel?l.p.gradeLabel+' · ':'')+l.m.title,224,y+40,32,true,'#102822',802);label(l.m.id+(l.size?'   •   Size '+l.size:''),224,y+88,26,false,'#51625c',800);
  label(l.qty+' × '+money(l.unit),224,y+140,32);ctx.textAlign='right';label(money(l.amount),1030,y+140,34,true,'#075a3e',410);ctx.textAlign='left';ctx.fillStyle='#dae3dd';ctx.fillRect(40,y+176,1000,2);y+=188}
  label(t('Tạm tính cả đơn','Order subtotal'),44,y+52,36,true);ctx.textAlign='right';label(money(sum),1030,y+52,42,true,'#075a3e',530);ctx.textAlign='left';label(t('Chưa gồm phí ship • Chờ shop xác nhận','Shipping excluded • Pending confirmation'),44,y+110,28);label('Zalo / WhatsApp   +84 963 898 871',44,y+168,29,true);
  const blob=await new Promise(resolve=>c.toBlob(resolve,'image/png'));if(!blob)throw Error();

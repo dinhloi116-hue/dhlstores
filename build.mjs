@@ -49,13 +49,14 @@ console.log('Migrated',ok,total,'legacy images',products.length,'products',model
 if(ok!==total)throw Error('Legacy image check failed')
 products.unshift(...local);
 fs.writeFileSync(dir+'legacy.json',JSON.stringify(products));
+const typeAIds=new Set(["nameset-ac-milan-2006-07-san-nha-vang-vien-den","nameset-bvb-dortmund-2026-2027-san-khach-vang","nameset-psg-2026-2027-c1-san-khach-2-vang-vien-do-xanh"]);
 const all=[...shirts.map(x=>x.slug),...products.map(x=>x.id)];
 const base='https://si.dhlstores.com/';
 for(const id of all){
  if(!/^[a-zA-Z0-9-]+$/.test(id))throw Error(id);
  const folder=dir+'san-pham/'+id;fs.mkdirSync(folder,{recursive:true});
  let p=shirts.find(x=>x.slug===id)||products.find(x=>x.id===id);
- let title=(p.title||p.name).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;');
+ let title=(typeAIds.has(id)?'Name loại A '+p.name.replace(/^Nameset\s+/i,''):(p.title||p.name)).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;');
  fs.writeFileSync(folder+'/index.html',fs.readFileSync(dir+'index.html','utf8').replace(/<meta name="description" content="[^"]*">/,tag=>p.localCatalog?'<meta name="description" content="'+p.description.replaceAll('"','&quot;')+'">':tag).replace('<title>ĐHL SPORTS · Kho sỉ bóng đá</title>','<title>'+title+' | ĐHL SPORTS</title><link rel="canonical" href="'+base+'san-pham/'+id+'/"><meta property="og:title" content="'+title+'"><meta property="og:image" content="'+base+(p.gallery?.[0]||p.models[0].images[0])+'">'))
 }
 fs.writeFileSync(dir+'sitemap.xml','<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/">'+['',...all.map(x=>'san-pham/'+x+'/')].map(x=>'<url><loc>'+base+x+'</loc></url>').join('')+'</urlset>');
