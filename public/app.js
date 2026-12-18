@@ -2,7 +2,7 @@ const $=id=>document.getElementById(id), en=localStorage.lang==='en', t=(a,b)=>e
 let products=[],basket=JSON.parse(localStorage.cart||'[]');
 $('lang').textContent=en?'VI':'EN';$('lang').onclick=()=>{localStorage.lang=en?'vi':'en';location.reload()};$('old').textContent=t('Web cũ & tra cứu đơn','Original shop & past orders');
 function save(){localStorage.cart=JSON.stringify(basket);$('bag').textContent=t('Giỏ hàng','Cart')+' ('+basket.reduce((a,b)=>a+b.qty,0)+')'}
-function group(p,i){return p.price?p.slug:p.pools?.[i]||p.pool||JSON.stringify([p.unit||'áo',tiers(p,i)])}
+function group(p,i){return p.price?p.slug:'accessories'}
 function tiers(p,i){return p.price?(p.tiers||[[1,p.price]]):p.rates?.[p.rateKeys?.[i]]||p.tiers}
 function total(g){return basket.reduce((s,l)=>s+(group(products.find(p=>p.slug===l.slug),l.i)===g?l.qty:0),0)}
 function price(p,i,n){return tiers(p,i).filter(x=>x[0]<=n).at(-1)?.[1]||tiers(p,i)[0][1]}
@@ -32,7 +32,6 @@ function applyWholesale(items){
  const patchGroups=new Set(["patch-world-cup-2014-2026-golden-awards-legacy","WC26-PATCH-THEO-VONG-12MAU","UEFA-FND-RESPECT-5","PATCH-FIFA-CWC","patch-c1-starball-vien-den-2024-2025-5-mau","PATCH-C1-STARBALL-DOI-CU-KHONG-VIEN-DEN-7-MAU","PATCH-NHUNG-C1-TRON-XANH-2012-2022","PATCH-NHUNG-C1-BADGE-OVAL-XANH","DHL-PATCH-UCL-BOH-OVAL-BAC-DEN"]);
  for(const p of items){
   if(p.cat!==3||!patchGroups.has(p.id))continue;
-  p.pool='patches';
   p.tiers=[[1,12300],[2,8200],[20,6150]];
  }
 }
@@ -44,7 +43,7 @@ function wholesaleTable(p){
  const names={'Tên + 1 số':'Name + 1 digit','Tên + 2 số':'Name + 2 digits','Số lẻ':'Single digit'};
  const columns=[...groups].sort(([a],[b])=>a.localeCompare(b,'vi'));
  const cuts=[...new Set(columns.flatMap(([,i])=>tiers(p,i).map(([n])=>n)))].sort((a,b)=>a-b);
- const caption='<caption>'+title+(p.price?t(' / áo · Cộng các mẫu và size trong bộ này',' / shirt · Mix designs and sizes in this collection'):p.pool==='patches'?t(' · Cộng tất cả mẫu Patch trong giỏ',' · All patch designs in your cart count'):'')+'</caption>';
+ const caption='<caption>'+title+(p.price?t(' / áo · Cộng các mẫu và size trong bộ này',' / shirt · Mix designs and sizes in this collection'):t(' · Cộng tất cả Patch và Nameset trong giỏ, không tính áo',' · All patches and namesets in your cart count, excluding shirts'))+'</caption>';
  if(columns.length===1){
   return '<table>'+caption+'<thead><tr>'+cuts.map(n=>'<th scope="col">'+n+'+</th>').join('')+'</tr></thead><tbody><tr>'+cuts.map(n=>'<td>'+money(price(p,0,n))+'</td>').join('')+'</tr></tbody></table>'
  }
