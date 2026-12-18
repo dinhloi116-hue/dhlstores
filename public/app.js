@@ -74,10 +74,21 @@ function home(){
 let p=products[0];$('app').innerHTML='<div class="hero"><div><small>ĐHL SPORTS　/　RETRO</small><h1>'+t('Áo retro dài tay','Long sleeve retro shirts')+'</h1><p>76 '+t('mẫu CLB & đội tuyển','club & national designs')+' · S–XXL<br>'+money(price(p,0,10))+' – '+money(p.price)+'</p><a class="btn lime" href="'+url(p)+'">'+t('Chọn mẫu','Browse designs')+' →</a></div><img src="/'+p.cover+'" alt="Retro"></div><input type="search" id="q" placeholder="'+t('Tìm cầu thủ, CLB, giải đấu, mã mẫu…','Search player, club or SKU…')+'"><nav id="tabs"></nav><div id="grid" class="grid"></div>';
 let cat=0;const draw=()=>{let q=norm($('q').value.trim());let items=products.filter(p=>(!cat||p.cat===cat)&&norm([p.title,p.slug,p.family,p.competition,...p.models.map(m=>m.id+' '+m.title)].join(' ')).includes(q));$('grid').innerHTML=items.map(card).join('')||t('Không có mẫu phù hợp','No results')};[t('Tất cả','All'),t('Áo retro','Shirts'),'Nameset','Patch & Badge'].forEach((a,i)=>{let b=document.createElement('button');b.textContent=a;b.onclick=()=>{cat=i;for(let x of $('tabs').children)x.className='';b.className='active';draw()};$('tabs').append(b)});$('q').oninput=draw;$('tabs').firstChild.click()}
 function applyWholesale(items){
+ const typeACollections=new Set(["nameset-ac-milan-2006-07-san-nha-vang-vien-den","nameset-bvb-dortmund-2026-2027-san-khach-vang","nameset-psg-2026-2027-c1-san-khach-2-vang-vien-do-xanh"]);
+ const typeA={
+  'Số lẻ':[[1,25000],[2,17000],[20,13000]],
+  'Tên + 1 số':[[1,43000],[2,29000],[20,22000]],
+  'Tên + 2 số':[[1,67000],[2,45000],[20,34000]]
+ };
  const patchGroups=new Set(["patch-world-cup-2014-2026-golden-awards-legacy","WC26-PATCH-THEO-VONG-12MAU","UEFA-FND-RESPECT-5","PATCH-FIFA-CWC","patch-c1-starball-vien-den-2024-2025-5-mau","PATCH-C1-STARBALL-DOI-CU-KHONG-VIEN-DEN-7-MAU","PATCH-NHUNG-C1-TRON-XANH-2012-2022","PATCH-NHUNG-C1-BADGE-OVAL-XANH","DHL-PATCH-UCL-BOH-OVAL-BAC-DEN"]);
  for(const p of items){
+  if(p.cat===2&&typeACollections.has(p.id)){
+   p.rates={...p.rates,...typeA};
+   p.tiers=p.rates[p.rateKeys[0]];
+   continue;
+  }
   if(p.cat!==3||!patchGroups.has(p.id))continue;
-  p.tiers=[[1,12300],[2,8200],[20,6150]];
+  p.tiers=[[1,13000],[2,9000],[20,7000]];
  }
 }
 function wholesaleTable(p){
