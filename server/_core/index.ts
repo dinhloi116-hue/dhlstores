@@ -1,3 +1,4 @@
+import { publishRetroLS } from "../migrations/retro-ls";
 import { publishBayern2627 } from "../migrations/bayern-2627-wg";
 import { publishEplFull5 } from "../migrations/epl-2327-full5";
 import { publishMilan0607 } from "../migrations/milan-0607";
@@ -53,6 +54,7 @@ async function startServer() {
   await publishTolucaVega().catch(()=>console.error("Toluca Vega 9 catalog update failed"));
   await publishPsgAway2().catch(()=>console.error("PSG Away2 catalog update failed"));
   await publishMilan0607().catch(()=>console.error("Milan 0607 catalog update failed"));
+  await publishRetroLS().catch(()=>console.error("Retro LS catalog update failed"));
   await publishBayern2627().catch(()=>console.error("Bayern catalog update failed"));
   await publishEplFull5().catch(()=>console.error("EPL Full 5 catalog update failed"));
   const app = express();
