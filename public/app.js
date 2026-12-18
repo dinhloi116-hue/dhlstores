@@ -7,8 +7,53 @@ function tiers(p,i){return p.price?(p.tiers||[[1,p.price]]):p.rates?.[p.rateKeys
 function total(g){return basket.reduce((s,l)=>s+(group(products.find(p=>p.slug===l.slug),l.i)===g?l.qty:0),0)}
 function price(p,i,n){return tiers(p,i).filter(x=>x[0]<=n).at(-1)?.[1]||tiers(p,i)[0][1]}
 function card(p){let vals=p.models.flatMap((m,i)=>tiers(p,i).map(x=>x[1])),a=Math.min(...vals),b=Math.max(...vals);return '<a class="card" href="'+url(p)+'">'+tile(p)+'<div><b>'+esc(p.title)+'</b><span class="foot"><strong>'+money(a)+(a===b?'':' – '+money(b))+'</strong><span class="more">'+t('Xem chi tiết','Details')+'</span></span></div></a>'}
+// Round once at the displayed unit price, then extend the line.
+function unitAt(p,i,n){
+ const v=price(p,i,n);
+ return en?Math.round(v/125)*125:v
+}
+function incentive(p,i,n){
+ const next=tiers(p,i).find(([q,v])=>q>Math.max(n,1)&&v<price(p,i,n));
+ if(!next)return t('Đã đạt giá tốt nhất','Best price reached');
+ const diff=next[0]-n;
+ const noun=p.price?t(' áo cùng bộ',' shirts in this collection'):t(' Patch hoặc Nameset',' patches or namesets');
+ return t('Thêm ','Add ')+diff+noun+t(' để đạt mốc ',' to reach ')+next[0]+'+'
+}
+function savings(v){return t('Tiết kiệm ','You save ')+money(v)+t(' so với giá 1+',' vs. 1+ prices')}
 const tileCSS=document.createElement('style');
 tileCSS.textContent=`
+#offer,#saved,#cartSavings,.deal{font-size:13px;line-height:1.4;color:#116044}
+#offer,.deal{padding:7px 10px;background:#edf8ef;border-radius:8px;margin:5px 0}
+#saved,#cartSavings{font-weight:700}
+#buy #add{margin-top:6px}
+#buy #note{font-size:13px}
+#cart .lineTop,#cart .lineMoney,#cart .change,#cart .cartHead{display:flex;align-items:center;gap:7px}
+#cart .lineTop b{flex:1;overflow-wrap:anywhere}
+#cart .lineMoney,#cart .cartHead{justify-content:space-between;flex-wrap:wrap}
+#cart .lineMoney{margin-top:9px;font-size:14px}
+#cart .lineMoney strong{color:#06593d}
+#cart .change{margin-top:8px;gap:4px}
+#cart .change input{width:58px;text-align:center;margin:0;padding:6px 2px;font-size:16px;height:38px}
+#cart .change button,#cart .lineTop button{padding:5px;width:38px;height:38px}
+#cart .lineTop button,#clearCart,#yesClear{color:#a42920}
+#cart #clearCart{font-size:13px;padding:8px}
+#cart .cartHead h2{margin:0 auto 0 0;font-size:20px}
+#cart #confirmClear{background:#fff4eb;padding:10px;margin-top:8px;border-radius:10px}
+#cart .summary{font-size:19px;font-weight:750}
+@media(max-width:800px){
+ body:has(#buy){padding-bottom:calc(185px + env(safe-area-inset-bottom))}
+ html:has(#buy){scroll-padding-bottom:185px}
+ #buy{position:fixed;inset:auto 0 0;z-index:6;margin:0;border:0;border-top:1px solid #d5e1db;border-radius:0;box-shadow:0 -4px 18px #10282214;padding:8px 12px calc(9px + env(safe-area-inset-bottom));display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 7px;max-height:43dvh;overflow:auto}
+ #buy #chosen{display:none}
+ #buy #offer,#buy #saved,#buy #note{grid-column:1/-1;margin:0;font-size:12px}
+ #buy #note:empty{display:none}
+ #buy .bar{margin:0;display:grid;gap:0;font-size:12px}
+ #buy #sum{font-size:19px}
+ #buy #add{margin:0;padding:10px;font-size:14px}
+ #cart{padding:13px}
+ #opts.bulk{scroll-padding-bottom:12px}
+}
+
 .card .tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));aspect-ratio:1;gap:2px;background:white;overflow:hidden;position:relative}
 .card .tiles img{display:block;width:100%;height:100%;object-fit:contain;min-height:0}
 .card .tiles .hover-shot{position:absolute;inset:0;background:white;pointer-events:none}
@@ -51,7 +96,7 @@ function wholesaleTable(p){
 }
 function detail(p){
 let shirt=!!p.price,i=0;
-$('app').innerHTML='<a href="/">← '+t('Tất cả sản phẩm','All products')+'</a><div class="detail"><div class="left"><img class="photo" id="pic"><div class="bar" id="thumb"></div></div><div><h2>'+esc(p.title)+'</h2><div class="muted">'+p.models.length+t(' mẫu · Đặt trước',' designs · Preorder')+'</div><div id="rate"></div><input type="search" id="filter" placeholder="'+t('Tìm trong bộ mẫu…','Search designs…')+'"><div class="bulk" id="opts"></div><section><b id="chosen"></b><div class="bar"><span id="count"></span><strong class="price" id="sum"></strong></div><button class="dark" id="add">'+t('Thêm vào giỏ','Add to cart')+'</button> <span role="status" id="note"></span></section><p>'+esc(shirt?t('Tên số theo ảnh. Shop sẽ xác nhận mẫu, size và ngày giao trước khi chốt đơn.','Printing as pictured. Confirm design, size and delivery date with us.')+(p.slug.includes('neymar')?t(' Mẫu 20 cần xác nhận thêm mặt trước.',' Confirm front design for #20.'):''):p.description||'')+'</p><div id="chart"></div></div></div>';
+$('app').innerHTML='<a href="/">← '+t('Tất cả sản phẩm','All products')+'</a><div class="detail"><div class="left"><img class="photo" id="pic"><div class="bar" id="thumb"></div></div><div><h2>'+esc(p.title)+'</h2><div class="muted">'+p.models.length+t(' mẫu · Đặt trước',' designs · Preorder')+'</div><div id="rate"></div><input type="search" id="filter" placeholder="'+t('Tìm trong bộ mẫu…','Search designs…')+'"><div class="bulk" id="opts"></div><section id="buy"><b id="chosen"></b><div id="offer"></div><div id="saved"></div><div class="bar"><span id="count"></span><strong class="price" id="sum"></strong></div><button class="dark" id="add">'+t('Thêm vào giỏ','Add to cart')+'</button> <span role="status" id="note"></span></section><p>'+esc(shirt?t('Tên số theo ảnh. Shop sẽ xác nhận mẫu, size và ngày giao trước khi chốt đơn.','Printing as pictured. Confirm design, size and delivery date with us.')+(p.slug.includes('neymar')?t(' Mẫu 20 cần xác nhận thêm mặt trước.',' Confirm front design for #20.'):''):p.description||'')+'</p><div id="chart"></div></div></div>';
 $('rate').innerHTML=wholesaleTable(p);
 if(p.details)$('chart').innerHTML='<details><summary>'+t('Chi tiết và hướng dẫn ép','Details and pressing instructions')+'</summary><div style="white-space:pre-line;line-height:1.55">'+esc(en&&p.detailsEn?p.detailsEn:p.details)+'</div></details>';
 if(p.chart)$('chart').innerHTML='<details><summary>'+t('Bảng size tham khảo','Size guide')+'</summary><table><tr><th>Size</th><th>'+t('Ngang × dài','Width × length')+'</th><th>cm</th><th>kg</th></tr>'+p.chart.map(([s,w,h,a,b,c,d])=>'<tr><td>'+s+'</td><td>'+w+' × '+h+' cm</td><td>'+a+'–'+b+'</td><td>'+c+'–'+d+'</td></tr>').join('')+'</table></details>';
@@ -89,7 +134,7 @@ const key=(j,s)=>j+':'+s;
 function existing(j,s){return basket.find(l=>l.slug===p.slug&&l.i===j&&l.size===s)}
 function calc(){
  const quantities=new Map(), selected=new Map();
- let count=0,sum=0;
+ let count=0,sum=0,baseSum=0;
  for(const l of pending.values()){
   const g=group(p,l.i);
   quantities.set(g,(quantities.get(g)||0)+l.qty);
@@ -98,16 +143,19 @@ function calc(){
  }
  for(const r of rows){
   const {j,field,minus,plus,el,label,summary,size}=r;
-  const g=group(p,j), unit=price(p,j,total(g)+(quantities.get(g)||0));
+  const g=group(p,j), unit=unitAt(p,j,total(g)+(quantities.get(g)||0));
   const items=selected.get(j)||[], qty=pending.get(key(j,size))?.qty||0;
   label.textContent=money(unit);
-  for(const l of items)sum+=unit*l.qty;
+  for(const l of items){sum+=unit*l.qty;baseSum+=unitAt(p,j,1)*l.qty}
   el.classList.toggle('picked',!!items.length);
   summary.hidden=!shirt||!items.length;
   if(shirt)summary.textContent=items.map(l=>l.size+' × '+l.qty).join(' · ');
   if(document.activeElement!==field)field.value=qty;
   minus.disabled=!qty;plus.disabled=qty+(existing(j,size)?.qty||0)>=999
  }
+ const n=total(group(p,i))+count;
+ $('offer').textContent=incentive(p,i,n);
+ $('saved').textContent=savings(baseSum-sum);
  $('sum').textContent=money(sum);
  $('count').textContent=count+t(' sản phẩm',' items');
  $('add').disabled=!count
@@ -121,7 +169,7 @@ p.models.forEach((m,j)=>{
  const [design,minus,plus]=el.querySelectorAll('button'),field=el.querySelector('input'),select=el.querySelector('select');
  const r={j,el,minus,plus,field,size:'',label:el.querySelector('b'),summary:el.querySelector('small')};
  rows.push(r);list.append(el);
- design.onclick=()=>{i=j;show()};
+ design.onclick=()=>{i=j;show();calc()};
  if(select)select.onchange=()=>{r.size=select.value;i=j;show();calc();$('note').textContent=''};
  const current=()=>pending.get(key(j,r.size))?.qty||0;
  function set(n){
@@ -156,11 +204,65 @@ $('cart').onclose=()=>{for(const [k,l] of pending){l.qty=Math.min(l.qty,999-(exi
 $('filter').oninput();show();calc()
 }
 function openCart(){
-let sum=0,msg=[],body=basket.map((l,k)=>{let p=products.find(x=>x.slug===l.slug),m=p.models[l.i],v=price(p,l.i,total(group(p,l.i)))*l.qty;sum+=v;let title=m.id+' '+m.title+' '+l.size;msg.push(title+' × '+l.qty+' = '+money(v));return '<section><div class="bar"><img class="mini" src="/'+m.images[0]+'"><b>'+esc(m.title)+' '+l.size+'</b></div><div class="bar"><button data-k="'+k+'" data-d="-1">−</button>'+l.qty+'<button data-k="'+k+'" data-d="1">+</button><strong>'+money(v)+'</strong><button data-k="'+k+'" data-d="0">×</button></div></section>'}).join('');
-let message=t('Mình muốn đặt hàng','Order enquiry')+' ĐHL SPORTS\n'+msg.join('\n')+'\n'+t('Tạm tính','Subtotal')+': '+money(sum);
-$('cart').innerHTML='<button style="float:right" id="close">×</button><h2>'+t('Giỏ hàng','Cart')+'</h2>'+body+'<b>'+t('Tạm tính','Subtotal')+' · '+money(sum)+'</b>'+(sum?'<p>'+t('Chưa bao gồm phí ship. Sao chép đơn gửi qua Zalo hoặc mở WhatsApp để xác nhận.','Shipping not included. Send the order for confirmation.')+'</p><textarea readonly id="msg"></textarea><div class="bar"><button class="dark" id="bill">'+t('Tạo ảnh bill','Create bill image')+'</button><button id="copy">'+t('Sao chép','Copy')+'</button><a class="btn dark" href="https://zalo.me/0963898871">Zalo</a><a class="btn lime" href="https://wa.me/84963898871?text='+encodeURIComponent(message)+'">WhatsApp</a></div>':'');
-if(sum){$('bill').onclick=makeBill;$('msg').value=message;$('copy').onclick=async()=>{$('msg').select();try{await navigator.clipboard.writeText(message);$('copy').textContent='✓'}catch{document.execCommand('copy')}}}
-$('close').onclick=()=>$('cart').close();for(let b of $('cart').querySelectorAll('[data-k]'))b.onclick=()=>{let k=+b.dataset.k,d=+b.dataset.d;if(!d||basket[k].qty+d<1)basket.splice(k,1);else basket[k].qty=Math.min(999,basket[k].qty+d);save();openCart()};if(!$('cart').open)$('cart').showModal()}
+ const box=$('cart');
+ const lines=basket.map(l=>{const p=products.find(x=>x.slug===l.slug);return {l,p,m:p.models[l.i]}});
+ const body=lines.map(({l,m},k)=>{
+  const name=esc(m.title+' '+(l.size||''));
+  return '<section><div class="lineTop"><img alt="" class="mini" src="/'+esc(m.images[0])+'"><b>'+name+'</b><button data-k="'+k+'" data-d="0" aria-label="'+t('Xóa ','Remove ')+name+'">×</button></div>'+
+   '<div class="lineMoney"><span>'+t('Đơn giá','Unit')+' <b id="unit'+k+'"></b></span><span>'+t('Thành tiền','Total')+' <strong id="amount'+k+'"></strong></span></div>'+
+   '<div class="change"><button data-k="'+k+'" data-d="-1" aria-label="'+t('Giảm ','Decrease ')+name+'">−</button><input inputmode="numeric" aria-label="'+t('Số lượng ','Quantity ')+name+'" value="'+l.qty+'"><button data-k="'+k+'" data-d="1" aria-label="'+t('Tăng ','Increase ')+name+'">+</button></div></section>'
+ }).join('');
+ const prev=box.open?box.scrollTop:0;
+ box.innerHTML='<div class="cartHead"><h2>'+t('Giỏ hàng','Cart')+'</h2>'+(lines.length?'<button id="clearCart">'+t('Xóa tất cả','Clear cart')+'</button>':'')+'<button id="close" aria-label="'+t('Đóng','Close')+'">×</button></div>'+
+ (lines.length?'<div hidden id="confirmClear">'+t('Xóa toàn bộ sản phẩm trong giỏ?','Remove all items from your cart?')+'<div class="bar"><button id="noClear">'+t('Hủy','Cancel')+'</button><button id="yesClear">'+t('Xóa toàn bộ','Remove all')+'</button></div></div>'+body+
+ '<div class="summary" id="cartTotal"></div><div id="cartSavings"></div><div id="deals"></div><p>'+t('Chưa bao gồm phí ship. Sao chép đơn gửi qua Zalo hoặc mở WhatsApp để xác nhận.','Shipping not included. Send the order for confirmation.')+'</p><textarea readonly id="msg"></textarea><div class="bar"><button class="dark" id="bill">'+t('Tạo ảnh bill','Create bill image')+'</button><button id="copy">'+t('Sao chép','Copy')+'</button><a class="btn dark" href="https://zalo.me/0963898871">Zalo</a><a class="btn lime" id="wa">WhatsApp</a></div>':'<p>'+t('Giỏ hàng đang trống','Your cart is empty')+'</p>');
+ $('close').onclick=()=>box.close();
+ if(!box.open)box.showModal();
+ if(!lines.length)return;
+ function refresh(){
+  let sum=0,base=0;const msg=[],deals=new Map();
+  $('bills')?.remove();$('confirmClear').hidden=true;
+  for(const [k,{l,p,m}] of lines.entries()){
+   const n=total(group(p,l.i)),unit=unitAt(p,l.i,n),amount=unit*l.qty;
+   sum+=amount;base+=unitAt(p,l.i,1)*l.qty;
+   $('unit'+k).textContent=money(unit);$('amount'+k).textContent=money(amount);
+   msg.push([m.id,m.title,l.size].filter(Boolean).join(' ')+' × '+l.qty+' × '+money(unit)+' = '+money(amount));
+   const label=p.price?p.title:p.cat===3?'Patch':'Nameset';
+   deals.set(label,incentive(p,l.i,n))
+  }
+  $('cartTotal').textContent=t('Tạm tính','Subtotal')+' · '+money(sum);
+  $('cartSavings').textContent=savings(base-sum);
+  $('deals').innerHTML=[...deals].map(([label,str])=>'<div class="deal"><b>'+esc(label)+'</b> · '+esc(str)+'</div>').join('');
+  const message=[t('Mình muốn đặt hàng','Order enquiry')+' ĐHL SPORTS',...msg,$('cartTotal').textContent,$('cartSavings').textContent].join('\n');
+  $('msg').value=message;$('wa').href='https://wa.me/84963898871?text='+encodeURIComponent(message);
+  $('copy').textContent=t('Sao chép','Copy')
+ }
+ $('clearCart').onclick=()=>{$('confirmClear').hidden=false;$('noClear').focus()};
+ $('noClear').onclick=()=>{$('confirmClear').hidden=true;$('clearCart').focus()};
+ $('yesClear').onclick=()=>{basket=[];save();openCart()};
+ $('bill').onclick=makeBill;
+ $('copy').onclick=async()=>{$('msg').select();try{await navigator.clipboard.writeText($('msg').value);$('copy').textContent='✓'}catch{document.execCommand('copy')}};
+ const fields=[...box.querySelectorAll('.change input')];
+ fields.forEach((input,k)=>{
+  const l=basket[k];
+  input.onfocus=()=>input.select();
+  input.oninput=()=>{
+   if(input.value==='')return;
+   if(!/^\d+$/.test(input.value)){input.value=l.qty;return}
+   l.qty=Math.min(999,Math.max(1,Number(input.value)));
+   if(String(l.qty)!==input.value)input.value=l.qty;
+   save();refresh()
+  };
+  input.onblur=()=>input.value=l.qty;
+  input.onkeydown=e=>{if(e.key==='Enter')input.blur()}
+ });
+ for(const b of box.querySelectorAll('[data-k]'))b.onclick=()=>{
+  const k=+b.dataset.k,d=+b.dataset.d;
+  if(!d||basket[k].qty+d<1){basket.splice(k,1);save();openCart();return}
+  basket[k].qty=Math.min(999,basket[k].qty+d);fields[k].value=basket[k].qty;save();refresh()
+ };
+ refresh();box.scrollTop=prev
+}
 Promise.all(['shirts','legacy'].map(x=>fetch('/'+x+'.json').then(r=>r.json()))).then(([shirts,old])=>{
 products=[...shirts.reverse().map(p=>({...p,cat:1,cover:p.models[0].images[0],title:en?(p.slug.includes('neymar')?'PSG Neymar Jr 10 · Retro 2017–2023':'Retro long sleeve shirts · Clubs & nations'):p.title})),...old.map(p=>({...p,slug:p.id,cat:p.id.startsWith('nameset')?2:3,title:en&&p.nameEn?p.nameEn:p.name,description:en&&p.descriptionEn?p.descriptionEn:p.description,cover:p.gallery[0],models:p.options.map((title,i)=>({title:en&&p.localCatalog?title.replace('Số lớn ','Large digit '):title,id:p.variantSkus?.[i]||p.id+'-'+(i+1),images:[p.gallery[i+1],p.gallery[0]]}))}))];
 applyWholesale(products);
@@ -179,7 +281,7 @@ async function makeBill(){
  const btn=$('bill'),box=$('cart'),snapshot=JSON.stringify(basket);
  btn.disabled=true;
  try{
- const rows=basket.map(l=>{let p=products.find(x=>x.slug===l.slug),m=p.models[l.i],unit=price(p,l.i,total(group(p,l.i)));return {...l,m,unit,amount:unit*l.qty}});
+ const rows=basket.map(l=>{let p=products.find(x=>x.slug===l.slug),m=p.models[l.i],unit=unitAt(p,l.i,total(group(p,l.i)));return {...l,m,unit,amount:unit*l.qty}});
  const sum=rows.reduce((s,l)=>s+l.amount,0),stamp=new Date().toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'}),pages=Math.ceil(rows.length/12);
  const wrap=document.createElement('section');wrap.id='bills';$('bills')?.remove();
  wrap.innerHTML='<b>'+t('Lưu ảnh rồi gửi cho shop qua Zalo','Save and send the image to the shop')+'</b>';
