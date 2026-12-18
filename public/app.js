@@ -33,7 +33,7 @@ function applyWholesale(items){
  for(const p of items){
   if(p.cat!==3||!patchGroups.has(p.id))continue;
   p.pool='patches';
-  p.tiers=[[1,12300],[2,8200],[10,6150]];
+  p.tiers=[[1,12300],[2,8200],[20,6150]];
  }
 }
 function wholesaleTable(p){
@@ -44,7 +44,7 @@ function wholesaleTable(p){
  const names={'Tên + 1 số':'Name + 1 digit','Tên + 2 số':'Name + 2 digits','Số lẻ':'Single digit'};
  const columns=[...groups].sort(([a],[b])=>a.localeCompare(b,'vi'));
  const cuts=[...new Set(columns.flatMap(([,i])=>tiers(p,i).map(([n])=>n)))].sort((a,b)=>a-b);
- const caption='<caption>'+title+(p.price?t(' / áo · Cộng các mẫu và size trong bộ này',' / shirt · Mix designs and sizes in this collection'):'')+'</caption>';
+ const caption='<caption>'+title+(p.price?t(' / áo · Cộng các mẫu và size trong bộ này',' / shirt · Mix designs and sizes in this collection'):p.pool==='patches'?t(' · Cộng tất cả mẫu Patch trong giỏ',' · All patch designs in your cart count'):'')+'</caption>';
  if(columns.length===1){
   return '<table>'+caption+'<thead><tr>'+cuts.map(n=>'<th scope="col">'+n+'+</th>').join('')+'</tr></thead><tbody><tr>'+cuts.map(n=>'<td>'+money(price(p,0,n))+'</td>').join('')+'</tr></tbody></table>'
  }
