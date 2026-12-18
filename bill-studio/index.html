@@ -1808,7 +1808,7 @@ function autoPrices(force=false){
  if(mode==='manual'){if(force)statusPrice('Giữ giá từng dòng. Chọn bảng giá để tính tự động.');return}
  if(!book.length){statusPrice('Chưa có bảng giá sỉ. Kết nối Google Sheet và lấy danh mục.');return}
  let plans=api.planPrices(activeRows(),extras.products,book,mode),byId=new Map(plans.map(p=>[p.id,p])),changed=0,skipped=0;
- settingPrice=true;try{for(let [i,r] of rows.entries()){let plan=byId.get(r.id);if(!plan)continue;let tr=$('rows').children[i];if(plan.price===null){skipped++;if(tr)tr.cells[3].title=plan.reason||'';continue}
+ settingPrice=true;try{for(let [i,r] of rows.entries()){let plan=byId.get(r.id);if(plan&&r.priceFactor)skipped++;if(!plan||r.priceFactor)continue;let tr=$('rows').children[i];if(plan.price===null){skipped++;if(tr)tr.cells[3].title=plan.reason||'';continue}
  if(r.price!==plan.price){r.price=plan.price;changed++}if(tr){let e=tr.cells[3].querySelector('input');if(e)e.value=r.price?fmt(r.price):'0';tr.cells[3].title='Giá '+plan.label+' · '+plan.sku;let a=tr.cells[6].querySelector('.amount');if(a)a.textContent=money(r.price*r.qty)}}}finally{settingPrice=false}
  const qty=plans[0]?.eligibleQty||0;
  const issues=plans.map((p,i)=>p.price===null?(p.sku||'Dòng '+(i+1))+' · '+p.reason:'').filter(Boolean);
