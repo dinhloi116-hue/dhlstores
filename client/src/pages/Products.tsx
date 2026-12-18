@@ -1,3 +1,4 @@
+import {CollectionCover,collectionPhotos} from "@/components/CollectionCover";
 import { digitalOffer } from "../../../shared/store-promotions";
 import { useCatalogTabs } from "@/components/CatalogTabs";
 import { departments, kitCategories, isKit } from "@/lib/departments";
@@ -250,13 +251,14 @@ export default function Products({ wholesaleOnly = false }: any) {
         ) : (
           <div className={`grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5 ${isPhysicalCatalog ? 'lg:grid-cols-4 xl:grid-cols-5' : 'lg:grid-cols-4 xl:grid-cols-5'}`}>
             {products.map((p, index) => {
+              const photos=collectionPhotos(p);
               const cardGallery = productCardGallery(p);
               const activeCardImage = hoverPreview?.productId === p.id ? cardGallery[hoverPreview.index % cardGallery.length] : productCardImage(p);
               return <div key={p.id} className="group relative" onMouseEnter={() => cardGallery.length > 1 && setHoverPreview({ productId: p.id, index: 1 })} onMouseLeave={() => setHoverPreview(current => current?.productId === p.id ? null : current)}>
               <Link href={`/product/${p.slug}`} className="block h-full">
                   <div className={`dhl-hover-card flex h-full flex-col overflow-hidden border border-slate-200 bg-white ${'rounded-xl transition-colors hover:border-slate-500'}`}>
                   <div className="group/media relative aspect-square overflow-hidden bg-stone-50">
-                    {activeCardImage ? <img key={activeCardImage} src={activeCardImage} alt={catalogName(p, lang)} loading={index < 4 ? "eager" : "lazy"} decoding="async" onError={event => { const fallback = getStoragePreviewFallback(activeCardImage); if (fallback && event.currentTarget.src !== fallback) event.currentTarget.src = fallback; else { event.currentTarget.onerror = null; event.currentTarget.src = getProductImagePlaceholder(lang === "vi" ? "Ảnh sản phẩm đang cập nhật" : "Product image updating"); } }} className={`relative z-10 h-full w-full transition-transform duration-300 group-hover/media:scale-105 motion-safe:animate-[dhl-card-image-in_220ms_ease-out] ${isPhysicalCatalog ? 'object-cover' : 'object-contain'}`} /> : <div className="relative z-10 grid h-full w-full place-items-center p-6 text-center text-white/75"><div><p className="font-display text-2xl font-black uppercase leading-none text-white/90">DHL</p><p className="mt-2 text-[10px] font-black uppercase tracking-[0.18em] text-sky-300">{lang === 'vi' ? 'Ảnh đang cập nhật' : 'Image updating'}</p></div></div>}
+                    {photos.length && hoverPreview?.productId !== p.id ? <CollectionCover photos={photos} name={catalogName(p,lang)}/> : activeCardImage ? <img key={activeCardImage} src={activeCardImage} alt={catalogName(p, lang)} loading={index < 4 ? "eager" : "lazy"} decoding="async" onError={event => { const fallback = getStoragePreviewFallback(activeCardImage); if (fallback && event.currentTarget.src !== fallback) event.currentTarget.src = fallback; else { event.currentTarget.onerror = null; event.currentTarget.src = getProductImagePlaceholder(lang === "vi" ? "Ảnh sản phẩm đang cập nhật" : "Product image updating"); } }} className={`relative z-10 h-full w-full transition-transform duration-300 group-hover/media:scale-105 motion-safe:animate-[dhl-card-image-in_220ms_ease-out] ${isPhysicalCatalog ? 'object-cover' : 'object-contain'}`} /> : <div className="relative z-10 grid h-full w-full place-items-center p-6 text-center text-white/75"><div><p className="font-display text-2xl font-black uppercase leading-none text-white/90">DHL</p><p className="mt-2 text-[10px] font-black uppercase tracking-[0.18em] text-sky-300">{lang === 'vi' ? 'Ảnh đang cập nhật' : 'Image updating'}</p></div></div>}
                   </div>
                   <div className={`flex flex-1 flex-col justify-between ${isPhysicalCatalog ? 'space-y-2 p-2.5' : 'space-y-2 p-2.5 sm:space-y-3 sm:p-4'}`}>
                     <div>

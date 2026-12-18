@@ -1,3 +1,4 @@
+import {CollectionCover,collectionPhotos} from "@/components/CollectionCover";
 import { useCatalogTabs } from "@/components/CatalogTabs";
 import { isKit } from "@/lib/departments";
 import { useEffect, useState } from "react";
@@ -66,11 +67,12 @@ export default function Home() {
           <div className="grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4 xl:grid-cols-5">
             {groups.items.map(product => {
               const name = catalogName(product, lang);
+              const photos=collectionPhotos(product);
               const placeholder = getProductImagePlaceholder(name);
               return <Link key={product.id} href={`/product/${product.slug}`} className="group flex flex-col overflow-hidden rounded-xl bg-white focus-visible:outline-offset-4">
-                <img src={getPublicImageUrl(product.image) || placeholder} alt={name} loading="lazy" decoding="async" className="aspect-square w-full rounded-xl bg-stone-50 object-contain transition group-hover:brightness-95" onError={event => {
+                {photos.length ? <CollectionCover photos={photos} name={name}/> : <img src={getPublicImageUrl(product.image) || placeholder} alt={name} loading="lazy" decoding="async" className="aspect-square w-full rounded-xl bg-stone-50 object-contain transition group-hover:brightness-95" onError={event => {
                   if (event.currentTarget.getAttribute("src") !== placeholder) event.currentTarget.src = placeholder;
-                }} />
+                }} />}
                 <div className="flex flex-1 flex-col justify-between gap-1 pt-3">
                   <h3 className="line-clamp-2 text-sm font-semibold leading-snug group-hover:underline sm:text-base">{name}</h3>
                   <p className="text-lg font-extrabold text-blue-700">{formatLocalizedPrice(Number(product.price), lang, product.priceUsd)}</p>
