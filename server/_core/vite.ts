@@ -1,6 +1,6 @@
 import { germanyLegendsCover, germanyLegendsListing, germanyLegendsSlug, germanyLegendsUrl } from "../../shared/germany-legends-listing";
 import { getProductBySlug } from "../db";
-import { withProductSearchMetadata } from "./sitemap";
+import { withProductSearchMetadata, withCatalogMetadata } from "./sitemap";
 import express, { type Express } from "express";
 import fs from "fs";
 import { type Server } from "http";
@@ -131,6 +131,10 @@ export function serveStatic(app: Express) {
     } catch (error) {
       next(error);
     }
+  });
+  app.get("/products/", (req,res) => {
+    const search = new URL(req.originalUrl, "https://dhlstores.com").search;
+    res.type("html").send(withCatalogMetadata(indexHtml, search));
   });
   app.use(express.static(distPath));
 

@@ -1,5 +1,6 @@
+import { catalogPaths, catalogSeo } from "../../shared/catalog-seo";
 const origin = "https://dhlstores.com";
-const cataloguePaths = ["/", "/products", "/products?type=physical", "/products?type=digital", "/tools"];
+const cataloguePaths = ["/", ...catalogPaths, "/product/thanh-ly", "/tools"];
 
 function markupEscape(value: string) {
   return value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;")
@@ -21,7 +22,15 @@ export function buildSitemapXml(products: readonly {slug: string}[]) {
 }
 
 export function withProductSearchMetadata(html: string, product: {slug: string; title: string; description: string}) {
-  const canonical = markupEscape(productUrl(product.slug));
+  return withPageMetadata(html, {...product, canonical: productUrl(product.slug)}, "product");
+}
+
+export function withCatalogMetadata(html: string, search: string) {
+  return withPageMetadata(html, catalogSeo(search), "website");
+}
+
+function withPageMetadata(html: string, product: {title:string; description:string; canonical:string}, type:string) {
+  const canonical = markupEscape(product.canonical);
   const title = markupEscape(product.title);
   const description = markupEscape(product.description);
   const replaceMeta = (source: string, key: string, value: string) => {
@@ -32,7 +41,7 @@ export function withProductSearchMetadata(html: string, product: {slug: string; 
   let page = html.replace(/<title>[^<]*<\/title>/, () => `<title>${title}</title>`)
     .replace(/<link rel="canonical" href="[^"]*"\s*\/?>/, () => `<link rel="canonical" href="${canonical}" />`);
   if (description) page = replaceMeta(replaceMeta(replaceMeta(page, "description", description), "og:description", description), "twitter:description", description);
-  const tags = { "og:type": "product", "og:url": canonical, "og:title": title, "twitter:title": title };
+  const tags = { "og:type": type, "og:url": canonical, "og:title": title, "twitter:title": title };
   for (const [key, value] of Object.entries(tags)) page = replaceMeta(page, key, value);
   return page;
 }

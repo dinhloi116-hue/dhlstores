@@ -2250,7 +2250,7 @@ export async function getAdminProductDownloadLinks() {
   return catalog.map(product => ({
     productId: product.id,
     productName: product.name,
-    currentUrl: product.fileUrl ?? linkMap.get(product.id) ?? null,
+    currentUrl: linkMap.get(product.id) ?? product.fileUrl ?? null,
   }));
 }
 

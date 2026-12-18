@@ -1,0 +1,19 @@
+const sections = [
+  ["", "Tất cả sản phẩm", "All products", "Khám phá áo bóng đá, tên số, patch tay và tài nguyên thiết kế thể thao.", "Explore jerseys, namesets, sleeve patches and sports design files."],
+  ["type=physical", "Áo bóng đá và phụ kiện", "Football shirts and accessories", "Chọn áo đấu, bộ quần áo bóng đá và phụ kiện ép áo.", "Browse football kits, shirts and heat transfers."],
+  ["type=digital", "File thiết kế thể thao", "Sports design files", "Xem trước bộ font, vector và tài nguyên thiết kế áo đấu dạng tải về.", "Preview downloadable fonts, vectors and jersey artwork."],
+  ["department=football", "Áo bóng đá CLB và đội tuyển", "Club and national football kits", "Tìm áo bóng đá theo đội, mùa giải và mẫu sân nhà, sân khách hoặc retro.", "Find home, away and retro football shirts by club, national team and season."],
+  ["department=fonts", "Font số bóng đá và vector tên áo", "Football jersey fonts and vectors", "Xem bảng số, chữ cái và các bộ font áo đấu Việt hóa theo câu lạc bộ và mùa giải.", "Preview jersey numbers, alphabets and football fonts by team and season."],
+  ["department=nameset", "Nameset bóng đá – Tên số ép áo", "Football nameset heat transfers", "Chọn bộ tên và số cầu thủ ép áo bóng đá theo đội và mùa giải.", "Find player name and number transfers by team and season."],
+  ["department=patch", "Patch tay áo bóng đá", "Football sleeve patches", "Xem các mẫu huy hiệu và patch giải đấu dùng để ép tay áo bóng đá.", "Browse competition badges and sleeve patches for football shirts."],
+  ["department=print", "Áo in hình thể thao", "Printed sports shirts", "Xem mẫu áo in hình thể thao, kích cỡ và giá bán.", "Browse printed sports shirts, sizes and prices."]
+];
+export const catalogPaths = sections.map(([q]) => "/products/" + (q ? "?" + q : ""));
+export function catalogSeo(search: string, english = false) {
+  const params = new URLSearchParams(search);
+  const index = Math.max(0, sections.findIndex(([q]) => q && (q.startsWith("department=")
+    ? q === "department=" + params.get("department")
+    : !params.has("department") && q === "type=" + params.get("type"))));
+  const row = sections[index];
+  return {title: row[english ? 2 : 1] + " | DHL Stores", description: row[english ? 4 : 3], canonical: "https://dhlstores.com" + catalogPaths[index]};
+}

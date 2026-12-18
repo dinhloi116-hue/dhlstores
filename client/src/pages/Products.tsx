@@ -1,3 +1,4 @@
+import { catalogSeo } from "../../../shared/catalog-seo";
 import {CollectionCover,collectionPhotos} from "@/components/CollectionCover";
 import { digitalOffer } from "../../../shared/store-promotions";
 import { useCatalogTabs } from "@/components/CatalogTabs";
@@ -40,6 +41,15 @@ export default function Products({ wholesaleOnly = false }: any) {
   };
 
   const routeSearch = useSearch();
+  useEffect(() => {
+    if (wholesaleOnly) return;
+    const {title, description, canonical} = catalogSeo(routeSearch, lang === "en");
+    document.title = title;
+    document.querySelector('link[rel="canonical"]')?.setAttribute("href",canonical);
+    for (const [key,value] of Object.entries({description,"og:title":title,"og:description":description,"og:type":"website","og:url":canonical,"twitter:title":title,"twitter:description":description})) {
+      document.querySelector('meta[name="'+key+'"],meta[property="'+key+'"]')?.setAttribute("content",value);
+    }
+  },[routeSearch,lang,wholesaleOnly]);
   const searchParams = new URLSearchParams(routeSearch);
   const department = wholesaleOnly ? undefined : departments.find(d => (d.id || d.key === "football") && d.key === searchParams.get("department"));
   const football = department?.key === "football";
