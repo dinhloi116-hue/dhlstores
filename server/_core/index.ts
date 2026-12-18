@@ -23,7 +23,9 @@ import { publishGermanyLegends } from "../migrations/germany-legends-2026-12-14"
 import { appRouter } from "../routers";
 import { createContext } from "./context";
 import { serveStatic, setupVite } from "./vite";
-import { getPublicProductSlugs } from "../db";
+import { getPublicProductSlugs, getDb } from "../db";
+import { products, siteSettings } from "../../drizzle/schema";
+import { eq } from "drizzle-orm";
 import { buildSitemapXml } from "./sitemap";
 
 function isPortAvailable(port: number): Promise<boolean> {
@@ -59,6 +61,17 @@ async function startServer() {
   await publishBayernAway2627().catch(()=>console.error("Bayern Away catalog update failed"));
   await publishBayern2627().catch(()=>console.error("Bayern catalog update failed"));
   await publishEplFull5().catch(()=>console.error("EPL Full 5 catalog update failed"));
+  if (process.env.NODE_ENV === "production" && process.env.DATABASE_URL &&
+      new URL(process.env.DATABASE_URL).pathname === "/dhl_migration_20261211_v3") {
+    await getDb().then(db => db?.transaction(async tx => {
+      const settingKey = "catalog_20261218_barca99_retire_demo_epl";
+      const [done] = await tx.select({id: siteSettings.id}).from(siteSettings).where(eq(siteSettings.settingKey, settingKey)).limit(1);
+      if (done) return;
+      await tx.insert(siteSettings).values({settingKey, settingValue: "1"});
+      await tx.update(products).set({price: "99000"}).where(eq(products.slug, "barcelona-uefa-home-2026-27-font-viet-hoa"));
+      await tx.update(products).set({isActive: false}).where(eq(products.slug, "bo-font-so-ao-dau-premier-league-2026"));
+    })).catch(() => console.error("Barcelona and demo EPL catalog update failed"));
+  }
   const app = express();
   const server = createServer(app);
   // Configure body parser with larger size limit for file uploads
