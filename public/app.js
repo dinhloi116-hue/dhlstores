@@ -2,9 +2,8 @@ const $=id=>document.getElementById(id), en=localStorage.lang==='en', t=(a,b)=>e
 let products=[],basket=JSON.parse(localStorage.cart||'[]');
 $('lang').textContent=en?'VI':'EN';$('lang').onclick=()=>{localStorage.lang=en?'vi':'en';location.reload()};$('old').textContent=t('Web cũ & tra cứu đơn','Original shop & past orders');
 function save(){localStorage.cart=JSON.stringify(basket);$('bag').textContent=t('Giỏ hàng','Cart')+' ('+basket.reduce((a,b)=>a+b.qty,0)+')'}
-function group(p,i){return p.price?p.slug:'accessories'}
 function tiers(p,i){return p.price?(p.tiers||[[1,p.price]]):p.rates?.[p.rateKeys?.[i]]||p.tiers}
-function total(g){return basket.reduce((s,l)=>s+(group(products.find(p=>p.slug===l.slug),l.i)===g?l.qty:0),0)}
+function total(){return basket.reduce((sum,line)=>sum+line.qty,0)}
 function price(p,i,n){return tiers(p,i).filter(x=>x[0]<=n).at(-1)?.[1]||tiers(p,i)[0][1]}
 function card(p){let vals=p.models.flatMap((m,i)=>tiers(p,i).map(x=>x[1])),a=Math.min(...vals),b=Math.max(...vals);return '<a class="card" href="'+url(p)+'">'+tile(p)+'<div><b>'+esc(p.title)+'</b><span class="foot"><strong>'+money(a)+(a===b?'':' – '+money(b))+'</strong><span class="more">'+t('Xem chi tiết','Details')+'</span></span></div></a>'}
 // Round once at the displayed unit price, then extend the line.
@@ -16,7 +15,7 @@ function incentive(p,i,n){
  const next=tiers(p,i).find(([q,v])=>q>Math.max(n,1)&&v<price(p,i,n));
  if(!next)return t('Đã đạt giá tốt nhất','Best price reached');
  const diff=next[0]-n;
- const noun=p.price?t(' áo cùng bộ',' shirts in this collection'):t(' Patch hoặc Name loại A',' patches or Type A namesets');
+ const noun=t(' sản phẩm bất kỳ',' more items');
  return t('Thêm ','Add ')+diff+noun+t(' để đạt mốc ',' to reach ')+next[0]+'+'
 }
 function savings(v){return t('Tiết kiệm ','You save ')+money(v)+t(' so với giá 1+',' vs. 1+ prices')}
@@ -103,7 +102,7 @@ function wholesaleTable(p){
  const names={'Tên + 1 số':'Name + 1 digit','Tên + 2 số':'Name + 2 digits','Số lẻ':'Single digit'};
  const columns=[...groups].sort(([a],[b])=>a.localeCompare(b,'vi'));
  const cuts=[...new Set(columns.flatMap(([,i])=>tiers(p,i).map(([n])=>n)))].sort((a,b)=>a-b);
- const caption='<caption>'+title+(p.price?t(' / áo · Cộng các mẫu và size trong bộ này',' / shirt · Mix designs and sizes in this collection'):t(' · Cộng tất cả Patch và Name loại A trong giỏ, không tính áo',' · All patches and Type A namesets in your cart count, excluding shirts'))+'</caption>';
+ const caption='<caption>'+title+t(' · Tính theo tổng số lượng toàn giỏ, gồm cả áo, Patch và Name',' · All shirts, patches and namesets count together')+'</caption>';
  if(columns.length===1){
   return '<table>'+caption+'<thead><tr>'+cuts.map(n=>'<th scope="col">'+n+'+</th>').join('')+'</tr></thead><tbody><tr>'+cuts.map(n=>'<td>'+money(price(p,0,n))+'</td>').join('')+'</tr></tbody></table>'
  }
@@ -148,17 +147,15 @@ $('app').append(style);
 const key=(j,s)=>j+':'+s;
 function existing(j,s){return basket.find(l=>l.slug===p.slug&&l.i===j&&l.size===s)}
 function calc(){
- const quantities=new Map(), selected=new Map();
+ const selected=new Map();
  let count=0,sum=0,baseSum=0;
  for(const l of pending.values()){
-  const g=group(p,l.i);
-  quantities.set(g,(quantities.get(g)||0)+l.qty);
   if(!selected.has(l.i))selected.set(l.i,[]);
   selected.get(l.i).push(l);count+=l.qty
  }
  for(const r of rows){
   const {j,field,minus,plus,el,label,summary,size}=r;
-  const g=group(p,j), unit=unitAt(p,j,total(g)+(quantities.get(g)||0));
+  const unit=unitAt(p,j,total()+count);
   const items=selected.get(j)||[], qty=pending.get(key(j,size))?.qty||0;
   label.textContent=money(unit);
   for(const l of items){sum+=unit*l.qty;baseSum+=unitAt(p,j,1)*l.qty}
@@ -168,7 +165,7 @@ function calc(){
   if(document.activeElement!==field)field.value=qty;
   minus.disabled=!qty;plus.disabled=qty+(existing(j,size)?.qty||0)>=999
  }
- const n=total(group(p,i))+count;
+ const n=total()+count;
  $('offer').textContent=incentive(p,i,n);
  $('saved').textContent=savings(baseSum-sum);
  $('sum').textContent=money(sum);
@@ -238,14 +235,14 @@ function openCart(){
   let sum=0,base=0;const msg=[],deals=new Map();
   $('bills')?.remove();$('confirmClear').hidden=true;
   for(const [k,{l,p,m}] of lines.entries()){
-   const n=total(group(p,l.i)),unit=unitAt(p,l.i,n),amount=unit*l.qty;
+   const n=total(),unit=unitAt(p,l.i,n),amount=unit*l.qty;
    sum+=amount;base+=unitAt(p,l.i,1)*l.qty;
    $('unit'+k).textContent=money(unit);$('amount'+k).textContent=money(amount);
    msg.push([m.id,p.gradeLabel,m.title,l.size].filter(Boolean).join(' ')+' × '+l.qty+' × '+money(unit)+' = '+money(amount));
    const label=p.price?p.title:p.cat===3?'Patch':p.gradeLabel||'Nameset';
    deals.set(label,incentive(p,l.i,n))
   }
-  $('cartTotal').textContent=t('Tạm tính','Subtotal')+' · '+money(sum);
+  $('cartTotal').textContent=t('Tạm tính','Subtotal')+' · '+total()+t(' sản phẩm',' items')+' · '+money(sum);
   $('cartSavings').textContent=savings(base-sum);
   $('deals').innerHTML=[...deals].map(([label,str])=>'<div class="deal"><b>'+esc(label)+'</b> · '+esc(str)+'</div>').join('');
   const message=[t('Mình muốn đặt hàng','Order enquiry')+' ĐHL SPORTS',...msg,$('cartTotal').textContent,$('cartSavings').textContent].join('\n');
@@ -296,7 +293,7 @@ async function makeBill(){
  const btn=$('bill'),box=$('cart'),snapshot=JSON.stringify(basket);
  btn.disabled=true;
  try{
- const rows=basket.map(l=>{let p=products.find(x=>x.slug===l.slug),m=p.models[l.i],unit=unitAt(p,l.i,total(group(p,l.i)));return {...l,p,m,unit,amount:unit*l.qty}});
+ const rows=basket.map(l=>{let p=products.find(x=>x.slug===l.slug),m=p.models[l.i],unit=unitAt(p,l.i,total());return {...l,p,m,unit,amount:unit*l.qty}});
  const sum=rows.reduce((s,l)=>s+l.amount,0),stamp=new Date().toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'}),pages=Math.ceil(rows.length/12);
  const wrap=document.createElement('section');wrap.id='bills';$('bills')?.remove();
  wrap.innerHTML='<b>'+t('Lưu ảnh rồi gửi cho shop qua Zalo','Save and send the image to the shop')+'</b>';

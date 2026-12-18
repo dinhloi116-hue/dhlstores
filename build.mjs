@@ -63,9 +63,14 @@ fs.writeFileSync(dir+'sitemap.xml','<urlset xmlns="http://www.sitemaps.org/schem
 
 import assert from 'node:assert/strict';
 const client=fs.readFileSync(dir+'app.js','utf8');
-const fn=client.slice(client.indexOf('function group('),client.indexOf('function card('));
-const pricing=Function('products','basket',fn+';return {price,group,total}')(shirts,[{slug:shirts[0].slug,i:0,qty:2}]);
-assert.equal(pricing.total(shirts[0].slug),2);
+const fn=client.slice(client.indexOf('function tiers('),client.indexOf('function card('));
+const pricing=Function('products','basket',fn+';return {price,total}')(shirts,[{slug:shirts[0].slug,i:0,qty:2}]);
+assert.equal(pricing.total(),2);
+const mixedLines=[{slug:shirts[0].slug,qty:1},{slug:shirts[1].slug,qty:1},{slug:'patch',qty:4},{slug:'nameset',qty:4}];
+const mixed=Function('products','basket',fn+';return {price,total}')(shirts,mixedLines);
+assert.equal(mixed.total(),10);
+assert.equal(mixed.price(shirts[0],0,mixed.total()),299000);
+assert.equal(mixed.price(shirts[1],0,mixed.total()),319000);
 assert.equal(pricing.price(shirts[0],0,2)*2,658000);
 for(const shirt of shirts){
  const expected=shirt.slug.includes('neymar')?[369000,329000,299000]:[399000,359000,319000];
