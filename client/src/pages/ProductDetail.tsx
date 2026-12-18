@@ -684,7 +684,7 @@ export default function ProductDetail() {
     </aside>
   ) : null;
 
-  if(product.slug==="ao-bong-da-retro-dai-tay-in-ten-so") return <StoreLayout hideCart><RetroLS vi={lang==="vi"} price={formatLocalizedPrice(Number(product.price),lang,product.priceUsd)}/></StoreLayout>;
+  if(product.slug==="ao-bong-da-retro-dai-tay-in-ten-so") return <StoreLayout hideCart><RetroLS totalPrice={n=>formatLocalizedPrice(Number(product.price)*n,lang,product.priceUsd?Number(product.priceUsd)*n:null)} vi={lang==="vi"} price={formatLocalizedPrice(Number(product.price),lang,product.priceUsd)}/></StoreLayout>;
   return (
     <StoreLayout hideCart={isFanRetroProduct}>
       <div className={`mx-auto max-w-7xl py-3 sm:py-8 sm:px-6 lg:px-8 2xl:px-10 ${product.type === 'physical' ? 'bg-[#f5f5f5] px-0 pb-36 sm:px-6 sm:pb-10' : 'bg-[#f8f8f8] px-4 pb-14'}`}>
