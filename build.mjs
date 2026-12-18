@@ -7,7 +7,7 @@ for(let i=raw.indexOf(']');i>=0;i=raw.indexOf(']',i+1)){if(![';',',','\n'].inclu
 if(!products)throw Error('Missing catalog')
 
 if(products.length<11)throw Error('Catalog incomplete');
-console.log('RULE',html.slice(html.indexOf('const pricingGroup='),html.indexOf('const pricingGroup=')+1150).replace(/\s+/g,' '));const dir='public/';
+const dir='public/';
 const shirts=JSON.parse(fs.readFileSync(dir+'shirts.json'));
 const models=shirts.flatMap(s=>s.models);
 if(models.length<99||models.some(m=>m.images.some(i=>!fs.existsSync(dir+i))))throw Error('Shirt image missing');
@@ -34,7 +34,7 @@ await Promise.all(Array.from({length:5},async()=>{while(queue.length){
 console.log('Migrated',ok,total,'legacy images',products.length,'products',models.length,'shirt designs');
 if(ok!==total)throw Error('Legacy image check failed')
 fs.writeFileSync(dir+'legacy.json',JSON.stringify(products));
-if(!fs.existsSync(dir+'index.html'))throw Error('UI pending');const all=[...shirts.map(x=>x.slug),...products.map(x=>x.id)];
+const all=[...shirts.map(x=>x.slug),...products.map(x=>x.id)];
 const base='https://si-dhlsports.onrender.com/';
 for(const id of all){
  if(!/^[a-zA-Z0-9-]+$/.test(id))throw Error(id);
