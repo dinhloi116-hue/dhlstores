@@ -29,18 +29,11 @@ function home(){
 let p=products[0];$('app').innerHTML='<div class="hero"><div><small>ĐHL SPORTS　/　RETRO</small><h1>'+t('Áo retro dài tay','Long sleeve retro shirts')+'</h1><p>76 '+t('mẫu CLB & đội tuyển','club & national designs')+' · S–XXL<br>'+money(p.price)+'</p><a class="btn lime" href="'+url(p)+'">'+t('Chọn mẫu','Browse designs')+' →</a></div><img src="/'+p.cover+'" alt="Retro"></div><input type="search" id="q" placeholder="'+t('Tìm cầu thủ, CLB, giải đấu, mã mẫu…','Search player, club or SKU…')+'"><nav id="tabs"></nav><div id="grid" class="grid"></div>';
 let cat=0;const draw=()=>{let q=norm($('q').value.trim());let items=products.filter(p=>(!cat||p.cat===cat)&&norm([p.title,p.slug,p.family,p.competition,...p.models.map(m=>m.id+' '+m.title)].join(' ')).includes(q));$('grid').innerHTML=items.map(card).join('')||t('Không có mẫu phù hợp','No results')};[t('Tất cả','All'),t('Áo retro','Shirts'),'Nameset','Patch & Badge'].forEach((a,i)=>{let b=document.createElement('button');b.textContent=a;b.onclick=()=>{cat=i;for(let x of $('tabs').children)x.className='';b.className='active';draw()};$('tabs').append(b)});$('q').oninput=draw;$('tabs').firstChild.click()}
 function applyWholesale(items){
- const eligible=new Set(["UCL-NH-00","UCL-NH-04","UCL-NH-05","UCL-NH-06","UCL-NH-07-KVD","UCL-NH-13-KVD","UCL-NH-14","Bóng viền đen-Không số","Bóng viền đen-5 lần","Bóng viền đen-6 lần","Bóng viền đen-7 lần","Bóng viền đen-15 lần","UCL-BOH-BD-05","UCL-BOH-BD-06","UCL-BOH-BD-07","UCL-BOH-BD-09","UCL-BOH-BD-10","UCL-BOH-BD-11","UCL-BOH-BD-12","UCL-BOH-BD-13","PATCH-NHUNG-C1-BADGE-OVAL-XANH-04","PATCH-NHUNG-C1-BADGE-OVAL-XANH-05","PATCH-NHUNG-C1-BADGE-OVAL-XANH-06","PATCH-NHUNG-C1-BADGE-OVAL-XANH-07","PATCH-NHUNG-C1-BADGE-OVAL-XANH-08","PATCH-NHUNG-C1-BADGE-OVAL-XANH-09","PATCH-NHUNG-C1-TRON-XANH-2012","PATCH-NHUNG-C1-TRON-XANH-2013","PATCH-NHUNG-C1-TRON-XANH-2014","PATCH-NHUNG-C1-TRON-XANH-2015","PATCH-NHUNG-C1-TRON-XANH-2016","PATCH-NHUNG-C1-TRON-XANH-2017","PATCH-NHUNG-C1-TRON-XANH-2018","PATCH-NHUNG-C1-TRON-XANH-2019","PATCH-NHUNG-C1-TRON-XANH-2020","PATCH-NHUNG-C1-TRON-XANH-2021","PATCH-NHUNG-C1-TRON-XANH-2022","UEFA-FND","PATCH-FIFA-CWC-2008","PATCH-FIFA-CWC-2009","PATCH-FIFA-CWC-2010","PATCH-FIFA-CWC-2011","PATCH-FIFA-CWC-2012","PATCH-FIFA-CWC-2014","PATCH-FIFA-CWC-2015","PATCH-FIFA-CWC-2016","PATCH-FIFA-CWC-2017","PATCH-FIFA-CWC-2018","PATCH-FIFA-CWC-2019","PATCH-FIFA-CWC-2020","PATCH-FIFA-CWC-2021","PATCH-FIFA-CWC-2022","PATCH-FIFA-CWC-2023","PATCH-FIFA-CWC-2024","PATCH-FIFA-CWC-2025","WC26-VB-L1-PEACE-TRANG","WC26-VB-L2-PEACE-XANH","WC26-VB-L3-PEACE-CYAN","WC26-V32-FUTW-XANH","WC26-V16-EDU-TRANG","WC26-TK-EDU-NAVY","WC26-BK-EDU-TIM","WC26-CK-FUTW-TRANG","WC26-PHAI-DEN-TRANG","WC26-PHAI-TRANG-DEN","WC26-PHAI-TRANG-VANG","WC26-PHAI-VANG-TRANG","PATCH-WC-2014-BEST-GOALKEEPER","PATCH-WC-2014-TOP-SCORER","PATCH-WC-2018-BEST-GOALKEEPER","PATCH-WC-2018-BEST-PLAYER","PATCH-WC-2018-TOP-SCORER","PATCH-WC-2022-BEST-GOALKEEPER","PATCH-WC-2022-TOP-SCORER","PATCH-WC-2026-DEBUT","PATCH-WC-2026-LEGACY-MESSI","PATCH-WC-2026-LEGACY-MODRIC","PATCH-WC-2026-LEGACY-NAGATOMO","PATCH-WC-2026-LEGACY-NEUER","PATCH-WC-2026-LEGACY-OCHOA","PATCH-WC-2026-LEGACY-RONALDO"]);
- const updated=[[1,12300],[2,8200],[10,6150]];
+ const patchGroups=new Set(["patch-world-cup-2014-2026-golden-awards-legacy","WC26-PATCH-THEO-VONG-12MAU","UEFA-FND-RESPECT-5","PATCH-FIFA-CWC","patch-c1-starball-vien-den-2024-2025-5-mau","PATCH-C1-STARBALL-DOI-CU-KHONG-VIEN-DEN-7-MAU","PATCH-NHUNG-C1-TRON-XANH-2012-2022","PATCH-NHUNG-C1-BADGE-OVAL-XANH","DHL-PATCH-UCL-BOH-OVAL-BAC-DEN"]);
  for(const p of items){
-  if(p.cat!==3||!p.variantSkus)continue;
-  const flags=p.models.map((_,i)=>eligible.has(p.variantSkus[i]));
-  if(!flags.some(Boolean))continue;
-  p.pool=p.pool||group(p,0);
-  if(flags.every(Boolean)){p.tiers=updated;continue}
-  const primary=p.id==='UEFA-FND-RESPECT-5'?t('Foundation thường','Standard Foundation'):t('Golden, Debut, Legacy','Golden, Debut, Legacy');
-  const other=p.id==='UEFA-FND-RESPECT-5'?t('10 Years và Respect','10 Years & Respect'):t('Best Player, Match 1000','Best Player, Match 1000');
-  p.rateKeys=flags.map(ok=>ok?primary:other);
-  p.rates={[primary]:updated,[other]:p.tiers};
+  if(p.cat!==3||!patchGroups.has(p.id))continue;
+  p.pool='patches';
+  p.tiers=[[1,12300],[2,8200],[10,6150]];
  }
 }
 function wholesaleTable(p){
