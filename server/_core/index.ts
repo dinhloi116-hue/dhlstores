@@ -25,7 +25,7 @@ import { createContext } from "./context";
 import { serveStatic, setupVite } from "./vite";
 import { getPublicProductSlugs, getDb } from "../db";
 import { products, siteSettings } from "../../drizzle/schema";
-import { eq } from "drizzle-orm";
+import { eq, and, inArray } from "drizzle-orm";
 import { buildSitemapXml } from "./sitemap";
 
 function isPortAvailable(port: number): Promise<boolean> {
@@ -61,6 +61,27 @@ async function startServer() {
   await publishBayernAway2627().catch(()=>console.error("Bayern Away catalog update failed"));
   await publishBayern2627().catch(()=>console.error("Bayern catalog update failed"));
   await publishEplFull5().catch(()=>console.error("EPL Full 5 catalog update failed"));
+  if (process.env.NODE_ENV === "production" && process.env.DATABASE_URL &&
+      new URL(process.env.DATABASE_URL).pathname === "/dhl_migration_20261211_v3") {
+    await getDb().then(db => db?.transaction(async tx => {
+      const settingKey = "catalog_hide_demo_nine_20261218";
+      const [done] = await tx.select({id: siteSettings.id}).from(siteSettings).where(eq(siteSettings.settingKey, settingKey)).limit(1);
+      if (done) return;
+      const demoSlugs = [
+  "name-set-huyen-thoai-clb-hoang-gia",
+  "kho-hoa-tiet-vector-the-thao-abstract",
+  "file-in-ao-dtf-pet-mau-nguc-lung-4k",
+  "bo-patch-huy-hieu-giai-dấu-châu-âu-2026",
+  "template-mau-thiet-ke-ao-dau-sublimation-pro",
+  "mockup-3d-ao-bong-da-ao-thun-psd",
+  "kho-clipart-cau-thu-bong-da-huy-hieu-2d",
+  "texture-vai-the-thao-hoa-tiet-carbon-seamless",
+  "mega-bundle-ultimate-2026-tron-bo-tai-nguyen"
+];
+      await tx.update(products).set({isActive:false}).where(and(eq(products.type,"digital"), inArray(products.slug,demoSlugs)));
+      await tx.insert(siteSettings).values({settingKey,settingValue:"1"});
+    })).catch(()=>console.error("Demo listing retirement failed"));
+  }
   if (process.env.NODE_ENV === "production" && process.env.DATABASE_URL &&
       new URL(process.env.DATABASE_URL).pathname === "/dhl_migration_20261211_v3") {
     await getDb().then(db => db?.transaction(async tx => {
