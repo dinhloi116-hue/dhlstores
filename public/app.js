@@ -318,3 +318,43 @@ async function makeBill(){
  const a=document.createElement('a');a.className='btn lime';a.href='https://zalo.me/0963898871';a.textContent=t('Mở Zalo','Open Zalo');wrap.append(a);box.append(wrap);wrap.scrollIntoView({block:'start'})
  }catch{btn.textContent=t('Tạo lại ảnh','Try again')}finally{btn.disabled=false}
 }
+;(()=>{
+ const bar=document.createElement('aside');
+ bar.id='traffic';
+ bar.setAttribute('aria-label',t('Thống kê web sỉ','Wholesale traffic'));
+ const css=document.createElement('style');
+ css.textContent=`
+ #traffic{background:#09211c;color:#eff8f5;display:flex;justify-content:center;align-items:center;gap:clamp(14px,4vw,64px);font:500 13px/1.35 system-ui;padding:7px 6px;border-bottom:1px solid #ffffff21}
+ #traffic span{display:flex;align-items:center;gap:6px;text-align:center}
+ #traffic b{font-variant-numeric:tabular-nums;color:#bdf75b;font-size:15px}
+ #traffic i{width:8px;height:8px;background:#8da39d;border-radius:50%}
+ #traffic[data-live] i{background:#73e696;box-shadow:0 0 0 3px #73e69620}
+ #traffic svg{width:15px;height:15px;stroke:#bae3d7;fill:none;stroke-width:1.7;stroke-linecap:round}
+ @media(max-width:620px){#traffic{gap:0;font-size:11px;display:grid;grid-template-columns:repeat(3,1fr);padding:5px 0}#traffic span{display:grid;grid-template-columns:auto auto;justify-content:center;gap:1px 4px;align-items:center}#traffic b{grid-column:1/-1;font-size:14px}#traffic span+span{border-left:1px solid #ffffff30}#traffic svg{width:12px;height:12px}}
+ @media(max-width:370px){#traffic svg,#traffic i{display:none}#traffic span{display:flex;flex-direction:column;font-size:10px}}
+ `;
+ document.head.append(css);
+ const icons=['<i></i>','<svg viewBox="0 0 20 20"><circle cx="7" cy="6" r="3"/><path d="M1 17v-2q0-4 6-4t6 4v2M13 3q5 3 0 6m2 3q4 0 4 5"/></svg>','<svg viewBox="0 0 20 20"><path d="M3 15V9m6 6V3m6 12V6M1 18h18"/></svg>'];
+ const labels=[t('Đang truy cập','Online now'),t('Khách hôm nay','Visitors today'),t('Tổng lượt truy cập','Total visits')];
+ const notes=[t('Hoạt động trong 2 phút qua','Active in the past 2 minutes'),t('Tính theo trình duyệt từ 0h giờ Việt Nam','Unique browsers since midnight in Vietnam'),t('Phiên mới sau 30 phút không hoạt động','New session after 30 minutes of inactivity')];
+ bar.innerHTML=labels.map((label,i)=>'<span title="'+notes[i]+'">'+icons[i]+label+'<b>—</b></span>').join('');
+ document.querySelector('header').before(bar);
+ let key;
+ try{key=localStorage.getItem('siTrafficId');if(!key||!/^[a-f0-9-]{36}$/.test(key)){key=crypto.randomUUID();localStorage.setItem('siTrafficId',key)}}catch{return}
+ let busy=false;
+ async function ping(){
+  if(busy||document.hidden)return;
+  busy=true;
+  try{
+   const response=await fetch('https://dhlstores.com/api/wholesale/traffic',{method:'POST',body:key,credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(15000)});
+   if(!response.ok)throw Error();
+   const data=await response.json(),values=[data.online,data.today,data.total];
+   if(!values.every(v=>Number.isSafeInteger(v)&&v>=0))throw Error();
+   bar.querySelectorAll('b').forEach((b,i)=>b.textContent=values[i].toLocaleString(en?'en-US':'vi-VN'));
+   bar.dataset.live='yes'
+  }catch{delete bar.dataset.live;bar.querySelectorAll('b').forEach(b=>b.textContent='—')}
+  finally{busy=false}
+ }
+ document.addEventListener('visibilitychange',ping);
+ setInterval(ping,45000);ping()
+})();
