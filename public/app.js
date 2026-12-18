@@ -6,7 +6,25 @@ function group(p,i){return p.price?p.slug:p.pools?.[i]||p.pool||JSON.stringify([
 function tiers(p,i){return p.price?[[1,p.price]]:p.rates?.[p.rateKeys?.[i]]||p.tiers}
 function total(g){return basket.reduce((s,l)=>s+(group(products.find(p=>p.slug===l.slug),l.i)===g?l.qty:0),0)}
 function price(p,i,n){return tiers(p,i).filter(x=>x[0]<=n).at(-1)?.[1]||tiers(p,i)[0][1]}
-function card(p){let vals=p.models.flatMap((m,i)=>tiers(p,i).map(x=>x[1])),a=Math.min(...vals),b=Math.max(...vals);return '<a class="card" href="'+url(p)+'"><img loading="lazy" src="/'+p.cover+'" alt="'+esc(p.title)+'"><div><small>'+p.models.length+t(' mẫu',' designs')+'</small><b>'+esc(p.title)+'</b><strong>'+money(a)+(a===b?'':' – '+money(b))+'</strong></div></a>'}
+const tileCSS=document.createElement('style');
+tileCSS.textContent=`
+.card .tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));aspect-ratio:1;gap:2px;background:white;overflow:hidden;position:relative}
+.card .tiles img{display:block;width:100%;height:100%;object-fit:contain;min-height:0}
+.card .tiles .hover-shot{position:absolute;inset:0;background:white;pointer-events:none}
+.card .tiles .hover-shot[hidden]{display:none}
+.card b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.4}
+.card .foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:5px;margin-top:auto}
+.card .foot strong{color:#0749ce;font-weight:800;margin:0}
+.card .more{background:#f3f6f8;padding:6px 9px;border-radius:4px;color:#152037;font-size:12px;font-weight:700}
+@media(max-width:600px){.card .more{font-size:11px;padding:4px 6px}.card .foot strong{font-size:13px}}
+`;document.head.append(tileCSS);
+function tile(p){
+ const models=[...new Map(p.models.map(m=>[m.images[0],m])).values()];
+ if(models.length<9)return '<img loading="lazy" src="/'+p.cover+'" alt="'+esc(p.title)+'">';
+ let indexes=p.slug==='ao-bong-da-retro-dai-tay-in-ten-so'&&models.length===76?[0,15,9,48,34,24,54,56,4]:Array.from({length:9},(_,n)=>Math.round(n*(models.length-1)/8));
+ return '<span class="tiles">'+indexes.map(i=>'<img loading="lazy" decoding="async" src="/'+models[i].images[0]+'" alt="">').join('')+'<img class="hover-shot" alt="" hidden></span>'
+}
+function card(p){let vals=p.models.flatMap((m,i)=>tiers(p,i).map(x=>x[1])),a=Math.min(...vals),b=Math.max(...vals);return '<a class="card" href="'+url(p)+'">'+tile(p)+'<div><b>'+esc(p.title)+'</b><span class="foot"><strong>'+money(a)+(a===b?'':' – '+money(b))+'</strong><span class="more">'+t('Xem chi tiết','Details')+'</span></span></div></a>'}
 function home(){
 let p=products[0];$('app').innerHTML='<div class="hero"><div><small>ĐHL SPORTS　/　RETRO</small><h1>'+t('Áo retro dài tay','Long sleeve retro shirts')+'</h1><p>76 '+t('mẫu CLB & đội tuyển','club & national designs')+' · S–XXL<br>'+money(p.price)+'</p><a class="btn lime" href="'+url(p)+'">'+t('Chọn mẫu','Browse designs')+' →</a></div><img src="/'+p.cover+'" alt="Retro"></div><input type="search" id="q" placeholder="'+t('Tìm cầu thủ, CLB, giải đấu, mã mẫu…','Search player, club or SKU…')+'"><nav id="tabs"></nav><div id="grid" class="grid"></div>';
 let cat=0;const draw=()=>{let q=norm($('q').value.trim());let items=products.filter(p=>(!cat||p.cat===cat)&&norm([p.title,p.slug,p.family,p.competition,...p.models.map(m=>m.id+' '+m.title)].join(' ')).includes(q));$('grid').innerHTML=items.map(card).join('')||t('Không có mẫu phù hợp','No results')};[t('Tất cả','All'),t('Áo retro','Shirts'),'Nameset','Patch & Badge'].forEach((a,i)=>{let b=document.createElement('button');b.textContent=a;b.onclick=()=>{cat=i;for(let x of $('tabs').children)x.className='';b.className='active';draw()};$('tabs').append(b)});$('q').oninput=draw;$('tabs').firstChild.click()}
@@ -35,10 +53,10 @@ let cycle;
 document.addEventListener('pointerover',e=>{
  const card=e.target.closest('.card');if(!card||e.pointerType!=='mouse'||card.contains(e.relatedTarget))return;
  const p=products.find(x=>url(x)===card.getAttribute('href'));if(!p)return;
- const img=card.querySelector('img');let i=0;
- const stop=()=>{clearInterval(cycle);img.src='/'+p.cover};
+ const overlay=card.querySelector('.hover-shot'),img=overlay||card.querySelector('img');let i=0;
+ const stop=()=>{clearInterval(cycle);if(overlay)overlay.hidden=true;else img.src='/'+p.cover};
  card.addEventListener('pointerleave',stop,{once:true});clearInterval(cycle);
- cycle=setInterval(()=>{if(!card.isConnected)return stop();i=(i+1)%p.models.length;img.src='/'+p.models[i].images[0]},900)
+ cycle=setInterval(()=>{if(!card.isConnected)return stop();i=(i+1)%p.models.length;img.src='/'+p.models[i].images[0];if(overlay)overlay.hidden=false},900)
 });
 async function makeBill(){
  const btn=$('bill'),box=$('cart'),snapshot=JSON.stringify(basket);
