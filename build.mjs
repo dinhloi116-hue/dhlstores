@@ -19,6 +19,12 @@ const dir='public/';
 const shirts=JSON.parse(fs.readFileSync(dir+'shirts.json'));
 const models=shirts.flatMap(s=>s.models);
 if(models.length<99||models.some(m=>m.images.some(i=>!fs.existsSync(dir+i))))throw Error('Shirt image missing');
+const local=JSON.parse(fs.readFileSync('namesets.json','utf8'));
+products=products.filter(p=>!p.localCatalog&&!local.some(x=>x.id===p.id));
+for(const p of local){
+ if(p.gallery.length!==p.options.length+1||p.gallery.some(f=>!fs.existsSync(dir+f))||p.options.some((_,i)=>!p.rates[p.rateKeys[i]]||!p.variantSkus[i]||!p.pools[i]))throw Error('Incomplete product '+p.id);
+ p.localCatalog=true;
+}
 const queue=[];
 for(const p of products){
  const prefix=p.image.slice(0,p.image.lastIndexOf('/')+1);
@@ -41,6 +47,7 @@ await Promise.all(Array.from({length:5},async()=>{while(queue.length){
 }}))
 console.log('Migrated',ok,total,'legacy images',products.length,'products',models.length,'shirt designs');
 if(ok!==total)throw Error('Legacy image check failed')
+products.unshift(...local);
 fs.writeFileSync(dir+'legacy.json',JSON.stringify(products));
 const all=[...shirts.map(x=>x.slug),...products.map(x=>x.id)];
 const base='https://si.dhlstores.com/';
@@ -49,7 +56,7 @@ for(const id of all){
  const folder=dir+'san-pham/'+id;fs.mkdirSync(folder,{recursive:true});
  let p=shirts.find(x=>x.slug===id)||products.find(x=>x.id===id);
  let title=(p.title||p.name).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;');
- fs.writeFileSync(folder+'/index.html',fs.readFileSync(dir+'index.html','utf8').replace('<title>ĐHL SPORTS · Kho sỉ bóng đá</title>','<title>'+title+' | ĐHL SPORTS</title><link rel="canonical" href="'+base+'san-pham/'+id+'/"><meta property="og:title" content="'+title+'"><meta property="og:image" content="'+base+(p.gallery?.[0]||p.models[0].images[0])+'">'))
+ fs.writeFileSync(folder+'/index.html',fs.readFileSync(dir+'index.html','utf8').replace(/<meta name="description" content="[^"]*">/,tag=>p.localCatalog?'<meta name="description" content="'+p.description.replaceAll('"','&quot;')+'">':tag).replace('<title>ĐHL SPORTS · Kho sỉ bóng đá</title>','<title>'+title+' | ĐHL SPORTS</title><link rel="canonical" href="'+base+'san-pham/'+id+'/"><meta property="og:title" content="'+title+'"><meta property="og:image" content="'+base+(p.gallery?.[0]||p.models[0].images[0])+'">'))
 }
 fs.writeFileSync(dir+'sitemap.xml','<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/">'+['',...all.map(x=>'san-pham/'+x+'/')].map(x=>'<url><loc>'+base+x+'</loc></url>').join('')+'</urlset>');
 

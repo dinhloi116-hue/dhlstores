@@ -21,7 +21,7 @@ tileCSS.textContent=`
 `;document.head.append(tileCSS);
 function tile(p){
  const models=[...new Map(p.models.map(m=>[m.images[0],m])).values()];
- if(models.length<9)return '<img loading="lazy" src="/'+p.cover+'" alt="'+esc(p.title)+'">';
+ if(p.localCatalog||models.length<9)return '<img loading="lazy" src="/'+p.cover+'" alt="'+esc(p.title)+'">';
  let indexes=p.slug==='ao-bong-da-retro-dai-tay-in-ten-so'&&models.length===76?[0,15,9,48,34,24,54,56,4]:Array.from({length:9},(_,n)=>Math.round(n*(models.length-1)/8));
  return '<span class="tiles">'+indexes.map(i=>'<img loading="lazy" decoding="async" src="/'+models[i].images[0]+'" alt="">').join('')+'<img class="hover-shot" alt="" hidden></span>'
 }
@@ -31,6 +31,7 @@ let cat=0;const draw=()=>{let q=norm($('q').value.trim());let items=products.fil
 function detail(p){
 let shirt=!!p.price,i=0;
 $('app').innerHTML='<a href="/">← '+t('Tất cả sản phẩm','All products')+'</a><div class="detail"><div class="left"><img class="photo" id="pic"><div class="bar" id="thumb"></div></div><div><h2>'+esc(p.title)+'</h2><div class="muted">'+p.models.length+t(' mẫu · Đặt trước',' designs · Preorder')+'</div><input type="search" id="filter" placeholder="'+t('Tìm trong bộ mẫu…','Search designs…')+'"><div class="bulk" id="opts"></div><section><b id="chosen"></b><div class="bar" id="sizes"></div><div id="rate"></div><div class="bar"><span id="count"></span><strong class="price" id="sum"></strong></div><button class="dark" id="add">'+t('Thêm vào giỏ','Add to cart')+'</button> <span role="status" id="note"></span></section><p>'+esc(shirt?t('Tên số theo ảnh. Shop sẽ xác nhận mẫu, size và ngày giao trước khi chốt đơn.','Printing as pictured. Confirm design, size and delivery date with us.')+(p.slug.includes('neymar')?t(' Mẫu 20 cần xác nhận thêm mặt trước.',' Confirm front design for #20.'):''):p.description||'')+'</p><div id="chart"></div></div></div>';
+if(p.details)$('chart').innerHTML='<details><summary>'+t('Chi tiết và hướng dẫn ép','Details and pressing instructions')+'</summary><div style="white-space:pre-line;line-height:1.55">'+esc(en&&p.detailsEn?p.detailsEn:p.details)+'</div></details>';
 if(p.chart)$('chart').innerHTML='<details><summary>'+t('Bảng size tham khảo','Size guide')+'</summary><table><tr><th>Size</th><th>'+t('Ngang × dài','Width × length')+'</th><th>cm</th><th>kg</th></tr>'+p.chart.map(([s,w,h,a,b,c,d])=>'<tr><td>'+s+'</td><td>'+w+' × '+h+' cm</td><td>'+a+'–'+b+'</td><td>'+c+'–'+d+'</td></tr>').join('')+'</table></details>';
 const rows=[], pending=new Map(), list=$('opts');
 const style=document.createElement('style');
@@ -131,7 +132,7 @@ $('cart').innerHTML='<button style="float:right" id="close">×</button><h2>'+t('
 if(sum){$('bill').onclick=makeBill;$('msg').value=message;$('copy').onclick=async()=>{$('msg').select();try{await navigator.clipboard.writeText(message);$('copy').textContent='✓'}catch{document.execCommand('copy')}}}
 $('close').onclick=()=>$('cart').close();for(let b of $('cart').querySelectorAll('[data-k]'))b.onclick=()=>{let k=+b.dataset.k,d=+b.dataset.d;if(!d||basket[k].qty+d<1)basket.splice(k,1);else basket[k].qty=Math.min(999,basket[k].qty+d);save();openCart()};if(!$('cart').open)$('cart').showModal()}
 Promise.all(['shirts','legacy'].map(x=>fetch('/'+x+'.json').then(r=>r.json()))).then(([shirts,old])=>{
-products=[...shirts.reverse().map(p=>({...p,cat:1,cover:p.models[0].images[0],title:en?(p.slug.includes('neymar')?'PSG Neymar Jr 10 · Retro 2017–2023':'Retro long sleeve shirts · Clubs & nations'):p.title})),...old.map(p=>({...p,slug:p.id,cat:p.id.startsWith('nameset')?2:3,title:p.name,cover:p.gallery[0],models:p.options.map((title,i)=>({title,id:p.variantSkus?.[i]||p.id+'-'+(i+1),images:[p.gallery[i+1],p.gallery[0]]}))}))];
+products=[...shirts.reverse().map(p=>({...p,cat:1,cover:p.models[0].images[0],title:en?(p.slug.includes('neymar')?'PSG Neymar Jr 10 · Retro 2017–2023':'Retro long sleeve shirts · Clubs & nations'):p.title})),...old.map(p=>({...p,slug:p.id,cat:p.id.startsWith('nameset')?2:3,title:en&&p.nameEn?p.nameEn:p.name,description:en&&p.descriptionEn?p.descriptionEn:p.description,cover:p.gallery[0],models:p.options.map((title,i)=>({title:en&&p.localCatalog?title.replace('Số lớn ','Large digit '):title,id:p.variantSkus?.[i]||p.id+'-'+(i+1),images:[p.gallery[i+1],p.gallery[0]]}))}))];
 basket=basket.filter(l=>products.find(x=>x.slug===l.slug)?.models[l.i]);save();$('bag').onclick=openCart;let p=products.find(p=>location.pathname.split('/')[2]===p.slug);if(p)detail(p);else home()
 }).catch(e=>{$('app').innerHTML='<a href="https://si-dhlsports.miudecor0412.chatgpt.site/">Mở kho sỉ ĐHL SPORTS →</a>';console.error(e)})
 let cycle;
