@@ -163,4 +163,38 @@ export async function applyClearanceDecember13() {
     });
     await tx.insert(productVariants).values({productId:Number(result.insertId),sku:"TL-21-M",size:"M",stock:1,isActive:true,image:photos[0]});
   });
+
+  // Selected, size-labelled clearance covers. Leave inventory and variant images intact.
+  await db.transaction(async tx => {
+    const [category] = await tx.select({id:categories.id}).from(categories)
+      .where(eq(categories.slug,"do-thanh-ly")).for("update");
+    if (!category) return;
+    const rows = await tx.select().from(products).where(eq(products.categoryId,category.id));
+    const covers = {
+    "10": "liverpool-wirtz-7",
+    "12": "celtic-soc-xanh-trang",
+    "13": "brazil-neymar-jr-10",
+    "14": "mexico-raul-9",
+    "15": "thanh-ly-man-city-bo-den-vang",
+    "16": "thanh-ly-real-madrid-arda-guler-15",
+    "19": "thanh-ly-chelsea-xanh-25-26",
+    "20": "thanh-ly-viet-nam-bo-do",
+    "21": "thanh-ly-mu-xanh-dai-tay-player-super-f",
+    "01": "mu-do-aig-retro-dai-tay",
+    "04": "manchester-city-haaland-9",
+    "05": "liverpool-szoboszlai-8",
+    "06": "barcelona-xanh-do-player",
+    "07": "argentina-messi-10",
+    "08": "barcelona-bo-ao-quan",
+    "09": "mu-den-vang-player"
+};
+    for (const [code,slug] of Object.entries(covers)) {
+      const row=rows.find(r=>r.slug===slug);
+      const image="https://dhlstores.com/clearance/2026-12-18/"+code+".webp";
+      if(!row?.isActive || row.image===image || row.gallery?.includes(image)) continue;
+      const gallery=Array.from(new Set([image,row.image,...JSON.parse(row.gallery||"[]")]));
+      await tx.update(products).set({image,gallery:JSON.stringify(gallery)})
+        .where(and(eq(products.id,row.id),eq(products.categoryId,category.id),eq(products.image,row.image)));
+    }
+  });
 }
