@@ -64,6 +64,16 @@ async function startServer() {
   if (process.env.NODE_ENV === "production" && process.env.DATABASE_URL &&
       new URL(process.env.DATABASE_URL).pathname === "/dhl_migration_20261211_v3") {
     await getDb().then(db => db?.transaction(async tx => {
+      const settingKey = "hide_clipart_demo_by_slug_20261218";
+      const [done] = await tx.select({id:siteSettings.id}).from(siteSettings).where(eq(siteSettings.settingKey,settingKey)).limit(1);
+      if (done) return;
+      await tx.update(products).set({isActive:false}).where(eq(products.slug,"kho-clipart-cau-thu-bong-da-huy-hieu-2d"));
+      await tx.insert(siteSettings).values({settingKey,settingValue:"1"});
+    })).catch(()=>console.error("Hide demo clipart failed"));
+  }
+  if (process.env.NODE_ENV === "production" && process.env.DATABASE_URL &&
+      new URL(process.env.DATABASE_URL).pathname === "/dhl_migration_20261211_v3") {
+    await getDb().then(db => db?.transaction(async tx => {
       const settingKey = "catalog_hide_demo_nine_20261218";
       const [done] = await tx.select({id: siteSettings.id}).from(siteSettings).where(eq(siteSettings.settingKey, settingKey)).limit(1);
       if (done) return;
