@@ -29,16 +29,101 @@ function home(){
 let p=products[0];$('app').innerHTML='<div class="hero"><div><small>ĐHL SPORTS　/　RETRO</small><h1>'+t('Áo retro dài tay','Long sleeve retro shirts')+'</h1><p>76 '+t('mẫu CLB & đội tuyển','club & national designs')+' · S–XXL<br>'+money(p.price)+'</p><a class="btn lime" href="'+url(p)+'">'+t('Chọn mẫu','Browse designs')+' →</a></div><img src="/'+p.cover+'" alt="Retro"></div><input type="search" id="q" placeholder="'+t('Tìm cầu thủ, CLB, giải đấu, mã mẫu…','Search player, club or SKU…')+'"><nav id="tabs"></nav><div id="grid" class="grid"></div>';
 let cat=0;const draw=()=>{let q=norm($('q').value.trim());let items=products.filter(p=>(!cat||p.cat===cat)&&norm([p.title,p.slug,p.family,p.competition,...p.models.map(m=>m.id+' '+m.title)].join(' ')).includes(q));$('grid').innerHTML=items.map(card).join('')||t('Không có mẫu phù hợp','No results')};[t('Tất cả','All'),t('Áo retro','Shirts'),'Nameset','Patch & Badge'].forEach((a,i)=>{let b=document.createElement('button');b.textContent=a;b.onclick=()=>{cat=i;for(let x of $('tabs').children)x.className='';b.className='active';draw()};$('tabs').append(b)});$('q').oninput=draw;$('tabs').firstChild.click()}
 function detail(p){
-let shirt=!!p.price,i=0,size='',q=1;
-$('app').innerHTML='<a href="/">← '+t('Tất cả sản phẩm','All products')+'</a><div class="detail"><div class="left"><img class="photo" id="pic"><div class="bar" id="thumb"></div></div><div><h2>'+esc(p.title)+'</h2><div class="muted">'+p.models.length+t(' mẫu · Đặt trước',' designs · Preorder')+'</div><input type="search" id="filter" placeholder="'+t('Tìm trong bộ mẫu…','Search designs…')+'"><div class="options" id="opts"></div><section><b id="chosen"></b><div class="bar" id="sizes"></div><div id="rate"></div><div class="bar"><button id="minus">−</button><input class="qty" id="qty" type="number" min="1" max="999" value="1"><button id="plus">+</button><strong class="price" id="sum"></strong></div><button class="dark" id="add">'+t('Thêm vào giỏ','Add to cart')+'</button> <span id="note"></span></section><p>'+esc(shirt?t('Tên số theo ảnh. Shop sẽ xác nhận mẫu, size và ngày giao trước khi chốt đơn.','Printing as pictured. Confirm design, size and delivery date with us.')+(p.slug.includes('neymar')?t(' Mẫu 20 cần xác nhận thêm mặt trước.',' Confirm front design for #20.'):''):p.description||'')+'</p><div id="chart"></div></div></div>';
+let shirt=!!p.price,i=0;
+$('app').innerHTML='<a href="/">← '+t('Tất cả sản phẩm','All products')+'</a><div class="detail"><div class="left"><img class="photo" id="pic"><div class="bar" id="thumb"></div></div><div><h2>'+esc(p.title)+'</h2><div class="muted">'+p.models.length+t(' mẫu · Đặt trước',' designs · Preorder')+'</div><input type="search" id="filter" placeholder="'+t('Tìm trong bộ mẫu…','Search designs…')+'"><div class="bulk" id="opts"></div><section><b id="chosen"></b><div class="bar" id="sizes"></div><div id="rate"></div><div class="bar"><span id="count"></span><strong class="price" id="sum"></strong></div><button class="dark" id="add">'+t('Thêm vào giỏ','Add to cart')+'</button> <span role="status" id="note"></span></section><p>'+esc(shirt?t('Tên số theo ảnh. Shop sẽ xác nhận mẫu, size và ngày giao trước khi chốt đơn.','Printing as pictured. Confirm design, size and delivery date with us.')+(p.slug.includes('neymar')?t(' Mẫu 20 cần xác nhận thêm mặt trước.',' Confirm front design for #20.'):''):p.description||'')+'</p><div id="chart"></div></div></div>';
 if(p.chart)$('chart').innerHTML='<details><summary>'+t('Bảng size tham khảo','Size guide')+'</summary><table><tr><th>Size</th><th>'+t('Ngang × dài','Width × length')+'</th><th>cm</th><th>kg</th></tr>'+p.chart.map(([s,w,h,a,b,c,d])=>'<tr><td>'+s+'</td><td>'+w+' × '+h+' cm</td><td>'+a+'–'+b+'</td><td>'+c+'–'+d+'</td></tr>').join('')+'</table></details>';
-function calc(){q=Math.max(1,Math.min(999,parseInt($('qty').value)||1));$('sum').textContent=money(q*price(p,i,total(group(p,i))+q));$('rate').innerHTML='<small>'+tiers(p,i).map(([n,v])=>n+'+ · '+money(v)).join('　')+'</small>'}
-function show(){let m=p.models[i];$('chosen').textContent=m.title;$('pic').src='/'+m.images[0];$('pic').alt=m.title;$('thumb').innerHTML='';if(m.images.length>1)for(let src of m.images){let b=document.createElement('button');b.innerHTML='<img class="mini" src="/'+src+'">';b.onclick=()=>$('pic').src='/'+src;$('thumb').append(b)}for(let b of $('opts').children)b.className=Number(b.dataset.i)===i?'active':'';$('note').textContent='';calc()}
+const rows=[], pending=new Map(), list=$('opts');
+const style=document.createElement('style');
+style.textContent=`
+.detail>div{min-width:0}
+#opts.bulk{max-height:min(54vh,520px);overflow:auto;background:white;border:1px solid #dde4df;border-radius:12px}
+.bulk article{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:8px;padding:7px;border-bottom:1px solid #edf0ee;font-size:14px}
+.bulk article.current{box-shadow:inset 3px 0 #19674c}
+.bulk article.picked{background:#edf8f2}
+.bulk button.design{display:flex;gap:8px;align-items:center;text-align:left;overflow-wrap:anywhere;font-size:14px;background:transparent;border:0;padding:3px;min-width:0}
+.bulk .design img{width:44px;height:48px;flex:none;object-fit:contain;border-radius:4px}
+.bulk .step{display:flex;align-items:center}
+.bulk .step button{padding:0;width:34px;height:36px;font-size:19px;background:#f2f5f3;touch-action:manipulation}
+.bulk .step input{width:44px;height:36px;margin:0;padding:0;text-align:center;font-size:16px;background:transparent;border:0}
+.bulk b{color:#12583f;white-space:nowrap}
+.bulk select{font:inherit;padding:7px 2px;border:1px solid #ccd8d1;border-radius:6px;background:white;color:inherit}
+.bulk .variant{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.bulk small{grid-column:1/-1;color:#176747}
+.bulk [hidden]{display:none}
+#rate{font-size:13px;color:#476155}
+@media(max-width:1150px){.bulk article{grid-template-columns:minmax(0,1fr) auto;gap:4px}.bulk .design{grid-row:1/3}.bulk .variant{justify-content:end}.bulk .step{justify-self:end}.bulk .design img{width:34px;height:42px}}
+`;
+$('app').append(style);
+const key=(j,s)=>j+':'+s;
+function existing(j,s){return basket.find(l=>l.slug===p.slug&&l.i===j&&l.size===s)}
+function calc(){
+ const quantities=new Map(), selected=new Map();
+ let count=0,sum=0;
+ for(const l of pending.values()){
+  const g=group(p,l.i);
+  quantities.set(g,(quantities.get(g)||0)+l.qty);
+  if(!selected.has(l.i))selected.set(l.i,[]);
+  selected.get(l.i).push(l);count+=l.qty
+ }
+ for(const r of rows){
+  const {j,field,minus,plus,el,label,summary,size}=r;
+  const g=group(p,j), unit=price(p,j,total(g)+(quantities.get(g)||0));
+  const items=selected.get(j)||[], qty=pending.get(key(j,size))?.qty||0;
+  label.textContent=money(unit);
+  for(const l of items)sum+=unit*l.qty;
+  el.classList.toggle('picked',!!items.length);
+  summary.hidden=!shirt||!items.length;
+  if(shirt)summary.textContent=items.map(l=>l.size+' × '+l.qty).join(' · ');
+  if(document.activeElement!==field)field.value=qty;
+  minus.disabled=!qty;plus.disabled=qty+(existing(j,size)?.qty||0)>=999
+ }
+ $('sum').textContent=money(sum);
+ $('count').textContent=count+t(' sản phẩm',' items');
+ $('add').disabled=!count
+}
+function show(){let m=p.models[i];$('chosen').textContent=m.title;$('pic').src='/'+m.images[0];$('pic').alt=m.title;$('thumb').innerHTML='';if(m.images.length>1)for(let src of m.images){let b=document.createElement('button');b.innerHTML='<img class="mini" src="/'+src+'">';b.onclick=()=>$('pic').src='/'+src;$('thumb').append(b)}$('rate').textContent=tiers(p,i).map(([n,v])=>n+'+ · '+money(v)).join('　');for(const row of rows)row.el.classList.toggle('current',row.j===i)}
 $('pic').onclick=()=>{$('view').innerHTML='<img src="'+$('pic').src+'">';$('view').showModal()};
-function draw(){let query=norm($('filter').value);$('opts').innerHTML='';p.models.forEach((m,j)=>{if(!norm(m.title+' '+m.id).includes(query))return;let b=document.createElement('button');b.dataset.i=j;b.innerHTML='<img loading="lazy" src="/'+m.images[0]+'" alt="'+esc(m.title)+'">'+(shirt?'#'+m.id.slice(-2):esc(m.title));b.title=m.title;let prior;b.onpointerenter=e=>{if(e.pointerType==="mouse"){prior=$("pic").src;$("pic").src="/"+m.images[0]}};b.onpointerleave=()=>{if(prior){$("pic").src=prior;prior=null}};b.onclick=()=>{prior=null;i=j;show()};$('opts').append(b)});if($('opts').firstChild){i=Number($('opts').firstChild.dataset.i);show();$('add').disabled=false}else{$('opts').textContent=t('Không tìm thấy','No match');$('add').disabled=true}}
-if(shirt)for(let s of sizes){let b=document.createElement('button');b.textContent=s;b.onclick=()=>{size=s;for(let x of $('sizes').children)x.className='';b.className='active';$('note').textContent=''};$('sizes').append(b)}
-$('filter').oninput=draw;$('qty').oninput=calc;$('qty').onchange=()=>$('qty').value=q;for(let [id,d] of [['minus',-1],['plus',1]])$(id).onclick=()=>{$('qty').value=Math.max(1,Math.min(999,q+d));calc()};
-$('add').onclick=()=>{if(shirt&&!size){$('note').textContent=t('Chọn size trước','Choose size');return}let l=basket.find(x=>x.slug===p.slug&&x.i===i&&x.size===size);if(l)l.qty=Math.min(999,l.qty+q);else basket.push({slug:p.slug,i,size,qty:q});save();calc();$('note').textContent=t('Đã thêm ✓','Added ✓')};draw();$('cart').onclose=calc}
+p.models.forEach((m,j)=>{
+ const el=document.createElement('article');
+ const name=esc((shirt?'#'+m.id.slice(-2)+' · ':'')+m.title);
+ el.innerHTML='<button class="design"><img loading="lazy" src="/'+esc(m.images[0])+'" alt="">'+name+'</button><div class="variant"><b></b>'+(shirt?'<select aria-label="Size '+name+'"><option value="">Size</option>'+sizes.map(s=>'<option>'+s+'</option>').join('')+'</select>':'')+'</div><div class="step"><button aria-label="'+t('Giảm ','Decrease ')+name+'">−</button><input inputmode="numeric" aria-label="'+t('Số lượng ','Quantity ')+name+'" value="0"><button aria-label="'+t('Tăng ','Increase ')+name+'">+</button></div><small hidden></small>';
+ const [design,minus,plus]=el.querySelectorAll('button'),field=el.querySelector('input'),select=el.querySelector('select');
+ const r={j,el,minus,plus,field,size:'',label:el.querySelector('b'),summary:el.querySelector('small')};
+ rows.push(r);list.append(el);
+ design.onclick=()=>{i=j;show()};
+ if(select)select.onchange=()=>{r.size=select.value;i=j;show();calc();$('note').textContent=''};
+ const current=()=>pending.get(key(j,r.size))?.qty||0;
+ function set(n){
+  $('note').textContent='';
+  if(shirt&&!r.size){field.value=0;select.focus();$('note').textContent=t('Chọn size trước','Choose size');return}
+  const size=r.size,k=key(j,size),qty=Math.min(999-(existing(j,size)?.qty||0),Math.max(0,n));
+  if(qty)pending.set(k,{slug:p.slug,i:j,size,qty});else pending.delete(k);
+  if(n!==qty||document.activeElement!==field)field.value=qty;
+  if(i!==j){i=j;show()}calc()
+ }
+ minus.onclick=()=>set(current()-1);plus.onclick=()=>set(current()+1);
+ field.onfocus=()=>field.select();
+ field.oninput=()=>{if(!/^\d*$/.test(field.value)){field.value=current();return}set(Number(field.value))};
+ field.onblur=()=>field.value=current()
+});
+const empty=document.createElement('p');empty.textContent=t('Không tìm thấy','No match');list.append(empty);
+$('filter').oninput=()=>{
+ const q=norm($('filter').value.trim());
+ for(const {el,j} of rows){const m=p.models[j];el.hidden=!norm(m.title+' '+m.id).includes(q)}
+ const first=rows.find(r=>!r.el.hidden);empty.hidden=!!first;
+ if(first&&rows[i].el.hidden){i=first.j;show()}list.scrollTop=0
+};
+$('add').onclick=()=>{
+ if(!pending.size)return;
+ for(const item of pending.values()){
+  const line=existing(item.i,item.size);
+  if(line)line.qty+=item.qty;else basket.push(item)
+ }
+ save();pending.clear();calc();$('note').textContent=t('Đã thêm vào giỏ ✓','Added to cart ✓')
+};
+$('cart').onclose=()=>{for(const [k,l] of pending){l.qty=Math.min(l.qty,999-(existing(l.i,l.size)?.qty||0));if(!l.qty)pending.delete(k)}calc()};
+$('filter').oninput();show();calc()
+}
 function openCart(){
 let sum=0,msg=[],body=basket.map((l,k)=>{let p=products.find(x=>x.slug===l.slug),m=p.models[l.i],v=price(p,l.i,total(group(p,l.i)))*l.qty;sum+=v;let title=m.id+' '+m.title+' '+l.size;msg.push(title+' × '+l.qty+' = '+money(v));return '<section><div class="bar"><img class="mini" src="/'+m.images[0]+'"><b>'+esc(m.title)+' '+l.size+'</b></div><div class="bar"><button data-k="'+k+'" data-d="-1">−</button>'+l.qty+'<button data-k="'+k+'" data-d="1">+</button><strong>'+money(v)+'</strong><button data-k="'+k+'" data-d="0">×</button></div></section>'}).join('');
 let message=t('Mình muốn đặt hàng','Order enquiry')+' ĐHL SPORTS\n'+msg.join('\n')+'\n'+t('Tạm tính','Subtotal')+': '+money(sum);
