@@ -25,6 +25,8 @@ jobs:
           assert '<title>Font áo đấu Pháp World Cup 2026 sân nhà | Việt hóa</title>' in html, 'Product SEO title missing'
           assert 'rel="canonical" href="' + product + '"' in html
           assert 'property="og:image" content="' + cover + '"' in html
+          assert 'name="twitter:image" content="' + cover + '"' in html
+          assert 'property="og:type" content="product"' in html
           assert 'drive.google.com/' not in html
           print('Public product metadata, canonical URL and cover match')
           sitemap = ElementTree.fromstring(read(origin + '/sitemap.xml'))
