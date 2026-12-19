@@ -1,0 +1,38 @@
+name: Verify France home storefront
+on:
+  push:
+    branches: [qa/france-home-wc26-d426222]
+permissions: {}
+jobs:
+  storefront:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - name: Check public product and gallery
+        run: |
+          python3 - <<'PY'
+          from urllib.request import urlopen
+          from xml.etree import ElementTree
+          import struct
+          origin = 'https://dhlstores.com'
+          product = 'https://dhlstores.com/product/font-ao-dau-phap-world-cup-2026-san-nha-viet-hoa'
+          cover = origin + '/previews/france-wc26-home/1.png'
+          def read(url):
+              with urlopen(url, timeout=60) as response:
+                  assert response.status == 200
+                  return response.read()
+          html = read(product).decode('utf-8')
+          assert '<title>Font áo đấu Pháp World Cup 2026 sân nhà | Việt hóa</title>' in html, 'Product SEO title missing'
+          assert 'rel="canonical" href="' + product + '"' in html
+          assert 'property="og:image" content="' + cover + '"' in html
+          assert 'drive.google.com/' not in html
+          print('Public product metadata, canonical URL and cover match')
+          sitemap = ElementTree.fromstring(read(origin + '/sitemap.xml'))
+          assert sum(loc.text == product for loc in sitemap.iter('{http://www.sitemaps.org/schemas/sitemap/0.9}loc')) == 1
+          print('Product appears exactly once in sitemap')
+          for index, size in enumerate([1773382, 1084835, 1546923, 1812459, 1756856, 1788250, 1710548, 1765587, 1800977, 1638791], 1):
+              data = read(f'{origin}/previews/france-wc26-home/{index}.png')
+              assert data[:8] == b'\x89PNG\r\n\x1a\n' and len(data) == size, index
+              assert struct.unpack('>II', data[16:24]) == (2048,2048), index
+              print(f'Preview {index} OK')
+          PY
