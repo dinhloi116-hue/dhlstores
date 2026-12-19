@@ -19,6 +19,7 @@ const teams:Team[] = [
   ["pt","Bồ Đào Nha","Portugal",/bo-dao-nha|portugal/],
   ["br","Brazil","Brazil",/brazil|brasil/],
   ["de","Đức","Germany",/tuyen-duc|duc-den|germany/],
+  ["fr","Pháp","France",/(?:^|-)(?:phap|france)(?:-|$)/],
   ["mx","Mexico","Mexico",/mexico/],
   ["gb-sct","Scotland","Scotland",/scotland/],
   ["vn","Việt Nam","Vietnam",/viet-?nam/],
