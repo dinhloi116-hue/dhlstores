@@ -38,3 +38,50 @@ jobs:
               assert struct.unpack('>II', data[16:24]) == (2048,2048), index
               print(f'Preview {index} OK')
           PY
+      - name: Verify digital price and public purchase controls without ordering
+        run: |
+          python3 - <<'PY'
+          from urllib.request import urlopen, Request
+          from urllib.parse import urlencode
+          import json, time, subprocess
+          from decimal import Decimal
+          origin = 'https://dhlstores.com'
+          slug = 'font-ao-dau-phap-world-cup-2026-san-nha-viet-hoa'
+          query = urlencode({'batch': '1', 'input': json.dumps({'0': {'json': {'slug':slug}}})})
+          with urlopen(origin + '/api/trpc/store.productBySlug?' + query, timeout=40) as res:
+              product = json.load(res)[0]['result']['data']['json']
+          assert product['slug'] == slug and product['type'] == 'digital'
+          assert 'drive.google.com/' not in json.dumps(product)
+          assert Decimal(str(product['price'])) == 99000 and Decimal(str(product['priceUsd'])) == 4
+          print('Confirmed digital product, 99000 VND and 4 USD, no Drive delivery URL exposed', flush=True)
+          def driver(path, body=None, method=None):
+              data = None if body is None else json.dumps(body).encode()
+              req = Request('http://127.0.0.1:9515' + path, data, {'Content-Type':'application/json'}, method=method)
+              with urlopen(req, timeout=60) as res:
+                  return json.load(res)['value']
+          proc = subprocess.Popen(['chromedriver','--port=9515'])
+          try:
+              for _ in range(30):
+                  try:
+                      if driver('/status')['ready']: break
+                  except OSError: time.sleep(0.2)
+              opts = {'browserName':'chrome', 'goog:chromeOptions':{'args':['--headless=new','--lang=vi-VN','--window-size=1360,950']}}
+              session = '/session/' + driver('/session',{'capabilities':{'alwaysMatch':opts}})['sessionId']
+              driver(session + '/url', {'url':origin+'/product/'+slug})
+              for width in (1360,390):
+                  driver(session+'/window/rect', {'width':width, 'height':920})
+                  for _ in range(40):
+                      result = driver(session + '/execute/sync',{'script':"""
+                        const buttons = Array.from(document.querySelectorAll('#product-purchase-actions button')).filter(b => b.offsetWidth && !b.disabled).map(b => b.innerText.toLowerCase());
+                        const heading = document.querySelector('h1')?.innerText || '';
+                        const cover = [...document.images].find(i=>i.src.endsWith('/previews/france-wc26-home/1.png') && i.naturalWidth === 2048);
+                        return {name:/Pháp|France/i.test(heading),buy:buttons.some(t=>/mua ngay|buy now/.test(t)),add:buttons.some(t=>/thêm giỏ|add to cart/.test(t)),cover:!!cover};
+                      """,'args':[]})
+                      if all(result.values()): break
+                      time.sleep(0.5)
+                  print('Window width', width, result, flush=True)
+                  assert all(result.values())
+              driver(session, method='DELETE')
+          finally:
+              proc.terminate()
+          PY
