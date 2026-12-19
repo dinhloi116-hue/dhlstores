@@ -1,3 +1,4 @@
+import { ProductShare } from "@/components/ProductShare";
 import {CollectionCover,collectionPhotos} from "@/components/CollectionCover";
 import { useCatalogTabs } from "@/components/CatalogTabs";
 import { isKit } from "@/lib/departments";
@@ -69,15 +70,15 @@ export default function Home() {
               const name = catalogName(product, lang);
               const photos=collectionPhotos(product);
               const placeholder = getProductImagePlaceholder(name);
-              return <Link key={product.id} href={`/product/${product.slug}`} className="group flex flex-col overflow-hidden rounded-xl bg-white focus-visible:outline-offset-4">
+              return <div key={product.id} className="relative min-w-0"><Link href={`/product/${product.slug}`} className="group flex h-full flex-col overflow-hidden rounded-xl bg-white focus-visible:outline-offset-4">
                 {photos.length ? <CollectionCover photos={photos} name={name}/> : <img src={getPublicImageUrl(product.image) || placeholder} alt={name} loading="lazy" decoding="async" className="aspect-square w-full rounded-xl bg-stone-50 object-contain transition group-hover:brightness-95" onError={event => {
                   if (event.currentTarget.getAttribute("src") !== placeholder) event.currentTarget.src = placeholder;
                 }} />}
                 <div className="flex flex-1 flex-col justify-between gap-1 pt-3">
                   <h3 className="line-clamp-2 text-sm font-semibold leading-snug group-hover:underline sm:text-base">{name}</h3>
-                  <p className="text-lg font-extrabold text-blue-700">{formatLocalizedPrice(Number(product.price), lang, product.priceUsd)}</p>
+                  <p className="flex min-h-9 items-center pr-10 text-base font-extrabold text-blue-700 sm:text-lg">{formatLocalizedPrice(Number(product.price), lang, product.priceUsd)}</p>
                 </div>
-              </Link>;
+              </Link><div className="absolute bottom-0 right-0 z-20"><ProductShare compact slug={product.slug} image={product.image} name={name} vi={vi}/></div></div>;
             })}
           </div>
         </section>

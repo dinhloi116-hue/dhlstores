@@ -1,3 +1,4 @@
+import { productShareImage, retroSlug } from "../../shared/product-share";
 import { catalogPaths, catalogSeo } from "../../shared/catalog-seo";
 const origin = "https://dhlstores.com";
 const cataloguePaths = ["/", ...catalogPaths, "/product/thanh-ly", "/tools"];
@@ -21,8 +22,20 @@ export function buildSitemapXml(products: readonly {slug: string}[]) {
     entries + '\n</urlset>\n';
 }
 
-export function withProductSearchMetadata(html: string, product: {slug: string; title: string; description: string}) {
-  return withPageMetadata(html, {...product, canonical: productUrl(product.slug)}, "product");
+export function withProductSearchMetadata(html: string, product: {slug: string; title: string; description: string; image?: string | null}) {
+  const page = withPageMetadata(html, {...product, canonical: productUrl(product.slug)}, "product");
+  const cover = productShareImage(product.slug, product.image);
+  if (!cover) return page;
+  const image = markupEscape(cover);
+  const alt = markupEscape(product.title);
+  const dimensions = product.slug === retroSlug
+    ? '<meta property="og:image:type" content="image/jpeg" /><meta property="og:image:width" content="1200" /><meta property="og:image:height" content="1200" />'
+    : "";
+  return page
+    .replace(/<meta property="og:image" content="[^"]*"\s*\/?>/, () =>
+      `<meta property="og:image" content="${image}" />${dimensions}<meta property="og:image:alt" content="${alt}" />`)
+    .replace(/<meta name="twitter:image" content="[^"]*"\s*\/?>/, () =>
+      `<meta name="twitter:image" content="${image}" /><meta name="twitter:image:alt" content="${alt}" />`);
 }
 
 export function withCatalogMetadata(html: string, search: string) {

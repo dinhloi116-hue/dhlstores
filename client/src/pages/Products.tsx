@@ -1,3 +1,4 @@
+import { ProductShare } from "@/components/ProductShare";
 import { catalogSeo } from "../../../shared/catalog-seo";
 import {CollectionCover,collectionPhotos} from "@/components/CollectionCover";
 import { digitalOffer } from "../../../shared/store-promotions";
@@ -276,17 +277,20 @@ export default function Products({ wholesaleOnly = false }: any) {
                         {catalogName(p, lang)}
                       </h3>
                     </div>
-                    <div className="flex items-center justify-between pt-1">
+                    <div className={`@container flex min-h-9 items-center justify-between gap-1 pt-1 ${wholesaleOnly ? "" : "pr-10"}`}>
                       <span className={`${isPhysicalCatalog ? 'text-base text-blue-700' : 'text-base text-blue-700'} font-black`}>
                         {formatCurrency(isPhysicalCatalog ? previewPrice(p) : p.price, p.type === "digital" ? p.priceUsd : undefined)}
                       </span>
-                      <span className={`${isPhysicalCatalog ? 'hidden sm:inline-flex' : 'inline-flex'} text-[11px] font-bold text-slate-700 bg-slate-100 px-2.5 py-1 rounded group-hover:bg-sky-500 group-hover:text-slate-950 transition-colors`}>
+                      <span className={`hidden @[165px]:inline-flex text-[11px] whitespace-nowrap font-bold text-slate-700 bg-slate-100 px-2.5 py-1 rounded group-hover:bg-sky-500 group-hover:text-slate-950 transition-colors`}>
                         {t.details}
                       </span>
                     </div>
                   </div>
                 </div>
               </Link>
+              {!wholesaleOnly && <div className={`absolute right-2.5 z-20 ${isPhysicalCatalog ? "bottom-2.5" : "bottom-2.5 sm:bottom-4 sm:right-4"}`}>
+                <ProductShare compact slug={p.slug} image={p.image} name={catalogName(p,lang)} vi={lang === "vi"} />
+              </div>}
               <div className="absolute right-2 top-2 z-30 flex items-center gap-1 opacity-100 transition sm:opacity-0 sm:group-hover:opacity-100"><button type="button" onClick={() => setQuickViewProduct(p)} aria-label={`${lang === 'vi' ? 'Xem nhanh' : 'Quick view'} ${catalogName(p, lang)}`} className="inline-flex h-8 items-center gap-1 rounded-lg border border-white/80 bg-white/95 px-2 text-[10px] font-black text-slate-800 shadow-sm transition hover:bg-sky-400 hover:text-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"><Eye className="h-3.5 w-3.5" /><span className="hidden sm:inline">{lang === 'vi' ? 'Xem nhanh' : 'Quick view'}</span></button>{<button type="button" disabled={addToCartMutation.isPending} onClick={() => handleQuickAdd(p)} aria-label={`${lang === 'vi' ? 'Thêm nhanh' : 'Quick add'} ${catalogName(p, lang)}`} className="inline-flex h-8 items-center gap-1 rounded-lg bg-sky-500 px-2 text-[10px] font-black text-slate-950 shadow-sm transition hover:bg-sky-400 disabled:cursor-not-allowed disabled:opacity-50"><ShoppingCart className="h-3.5 w-3.5" /><span className="hidden sm:inline">{lang === 'vi' ? 'Thêm nhanh' : 'Quick add'}</span></button>}</div>
               </div>;
             })}

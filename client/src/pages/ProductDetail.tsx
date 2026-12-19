@@ -1,3 +1,5 @@
+import { ProductShare } from "@/components/ProductShare";
+import { productShareImage, retroSlug } from "../../../shared/product-share";
 import { RetroLS } from "@/components/RetroLS";
 import { digitalOffer, digitalTotal } from "../../../shared/store-promotions";
 import { ShopContacts } from "@/components/ShopContacts";
@@ -152,7 +154,7 @@ export default function ProductDetail() {
   useEffect(() => {
     if (!product) return;
     const canonicalUrl = germanyListing ? germanyLegendsUrl : `${window.location.origin}/product/${product.slug}`;
-    const imageUrl = product.gallery?.[0] || product.image;
+    const imageUrl = productShareImage(product.slug, product.image) || product.gallery?.[0] || product.image;
     const description = germanyListing?.meta ?? (productDescription.slice(0, 160).trim() || `${productName} — DHL Stores`);
     document.title = germanyListing?.title ?? `${productName} | DHL Stores`;
     const setMeta = (name: string, content: string, property = false) => {
@@ -167,6 +169,11 @@ export default function ProductDetail() {
     setMeta("og:description", description, true);
     setMeta("og:url", canonicalUrl, true);
     setMeta("og:image", imageUrl, true);
+    setMeta("og:image:alt", productName, true);
+    setMeta("twitter:image:alt", productName);
+    if (product.slug !== retroSlug) {
+      for (const key of ["width","height","type"]) document.head.querySelector(`meta[property="og:image:${key}"]`)?.remove();
+    }
     setMeta("twitter:card", "summary_large_image");
     setMeta("twitter:title", germanyListing?.title ?? productName);
     setMeta("twitter:description", description);
@@ -686,13 +693,16 @@ export default function ProductDetail() {
     </aside>
   ) : null;
 
-  if(product.slug==="ao-bong-da-retro-dai-tay-in-ten-so") return <StoreLayout hideCart><RetroLS totalPrice={n=>formatLocalizedPrice(Number(product.price)*n,lang,product.priceUsd?Number(product.priceUsd)*n:null)} vi={lang==="vi"} price={formatLocalizedPrice(Number(product.price),lang,product.priceUsd)}/></StoreLayout>;
+  if(product.slug===retroSlug) return <StoreLayout hideCart><RetroLS totalPrice={n=>formatLocalizedPrice(Number(product.price)*n,lang,product.priceUsd?Number(product.priceUsd)*n:null)} vi={lang==="vi"} price={formatLocalizedPrice(Number(product.price),lang,product.priceUsd)}/></StoreLayout>;
   return (
     <StoreLayout hideCart={isFanRetroProduct}>
       <div className={`mx-auto max-w-7xl py-3 sm:py-8 sm:px-6 lg:px-8 2xl:px-10 ${product.type === 'physical' ? 'bg-[#f5f5f5] px-0 pb-36 sm:px-6 sm:pb-10' : 'bg-[#f8f8f8] px-4 pb-14'}`}>
-        <Link href={product.categorySlug==='font-chu-the-thao'?'/products?department=fonts':product.categorySlug==='nameset-chong-nhiem'?'/products?department=nameset':product.categorySlug==='patch-tay'?'/products?department=patch':product.categorySlug==='do-thanh-ly'?'/product/thanh-ly':product.categorySlug==='shop-ao-in'?'/products?department=print':product.type==='physical'?'/products?department=football':'/products?type=digital'} className="mx-3 mb-2 inline-flex items-center gap-1.5 text-[11px] font-bold text-slate-500 transition-colors hover:text-sky-600 sm:mx-0 sm:mb-6 sm:gap-2 sm:text-xs">
+        <div className="mx-3 mb-3 flex items-center justify-between gap-2 sm:mx-0">
+        <Link href={product.categorySlug==='font-chu-the-thao'?'/products?department=fonts':product.categorySlug==='nameset-chong-nhiem'?'/products?department=nameset':product.categorySlug==='patch-tay'?'/products?department=patch':product.categorySlug==='do-thanh-ly'?'/product/thanh-ly':product.categorySlug==='shop-ao-in'?'/products?department=print':product.type==='physical'?'/products?department=football':'/products?type=digital'} className="inline-flex min-h-10 items-center gap-1.5 text-xs font-bold text-slate-500 transition-colors hover:text-sky-600">
           <ArrowLeft className="w-4 h-4" /> {lang === 'vi' ? 'Về danh mục' : 'Back to catalog'}
         </Link>
+        <ProductShare slug={product.slug} image={product.image} name={productName} vi={lang === "vi"}/>
+        </div>
 
         <div className={`grid grid-cols-1 items-start gap-2 md:gap-8 rounded-2xl border border-slate-200 bg-white p-0 shadow-sm sm:p-6 lg:grid-cols-12 ${product.type === 'physical' ? 'rounded-none border-0 p-0 shadow-none sm:rounded-2xl sm:border sm:p-10 sm:shadow-sm lg:rounded-md lg:border lg:p-6 lg:shadow-sm' : 'rounded-none border-0 p-2 shadow-sm sm:p-8 lg:p-10'}`}>
           <div className="contents min-w-0 lg:col-span-6 lg:block lg:self-start lg:sticky lg:top-24">

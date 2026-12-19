@@ -126,7 +126,7 @@ export function serveStatic(app: Express) {
       if (!product || product.isActive === false) { next(); return; }
       const description = product.description.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().slice(0, 180);
       res.type("html").send(withProductSearchMetadata(indexHtml, {
-        slug: product.slug, title: product.name, description,
+        slug: product.slug, title: product.name, description, image: product.image,
       }));
     } catch (error) {
       next(error);
