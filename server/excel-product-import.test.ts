@@ -115,3 +115,47 @@ describe("excel product import", () => {
     expect(result).toMatchObject({ createdProducts: 1, createdVariants: 2 });
   });
 });
+
+
+describe("staged wholesale patch collection", () => {
+  it("keeps one parent, 18 unique SKU options, wholesale tiers and inactive stock", () => {
+    const variants = Array.from({ length: 18 }, (_, index) => ({
+      "Đường dẫn/Alias": "patch-world-cup-18",
+      "Tên sản phẩm*": "Patch World Cup 18 mẫu",
+      "Mã SKU": `PATCH-WC-TEST-${index + 1}`,
+      "Ảnh đại diện": "https://example.com/patch-cover.jpg",
+      "Ảnh phiên bản": `https://example.com/patch-${index + 1}.jpg`,
+      "Thuộc tính 1": "Mẫu",
+      "Giá trị thuộc tính 1": `Mẫu ${index + 1}`,
+      "Giá": 30000,
+      "Giá vốn": 4100,
+      "Tồn kho": 0,
+      "Trạng thái": "NHÁP – KHÔNG ĐĂNG",
+      "Link nhà cung cấp": "https://detail.1688.com/offer/test",
+      "Sỉ 2-9": 27000,
+      "Sỉ 10-24": 13000,
+      "Sỉ 25-49": 9000,
+      "Sỉ 50+": 7000,
+    }));
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, XLSX.utils.json_to_sheet(variants), "Nhap_Web_Si");
+    const parsed = parseExcelProducts(XLSX.write(workbook, { type: "buffer", bookType: "xlsx" }));
+    expect(parsed.errors).toHaveLength(0);
+    expect(parsed.products).toHaveLength(1);
+    expect(parsed.products[0].isActive).toBe(false);
+    expect(parsed.products[0].variants).toHaveLength(18);
+    expect(new Set(parsed.products[0].variants.map(variant => variant.sku)).size).toBe(18);
+    expect(toOptionGroups(parsed.products[0])).toHaveLength(1);
+    expect(parsed.products[0].wholesaleTiers).toEqual([
+      { minQuantity: 2, unitPrice: 27000 },
+      { minQuantity: 10, unitPrice: 13000 },
+      { minQuantity: 25, unitPrice: 9000 },
+      { minQuantity: 50, unitPrice: 7000 },
+    ]);
+    for (const variant of parsed.products[0].variants) {
+      expect(variant.stock).toBe(0);
+      expect(variant.costPrice).toBe(4100);
+      expect(variant.price).toBe(30000);
+    }
+  });
+});

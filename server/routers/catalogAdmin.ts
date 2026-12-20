@@ -245,7 +245,7 @@ export const catalogAdminRouter = router({
           playerCategories.set(categoryConfig.slug, targetCategory);
         }
       }
-      const product = await db.createProduct({ name: imported.name, nameEn: imported.nameEn, slug: imported.slug, description: imported.description.slice(0, 5000), descriptionEn: imported.descriptionEn?.slice(0, 5000), price: String(basePrice), categoryId: targetCategory.id, image: imported.image, gallery: imported.gallery, specs: [imported.tags ? `Tags: ${imported.tags}` : "", imported.specs].filter(Boolean).join("\n"), specsEn: imported.specsEn, supplierUrl: imported.supplierUrl, stock: imported.stock, weightGrams: imported.weightGrams, purchaseLayout: "marketplace", featured: false, isActive: true });
+      const product = await db.createProduct({ name: imported.name, nameEn: imported.nameEn, slug: imported.slug, description: imported.description.slice(0, 5000), descriptionEn: imported.descriptionEn?.slice(0, 5000), price: String(basePrice), categoryId: targetCategory.id, image: imported.image, gallery: imported.gallery, specs: [imported.tags ? `Tags: ${imported.tags}` : "", imported.specs].filter(Boolean).join("\n"), specsEn: imported.specsEn, supplierUrl: imported.supplierUrl, stock: imported.stock, weightGrams: imported.weightGrams, purchaseLayout: "marketplace", featured: false, isActive: imported.isActive !== false });
       if (!product) throw new Error(`Không thể tạo sản phẩm ${imported.name}`);
       createdProducts += 1;
       existingSlugs.add(imported.slug);
@@ -256,7 +256,7 @@ export const catalogAdminRouter = router({
           const attributes = variant.attributes.map(attribute => `${attribute.name}: ${attribute.value}`).join("\n");
           const color = variant.attributes.find(attribute => /màu|color/i.test(attribute.name))?.value;
           const size = variant.attributes.find(attribute => /size|kích\s*cỡ|kíchcỡ|kích thước/i.test(attribute.name))?.value;
-          const created = await db.createProductVariant({ productId: product.id, size, color, attributes: attributes || undefined, sku: variant.sku || undefined, image: variant.image || undefined, priceAdjustment: String(Math.max(0, variant.price - basePrice)), costPrice: String(variant.costPrice), stock: variant.stock, weightGrams: variant.weightGrams, isActive: true });
+          const created = await db.createProductVariant({ productId: product.id, size, color, attributes: attributes || undefined, sku: variant.sku || undefined, image: variant.image || undefined, priceAdjustment: String(Math.max(0, variant.price - basePrice)), costPrice: String(variant.costPrice), stock: variant.stock, weightGrams: variant.weightGrams, isActive: imported.isActive !== false });
           if (created) createdVariants += 1;
         }
         if (imported.wholesaleTiers.length) await db.replaceProductWholesaleTiers({ productId: product.id, tiers: imported.wholesaleTiers.map(tier => ({ minQuantity: tier.minQuantity, unitPrice: String(tier.unitPrice) })) });
