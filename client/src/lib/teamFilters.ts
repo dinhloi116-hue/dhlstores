@@ -3,6 +3,7 @@ type Team = [string,string,string,RegExp];
 const teams:Team[] = [
   ["bayern","Bayern Munich","Bayern Munich",/bayern/],
   ["ac-milan","AC Milan","AC Milan",/ac-milan/],
+  ["chivas","Chivas Guadalajara","Chivas Guadalajara",/chivas-guadalajara/],
   ["toluca","Toluca","Toluca",/toluca/],
   ["165","Dortmund","Dortmund",/bvb|dortmund/],
   ["359","Arsenal","Arsenal",/arsenal/],

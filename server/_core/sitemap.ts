@@ -1,3 +1,4 @@
+import { chivasListing, chivasSlug } from "../../shared/chivas-2627-ddm-listing";
 import { franceListing, franceSlug } from "../../shared/france-wc26-listing";
 import { productShareImage, retroSlug } from "../../shared/product-share";
 import { catalogPaths, catalogSeo } from "../../shared/catalog-seo";
@@ -24,14 +25,14 @@ export function buildSitemapXml(products: readonly {slug: string}[]) {
 }
 
 export function withProductSearchMetadata(html: string, product: {slug: string; title: string; description: string; image?: string | null}) {
-  const metadata = product.slug === franceSlug
-    ? { title: franceListing.vi.title, description: franceListing.vi.meta }
-    : product;
+  const listing = product.slug === franceSlug ? franceListing.vi
+    : product.slug === chivasSlug ? chivasListing.vi : undefined;
+  const metadata = listing ? { title: listing.title, description: listing.meta } : product;
   const page = withPageMetadata(html, {...metadata, canonical: productUrl(product.slug)}, "product");
   const cover = productShareImage(product.slug, product.image);
   if (!cover) return page;
   const image = markupEscape(cover);
-  const alt = markupEscape(product.slug === franceSlug ? franceListing.vi.alts[0] : product.title);
+  const alt = markupEscape(listing?.alts[0] ?? product.title);
   const dimensions = product.slug === retroSlug
     ? '<meta property="og:image:type" content="image/jpeg" /><meta property="og:image:width" content="1200" /><meta property="og:image:height" content="1200" />'
     : "";
