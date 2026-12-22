@@ -31,7 +31,7 @@ describe("account access guard", () => {
     await expect(caller.store.addToCart({ productId: 1, quantity: 1 })).rejects.toMatchObject({
       code: "FORBIDDEN",
     });
-	    await expect(caller.store.checkout({
+	    await expect(caller.store.checkout({ acceptedTerms: true,
 	      totalAmount: 250000,
 	      items: [{ productId: 1, quantity: 1, price: 250000 }],
 	    })).rejects.toMatchObject({ code: "FORBIDDEN" });

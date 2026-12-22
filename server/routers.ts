@@ -1,3 +1,4 @@
+import { publicMerchant } from "./store-policies";
 import { digitalTotal } from "../shared/store-promotions";
 import { COOKIE_NAME } from "@shared/const";
 import { getSessionCookieOptions } from "./_core/cookies";
@@ -76,7 +77,7 @@ export const appRouter = router({
   auth: router({
     me: publicProcedure.query(opts => opts.ctx.user ? publicUser(opts.ctx.user) : null),
     register: publicProcedure
-      .input(z.object({ username: localUsernameSchema, password: localPasswordSchema, email: localEmailSchema, name: z.string().trim().min(2).max(120).optional() }))
+      .input(z.object({ acceptedTerms: z.literal(true), username: localUsernameSchema, password: localPasswordSchema, email: localEmailSchema, name: z.string().trim().min(2).max(120).optional() }))
       .mutation(async ({ ctx, input }) => {
         const username = input.username.toLowerCase();
         try {
@@ -245,6 +246,13 @@ export const appRouter = router({
 
   store: router({
     locale: publicProcedure.query(async ({ ctx }) => resolveStoreLocale(ctx.req.headers)),
+    publicMerchant: publicProcedure.query(() => publicMerchant()),
+    discountPreview: publicProcedure.input(z.object({
+      code: z.string().trim().min(1).max(64), subtotal: z.number().finite().nonnegative(),
+    })).query(async ({input}) => {
+      const {code, amount} = await db.validateDiscountCode(input.code, input.subtotal);
+      return {code, amount};
+    }),
     siteSettings: publicProcedure.query(() => db.getSiteSettings()),
     categories: publicProcedure.query(async () => {
       return await db.getCategories();
@@ -540,7 +548,7 @@ export const appRouter = router({
         return db.createWalletWithdrawal(ctx.user!.id, input);
       }),
     createWalletTopup: protectedProcedure
-      .input(z.object({ amount: z.number().int().min(1_000).max(20_000_000) }))
+      .input(z.object({ acceptedTerms: z.literal(true), amount: z.number().int().min(1_000).max(20_000_000) }))
       .mutation(async ({ ctx, input }) => {
         await requireActiveAccount(ctx.user!.id);
         const topup = await db.createWalletTopup(ctx.user!.id, input.amount);
@@ -548,17 +556,17 @@ export const appRouter = router({
       }),
 
     checkout: publicProcedure
-      .input(z.object({
+      .input(z.object({ acceptedTerms: z.literal(true), reviewedTotal: z.number().finite().nonnegative().optional(),
         totalAmount: z.number(),
         internationalPricing: z.boolean().optional(),
         items: z.array(z.object({
           productId: z.number(),
-          quantity: z.number(),
+          quantity: z.number().int().positive(),
           price: z.number(),
           variantId: z.number().int().positive().optional(),
           attributes: z.string().optional(),
           fulfillmentMode: z.enum(["in_stock", "preorder"]).optional(),
-        })),
+        })).min(1),
         discountCode: z.string().trim().max(64).optional(),
         email: z.string().trim().email("Email nhận xác nhận không hợp lệ").optional(),
         paymentMethod: z.enum(["sepay_vietqr", "wallet_balance"]).optional(),
@@ -585,7 +593,7 @@ export const appRouter = router({
       }),
 
     quickCheckout: publicProcedure
-      .input(z.object({
+      .input(z.object({ acceptedTerms: z.literal(true), reviewedTotal: z.number().finite().nonnegative().optional(),
         item: z.object({ productId: z.number().int().positive(), quantity: z.number().int().positive().max(99), variantId: z.number().int().positive().optional(), attributes: z.string().max(255).optional(), fulfillmentMode: z.enum(["in_stock", "preorder"]).optional() }),
         internationalPricing: z.boolean().optional(),
         email: z.string().trim().email("Email nhận xác nhận không hợp lệ").optional(),
@@ -595,7 +603,7 @@ export const appRouter = router({
       .mutation(async ({ ctx, input }) => {
         const user = await resolveStoreUser(ctx);
         const customerEmail = input.email || user.email || undefined;
-        const order = await db.createOrder(user.id, { totalAmount: 0, customerEmail, internationalPricing: input.internationalPricing, items: [{ ...input.item, price: 0 }], shipping: input.shipping, clearCart: false });
+        const order = await db.createOrder(user.id, { totalAmount: 0, reviewedTotal: input.reviewedTotal, customerEmail, internationalPricing: input.internationalPricing, items: [{ ...input.item, price: 0 }], shipping: input.shipping, clearCart: false });
         if (input.paymentMethod === "wallet_balance") {
           const payment = await db.payOrderWithWalletBalance(user.id, order.orderId);
           return { ...order, ...payment, qrUrl: null, paymentFlow: "wallet_balance" as const };
@@ -610,7 +618,7 @@ export const appRouter = router({
     paypalAvailability: publicProcedure.query(() => ({ enabled: isPayPalConfigured(), mode: paypalMode })),
 
     paypalCreateOrder: publicProcedure
-      .input(z.object({
+      .input(z.object({ acceptedTerms: z.literal(true),
         item: z.object({ productId: z.number().int().positive(), quantity: z.number().int().positive().max(99), variantId: z.number().int().positive().optional(), attributes: z.string().max(255).optional() }),
         email: z.string().trim().email().optional(), amountUsd: z.number().positive().max(10_000), returnUrl: z.string().url(), cancelUrl: z.string().url(),
       }))

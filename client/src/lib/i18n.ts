@@ -4,7 +4,7 @@ export type Language = 'vi' | 'en';
 export const translations = {
   vi: {
     brandSubtitle: "Physical & Digital Hub",
-    announcement: "Miễn phí vận chuyển áo đấu toàn quốc đơn từ 500k — Tải file số & font chữ tự động 24/7 ngay sau khi thanh toán",
+    announcement: "Miễn phí giao hàng trong nước từ 3 sản phẩm — Tải file số & font chữ tự động 24/7 ngay sau khi thanh toán",
     home: "Trang chủ",
     allProducts: "Tất cả sản phẩm",
     physical: "Áo bóng đá",
@@ -81,7 +81,7 @@ export const translations = {
   },
   en: {
     brandSubtitle: "Physical & Digital Hub",
-    announcement: "Free national shipping on orders from 500k — Instant 24/7 automated digital & font downloads right after checkout",
+    announcement: "Free domestic shipping from 3 items — Instant 24/7 automated digital & font downloads right after checkout",
     home: "Home",
     allProducts: "All Products",
     physical: "Football Jerseys",
@@ -164,19 +164,7 @@ export function getClientLanguage(): Language {
   }
   const saved = shopStorage.getItem('dhl_lang_selected');
   if (saved === 'vi' || saved === 'en') return saved;
-  const detected = shopStorage.getItem('dhl_lang_detected');
-  if (detected === 'vi' || detected === 'en') return detected;
-  const browserLanguages = [...(navigator.languages || []), navigator.language].filter(Boolean).map(value => value.toLowerCase());
-  return browserLanguages.some(value => value === 'vi' || value.startsWith('vi-')) ? 'vi' : 'en';
-}
-
-export function setDetectedLanguage(language: Language) {
-  if (typeof window === 'undefined') return false;
-  const selected = shopStorage.getItem('dhl_lang_selected');
-  if (selected === 'vi' || selected === 'en') return false;
-  shopStorage.setItem('dhl_lang_detected', language);
-  window.dispatchEvent(new Event('dhlstores-language-detected'));
-  return true;
+  return 'vi';
 }
 
 export function setSelectedLanguage(language: Language) {

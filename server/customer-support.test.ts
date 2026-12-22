@@ -43,7 +43,7 @@ describe("customer feedback and support", () => {
     const publicCaller = appRouter.createCaller(createContext());
     await expect(publicCaller.feedback.submit({ visitorKey, displayName: "Khách thử", contact: "0900000000", topic: "suggestion", submission: { message: "Hãy thêm nhiều icon danh mục hơn." } })).rejects.toMatchObject({ code: "UNAUTHORIZED" });
     const username = `support_customer_${Date.now()}`;
-    const registered = await appRouter.createCaller(createContext()).auth.register({ username, password: "CustomerSupport#2026", email: `${username}@example.com`, name: "Khách thử" });
+    const registered = await appRouter.createCaller(createContext()).auth.register({ acceptedTerms: true, username, password: "CustomerSupport#2026", email: `${username}@example.com`, name: "Khách thử" });
     const customer = appRouter.createCaller(createContext(registered.user as TrpcContext["user"]));
     await expect(customer.feedback.submit({ visitorKey, displayName: "Khách thử", contact: "0900000000", topic: "suggestion", submission: { message: "Hãy thêm nhiều icon danh mục hơn." } })).resolves.toMatchObject({ success: true });
     const sent = await customer.support.send({ visitorKey, displayName: "Khách thử", submission: { message: "Tôi cần tư vấn nhanh về nameset." } });
@@ -65,7 +65,7 @@ describe("customer feedback and support", () => {
 
   it("chặn khách thường truy cập hộp thư quản trị", async () => {
     const username = `support_user_${Date.now()}`;
-    const user = await appRouter.createCaller(createContext()).auth.register({ username, password: "CustomerSupport#2026", email: `${username}@example.com`, name: "Khách thường" });
+    const user = await appRouter.createCaller(createContext()).auth.register({ acceptedTerms: true, username, password: "CustomerSupport#2026", email: `${username}@example.com`, name: "Khách thường" });
     const caller = appRouter.createCaller(createContext(user.user as TrpcContext["user"]));
     await expect(caller.operations.supportConversations()).rejects.toMatchObject({ code: "FORBIDDEN" });
   });

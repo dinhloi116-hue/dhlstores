@@ -58,7 +58,7 @@ describe("DHL Stores SKU order and customer tracking", () => {
     const product = await createPhysicalSkuSet(suffix);
     const variant = await createProductVariant({ productId: product.id, size: "L", color: "Trắng", sku: `${suffix}-L`, priceAdjustment: "0", stock: 1, isActive: true });
     const customer = appRouter.createCaller(createContext("user", 1));
-    const checkout = await customer.store.quickCheckout({
+    const checkout = await customer.store.quickCheckout({ acceptedTerms: true,
       item: { productId: product.id, variantId: variant!.id, quantity: 1, fulfillmentMode: "in_stock" },
       shipping: { name: "Khách kiểm thử", phone: "0900000000", address: "1 Đường Theo Dõi, Hà Nội", method: "pickup" },
     });
@@ -76,7 +76,7 @@ describe("DHL Stores SKU order and customer tracking", () => {
     const product = await createPhysicalSkuSet(suffix);
     const variant = await createProductVariant({ productId: product.id, size: "M", color: "Vàng", sku: `${suffix}-M`, priceAdjustment: "0", stock: 1, isActive: true });
     const customer = appRouter.createCaller(createContext("user", 1));
-    const checkout = await customer.store.quickCheckout({
+    const checkout = await customer.store.quickCheckout({ acceptedTerms: true,
       item: { productId: product.id, variantId: variant!.id, quantity: 1 },
       shipping: { name: "Khách kiểm thử", phone: "0900000000", address: "2 Đường Kiểm Thử, Hà Nội", method: "pickup" },
     });

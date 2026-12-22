@@ -102,7 +102,7 @@ describe("DHL Stores Digital Hub API & Checkout Flow", () => {
     expect(cart[0]?.productId).toBe(1);
 
     // Checkout
-    const checkoutRes = await caller.store.checkout({
+    const checkoutRes = await caller.store.checkout({ acceptedTerms: true,
       totalAmount: 250000,
       email: "digital.checkout@gmail.com",
       items: [
@@ -142,7 +142,7 @@ describe("DHL Stores Digital Hub API & Checkout Flow", () => {
   it("tops up wallet through SePay once and pays an order atomically from the balance", async () => {
     const caller = appRouter.createCaller(createMockContext());
     const before = Number((await caller.store.walletSummary()).balance);
-    const topup = await caller.store.createWalletTopup({ amount: 300000 });
+    const topup = await caller.store.createWalletTopup({ acceptedTerms: true, amount: 300000 });
     expect(topup.topupCode).toMatch(/^DHLW/);
     expect(topup.qrUrl).toContain(topup.topupCode);
 
@@ -151,7 +151,7 @@ describe("DHL Stores Digital Hub API & Checkout Flow", () => {
     await expect(confirmSePayPayment(webhook)).resolves.toEqual({ success: true, alreadyProcessed: true });
     expect(Number((await caller.store.walletSummary()).balance)).toBe(before + 300000);
 
-    const paidOrder = await caller.store.checkout({ totalAmount: 0, email: "wallet.digital@gmail.com", items: [{ productId: 1, quantity: 1, price: 0 }], paymentMethod: "wallet_balance" });
+    const paidOrder = await caller.store.checkout({ acceptedTerms: true, totalAmount: 0, email: "wallet.digital@gmail.com", items: [{ productId: 1, quantity: 1, price: 0 }], paymentMethod: "wallet_balance" });
     expect(paidOrder).toMatchObject({ paymentFlow: "wallet_balance", paymentStatus: "paid", paymentMethod: "wallet_balance" });
     const after = await caller.store.walletSummary();
     expect(Number(after.balance)).toBe(before + 300000 - paidOrder.totalAmount);
@@ -174,7 +174,7 @@ describe("DHL Stores Digital Hub API & Checkout Flow", () => {
       isActive: true,
     });
 
-    const checkout = await caller.store.checkout({
+    const checkout = await caller.store.checkout({ acceptedTerms: true,
       totalAmount: 999999,
       email: "price.digital@gmail.com",
       items: [{ productId: product!.id, quantity: 1, price: 999999 }],
@@ -185,7 +185,7 @@ describe("DHL Stores Digital Hub API & Checkout Flow", () => {
   it("creates a VietinBank SePay QR for a digital product and unlocks downloads after automatic reconciliation", async () => {
     const customerCtx = createMockContext();
     const customerCaller = appRouter.createCaller(customerCtx);
-    const directOrder = await customerCaller.store.quickCheckout({
+    const directOrder = await customerCaller.store.quickCheckout({ acceptedTerms: true,
       email: "direct.digital@gmail.com",
       item: { productId: 1, quantity: 1 },
     });
@@ -223,14 +223,16 @@ describe("DHL Stores Digital Hub API & Checkout Flow", () => {
     const variant = await createProductVariant({ productId: physical!.id, size: "L", color: "Đen", sku: `MIX-${suffix}`, priceAdjustment: "0", stock: 5, isActive: true });
     const digital = await createProduct({ name: `Tài nguyên số ${suffix}`, slug: `tai-nguyen-so-${suffix}`, description: "Kiểm thử đơn hỗn hợp", price: "2000", categoryId: 1, image: "generated:mixed-digital", stock: 0, featured: false, isActive: true });
 
-    const checkout = await caller.store.checkout({
+    const checkout = await caller.store.checkout({ acceptedTerms: true,
       totalAmount: 0,
       email: "mixed.digital@gmail.com",
       items: [{ productId: physical!.id, variantId: variant!.id, quantity: 1, price: 0 }, { productId: digital!.id, quantity: 1, price: 0 }],
       shipping: { name: "Nguyễn Văn Test", phone: "0900000000", address: "1 Đường Kiểm Thử, TP.HCM" },
     });
 
-    expect(checkout).toMatchObject({ totalAmount: 116800, shippingFee: 25000, paymentFlow: "manual_techcombank" });
+    // Only one digital item. The two-item discount applies to the shirt alone.
+    const mixedTotal = 100000 * 0.9 + 2000 + 25000;
+    expect(checkout).toMatchObject({ totalAmount: mixedTotal, shippingFee: 25000, paymentFlow: "manual_techcombank" });
     const order = (await caller.store.orders()).find(item => item.id === checkout.orderId);
     expect(order).toMatchObject({ shippingWeightGrams: 1100, shippingFee: "25000.00", hasPhysicalItems: true });
     expect(order?.items).toEqual(expect.arrayContaining([expect.objectContaining({ productId: physical!.id, weightGrams: 1100 }), expect.objectContaining({ productId: digital!.id, weightGrams: 0 })]));
@@ -239,7 +241,7 @@ describe("DHL Stores Digital Hub API & Checkout Flow", () => {
   it("does not return instant download links for a digital order after seven days", async () => {
     const ctx = createMockContext();
     const caller = appRouter.createCaller(ctx);
-    const checkout = await caller.store.checkout({ totalAmount: 0, email: "expired.second.digital@gmail.com", items: [{ productId: 3, quantity: 1, price: 0 }] });
+    const checkout = await caller.store.checkout({ acceptedTerms: true, totalAmount: 0, email: "expired.second.digital@gmail.com", items: [{ productId: 3, quantity: 1, price: 0 }] });
     await saveProductDownloadLink(3, "https://drive.google.com/file/d/limited-window/view");
     await confirmSePayPayment({ providerTransactionId: `sepay-window-${checkout.orderId}`, transferAmount: checkout.totalAmount, transferContent: `SEVQR ${checkout.orderCode}`, gateway: "VietinBank", paymentReference: "WINDOW-TEST" });
 
@@ -274,7 +276,7 @@ describe("DHL Stores Digital Hub API & Checkout Flow", () => {
     const variant = await createProductVariant({ productId: product!.id, size: "L", color: "Đỏ", sku: `TEST-${suffix}`, priceAdjustment: "5000", stock: 3, isActive: true });
 
     await caller.store.addToCart({ productId: product!.id, variantId: variant!.id, quantity: 1 });
-    const checkout = await caller.store.checkout({
+    const checkout = await caller.store.checkout({ acceptedTerms: true,
       totalAmount: 0,
       items: [{ productId: product!.id, variantId: variant!.id, quantity: 1, price: 0 }],
       shipping: { name: "Nguyễn Văn Test", phone: "0900000000", address: "1 Đường Kiểm Thử, TP.HCM" },
@@ -300,7 +302,7 @@ describe("DHL Stores Digital Hub API & Checkout Flow", () => {
     await replaceProductWholesaleTiers({ productId: product!.id, tiers: [{ minQuantity: 5, unitPrice: "80000" }, { minQuantity: 10, unitPrice: "70000" }] });
 
     await expect(caller.store.productWholesaleTiers({ productId: product!.id })).resolves.toEqual(expect.arrayContaining([expect.objectContaining({ minQuantity: 5, unitPrice: "80000.00" }), expect.objectContaining({ minQuantity: 10, unitPrice: "70000.00" })]));
-    const checkout = await caller.store.checkout({ totalAmount: 1, items: [{ productId: product!.id, variantId: variant!.id, quantity: 10, price: 1 }], shipping: { name: "Nguyễn Văn Test", phone: "0900000000", address: "1 Đường Kiểm Thử, TP.HCM" } });
+    const checkout = await caller.store.checkout({ acceptedTerms: true, totalAmount: 1, items: [{ productId: product!.id, variantId: variant!.id, quantity: 10, price: 1 }], shipping: { name: "Nguyễn Văn Test", phone: "0900000000", address: "1 Đường Kiểm Thử, TP.HCM" } });
 
     expect(checkout.totalAmount).toBe(675000);
     const order = (await caller.store.orders()).find(item => item.id === checkout.orderId);
@@ -316,7 +318,7 @@ describe("DHL Stores Digital Hub API & Checkout Flow", () => {
     const second = await createProductVariant({ productId: product!.id, size: "B", color: "Trắng", sku: `MULTI-B-${suffix}`, priceAdjustment: "0", costPrice: "25000", stock: 15, isActive: true });
     await replaceProductWholesaleTiers({ productId: product!.id, tiers: [{ minQuantity: 10, unitPrice: "90000" }, { minQuantity: 20, unitPrice: "80000" }] });
 
-    const checkout = await caller.store.checkout({ totalAmount: 1, items: [{ productId: product!.id, variantId: first!.id, quantity: 5, price: 1 }, { productId: product!.id, variantId: second!.id, quantity: 15, price: 1 }], shipping: { name: "Nguyễn Văn Test", phone: "0900000000", address: "1 Đường Kiểm Thử, TP.HCM" } });
+    const checkout = await caller.store.checkout({ acceptedTerms: true, totalAmount: 1, items: [{ productId: product!.id, variantId: first!.id, quantity: 5, price: 1 }, { productId: product!.id, variantId: second!.id, quantity: 15, price: 1 }], shipping: { name: "Nguyễn Văn Test", phone: "0900000000", address: "1 Đường Kiểm Thử, TP.HCM" } });
 
     expect(checkout.totalAmount).toBe(1_440_000);
     const order = (await caller.store.orders()).find(item => item.id === checkout.orderId);
@@ -328,7 +330,7 @@ describe("DHL Stores Digital Hub API & Checkout Flow", () => {
     const suffix = `stock-${Date.now().toString(36)}`;
     const product = await createProduct({ name: `Nameset ${suffix}`, slug: `nameset-${suffix}`, description: "Kiểm thử tồn kho", price: "100000", categoryId: 13, image: "generated:stock-cover", stock: 0, featured: false, isActive: true });
     const variant = await createProductVariant({ productId: product!.id, size: "Chuẩn", color: "Đen", sku: `STOCK-${suffix}`, priceAdjustment: "5000", stock: 0, isActive: true });
-    await expect(caller.store.checkout({ totalAmount: 0, items: [{ productId: product!.id, variantId: variant!.id, quantity: 1, price: 0, fulfillmentMode: "in_stock" }], shipping: { name: "Nguyễn Văn Test", phone: "0900000000", address: "1 Đường Kiểm Thử, TP.HCM" } })).resolves.toMatchObject({ success: true });
+    await expect(caller.store.checkout({ acceptedTerms: true, totalAmount: 0, items: [{ productId: product!.id, variantId: variant!.id, quantity: 1, price: 0, fulfillmentMode: "in_stock" }], shipping: { name: "Nguyễn Văn Test", phone: "0900000000", address: "1 Đường Kiểm Thử, TP.HCM" } })).resolves.toMatchObject({ success: true });
   });
 
   it("adds multiple physical SKUs to cart together without applying admin stock limits", async () => {
@@ -379,7 +381,7 @@ describe("DHL Stores Digital Hub API & Checkout Flow", () => {
   it("cancels an expired QR order and rejects a later matching payment", async () => {
     const ctx = createMockContext();
     const caller = appRouter.createCaller(ctx);
-    const checkout = await caller.store.checkout({ totalAmount: 0, email: "expired.digital@gmail.com", items: [{ productId: 2, quantity: 1, price: 0 }] });
+    const checkout = await caller.store.checkout({ acceptedTerms: true, totalAmount: 0, email: "expired.digital@gmail.com", items: [{ productId: 2, quantity: 1, price: 0 }] });
 
     const cancelled = await caller.store.cancelPendingOrder({ orderId: checkout.orderId });
     expect(cancelled).toEqual({ success: true, cancelled: true });
@@ -394,21 +396,21 @@ describe("DHL Stores Digital Hub API & Checkout Flow", () => {
     const guestToken = `a${Date.now().toString(16)}${"c".repeat(32)}`.slice(0, 48);
     const caller = appRouter.createCaller(createGuestContext(guestToken));
 
-    const withoutEmail = await caller.store.checkout({ totalAmount: 0, items: [{ productId: 2, quantity: 1, price: 0 }] });
-    const withEmail = await caller.store.checkout({ totalAmount: 0, email: "  guest.order@gmail.com  ", items: [{ productId: 2, quantity: 1, price: 0 }] });
+    const withoutEmail = await caller.store.checkout({ acceptedTerms: true, totalAmount: 0, items: [{ productId: 2, quantity: 1, price: 0 }] });
+    const withEmail = await caller.store.checkout({ acceptedTerms: true, totalAmount: 0, email: "  guest.order@gmail.com  ", items: [{ productId: 2, quantity: 1, price: 0 }] });
     const guest = await getOrCreateGuestUser(guestToken);
     const orders = await getOrders(guest.id);
 
     expect(orders.find(item => item.id === withoutEmail.orderId)).toMatchObject({ customerEmail: null, paymentStatus: "pending", confirmationEmailSentAt: null });
     expect(orders.find(item => item.id === withEmail.orderId)).toMatchObject({ customerEmail: "guest.order@gmail.com", paymentStatus: "pending", confirmationEmailSentAt: null });
-    await expect(caller.store.quickCheckout({ item: { productId: 2, quantity: 1 } })).resolves.toMatchObject({ success: true, paymentFlow: "sepay_vietinbank", hasPhysicalItems: false });
+    await expect(caller.store.quickCheckout({ acceptedTerms: true, item: { productId: 2, quantity: 1 } })).resolves.toMatchObject({ success: true, paymentFlow: "sepay_vietinbank", hasPhysicalItems: false });
   });
 
   it("sends one paid-order confirmation through SePay with order details and never on pending", async () => {
     const resend = mockResend();
     const guestToken = `d${Date.now().toString(16)}${"e".repeat(32)}`.slice(0, 48);
     const caller = appRouter.createCaller(createGuestContext(guestToken));
-    const checkout = await caller.store.quickCheckout({ email: "paid.guest@gmail.com", item: { productId: 1, quantity: 1 } });
+    const checkout = await caller.store.quickCheckout({ acceptedTerms: true, email: "paid.guest@gmail.com", item: { productId: 1, quantity: 1 } });
 
     expect(resend.fetchMock).not.toHaveBeenCalled();
     await expect(confirmSePayPayment({ providerTransactionId: `email-sepay-${checkout.orderId}`, transferAmount: checkout.totalAmount, transferContent: `SEVQR ${checkout.orderCode}`, gateway: "VietinBank", paymentReference: `EMAIL-SEPAY-${checkout.orderId}` })).resolves.toEqual({ success: true });
@@ -441,7 +443,7 @@ describe("DHL Stores Digital Hub API & Checkout Flow", () => {
     const suffix = `email-manual-${Date.now().toString(36)}`;
     const product = await createProduct({ name: `Áo xác nhận email ${suffix}`, slug: `ao-xac-nhan-email-${suffix}`, description: "Fixture email", price: "120000", categoryId: 11, image: "generated:email-manual", stock: 3, featured: false, isActive: true });
     const caller = appRouter.createCaller(createMockContext());
-    const checkout = await caller.store.checkout({ totalAmount: 0, email: "manual.guest@example.com", items: [{ productId: product!.id, quantity: 1, price: 0 }], shipping: { name: "Nguyễn Khách Email", phone: "0901234567", address: "123 Đường Email, Huế", note: "Gọi trước khi giao" } });
+    const checkout = await caller.store.checkout({ acceptedTerms: true, totalAmount: 0, email: "manual.guest@example.com", items: [{ productId: product!.id, quantity: 1, price: 0 }], shipping: { name: "Nguyễn Khách Email", phone: "0901234567", address: "123 Đường Email, Huế", note: "Gọi trước khi giao" } });
 
     await expect(confirmManualPayment(checkout.orderId, 1)).resolves.toMatchObject({ success: true, paymentStatus: "paid" });
     expect(resend.fetchMock).toHaveBeenCalledTimes(1);
@@ -459,7 +461,7 @@ describe("DHL Stores Digital Hub API & Checkout Flow", () => {
     const resend = mockResend(500);
     const guestToken = `f${Date.now().toString(16)}${"1".repeat(32)}`.slice(0, 48);
     const caller = appRouter.createCaller(createGuestContext(guestToken));
-    const checkout = await caller.store.quickCheckout({ email: "retry.guest@gmail.com", item: { productId: 1, quantity: 1 } });
+    const checkout = await caller.store.quickCheckout({ acceptedTerms: true, email: "retry.guest@gmail.com", item: { productId: 1, quantity: 1 } });
     const webhook = { providerTransactionId: `email-retry-${checkout.orderId}`, transferAmount: checkout.totalAmount, transferContent: `SEVQR ${checkout.orderCode}`, gateway: "VietinBank", paymentReference: `EMAIL-RETRY-${checkout.orderId}` };
 
     await expect(confirmSePayPayment(webhook)).resolves.toEqual({ success: true });
@@ -480,7 +482,7 @@ describe("DHL Stores Digital Hub API & Checkout Flow", () => {
     const resend = mockResend();
     const guestToken = `${Date.now().toString(16)}${"a".repeat(40)}`.slice(0, 48);
     const caller = appRouter.createCaller(createGuestContext(guestToken));
-    const checkout = await caller.store.quickCheckout({ email: "history.old@gmail.com", item: { productId: 1, quantity: 1 } });
+    const checkout = await caller.store.quickCheckout({ acceptedTerms: true, email: "history.old@gmail.com", item: { productId: 1, quantity: 1 } });
     await confirmSePayPayment({ providerTransactionId: `history-${checkout.orderId}`, transferAmount: checkout.totalAmount, transferContent: `SEVQR ${checkout.orderCode}`, gateway: "VietinBank", paymentReference: `HISTORY-${checkout.orderId}` });
     const guest = await getOrCreateGuestUser(guestToken);
 

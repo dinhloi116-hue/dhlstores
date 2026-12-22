@@ -1,3 +1,4 @@
+import { Consent, StorePolicies } from "./StorePolicies";
 import { digitalOffer, orderSavings } from "../../../shared/store-promotions";
 import { shopStorage } from "@/lib/shopStorage";
 import { ShopContacts } from "@/components/ShopContacts";
@@ -7,7 +8,7 @@ import { Link, useLocation, useSearch } from "wouter";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { startLogin } from "@/const";
 import { trpc } from "@/lib/trpc";
-import { translations, getClientLanguage, Language, setDetectedLanguage, setSelectedLanguage } from "@/lib/i18n";
+import { translations, getClientLanguage, Language, setSelectedLanguage } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
@@ -45,7 +46,8 @@ export default function StoreLayout({ children, hideCart = false }: { children: 
     retry: 1,
   });
   const siteSettingsQuery = trpc.store.siteSettings.useQuery();
-  const localeQuery = trpc.store.locale.useQuery(undefined, { staleTime: 24 * 60 * 60 * 1_000, retry: false });
+  const [acceptedAccount, setAcceptedAccount] = useState(false);
+  useEffect(() => setAcceptedAccount(false), [authMode, authDialogOpen, showLegacyAuth]);
   const notificationOrdersQuery = trpc.store.myOrders.useQuery(undefined, { enabled: isAuthenticated, staleTime: 20_000, refetchInterval: isAuthenticated ? 30_000 : false });
   const attentionOrderCount = (notificationOrdersQuery.data || []).filter(order => order.paymentStatus === "pending" || order.status === "processing" || order.status === "shipping").length;
 
@@ -57,13 +59,6 @@ export default function StoreLayout({ children, hideCart = false }: { children: 
 	    return () => window.removeEventListener('dhlstores-language-detected', syncLanguage);
 	  }, []);
 	  useEffect(() => {
-	    const serverLocale = localeQuery.data;
-	    const shouldUseServerLocale = serverLocale && (serverLocale.source !== "fallback" || getClientLanguage() === "en");
-	    if (shouldUseServerLocale && setDetectedLanguage(serverLocale.locale)) {
-	      setLang(localeQuery.data.locale);
-	    }
-	  }, [localeQuery.data?.locale]);
-  useEffect(() => {
     document.documentElement.lang = lang;
     if (location.startsWith("/product") || location.startsWith("/products/")) return;
     const isEnglish = lang === "en";
@@ -224,7 +219,8 @@ export default function StoreLayout({ children, hideCart = false }: { children: 
         toast.error(lang === 'vi' ? 'Xác nhận mật khẩu chưa khớp' : 'Password confirmation does not match');
         return;
       }
-      localRegisterMutation.mutate({ username: authForm.username, password: authForm.password, email: authForm.email, name: authForm.name || undefined });
+      if (!acceptedAccount) return;
+      localRegisterMutation.mutate({ acceptedTerms: true, username: authForm.username, password: authForm.password, email: authForm.email, name: authForm.name || undefined });
       return;
     }
     localLoginMutation.mutate({ username: authForm.username, password: authForm.password });
@@ -532,7 +528,8 @@ export default function StoreLayout({ children, hideCart = false }: { children: 
               {authMode === 'signup' && <input value={authForm.confirmPassword} onChange={event => setAuthForm(value => ({ ...value, confirmPassword: event.target.value }))} type="password" placeholder={lang === 'vi' ? 'Nhập lại mật khẩu' : 'Confirm password'} autoComplete="new-password" required minLength={10} maxLength={128} className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100" />}
             </div>
             <p className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs leading-relaxed text-slate-600">{lang === 'vi' ? 'Tên đăng nhập chỉ dùng chữ cái, số và dấu gạch dưới. Mật khẩu được băm an toàn; sau khi tạo tài khoản, bạn có thể liên kết email trong mục Tài khoản.' : 'Usernames use letters, numbers and underscores. Passwords are stored only as secure hashes; you can link an email later from Account.'}</p>
-            <Button type="submit" disabled={localLoginMutation.isPending || localRegisterMutation.isPending} className="w-full bg-rose-500 hover:bg-rose-600 text-white font-black py-5">
+            {authMode === "signup" && <Consent account vi={lang === "vi"} checked={acceptedAccount} onChange={setAcceptedAccount}/>}
+            <Button type="submit" disabled={(authMode === "signup" && !acceptedAccount) || localLoginMutation.isPending || localRegisterMutation.isPending} className="w-full bg-rose-500 hover:bg-rose-600 text-white font-black py-5">
               {localLoginMutation.isPending || localRegisterMutation.isPending ? (lang === 'vi' ? 'ĐANG XỬ LÝ...' : 'PLEASE WAIT...') : authMode === 'signin' ? (lang === 'vi' ? 'ĐĂNG NHẬP' : 'SIGN IN') : (lang === 'vi' ? 'TẠO TÀI KHOẢN' : 'CREATE ACCOUNT')}
             </Button>
             <button type="button" onClick={() => startLogin()} className="w-full text-center text-xs font-bold text-slate-500 underline-offset-4 hover:text-blue-700 hover:underline">{lang === 'vi' ? 'Hoặc tiếp tục với tài khoản Manus' : 'Or continue with your Manus account'}</button>
@@ -574,6 +571,7 @@ export default function StoreLayout({ children, hideCart = false }: { children: 
             <CustomerContactHub />
           </div>
         </div>
+        <StorePolicies />
       </footer>
     </div>
   );

@@ -2564,6 +2564,7 @@ export async function clearCart(userId: number) {
 }
 
 export async function createOrder(userId: number, data: {
+  reviewedTotal?: number;
   totalAmount: number;
   paypalAmountUsd?: number;
   paypalMode?: "live" | "sandbox";
@@ -2638,6 +2639,10 @@ export async function createOrder(userId: number, data: {
   const verifiedTotal = data.paypalAmountUsd !== undefined
     ? Number(data.paypalAmountUsd) * 2
     : Math.max(0, productSubtotal - totalDiscountAmount) + shipping.fee;
+  // Reject a price/discount change before inserting an order or modifying the cart.
+  if (data.reviewedTotal !== undefined && data.reviewedTotal.toFixed(2) !== verifiedTotal.toFixed(2)) {
+    throw new Error("Tổng tiền đã thay đổi. Vui lòng tải lại và kiểm tra đơn trước khi xác nhận.");
+  }
   const connection = await getDb();
   if (connection) {
     return connection.transaction(async transaction => {

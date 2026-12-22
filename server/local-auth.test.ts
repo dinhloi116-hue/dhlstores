@@ -22,7 +22,7 @@ describe("local account authentication", () => {
     const username = `local_${Date.now()}`;
     const email = `${username}@example.com`;
     const { ctx, cookies } = createContext();
-    const result = await appRouter.createCaller(ctx).auth.register({ username, password: "SafePassword#2026", email, name: "Khách DHL" });
+    const result = await appRouter.createCaller(ctx).auth.register({ acceptedTerms: true, username, password: "SafePassword#2026", email, name: "Khách DHL" });
 
     expect(result.user).toMatchObject({ username, loginMethod: "local", email, role: "user" });
     expect(result.user).not.toHaveProperty("passwordHash");
@@ -38,7 +38,7 @@ describe("local account authentication", () => {
     const username = `signin_${Date.now()}`;
     const password = "AnotherSafePassword#2026";
     const registration = createContext();
-    const registered = await appRouter.createCaller(registration.ctx).auth.register({ username, password, email: `${username}@example.com` });
+    const registered = await appRouter.createCaller(registration.ctx).auth.register({ acceptedTerms: true, username, password, email: `${username}@example.com` });
 
     const signedIn = createContext();
     await expect(appRouter.createCaller(signedIn.ctx).auth.login({ username, password })).resolves.toMatchObject({ user: { username } });
@@ -58,8 +58,8 @@ describe("local account authentication", () => {
     const first = `email_first_${Date.now()}`;
     const second = `email_second_${Date.now()}`;
     const email = `${first}@example.com`;
-    await appRouter.createCaller(createContext().ctx).auth.register({ username: first, password: "EmailSafePassword#2026", email: email.toUpperCase() });
-    await expect(appRouter.createCaller(createContext().ctx).auth.register({ username: second, password: "EmailSafePassword#2026", email })).rejects.toMatchObject({ message: "Email này đã được sử dụng cho một tài khoản khác" });
-    await expect(appRouter.createCaller(createContext().ctx).auth.register({ username: `missing_${Date.now()}`, password: "EmailSafePassword#2026" } as never)).rejects.toBeDefined();
+    await appRouter.createCaller(createContext().ctx).auth.register({ acceptedTerms: true, username: first, password: "EmailSafePassword#2026", email: email.toUpperCase() });
+    await expect(appRouter.createCaller(createContext().ctx).auth.register({ acceptedTerms: true, username: second, password: "EmailSafePassword#2026", email })).rejects.toMatchObject({ message: "Email này đã được sử dụng cho một tài khoản khác" });
+    await expect(appRouter.createCaller(createContext().ctx).auth.register({ acceptedTerms: true, username: `missing_${Date.now()}`, password: "EmailSafePassword#2026" } as never)).rejects.toBeDefined();
   });
 });

@@ -1,3 +1,4 @@
+import { policies } from "../../shared/policies";
 import { mu0708Listing, mu0708Slug } from "../../shared/mu-0708-ucl-home-listing";
 import { manCityCupListing, manCityCupSlug } from "../../shared/man-city-2627-cup-listing";
 import { romaListing, romaSlug } from "../../shared/roma-2627-home-listing";
@@ -6,7 +7,7 @@ import { franceListing, franceSlug } from "../../shared/france-wc26-listing";
 import { productShareImage, retroSlug } from "../../shared/product-share";
 import { catalogPaths, catalogSeo } from "../../shared/catalog-seo";
 const origin = "https://dhlstores.com";
-const cataloguePaths = ["/", ...catalogPaths, "/product/thanh-ly", "/tools"];
+const cataloguePaths = ["/", ...catalogPaths, "/product/thanh-ly", "/tools", ...policies.map(([path]) => path)];
 
 function markupEscape(value: string) {
   return value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;")

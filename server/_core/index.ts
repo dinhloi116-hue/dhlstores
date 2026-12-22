@@ -1,3 +1,4 @@
+import { registerStorePolicies } from "../store-policies";
 import { publishMu0708UclHome } from "../migrations/mu-0708-ucl-home";
 import { publishManCity2627Cup } from "../migrations/man-city-2627-cup";
 import { publishRoma2627Home } from "../migrations/roma-2627-home";
@@ -199,6 +200,7 @@ async function startServer() {
   );
   // Preserve legacy wholesale links with a real HTTP 301 before the SPA fallback.
   app.get(/^\/wholesale\/?$/, (_req, res) => res.redirect(301, "/products"));
+  registerStorePolicies(app);
   app.get("/sitemap.xml", async (_req, res) => {
     try {
       const xml = buildSitemapXml(await getPublicProductSlugs());
