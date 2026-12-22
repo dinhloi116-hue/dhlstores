@@ -4,6 +4,7 @@ import { RetroLS } from "@/components/RetroLS";
 import { digitalOffer, digitalTotal } from "../../../shared/store-promotions";
 import { ShopContacts } from "@/components/ShopContacts";
 import NamesetOrder from "@/components/NamesetOrder";
+import { romaListing, romaSlug } from "@shared/roma-2627-home-listing";
 import { chivasListing, chivasSlug } from "@shared/chivas-2627-ddm-listing";
 import { franceListing, franceSlug } from "@shared/france-wc26-listing";
 import { germanyLegendsListing, germanyLegendsPlayers, germanyLegendsSlug, germanyLegendsUrl } from "@shared/germany-legends-listing";
@@ -149,7 +150,7 @@ export default function ProductDetail() {
   const product = productQuery.data;
   const productName = product ? catalogName(product, lang) : "";
   const chivasPage = product?.slug === chivasSlug ? chivasListing[lang] : undefined;
-  const fontPage = product?.slug === franceSlug ? franceListing[lang] : chivasPage;
+  const fontPage = product?.slug === franceSlug ? franceListing[lang] : product?.slug === romaSlug ? romaListing[lang] : chivasPage;
   const germanyListing = product?.slug === germanyLegendsSlug ? germanyLegendsListing[lang] : undefined;
   const productDescription = product ? catalogDescription(product, lang).replace("qua Zalo.", "qua Zalo hoặc WhatsApp.").replace("via Zalo.", "via Zalo or WhatsApp.") : "";
   const productSpecs = product ? (lang === "en" ? englishPrices(product.specsEn || product.specs || "") : product.specs) : "";

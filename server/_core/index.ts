@@ -1,3 +1,4 @@
+import { publishRoma2627Home } from "../migrations/roma-2627-home";
 import { publishChivas2627Ddm } from "../migrations/chivas-2627-ddm";
 import { publishArgentina2026Home } from "../migrations/argentina-2026-home-nw";
 import { publishFranceHome } from "../migrations/france-wc26-home";
@@ -64,6 +65,7 @@ async function startServer() {
   await publishMilan0607().catch(()=>console.error("Milan 0607 catalog update failed"));
   await publishRetroLS().catch(()=>console.error("Retro LS catalog update failed"));
   await publishFranceHome().catch(()=>console.error("France Home catalog update failed"));
+  await publishRoma2627Home().catch(()=>console.error("AS Roma 2026-27 catalog update failed"));
   await publishChivas2627Ddm().catch(()=>console.error("Chivas 2026-27 catalog update failed"));
   await publishArgentina2026Home().catch(()=>console.error("Argentina Home catalog update failed"));
   await publishBayernAway2627().catch(()=>console.error("Bayern Away catalog update failed"));
