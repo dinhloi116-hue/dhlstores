@@ -18,8 +18,9 @@ import { getClientLanguage } from "@/lib/i18n";
 
 export function StorePolicies() {
   const { data } = trpc.store.publicMerchant.useQuery(undefined, {
-    staleTime: 300_000,
+    staleTime: 30_000,
   });
+  const email = data?.supportEmail || publicStore.supportEmail;
   return (
     <div
       lang="vi"
@@ -27,7 +28,7 @@ export function StorePolicies() {
     >
       <div className="space-y-1 leading-relaxed [overflow-wrap:anywhere]">
         <h2 className="font-bold text-slate-950">{publicStore.name}</h2>
-        {data?.representative && <p>Chủ hộ · {data.representative}</p>}
+        <p>Chủ hộ · {data?.representative || publicStore.representative}</p>
         <p>{publicStore.address}</p>
         {data?.taxId && <p>Mã số thuế · {data.taxId}</p>}
         {data?.issuedOn && <p>Ngày cấp · {data.issuedOn}</p>}
@@ -38,7 +39,10 @@ export function StorePolicies() {
             0963 898 871
           </a>
         </p>
-        {data?.supportEmail && <p>Email · {data.supportEmail}</p>}
+        <p>
+          Email hỗ trợ ·{" "}
+          <a className="text-blue-800 underline" href={`mailto:${email}`}>{email}</a>
+        </p>
       </div>
       <nav aria-label="Chính sách cửa hàng">
         <h2 className="mb-2 font-bold text-slate-950">Chính sách cửa hàng</h2>

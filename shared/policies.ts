@@ -20,5 +20,7 @@ export const downloadNotice =
 export const supportNumber = "0963898871";
 export const publicStore = {
   name: "Hộ kinh doanh Tạp Hóa Quỳnh Lợi",
+  representative: "Đinh Hoàng Lợi",
+  supportEmail: "dinhloi116@gmail.com",
   address: "Thôn An Đình, xã Hưng Hà, tỉnh Hưng Yên",
 };

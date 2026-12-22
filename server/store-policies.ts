@@ -9,15 +9,27 @@ import {
 } from "../shared/policies";
 
 // Only fields explicitly approved for publication. Never use identity, bank or login data.
-export function publicMerchant() {
+export function publicMerchant(publishedTaxId?: string) {
   return {
     ...publicStore,
-    representative: process.env.DHL_PUBLIC_REPRESENTATIVE?.trim() || "",
-    taxId: process.env.DHL_PUBLIC_TAX_ID?.trim() || "",
+    representative: process.env.DHL_PUBLIC_REPRESENTATIVE?.trim() || publicStore.representative,
+    taxId: publishedTaxId ?? process.env.DHL_PUBLIC_TAX_ID?.trim() ?? "",
     issuedOn: process.env.DHL_PUBLIC_ISSUED_ON?.trim() || "",
     issuedBy: process.env.DHL_PUBLIC_ISSUED_BY?.trim() || "",
-    supportEmail: process.env.DHL_PUBLIC_SUPPORT_EMAIL?.trim() || "",
+    supportEmail: process.env.DHL_PUBLIC_SUPPORT_EMAIL?.trim() || publicStore.supportEmail,
   };
+}
+
+// Load only the value intentionally published by the owner. Do not pass
+// the full settings object into the article template or the public endpoint.
+export async function loadPublicMerchant() {
+  try {
+    const { getSiteSettings } = await import("./db");
+    const settings = await getSiteSettings();
+    return publicMerchant(settings.public_merchant_tax_id);
+  } catch {
+    return publicMerchant();
+  }
 }
 
 type Section = [string, ...string[]];
@@ -193,8 +205,12 @@ function esc(s: string) {
     .replaceAll("'", "&#39;");
 }
 
-export function policyHtml([url, title]: (typeof policies)[number]) {
-  const store = publicMerchant();
+export function policyHtml(
+  [url, title]: (typeof policies)[number],
+  store = publicMerchant(),
+) {
+  const email = esc(store.supportEmail);
+  const mailLink = '<a href="mailto:' + email + '">' + email + '</a>';
   const info = [
     store.name,
     store.address,
@@ -202,7 +218,6 @@ export function policyHtml([url, title]: (typeof policies)[number]) {
     store.taxId && "Mã số thuế · " + store.taxId,
     store.issuedOn && "Ngày cấp · " + store.issuedOn,
     store.issuedBy && "Nơi cấp · " + store.issuedBy,
-    store.supportEmail,
   ].filter(Boolean);
   const nav = policies
     .map(
@@ -241,15 +256,16 @@ h1,h2{line-height:1.25;letter-spacing:-.02em;color:#10243c}h1{font-size:clamp(26
 @media print{@page{size:A4;margin:20mm 15mm 20mm 25mm}body{background:white;font:13pt/1.4 "Times New Roman",serif}header,nav,aside{display:none}main,article,footer{display:block;padding:0;border:0}h1,h2{break-after:avoid}footer{break-inside:avoid;margin-top:14pt}}
 </style></head><body><header><div><a href="/">DHL STORES</a><a href="/products">Sản phẩm</a><a href="/orders">Đơn hàng</a><a href="/account#downloads">File đã mua</a></div></header>
 <main><article><small>CHÍNH SÁCH CỬA HÀNG</small><h1>${esc(title)}</h1>${body}
-<aside><strong>Liên hệ hỗ trợ</strong><a href="tel:+84963898871">0963 898 871</a><a href="https://zalo.me/${supportNumber}">Zalo</a><a href="https://wa.me/84963898871">WhatsApp</a></aside></article>
+<aside><strong>Liên hệ hỗ trợ</strong><a href="tel:+84963898871">0963 898 871</a><a href="https://zalo.me/${supportNumber}">Zalo</a><a href="https://wa.me/84963898871">WhatsApp</a>${mailLink}</aside></article>
 <nav aria-label="Chính sách cửa hàng"><strong>Chính sách cửa hàng</strong>${nav}</nav></main>
-<footer>${info.map((s) => "<div>" + esc(s) + "</div>").join("")}<div>Điện thoại · 0963 898 871</div></footer></body></html>`;
+<footer>${info.map((s) => "<div>" + esc(s) + "</div>").join("")}<div>Điện thoại · 0963 898 871</div><div>Email hỗ trợ · ${mailLink}</div></footer></body></html>`;
 }
 
 export function registerStorePolicies(app: Express) {
   for (const page of policies) {
-    app.get(page[0], (_req, res) =>
-      res.set("Cache-Control", "no-cache").type("html").send(policyHtml(page)),
-    );
+    app.get(page[0], async (_req, res) => {
+      const merchant = await loadPublicMerchant();
+      res.set("Cache-Control", "no-cache").type("html").send(policyHtml(page, merchant));
+    });
   }
 }

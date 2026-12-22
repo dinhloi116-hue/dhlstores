@@ -39,6 +39,8 @@ describe("public policies and transaction review", () => {
         expect(res.status).toBe(200);
         const html = await res.text();
         expect(html).toContain('<html lang="vi">');
+        expect(html).toContain("Chủ hộ · Đinh Hoàng Lợi");
+        expect(html).toContain('href="mailto:dinhloi116@gmail.com"');
         expect(html).toContain("<h1>" + title + "</h1>");
         expect(html).toContain('href="https://dhlstores.com' + path + '"');
         expect(xml).toContain("<loc>https://dhlstores.com" + path + "</loc>");
@@ -63,6 +65,28 @@ describe("public policies and transaction review", () => {
     } finally {
       vi.unstubAllEnvs();
     }
+  });
+  it("lets only the owner publish or hide the merchant ID, retaining a leading zero", async () => {
+    const owner = appRouter.createCaller({
+      user: { role: "owner", id: 4 },
+      req: { protocol: "https", headers: {} },
+      res: {},
+    } as unknown as TrpcContext);
+    const input = { publishedValue: "0".repeat(12), confirmed: true as const };
+    await expect(caller.operations.setPublicMerchantTaxId(input)).rejects.toThrow();
+    await expect(owner.operations.setPublicMerchantTaxId({ ...input, confirmed: false as unknown as true })).rejects.toThrow();
+    await expect(owner.operations.setPublicMerchantTaxId({ ...input, publishedValue: "<img>" })).rejects.toThrow();
+    try {
+      await owner.operations.setPublicMerchantTaxId(input);
+      const saved = await caller.store.publicMerchant();
+      expect(saved.taxId).toEqual(input.publishedValue);
+      for (const page of policies) {
+        expect(policyHtml(page, saved)).toContain("Mã số thuế · " + input.publishedValue);
+      }
+    } finally {
+      await owner.operations.setPublicMerchantTaxId({ ...input, publishedValue: "" });
+    }
+    expect((await caller.store.publicMerchant()).taxId).toBe("");
   });
   it("respects explicit EN but defaults new visitors to Vietnamese", () => {
     const data = new Map([["dhl_lang_detected", "en"]]);

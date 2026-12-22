@@ -1,4 +1,4 @@
-import { publicMerchant } from "./store-policies";
+import { loadPublicMerchant } from "./store-policies";
 import { digitalTotal } from "../shared/store-promotions";
 import { COOKIE_NAME } from "@shared/const";
 import { getSessionCookieOptions } from "./_core/cookies";
@@ -233,6 +233,17 @@ export const appRouter = router({
     inventoryMovements: catalogProcedure.query(() => db.getInventoryMovements()),
     bulkSetInventory: catalogProcedure.input(z.object({ changes: z.array(z.object({ target: z.enum(["product", "variant"]), id: z.number().int().positive(), stock: z.number().int().min(0).max(999_999) })).min(1).max(100), reason: z.string().trim().min(3).max(255) })).mutation(({ ctx, input }) => db.bulkSetInventory({ ...input, performedByUserId: ctx.user!.id })),
     siteSettings: ownerProcedure.query(() => db.getSiteSettings()),
+    setPublicMerchantTaxId: ownerProcedure
+      .input(z.object({
+        publishedValue: z.string().trim().regex(/^(?:[0-9]{10}|[0-9]{12}|[0-9]{10}-[0-9]{3})?$/, "Kiểm tra lại định dạng mã số thuế."),
+        confirmed: z.literal(true),
+      }))
+      .mutation(async ({ ctx, input }) => {
+        if (process.env.NODE_ENV === "production" && !(await db.getDb())) {
+          throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: "Chưa thể lưu thay đổi. Hãy thử lại sau." });
+        }
+        return db.saveSiteSettings({ public_merchant_tax_id: input.publishedValue }, ctx.user!.id);
+      }),
     uploadWithdrawalQr: ownerProcedure.input(z.object({ fileName: z.string().trim().min(1).max(255), mimeType: z.enum(["image/jpeg", "image/png", "image/webp"]), base64: z.string().min(1) })).mutation(async ({ ctx, input }) => {
       const buffer = Buffer.from(input.base64, "base64");
       if (buffer.length === 0 || buffer.length > 5 * 1024 * 1024) throw new TRPCError({ code: "BAD_REQUEST", message: "Mã QR phải là ảnh tối đa 5 MB" });
@@ -246,7 +257,7 @@ export const appRouter = router({
 
   store: router({
     locale: publicProcedure.query(async ({ ctx }) => resolveStoreLocale(ctx.req.headers)),
-    publicMerchant: publicProcedure.query(() => publicMerchant()),
+    publicMerchant: publicProcedure.query(() => loadPublicMerchant()),
     discountPreview: publicProcedure.input(z.object({
       code: z.string().trim().min(1).max(64), subtotal: z.number().finite().nonnegative(),
     })).query(async ({input}) => {
