@@ -1,3 +1,4 @@
+import { publishMu0708UclHome } from "../migrations/mu-0708-ucl-home";
 import { publishManCity2627Cup } from "../migrations/man-city-2627-cup";
 import { publishRoma2627Home } from "../migrations/roma-2627-home";
 import { publishChivas2627Ddm } from "../migrations/chivas-2627-ddm";
@@ -66,6 +67,7 @@ async function startServer() {
   await publishMilan0607().catch(()=>console.error("Milan 0607 catalog update failed"));
   await publishRetroLS().catch(()=>console.error("Retro LS catalog update failed"));
   await publishFranceHome().catch(()=>console.error("France Home catalog update failed"));
+  await publishMu0708UclHome().catch(()=>console.error("Man United 2007-08 UCL Home catalog update failed"));
   await publishManCity2627Cup().catch(()=>console.error("Man City 2026-27 Cup catalog update failed"));
   await publishRoma2627Home().catch(()=>console.error("AS Roma 2026-27 catalog update failed"));
   await publishChivas2627Ddm().catch(()=>console.error("Chivas 2026-27 catalog update failed"));

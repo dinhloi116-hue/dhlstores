@@ -4,6 +4,7 @@ import { RetroLS } from "@/components/RetroLS";
 import { digitalOffer, digitalTotal } from "../../../shared/store-promotions";
 import { ShopContacts } from "@/components/ShopContacts";
 import NamesetOrder from "@/components/NamesetOrder";
+import { mu0708Listing, mu0708Slug } from "@shared/mu-0708-ucl-home-listing";
 import { manCityCupListing, manCityCupSlug } from "@shared/man-city-2627-cup-listing";
 import { romaListing, romaSlug } from "@shared/roma-2627-home-listing";
 import { chivasListing, chivasSlug } from "@shared/chivas-2627-ddm-listing";
@@ -151,7 +152,7 @@ export default function ProductDetail() {
   const product = productQuery.data;
   const productName = product ? catalogName(product, lang) : "";
   const chivasPage = product?.slug === chivasSlug ? chivasListing[lang] : undefined;
-  const fontPage = product?.slug === franceSlug ? franceListing[lang] : product?.slug === romaSlug ? romaListing[lang] : product?.slug === manCityCupSlug ? manCityCupListing[lang] : chivasPage;
+  const fontPage = product?.slug === franceSlug ? franceListing[lang] : product?.slug === romaSlug ? romaListing[lang] : product?.slug === manCityCupSlug ? manCityCupListing[lang] : product?.slug === mu0708Slug ? mu0708Listing[lang] : chivasPage;
   const germanyListing = product?.slug === germanyLegendsSlug ? germanyLegendsListing[lang] : undefined;
   const productDescription = product ? catalogDescription(product, lang).replace("qua Zalo.", "qua Zalo hoặc WhatsApp.").replace("via Zalo.", "via Zalo or WhatsApp.") : "";
   const productSpecs = product ? (lang === "en" ? englishPrices(product.specsEn || product.specs || "") : product.specs) : "";
