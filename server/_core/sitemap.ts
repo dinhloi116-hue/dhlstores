@@ -1,3 +1,4 @@
+import { manCityCupListing, manCityCupSlug } from "../../shared/man-city-2627-cup-listing";
 import { romaListing, romaSlug } from "../../shared/roma-2627-home-listing";
 import { chivasListing, chivasSlug } from "../../shared/chivas-2627-ddm-listing";
 import { franceListing, franceSlug } from "../../shared/france-wc26-listing";
@@ -27,7 +28,7 @@ export function buildSitemapXml(products: readonly {slug: string}[]) {
 
 export function withProductSearchMetadata(html: string, product: {slug: string; title: string; description: string; image?: string | null}) {
   const listing = product.slug === franceSlug ? franceListing.vi
-    : product.slug === chivasSlug ? chivasListing.vi : product.slug === romaSlug ? romaListing.vi : undefined;
+    : product.slug === chivasSlug ? chivasListing.vi : product.slug === romaSlug ? romaListing.vi : product.slug === manCityCupSlug ? manCityCupListing.vi : undefined;
   const metadata = listing ? { title: listing.title, description: listing.meta } : product;
   const page = withPageMetadata(html, {...metadata, canonical: productUrl(product.slug)}, "product");
   const cover = productShareImage(product.slug, product.image);
