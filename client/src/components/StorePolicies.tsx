@@ -29,9 +29,10 @@ export function StorePolicies() {
       <div className="space-y-1 leading-relaxed [overflow-wrap:anywhere]">
         <h2 className="font-bold text-slate-950">{publicStore.name}</h2>
         <p>Chủ hộ · {data?.representative || publicStore.representative}</p>
-        <p>{publicStore.address}</p>
+        <p>Trụ sở · {data?.address || publicStore.address}</p>
         {data?.taxId && <p>Mã số thuế · {data.taxId}</p>}
-        {data?.issuedOn && <p>Ngày cấp · {data.issuedOn}</p>}
+        {data?.registrationNumber && <p>Mã số đăng ký hộ kinh doanh · {data.registrationNumber}</p>}
+        {data?.issuedOn && <p>Ngày đăng ký lần đầu · {data.issuedOn}</p>}
         {data?.issuedBy && <p>Nơi cấp · {data.issuedBy}</p>}
         <p>
           Điện thoại ·{" "}

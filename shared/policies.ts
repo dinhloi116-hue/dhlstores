@@ -18,9 +18,12 @@ export const deliveryNotice =
 export const downloadNotice =
   "Nhận liên kết tải sau khi xác nhận thanh toán. Quyền tải trong tài khoản có hiệu lực 7 ngày kể từ lúc thanh toán được xác nhận.";
 export const supportNumber = "0963898871";
+export const registrationNumberPattern = new RegExp("^[\\p{L}\\p{N}][\\p{L}\\p{N} ._/-]*$", "u");
+export const registrationIssuerPattern = new RegExp("^[^<>\\p{Cc}]+$", "u");
+export const todayInVietnam = () => new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10);
 export const publicStore = {
-  name: "Hộ kinh doanh Tạp Hóa Quỳnh Lợi",
+  name: "Hộ kinh doanh Tạp Hoá Quỳnh Lợi",
   representative: "Đinh Hoàng Lợi",
   supportEmail: "dinhloi116@gmail.com",
-  address: "Thôn An Đình, xã Hưng Hà, tỉnh Hưng Yên",
+  address: "Số 6, hẻm 3, ngách 72, ngõ 21 đường Tựu Liệt, thị trấn Văn Điển, huyện Thanh Trì, thành phố Hà Nội, Việt Nam",
 };

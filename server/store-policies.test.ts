@@ -54,6 +54,30 @@ describe("public policies and transaction review", () => {
       http.close();
     }
   });
+  it("shows the confirmed Hanoi registration on all policy pages without a tax ID", () => {
+    vi.stubEnv("DHL_PUBLIC_ISSUED_ON", "");
+    vi.stubEnv("DHL_PUBLIC_ISSUED_BY", "");
+    try {
+      const merchant = publicMerchant("");
+      expect(merchant.address).toContain("đường Tựu Liệt");
+      expect(merchant.address).toContain("thành phố Hà Nội");
+      expect(merchant.registrationNumber).toBe("01L8021317");
+      expect(merchant.issuedOn).toBe("11/01/2024");
+      expect(merchant.issuedBy).toBe("Phòng Tài chính - Kế hoạch, UBND huyện Thanh Trì");
+      for (const page of policies) {
+        const html = policyHtml(page, merchant);
+        expect(html).toContain("Trụ sở · " + merchant.address);
+        expect(html).toContain("Mã số đăng ký hộ kinh doanh · " + merchant.registrationNumber);
+        expect(html).toContain("Ngày đăng ký lần đầu · " + merchant.issuedOn);
+        expect(html).toContain("Nơi cấp · " + merchant.issuedBy);
+        expect(html).not.toContain("Hưng Yên");
+        expect(html).not.toContain("Mã số thuế ·");
+      }
+      expect(publicMerchant("", "").registrationNumber).toBe("");
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
   it("does not expose unrelated environment fields or render active markup", () => {
     vi.stubEnv("DHL_PUBLIC_ISSUED_BY", "<img onerror='oops'>");
     vi.stubEnv("DHL_PRIVATE_EXAMPLE", "private_value");
@@ -87,6 +111,53 @@ describe("public policies and transaction review", () => {
       await owner.operations.setPublicMerchantTaxId({ ...input, publishedValue: "" });
     }
     expect((await caller.store.publicMerchant()).taxId).toBe("");
+  });
+  it("requires ownership, confirmation and a complete registration before publishing", async () => {
+    const owner = appRouter.createCaller({
+      user: { role: "owner", id: 4 },
+      req: { protocol: "https", headers: {} },
+      res: {},
+    } as unknown as TrpcContext);
+    const registration = { number: "01-TEST", date: "2024-02-29", issuer: "Cơ quan thử nghiệm" };
+    const input = { registration, confirmed: true as const };
+    await expect(caller.operations.setPublicMerchantRegistration(input)).rejects.toThrow();
+    await expect(owner.operations.setPublicMerchantRegistration({ ...input, confirmed: false as unknown as true })).rejects.toThrow();
+    for (const change of [{ number: "" }, { date: "2025-02-29" }, { date: "2999-01-01" }, { issuer: " " }, { issuer: "<b>" }]) {
+      await expect(owner.operations.setPublicMerchantRegistration({
+        ...input, registration: { ...registration, ...change },
+      })).rejects.toThrow();
+    }
+    const before = await caller.store.publicMerchant();
+    try {
+      await owner.operations.setPublicMerchantRegistration(input);
+      const saved = await caller.store.publicMerchant();
+      expect(saved.taxId).toBe(before.taxId);
+      expect(saved.registrationNumber).toBe(registration.number);
+      expect(saved.issuedOn).toBe("29/02/2024");
+      expect(saved.issuedBy).toBe(registration.issuer);
+      for (const page of policies) {
+        const html = policyHtml(page, saved);
+        expect(html).toContain("Mã số đăng ký hộ kinh doanh · 01-TEST");
+        expect(html).toContain("Ngày đăng ký lần đầu · 29/02/2024");
+        expect(html).toContain("Nơi cấp · Cơ quan thử nghiệm");
+      }
+    } finally {
+      await owner.operations.setPublicMerchantRegistration({ registration: null, confirmed: true });
+    }
+    const hidden = await caller.store.publicMerchant();
+    expect(hidden).toMatchObject({ registrationNumber: "", issuedOn: "", issuedBy: "", taxId: before.taxId });
+    for (const page of policies) expect(policyHtml(page, hidden)).not.toContain("01-TEST");
+  });
+  it("never fills registration from the tax ID or exposes invalid stored data", () => {
+    vi.stubEnv("DHL_PUBLIC_ISSUED_BY", "Legacy");
+    try {
+      expect(publicMerchant("0".repeat(12))).toMatchObject({ registrationNumber: "", issuedBy: "Legacy" });
+      for (const raw of ["", "invalid", '{"number":"X"}']) {
+        expect(publicMerchant("", raw)).toMatchObject({ registrationNumber: "", issuedOn: "", issuedBy: "" });
+      }
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
   it("respects explicit EN but defaults new visitors to Vietnamese", () => {
     const data = new Map([["dhl_lang_detected", "en"]]);

@@ -9,6 +9,85 @@ import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Archive, BarChart3, Bell, BellRing, CircleOff, Coins, Gift, HardDrive, Landmark, LayoutPanelTop, MessageCircleMore, Pencil, PlugZap, RefreshCw, Send, ShieldCheck, ThumbsUp, Users } from "lucide-react";
 import { toast } from "sonner";
+import { registrationNumberPattern, registrationIssuerPattern, todayInVietnam } from "@shared/policies";
+
+function MerchantRegistrationSettings() {
+  const utils = trpc.useUtils();
+  const merchant = trpc.store.publicMerchant.useQuery();
+  const existing = {
+    number: merchant.data?.registrationNumber ?? "",
+    date: merchant.data?.issuedOn?.split("/").reverse().join("-") ?? "",
+    issuer: merchant.data?.issuedBy ?? "",
+  };
+  const [edit, setEdit] = useState<typeof existing | null>(null);
+  const [confirmed, setConfirmed] = useState(false);
+  const [hide, setHide] = useState(false);
+  const save = trpc.operations.setPublicMerchantRegistration.useMutation({
+    onSuccess: async () => {
+      setConfirmed(false);
+      await Promise.all([
+        utils.store.publicMerchant.invalidate(),
+        utils.operations.siteSettings.invalidate(),
+        utils.store.siteSettings.invalidate(),
+      ]);
+      setEdit(null);
+      setHide(false);
+      toast.success("Đã cập nhật thông tin đăng ký hộ kinh doanh.");
+    },
+    onError: () => toast.error("Chưa lưu được. Kiểm tra mã đăng ký, ngày cấp và cơ quan cấp rồi thử lại."),
+  });
+  const value = edit ?? existing;
+  const registration = { number: value.number.trim(), date: value.date, issuer: value.issuer.trim() };
+  const update = (part: Partial<typeof existing>) => {
+    setEdit({ ...value, ...part });
+    setConfirmed(false);
+  };
+  const hasPublicInfo = Boolean(existing.number || existing.date || existing.issuer);
+  const latest = todayInVietnam();
+  const valid = hide ? hasPublicInfo : (
+    Boolean(registration.date) && registration.date <= latest &&
+    registrationNumberPattern.test(registration.number) &&
+    registration.issuer.length >= 2 && registrationIssuerPattern.test(registration.issuer) &&
+    (registration.number !== existing.number || registration.date !== existing.date || registration.issuer !== existing.issuer)
+  );
+  return (
+    <fieldset disabled={!merchant.data || save.isPending} className="space-y-3 border-t pt-4">
+      <h3 className="font-bold">Giấy chứng nhận đăng ký hộ kinh doanh</h3>
+      <p>Địa chỉ trụ sở · {merchant.data?.address}</p>
+      <p>Chép đúng thông tin trên giấy. Không nhập số căn cước hoặc tự dùng mã số thuế thay cho mã đăng ký. Phần này được lưu riêng với mã số thuế.</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <label className="space-y-1">Mã số đăng ký hộ kinh doanh
+          <Input autoComplete="off" value={value.number} maxLength={64} disabled={hide}
+            onChange={e => update({ number: e.target.value })} />
+        </label>
+        <label className="space-y-1">Ngày đăng ký lần đầu
+          <Input type="date" value={value.date} max={latest} disabled={hide}
+            onChange={e => update({ date: e.target.value })} />
+        </label>
+        <label className="space-y-1 sm:col-span-2">Cơ quan cấp
+          <Input autoComplete="off" value={value.issuer} maxLength={180} disabled={hide}
+            onChange={e => update({ issuer: e.target.value })} />
+        </label>
+      </div>
+      {hasPublicInfo && <label className="flex items-center gap-2">
+        <input type="checkbox" className="size-5 shrink-0" checked={hide}
+          onChange={e => { setHide(e.target.checked); setConfirmed(false); }} />
+        Ngừng hiển thị mã đăng ký, ngày và nơi cấp trên website
+      </label>}
+      {edit && !hide && !valid && <p role="status">Kiểm tra đủ ba ô, ngày cấp không ở tương lai và nội dung có thay đổi.</p>}
+      <label className="flex items-center gap-2">
+        <input type="checkbox" className="size-5 shrink-0" checked={confirmed && valid} disabled={!valid}
+          onChange={e => setConfirmed(e.target.checked)} />
+        {hide ? "Tôi xác nhận ngừng hiển thị thông tin đăng ký." :
+          "Tôi đồng ý công khai ba thông tin này ở chân trang và trên 9 trang chính sách."}
+      </label>
+      <Button type="button" disabled={!merchant.data || save.isPending || !confirmed || !valid}
+        onClick={() => save.mutate({ registration: hide ? null : registration, confirmed: true })}>
+        {save.isPending ? "Đang lưu…" : hide ? "Ẩn thông tin đăng ký" : "Công khai thông tin đăng ký"}
+      </Button>
+    </fieldset>
+  );
+}
 
 function MerchantTaxSettings() {
   const utils = trpc.useUtils();
@@ -54,6 +133,7 @@ function MerchantTaxSettings() {
         </Button>
         <a className="text-blue-800 underline" href="/dieu-khoan" target="_blank" rel="noopener noreferrer">Xem trang công khai</a>
       </div>
+      <MerchantRegistrationSettings />
     </section>
   );
 }

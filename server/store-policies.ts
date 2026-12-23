@@ -1,21 +1,60 @@
 import type { Express } from "express";
+import { z } from "zod";
 import {
   deliveryNotice,
   downloadNotice,
   policies,
   priceNotice,
   publicStore,
+  registrationNumberPattern,
+  registrationIssuerPattern,
   supportNumber,
+  todayInVietnam,
 } from "../shared/policies";
 
+// Persist the complete, confirmed public record in one setting. A cleared
+// setting must suppress any legacy date or issuer as well.
+export const registrationSchema = z.strictObject({
+  number: z.string().trim().min(1).max(64).regex(registrationNumberPattern),
+  date: z.iso.date().refine(d => d <= todayInVietnam()),
+  issuer: z.string().trim().min(2).max(180).regex(registrationIssuerPattern),
+});
+
+// The registration approved for this store is distinct from any published tax ID.
+// An explicit owner override (including a blank setting) takes precedence.
+const approvedRegistration = {
+  number: "01L8021317",
+  date: "2024-01-11",
+  issuer: "Phòng Tài chính - Kế hoạch, UBND huyện Thanh Trì",
+};
+
+function readRegistration(raw?: string) {
+  if (raw === undefined) {
+    if (process.env.DHL_PUBLIC_ISSUED_ON?.trim() || process.env.DHL_PUBLIC_ISSUED_BY?.trim()) {
+      return undefined;
+    }
+    return approvedRegistration;
+  }
+  if (!raw) return null;
+  try {
+    const parsed = registrationSchema.safeParse(JSON.parse(raw));
+    return parsed.success ? parsed.data : null;
+  } catch {
+    return null;
+  }
+}
+
 // Only fields explicitly approved for publication. Never use identity, bank or login data.
-export function publicMerchant(publishedTaxId?: string) {
+export function publicMerchant(publishedTaxId?: string, rawRegistration?: string) {
+  const registration = readRegistration(rawRegistration);
   return {
     ...publicStore,
     representative: process.env.DHL_PUBLIC_REPRESENTATIVE?.trim() || publicStore.representative,
     taxId: publishedTaxId ?? process.env.DHL_PUBLIC_TAX_ID?.trim() ?? "",
-    issuedOn: process.env.DHL_PUBLIC_ISSUED_ON?.trim() || "",
-    issuedBy: process.env.DHL_PUBLIC_ISSUED_BY?.trim() || "",
+    registrationNumber: registration?.number ?? "",
+    issuedOn: registration === undefined ? process.env.DHL_PUBLIC_ISSUED_ON?.trim() || "" :
+      registration?.date.split("-").reverse().join("/") ?? "",
+    issuedBy: registration === undefined ? process.env.DHL_PUBLIC_ISSUED_BY?.trim() || "" : registration?.issuer ?? "",
     supportEmail: process.env.DHL_PUBLIC_SUPPORT_EMAIL?.trim() || publicStore.supportEmail,
   };
 }
@@ -24,11 +63,13 @@ export function publicMerchant(publishedTaxId?: string) {
 // the full settings object into the article template or the public endpoint.
 export async function loadPublicMerchant() {
   try {
-    const { getSiteSettings } = await import("./db");
+    const { getDb, getSiteSettings } = await import("./db");
+    if (process.env.DATABASE_URL && !(await getDb())) return publicMerchant("", "");
     const settings = await getSiteSettings();
-    return publicMerchant(settings.public_merchant_tax_id);
+    return publicMerchant(settings.public_merchant_tax_id, settings.public_merchant_registration);
   } catch {
-    return publicMerchant();
+    // Never re-publish hidden identifiers from legacy settings on read errors.
+    return publicMerchant("", "");
   }
 }
 
@@ -213,10 +254,11 @@ export function policyHtml(
   const mailLink = '<a href="mailto:' + email + '">' + email + '</a>';
   const info = [
     store.name,
-    store.address,
+    "Trụ sở · " + store.address,
     store.representative && "Chủ hộ · " + store.representative,
     store.taxId && "Mã số thuế · " + store.taxId,
-    store.issuedOn && "Ngày cấp · " + store.issuedOn,
+    store.registrationNumber && "Mã số đăng ký hộ kinh doanh · " + store.registrationNumber,
+    store.issuedOn && "Ngày đăng ký lần đầu · " + store.issuedOn,
     store.issuedBy && "Nơi cấp · " + store.issuedBy,
   ].filter(Boolean);
   const nav = policies

@@ -1,4 +1,4 @@
-import { loadPublicMerchant } from "./store-policies";
+import { loadPublicMerchant, registrationSchema } from "./store-policies";
 import { digitalTotal } from "../shared/store-promotions";
 import { COOKIE_NAME } from "@shared/const";
 import { getSessionCookieOptions } from "./_core/cookies";
@@ -233,6 +233,16 @@ export const appRouter = router({
     inventoryMovements: catalogProcedure.query(() => db.getInventoryMovements()),
     bulkSetInventory: catalogProcedure.input(z.object({ changes: z.array(z.object({ target: z.enum(["product", "variant"]), id: z.number().int().positive(), stock: z.number().int().min(0).max(999_999) })).min(1).max(100), reason: z.string().trim().min(3).max(255) })).mutation(({ ctx, input }) => db.bulkSetInventory({ ...input, performedByUserId: ctx.user!.id })),
     siteSettings: ownerProcedure.query(() => db.getSiteSettings()),
+    setPublicMerchantRegistration: ownerProcedure
+      .input(z.strictObject({ registration: registrationSchema.nullable(), confirmed: z.literal(true) }))
+      .mutation(async ({ ctx, input }) => {
+        if (process.env.NODE_ENV === "production" && !(await db.getDb())) {
+          throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: "Chưa thể lưu thay đổi. Hãy thử lại sau." });
+        }
+        return db.saveSiteSettings({
+          public_merchant_registration: input.registration ? JSON.stringify(input.registration) : "",
+        }, ctx.user!.id);
+      }),
     setPublicMerchantTaxId: ownerProcedure
       .input(z.object({
         publishedValue: z.string().trim().regex(/^(?:[0-9]{10}|[0-9]{12}|[0-9]{10}-[0-9]{3})?$/, "Kiểm tra lại định dạng mã số thuế."),
