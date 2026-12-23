@@ -1,0 +1,24 @@
+import { describe,expect,it } from 'vitest';
+import { createElement } from 'react';
+import { readFileSync } from 'node:fs';
+import { orderUnitVnd, VND_PER_USD } from '../shared/fontPrice';
+import { digitalTotal } from '../shared/store-promotions';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { buildRetailVariantMatrix,chooseRetailOption,exactRetailVariant,fixedRetailChoices } from '../client/src/lib/retail-variant-selection';
+import { RetailVariantPicker,RetailQuantity } from '../client/src/components/RetailVariantPicker';
+const variants=[
+  {id:1,size:'M',color:'White',attributes:'Kiểu: Không in\nKích cỡ: M',sku:'WH-M',image:'/white.png',priceAdjustment:'0'},
+  {id:2,size:'M',color:'White',attributes:'Kiểu: Có in ( nhắn shop)\nKích cỡ: M',sku:'WH-M',image:'/white-print.png',priceAdjustment:'30000'},
+  {id:3,size:'XL',color:'Red',attributes:'Kiểu: Có in ( nhắn shop)\nKích cỡ: XL',sku:'RED-XL',image:'/red.png',priceAdjustment:'30000'},
+];
+describe('marketplace-style retail choice',()=>{
+  it('keeps shared product data, explicit selection and mobile checkout placement',()=>{
+    const source=readFileSync(new URL('../client/src/pages/ProductDetail.tsx',import.meta.url),'utf8');
+    expect(source).toContain('canUseRetailPicker');expect(source).toContain('useRetailPicker && variants.length > 0');expect(source).toContain('id="retail-variant-options"');expect(source).toContain('setGalleryIndex(imageIndex >= 0 ? imageIndex : 0)');expect(source).toContain('fixed inset-x-0 bottom-16');expect(source).toContain('!useRetailPicker && skuBatchSelector');
+    const epl={slug:'font-premier-league-2017-2023-5-mau',type:'digital',categoryId:1,priceUsd:4.99};expect(orderUnitVnd(epl,99000,false)).toBe(99000);expect(orderUnitVnd(epl,99000,true)/VND_PER_USD).toBe(4.99);expect(digitalTotal(epl.priceUsd*2,2)).toBe(8.98);
+  });
+  it('uses real IDs even when printing options share a stock SKU',()=>{const matrix=buildRetailVariantMatrix(variants);expect(matrix.groups.map(g=>g.name)).toEqual(['Kiểu','Màu sắc','Kích cỡ']);let selection=fixedRetailChoices(matrix);selection=chooseRetailOption(matrix,selection,'Màu sắc','White');selection=chooseRetailOption(matrix,selection,'Kiểu','Có in ( nhắn shop)');expect(exactRetailVariant(matrix,selection)).toBeUndefined();selection=chooseRetailOption(matrix,selection,'Kích cỡ','M');expect(exactRetailVariant(matrix,selection)?.id).toBe(2);expect(exactRetailVariant(matrix,selection)?.sku).toBe('WH-M');selection=chooseRetailOption(matrix,selection,'Kiểu','Không in');expect(exactRetailVariant(matrix,selection)?.id).toBe(1);});
+  it('clears incompatible size and style rather than silently buying another variant',()=>{const matrix=buildRetailVariantMatrix(variants);const selected=matrix.rows[0].choices;const next=chooseRetailOption(matrix,selected,'Màu sắc','Red');expect(next['Màu sắc']).toBe('Red');expect(next['Kích cỡ']).toBeUndefined();expect(next['Kiểu']).toBeUndefined();expect(exactRetailVariant(matrix,next)).toBeUndefined();const complete=chooseRetailOption(matrix,chooseRetailOption(matrix,next,'Kiểu','Có in ( nhắn shop)'),'Kích cỡ','XL');expect(exactRetailVariant(matrix,complete)?.id).toBe(3);});
+  it('adds an explicit alternative when variants have identical or missing option attributes',()=>{const matrix=buildRetailVariantMatrix([{id:4,sku:'A'},{id:5,sku:'B'}]);expect(matrix.groups).toEqual([{name:'Phiên bản',values:['A','B']}]);expect(exactRetailVariant(matrix,{['Phiên bản']:'B'})?.id).toBe(5);});
+  it('renders actual groups, selected button, variant photos and numeric quantity controls',()=>{const markup=renderToStaticMarkup(createElement(RetailVariantPicker,{variants,selectedId:2,lang:'vi',coverImage:'/cover.png',onSelect:()=>{}}));expect(markup).toContain('data-retail-variant-picker');expect(markup).toContain('aria-pressed="true"');expect(markup).toContain('SKU WH-M');expect(markup).toContain('/white-print.png');const count=renderToStaticMarkup(createElement(RetailQuantity,{quantity:1,onChange:()=>{},lang:'vi'}));expect(count).toContain('id="retail-buy-quantity"');expect(count).toContain('Tăng số lượng');});
+});

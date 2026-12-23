@@ -190,10 +190,11 @@ describe("public SKU inventory presentation", () => {
     expect(source).toContain('aria-label={`Tăng số lượng ${formatVariantOptions(variant)}`}');
   });
 
-  it("auto-selects one available retail SKU but leaves wholesale SKU selection manual", () => {
+  it("auto-selects a sole retail SKU but requires explicit selection for multiple variants and wholesale", () => {
     const source = readFileSync(new URL("../client/src/pages/ProductDetail.tsx", import.meta.url), "utf8");
 
-    expect(source).toContain('if (product?.type !== "physical" || isWholesale || variants.length === 0');
+    expect(source).toContain('isWholesale || variants.length === 0');
+    expect(source).toContain('(useRetailPicker && variants.length > 1)');
     expect(source).toContain("const firstAvailableVariant = sortedVariants[0]");
     expect(source).toContain("setVariantQuantities(current => ({ ...current, [firstAvailableVariant.id]: 1 }))");
     expect(source).toContain("selectedSkuTotal < minimumOrderQuantity");
@@ -296,7 +297,7 @@ describe("public SKU inventory presentation", () => {
 
     expect(source).toContain("const hasSellablePrice = Number(product?.price ?? 0) > 0");
     expect(source).toContain("Sản phẩm đang được cập nhật giá");
-    expect(source).toContain("disabled={adding || !hasSellablePrice");
+    expect(source).toContain("disabled={adding || variantLookupPending || !hasSellablePrice");
   });
 
   it("uses post-merger province and ward selectors for physical shipping", () => {
