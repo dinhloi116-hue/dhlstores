@@ -3,6 +3,7 @@ import { mu0708Listing, mu0708Slug } from "../../shared/mu-0708-ucl-home-listing
 import { manCityCupListing, manCityCupSlug } from "../../shared/man-city-2627-cup-listing";
 import { romaListing, romaSlug } from "../../shared/roma-2627-home-listing";
 import { chivasListing, chivasSlug } from "../../shared/chivas-2627-ddm-listing";
+import { epl1723Listing, epl1723Slug } from "../../shared/epl-1723-full5-listing";
 import { franceListing, franceSlug } from "../../shared/france-wc26-listing";
 import { productShareImage, retroSlug } from "../../shared/product-share";
 import { catalogPaths, catalogSeo } from "../../shared/catalog-seo";
@@ -29,7 +30,8 @@ export function buildSitemapXml(products: readonly {slug: string}[]) {
 }
 
 export function withProductSearchMetadata(html: string, product: {slug: string; title: string; description: string; image?: string | null}) {
-  const listing = product.slug === franceSlug ? franceListing.vi
+  const listing = product.slug === epl1723Slug ? epl1723Listing.vi
+    : product.slug === franceSlug ? franceListing.vi
     : product.slug === chivasSlug ? chivasListing.vi : product.slug === romaSlug ? romaListing.vi : product.slug === manCityCupSlug ? manCityCupListing.vi : product.slug === mu0708Slug ? mu0708Listing.vi : undefined;
   const metadata = listing ? { title: listing.title, description: listing.meta } : product;
   const page = withPageMetadata(html, {...metadata, canonical: productUrl(product.slug)}, "product");

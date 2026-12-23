@@ -8,6 +8,7 @@ import { publishFranceHome } from "../migrations/france-wc26-home";
 import { publishBayernAway2627 } from "../migrations/bayern-2627-away-nr";
 import { publishRetroLS } from "../migrations/retro-ls";
 import { publishBayern2627 } from "../migrations/bayern-2627-wg";
+import { publishEpl1723Full5 } from "../migrations/epl-1723-full5";
 import { publishEplFull5 } from "../migrations/epl-2327-full5";
 import { publishMilan0607 } from "../migrations/milan-0607";
 import { publishBvbYellow } from "../migrations/bvb-ucl-yellow";
@@ -75,6 +76,7 @@ async function startServer() {
   await publishArgentina2026Home().catch(()=>console.error("Argentina Home catalog update failed"));
   await publishBayernAway2627().catch(()=>console.error("Bayern Away catalog update failed"));
   await publishBayern2627().catch(()=>console.error("Bayern catalog update failed"));
+  await publishEpl1723Full5().catch(() => console.error("EPL 2017-2023 catalog update failed"));
   await publishEplFull5().catch(()=>console.error("EPL Full 5 catalog update failed"));
   if (process.env.NODE_ENV === "production" && process.env.DATABASE_URL &&
       new URL(process.env.DATABASE_URL).pathname === "/dhl_migration_20261211_v3") {

@@ -24,3 +24,12 @@ it("keeps English football fonts at $4 from cards through checkout", () => {
   expect(isFootballFont({categoryId:1,type:"physical"})).toBe(false);
   expect(orderUnitVnd({categoryId:2,type:"digital"},99000,true)).toBe(198000);
 });
+
+it("keeps the EPL 2017–2023 five-color pack at its own USD price without changing EPL 2023–2027", () => {
+  const pack = { categoryId: 1, type: "digital", slug: "font-premier-league-2017-2023-5-mau", priceUsd: "4.99" };
+  const price = isFootballFont(pack) ? FONT_USD : pack.priceUsd;
+  expect(formatLocalizedPrice(99_000, "en", price)).toBe("$4.99");
+  expect(orderUnitVnd(pack, 99_000, true)).toBe(124_750);
+  expect(orderUnitVnd(pack, 99_000, false)).toBe(99_000);
+  expect(orderUnitVnd({ ...pack, slug: "font-vector-epl-2023-2027-full-5-colors" }, 99_000, true)).toBe(100_000);
+});

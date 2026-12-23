@@ -11,6 +11,7 @@ import { mu0708Listing, mu0708Slug } from "@shared/mu-0708-ucl-home-listing";
 import { manCityCupListing, manCityCupSlug } from "@shared/man-city-2627-cup-listing";
 import { romaListing, romaSlug } from "@shared/roma-2627-home-listing";
 import { chivasListing, chivasSlug } from "@shared/chivas-2627-ddm-listing";
+import { epl1723Listing, epl1723Slug } from "@shared/epl-1723-full5-listing";
 import { franceListing, franceSlug } from "@shared/france-wc26-listing";
 import { germanyLegendsListing, germanyLegendsPlayers, germanyLegendsSlug, germanyLegendsUrl } from "@shared/germany-legends-listing";
 import { useEffect, useMemo, useState } from "react";
@@ -155,7 +156,8 @@ export default function ProductDetail() {
   const product = productQuery.data;
   const productName = product ? catalogName(product, lang) : "";
   const chivasPage = product?.slug === chivasSlug ? chivasListing[lang] : undefined;
-  const fontPage = product?.slug === franceSlug ? franceListing[lang] : product?.slug === romaSlug ? romaListing[lang] : product?.slug === manCityCupSlug ? manCityCupListing[lang] : product?.slug === mu0708Slug ? mu0708Listing[lang] : chivasPage;
+  const fontPage = product?.slug === epl1723Slug ? epl1723Listing[lang]
+    : product?.slug === franceSlug ? franceListing[lang] : product?.slug === romaSlug ? romaListing[lang] : product?.slug === manCityCupSlug ? manCityCupListing[lang] : product?.slug === mu0708Slug ? mu0708Listing[lang] : chivasPage;
   const germanyListing = product?.slug === germanyLegendsSlug ? germanyLegendsListing[lang] : undefined;
   const productDescription = product ? catalogDescription(product, lang).replace("qua Zalo.", "qua Zalo hoặc WhatsApp.").replace("via Zalo.", "via Zalo or WhatsApp.") : "";
   const productSpecs = product ? (lang === "en" ? englishPrices(product.specsEn || product.specs || "") : product.specs) : "";
