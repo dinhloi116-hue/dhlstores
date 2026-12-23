@@ -120,6 +120,7 @@ describe("DHL Stores Digital Hub API & Checkout Flow", () => {
     expect(checkoutRes.orderCode).toMatch(/^DHL/);
     let orders = await caller.store.orders();
     expect(orders[0]?.paymentStatus).toBe("pending");
+    expect(orders[0]?.items?.[0]?.product?.fileUrl).toBeUndefined();
     await saveProductDownloadLink(1, "https://drive.google.com/file/d/test-resource/view");
     expect(await getPaidDownloadsForUser(1)).toHaveLength(0);
 
@@ -134,7 +135,8 @@ describe("DHL Stores Digital Hub API & Checkout Flow", () => {
 
     orders = await caller.store.orders();
     expect(orders[0]?.paymentStatus).toBe("paid");
-    expect(orders[0]?.items?.[0]?.product?.fileUrl).toBeDefined();
+    // Paid order summaries must not bypass the time-limited download endpoint.
+    expect(orders[0]?.items?.[0]?.product?.fileUrl).toBeUndefined();
     const downloads = await getPaidDownloadsForUser(1);
     expect(downloads[0]?.driveUrl).toBe("https://drive.google.com/file/d/test-resource/view");
   });

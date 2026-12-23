@@ -1,12 +1,10 @@
+import { ProductCard } from "@/components/ProductCard";
 import { useCatalogTabs } from "@/components/CatalogTabs";
 import { useEffect } from "react";
 import { ArrowLeft, Flame } from "lucide-react";
 import { Link } from "wouter";
 import StoreLayout from "@/components/StoreLayout";
-import { catalogName } from "@/lib/catalogLocale";
 import { getClientLanguage } from "@/lib/i18n";
-import { getProductImagePlaceholder, getPublicImageUrl } from "@/lib/image";
-import { formatLocalizedPrice } from "@/lib/pricing";
 import { trpc } from "@/lib/trpc";
 
 export default function Clearance() {
@@ -46,38 +44,14 @@ export default function Clearance() {
           {productsQuery.isSuccess && products.length === 0 && <p>{isVietnamese ? "Hiện chưa có mẫu thanh lý." : "There are no clearance kits right now."}</p>}
           {!productsQuery.isLoading && groups.tabs}
           <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4">
-            {groups.items.map(product => {
-              const name = catalogName(product, lang);
-              const placeholder = getProductImagePlaceholder(name);
-              return (
-                <li key={product.id} className="overflow-hidden rounded-xl bg-white shadow-sm ring-1 ring-orange-200">
-                  <Link href={"/product/"+product.slug} className="group flex h-full flex-col focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-red-600">
-                  <div className="relative">
-                  <img
-                    src={getPublicImageUrl(product.image) || placeholder}
-                    alt={name}
-                    loading="lazy"
-                    decoding="async"
-                    className="aspect-square w-full bg-white object-contain"
-                    onError={event => {
-                      if (event.currentTarget.getAttribute("src") !== placeholder) event.currentTarget.src = placeholder;
-                    }}
-                  />
-                  <span className="absolute bottom-2 right-2 rounded-full bg-slate-950/80 px-2 py-1 text-xs font-semibold text-white">{isVietnamese?"Xem ảnh":"Photos"} ↗</span>
-                  </div>
-                  <div className="flex flex-1 flex-col p-3 sm:p-4">
-                    <h2 className="text-sm font-bold text-slate-900 sm:text-base">{name}</h2>
-                    <p className="mt-1 text-base font-black text-rose-700 sm:text-lg">{formatLocalizedPrice(Number(product.price), lang, product.priceUsd)}</p>
-                    <div className="mt-2 flex flex-wrap items-center gap-1 text-xs font-bold">
-                      {product.clearanceSizes && <span className="text-slate-500">Size</span>}
-                      {Object.entries(product.clearanceSizes ?? {}).map(([size,n])=><span key={size} className="rounded-md bg-emerald-50 px-2 py-1 text-emerald-900">{size} × {n}</span>)}
-                    </div>
-                    <span className="mt-auto pt-3 text-xs font-bold text-rose-800 group-hover:underline">{isVietnamese?"Xem chi tiết & chọn size":"View details & sizes"} →</span>
-                  </div>
-                  </Link>
-                </li>
-              );
-            })}
+            {groups.items.map(product => <li key={product.id} className="min-w-0">
+              <ProductCard product={product} lang={lang} supplemental={
+                <div className="flex flex-wrap items-center gap-1 text-xs font-bold">
+                  {product.clearanceSizes && <span className="text-slate-500">Size</span>}
+                  {Object.entries(product.clearanceSizes ?? {}).map(([size,n])=><span key={size} className="rounded-md bg-emerald-50 px-2 py-1 text-emerald-900">{size} × {n}</span>)}
+                </div>
+              } />
+            </li>)}
           </ul>
         </div>
       </main>

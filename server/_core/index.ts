@@ -33,7 +33,7 @@ import { publishGermanyLegends } from "../migrations/germany-legends-2026-12-14"
 import { appRouter } from "../routers";
 import { createContext } from "./context";
 import { serveStatic, setupVite } from "./vite";
-import { getPublicProductSlugs, getDb } from "../db";
+import { getPublicProductSlugs, getDb, reconcileProductSkuRegistry } from "../db";
 import { products, siteSettings } from "../../drizzle/schema";
 import { eq, and, inArray } from "drizzle-orm";
 import { buildSitemapXml } from "./sitemap";
@@ -137,6 +137,7 @@ async function startServer() {
       await tx.update(products).set({isActive: false}).where(eq(products.slug, "bo-font-so-ao-dau-premier-league-2026"));
     })).catch(() => console.error("Barcelona and demo EPL catalog update failed"));
   }
+  await reconcileProductSkuRegistry().catch(() => console.error("Catalog SKU registry reconciliation failed"));
   const app = express();
   // Independent wholesale traffic. No customer, IP, order or page data is stored.
   let counterReady = false;

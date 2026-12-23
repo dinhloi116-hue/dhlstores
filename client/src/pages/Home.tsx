@@ -1,5 +1,4 @@
-import { ProductShare } from "@/components/ProductShare";
-import {CollectionCover,collectionPhotos} from "@/components/CollectionCover";
+import { ProductCard } from "@/components/ProductCard";
 import { useCatalogTabs } from "@/components/CatalogTabs";
 import { isKit } from "@/lib/departments";
 import { useEffect, useState } from "react";
@@ -7,10 +6,8 @@ import { ArrowRight, Flame, Search } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import StoreLayout from "@/components/StoreLayout";
 import { HomeSkeleton } from "@/components/StorefrontSkeletons";
-import { catalogName } from "@/lib/catalogLocale";
 import { getClientLanguage } from "@/lib/i18n";
-import { getProductImagePlaceholder, getPublicImageUrl } from "@/lib/image";
-import { formatLocalizedPrice } from "@/lib/pricing";
+import { getPublicImageUrl } from "@/lib/image";
 import { trpc } from "@/lib/trpc";
 
 export default function Home() {
@@ -66,20 +63,7 @@ export default function Home() {
           {products.isLoading && <HomeSkeleton />}
           {products.isError && <button className="rounded-lg border border-stone-300 bg-white px-4 py-2 font-semibold" onClick={() => void products.refetch()}>{vi ? "Tải lại sản phẩm" : "Retry loading products"}</button>}
           <div className="grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4 xl:grid-cols-5">
-            {groups.items.map(product => {
-              const name = catalogName(product, lang);
-              const photos=collectionPhotos(product);
-              const placeholder = getProductImagePlaceholder(name);
-              return <div key={product.id} className="relative min-w-0"><Link href={`/product/${product.slug}`} className="group flex h-full flex-col overflow-hidden rounded-xl bg-white focus-visible:outline-offset-4">
-                {photos.length ? <CollectionCover photos={photos} name={name}/> : <img src={getPublicImageUrl(product.image) || placeholder} alt={name} loading="lazy" decoding="async" className="aspect-square w-full rounded-xl bg-stone-50 object-contain transition group-hover:brightness-95" onError={event => {
-                  if (event.currentTarget.getAttribute("src") !== placeholder) event.currentTarget.src = placeholder;
-                }} />}
-                <div className="flex flex-1 flex-col justify-between gap-1 pt-3">
-                  <h3 className="line-clamp-2 text-sm font-semibold leading-snug group-hover:underline sm:text-base">{name}</h3>
-                  <p className="flex min-h-9 items-center pr-10 text-base font-extrabold text-blue-700 sm:text-lg">{formatLocalizedPrice(Number(product.price), lang, product.priceUsd)}</p>
-                </div>
-              </Link><div className="absolute bottom-0 right-0 z-20"><ProductShare compact slug={product.slug} image={product.image} name={name} vi={vi}/></div></div>;
-            })}
+            {groups.items.map((product, index) => <ProductCard key={product.id} product={product} lang={lang} eager={index < 4} />)}
           </div>
         </section>
       </div>

@@ -1,3 +1,4 @@
+import { CATALOG_SKU_SETTING, assertAvailableProductSku, defaultProductSku, hasVariantSkuConflict, normalizeCatalogGallery, readCatalogSkuRegistry, reconcileCatalogSkus, resolveProductSku, type CatalogSkuRegistry } from "../shared/catalog-sku";
 import { orderSavings } from "../shared/store-promotions";
 import { isFootballFont, FONT_USD, orderUnitVnd } from "../shared/fontPrice";
 import { and, desc, eq, gte, inArray, lte, ne, sql } from "drizzle-orm";
@@ -36,6 +37,7 @@ export interface ProductType {
   name: string;
   nameEn?: string;
   slug: string;
+  sku?: string;
   description: string;
   descriptionEn?: string;
   price: string;
@@ -587,13 +589,14 @@ function toCategoryType(category: typeof categories.$inferSelect): CategoryType 
   };
 }
 
-function toProductType(product: typeof products.$inferSelect, categorySlug?: string): ProductType {
+function toProductType(product: typeof products.$inferSelect, categorySlug?: string, registry: CatalogSkuRegistry = {}): ProductType {
   const gallery = (() => { try { const parsed = product.gallery ? JSON.parse(product.gallery) : []; return Array.isArray(parsed) ? parsed.filter((value): value is string => typeof value === "string" && value.length > 0) : []; } catch { return []; } })();
   return {
     id: product.id,
     name: product.name,
     nameEn: product.nameEn ?? undefined,
     slug: product.slug,
+    sku: resolveProductSku(product, registry),
     description: product.description ?? "",
     descriptionEn: product.descriptionEn ?? undefined,
     price: String(product.price),
@@ -602,7 +605,7 @@ function toProductType(product: typeof products.$inferSelect, categorySlug?: str
     categoryId: product.categoryId,
     categorySlug,
     image: product.image,
-    gallery: gallery.length ? gallery : [product.image],
+    gallery: normalizeCatalogGallery(product.image, gallery),
     fileUrl: product.fileUrl ?? undefined,
     videoUrl: product.videoUrl ?? undefined,
     fileSize: product.fileSize ?? undefined,
@@ -619,8 +622,8 @@ function toProductType(product: typeof products.$inferSelect, categorySlug?: str
   };
 }
 
-function toAdminProductType(product: typeof products.$inferSelect): AdminProductType {
-  return { ...toProductType(product), supplierUrl: product.supplierUrl ?? undefined };
+function toAdminProductType(product: typeof products.$inferSelect, registry: CatalogSkuRegistry = {}): AdminProductType {
+  return { ...toProductType(product, undefined, registry), supplierUrl: product.supplierUrl ?? undefined };
 }
 
 function toProductVariantType(variant: typeof productVariants.$inferSelect): ProductVariantType {
@@ -1614,10 +1617,11 @@ export async function getInventoryMovements() {
 export async function getSiteSettings() {
   const connection = await getDb();
   const rows = connection ? await connection.select().from(siteSettings) : Array.from(memorySiteSettings.entries()).map(([settingKey, settingValue]) => ({ settingKey, settingValue }));
-  return Object.fromEntries(rows.map(row => [row.settingKey, row.settingValue]));
+  return Object.fromEntries(rows.filter(row => row.settingKey !== CATALOG_SKU_SETTING).map(row => [row.settingKey, row.settingValue]));
 }
 
 export async function saveSiteSettings(entries: Record<string, string>, updatedByUserId: number) {
+  if (Object.hasOwn(entries, CATALOG_SKU_SETTING)) throw new Error("Dùng biểu mẫu SKU sản phẩm để cập nhật mã.");
   const connection = await getDb();
   if (connection) {
     for (const [settingKey, settingValue] of Object.entries(entries)) {
@@ -1694,6 +1698,7 @@ export type CatalogProductInput = {
   name: string;
   nameEn?: string;
   slug: string;
+  sku?: string;
   description?: string;
   descriptionEn?: string;
   price: string;
@@ -1773,13 +1778,68 @@ export async function updateCategory(categoryId: number, input: CatalogCategoryI
   return { success: true };
 }
 
+type CatalogConnection = NonNullable<Awaited<ReturnType<typeof getDb>>>;
+async function loadProductSkus(connection: CatalogConnection) {
+  const [row] = await connection.select({ value: siteSettings.settingValue }).from(siteSettings).where(eq(siteSettings.settingKey, CATALOG_SKU_SETTING)).limit(1);
+  return readCatalogSkuRegistry(row?.value);
+}
+function memorySkuRegistry() {
+  return reconcileCatalogSkus(memoryProducts, readCatalogSkuRegistry(memorySiteSettings.get(CATALOG_SKU_SETTING)));
+}
+function withMemorySku(product: ProductType): ProductType {
+  return { ...product, sku: resolveProductSku(product, memorySkuRegistry()), gallery: normalizeCatalogGallery(product.image, product.gallery) };
+}
+// Reuse the existing settings table; no risky production ALTER TABLE is required.
+// A single row locks SKU allocation and product writes together.
+async function withCatalogSkuRegistry<T>(connection: CatalogConnection, run: (tx: Parameters<Parameters<CatalogConnection["transaction"]>[0]>[0], registry: CatalogSkuRegistry) => Promise<T>): Promise<T> {
+  return connection.transaction(async tx => {
+    await tx.insert(siteSettings).values({ settingKey: CATALOG_SKU_SETTING, settingValue: "{}" }).onDuplicateKeyUpdate({ set: { settingValue: sql`${siteSettings.settingValue}` } });
+    const [row] = await tx.select({ id: siteSettings.id, value: siteSettings.settingValue }).from(siteSettings).where(eq(siteSettings.settingKey, CATALOG_SKU_SETTING)).for("update");
+    if (!row) throw new Error("Không khóa được danh mục SKU");
+    const catalog = await tx.select({ id: products.id, slug: products.slug }).from(products);
+    const registry = reconcileCatalogSkus(catalog, readCatalogSkuRegistry(row.value));
+    const result = await run(tx, registry);
+    const value = JSON.stringify(registry);
+    if (value !== row.value) await tx.update(siteSettings).set({ settingValue: value }).where(eq(siteSettings.id, row.id));
+    return result;
+  });
+}
+export async function reconcileProductSkuRegistry() {
+  const connection = await getDb();
+  if (!connection) return;
+  await withCatalogSkuRegistry(connection, async tx => {
+    // Only normalize well-formed gallery arrays, retaining all distinct URLs.
+    const catalog = await tx.select({id: products.id, image: products.image, gallery: products.gallery}).from(products);
+    for (const product of catalog) {
+      if (!product.gallery) continue;
+      let parsed: unknown;
+      try { parsed = JSON.parse(product.gallery); } catch { continue; }
+      if (!Array.isArray(parsed) || !parsed.every(value => typeof value === "string")) continue;
+      const next = JSON.stringify(normalizeCatalogGallery(product.image, parsed));
+      if (next !== product.gallery) await tx.update(products).set({gallery:next}).where(and(eq(products.id, product.id), eq(products.gallery, product.gallery)));
+    }
+    const [parent] = await tx.select({id: products.id}).from(products).where(eq(products.slug, "barcelona-xanh-do-player")).limit(1);
+    if (!parent) return;
+    const siblings = await tx.select({id: productVariants.id, size: productVariants.size, sku: productVariants.sku}).from(productVariants).where(eq(productVariants.productId, parent.id));
+    const missing = siblings.find(item => item.id === 660001 && item.size?.trim().toUpperCase() === "XL" && !item.sku?.trim());
+    if (!missing || !siblings.some(item => item.size?.trim().toUpperCase() === "XXL" && item.sku === "DHL-TL-06-XXL")) return;
+    const mapped = await tx.select({id: sapoVariantMappings.id}).from(sapoVariantMappings).where(eq(sapoVariantMappings.localVariantId, missing.id)).limit(1);
+    const clash = await tx.select({id: productVariants.id}).from(productVariants).where(eq(productVariants.sku, "DHL-TL-06-XL")).limit(1);
+    if (!mapped.length && !clash.length) await tx.update(productVariants).set({sku:"DHL-TL-06-XL"}).where(eq(productVariants.id, missing.id));
+  });
+}
+
 export async function getAdminProducts() {
   const connection = await getDb();
   if (connection) {
     await ensureDefaultCatalog(connection);
-    return (await connection.select().from(products)).map(toAdminProductType);
+    const rows = await connection.select().from(products);
+    const registry = reconcileCatalogSkus(rows, await loadProductSkus(connection));
+    const links = await connection.select({ productId: productDownloadLinks.productId, driveUrl: productDownloadLinks.driveUrl }).from(productDownloadLinks);
+    const linkById = new Map(links.map(link => [link.productId, link.driveUrl]));
+    return rows.map(row => ({ ...toAdminProductType(row, registry), fileUrl: linkById.get(row.id) ?? row.fileUrl ?? undefined }));
   }
-  return [...memoryProducts] as AdminProductType[];
+  return memoryProducts.map(product => ({ ...withMemorySku(product), fileUrl: memoryDownloadLinks.get(product.id) ?? product.fileUrl })) as AdminProductType[];
 }
 
 export async function createProduct(input: CatalogProductInput) {
@@ -1789,7 +1849,9 @@ export async function createProduct(input: CatalogProductInput) {
     const category = await connection.select({ type: categories.type, slug: categories.slug }).from(categories).where(eq(categories.id, input.categoryId)).limit(1);
     if (!category[0]) throw new Error("Không tìm thấy danh mục sản phẩm");
     const productType = category[0].type === "physical" ? "physical" : "digital";
-    const inserted = await connection.insert(products).values({
+    return withCatalogSkuRegistry(connection, async (tx, registry) => {
+    const requested = input.sku?.trim() ? assertAvailableProductSku(input.sku, registry) : undefined;
+    const inserted = await tx.insert(products).values({
       name: input.name,
       nameEn: input.nameEn ?? null,
       slug: input.slug,
@@ -1800,7 +1862,7 @@ export async function createProduct(input: CatalogProductInput) {
       type: productType,
       categoryId: input.categoryId,
       image: input.image,
-      gallery: input.gallery?.length ? JSON.stringify(input.gallery) : null,
+      gallery: JSON.stringify(normalizeCatalogGallery(input.image, input.gallery)),
       fileUrl: input.fileUrl ?? null,
       videoUrl: input.videoUrl ?? null,
       fileSize: input.fileSize ?? null,
@@ -1815,14 +1877,20 @@ export async function createProduct(input: CatalogProductInput) {
       featured: input.featured,
       isActive: input.isActive,
     });
-    const row = await connection.select().from(products).where(eq(products.id, Number(inserted[0].insertId))).limit(1);
-    return row[0] ? toProductType(row[0]) : undefined;
+    const row = await tx.select().from(products).where(eq(products.id, Number(inserted[0].insertId))).limit(1);
+    if (!row[0]) throw new Error("Không tìm thấy sản phẩm vừa tạo");
+    Object.assign(registry, reconcileCatalogSkus([row[0]], registry));
+    if (requested) registry[String(row[0].id)] = requested;
+    return toProductType(row[0], undefined, registry);
+    });
   }
   const category = memoryCategories.find(item => item.id === input.categoryId);
   if (!category) throw new Error("Không tìm thấy danh mục sản phẩm");
   const productType = category.type === "physical" ? "physical" : "digital";
+  const registry = memorySkuRegistry();
+  const requested = input.sku?.trim() ? assertAvailableProductSku(input.sku, registry) : undefined;
   const product: ProductType = {
-    id: Math.max(0, ...memoryProducts.map(item => item.id)) + 1,
+    id: Math.max(0, ...memoryProducts.map(item => item.id), ...Object.keys(registry).map(Number)) + 1,
     name: input.name,
     nameEn: input.nameEn,
     slug: input.slug,
@@ -1833,7 +1901,7 @@ export async function createProduct(input: CatalogProductInput) {
     type: productType,
     categoryId: input.categoryId,
     image: input.image,
-    gallery: input.gallery,
+    gallery: normalizeCatalogGallery(input.image, input.gallery),
     fileUrl: input.fileUrl,
     videoUrl: input.videoUrl,
     fileSize: input.fileSize,
@@ -1849,8 +1917,11 @@ export async function createProduct(input: CatalogProductInput) {
     isActive: input.isActive,
     createdAt: new Date(),
   };
+  Object.assign(registry, reconcileCatalogSkus([product], registry));
+  if (requested) registry[String(product.id)] = requested;
+  memorySiteSettings.set(CATALOG_SKU_SETTING, JSON.stringify(registry));
   memoryProducts.push(product);
-  return product;
+  return withMemorySku(product);
 }
 
 export async function updateProduct(productId: number, input: CatalogProductInput) {
@@ -1859,7 +1930,11 @@ export async function updateProduct(productId: number, input: CatalogProductInpu
     const category = await connection.select({ type: categories.type, slug: categories.slug }).from(categories).where(eq(categories.id, input.categoryId)).limit(1);
     if (!category[0]) throw new Error("Không tìm thấy danh mục sản phẩm");
     const productType = category[0].type === "physical" ? "physical" : "digital";
-    await connection.update(products).set({
+    return withCatalogSkuRegistry(connection, async (tx, registry) => {
+    const [current] = await tx.select({ id: products.id, slug: products.slug, fileUrl: products.fileUrl }).from(products).where(eq(products.id, productId)).limit(1);
+    if (!current) throw new Error("Không tìm thấy sản phẩm");
+    registry[String(productId)] = input.sku?.trim() ? assertAvailableProductSku(input.sku, registry, productId) : resolveProductSku(current, registry);
+    await tx.update(products).set({
       name: input.name,
       nameEn: input.nameEn ?? null,
       slug: input.slug,
@@ -1870,8 +1945,8 @@ export async function updateProduct(productId: number, input: CatalogProductInpu
       type: productType,
       categoryId: input.categoryId,
       image: input.image,
-      gallery: input.gallery?.length ? JSON.stringify(input.gallery) : null,
-      fileUrl: input.fileUrl ?? null,
+      gallery: JSON.stringify(normalizeCatalogGallery(input.image, input.gallery)),
+      fileUrl: input.fileUrl ?? current.fileUrl,
       videoUrl: input.videoUrl ?? null,
       fileSize: input.fileSize ?? null,
       stock: productType === "physical" ? input.stock : 9999,
@@ -1885,13 +1960,26 @@ export async function updateProduct(productId: number, input: CatalogProductInpu
       featured: input.featured,
       isActive: input.isActive,
     }).where(eq(products.id, productId));
+    // Preserve effective paid links on unrelated edits; when a new URL is supplied,
+    // update the private delivery row as well as the legacy fallback in one transaction.
+    if (input.fileUrl && productType === "digital") {
+      const [link] = await tx.select().from(productDownloadLinks).where(eq(productDownloadLinks.productId, productId)).limit(1);
+      if (link && link.driveUrl !== input.fileUrl) await tx.update(productDownloadLinks).set({ driveUrl: input.fileUrl }).where(eq(productDownloadLinks.productId, productId));
+    }
     return { success: true };
+    });
   }
   const product = memoryProducts.find(item => item.id === productId);
   if (!product) throw new Error("Product not found");
   const category = memoryCategories.find(item => item.id === input.categoryId);
   if (!category) throw new Error("Không tìm thấy danh mục sản phẩm");
+  const registry = memorySkuRegistry();
+  registry[String(productId)] = input.sku?.trim() ? assertAvailableProductSku(input.sku, registry, productId) : resolveProductSku(product, registry);
+  memorySiteSettings.set(CATALOG_SKU_SETTING, JSON.stringify(registry));
+  if (input.fileUrl && memoryDownloadLinks.has(productId)) memoryDownloadLinks.set(productId, input.fileUrl);
   Object.assign(product, input, {
+    fileUrl: input.fileUrl || product.fileUrl,
+    gallery: normalizeCatalogGallery(input.image, input.gallery),
     type: category.type === "physical" ? "physical" : "digital",
     stock: category.type === "physical" ? input.stock : 9999,
     weightGrams: category.type === "physical" ? Math.max(0, input.weightGrams ?? 0) : 0,
@@ -1972,18 +2060,32 @@ export async function replaceProductWholesaleTiers(input: { productId: number; t
   return getProductWholesaleTiers(input.productId);
 }
 
+function variantSkuCollision(code: string, rows: Array<{ id: number; sku?: string | null }>, exceptId?: number) {
+  return rows.some(row => row.id !== exceptId && row.sku?.trim().toUpperCase() === code.trim().toUpperCase());
+}
+function nextVariantSku(productSku: string, rows: Array<{id: number; sku?: string | null}>, start: number) {
+  for (let n = Math.max(1, start); ; n++) {
+    const code = `${productSku.slice(0, 96)}-V${n}`;
+    if (!variantSkuCollision(code, rows)) return code;
+  }
+}
+
 export async function createProductVariant(input: CatalogVariantInput) {
   const product = await getProductById(input.productId);
   if (!product || product.type !== "physical") throw new Error("Chỉ hàng vật lý mới có biến thể");
   const connection = await getDb();
   const nextSortOrder = input.sortOrder ?? (await getProductVariants(input.productId, true)).reduce((maximum, variant) => Math.max(maximum, variant.sortOrder), -1) + 1;
   if (connection) {
-    const inserted = await connection.insert(productVariants).values({
+    return withCatalogSkuRegistry(connection, async (tx, registry) => {
+    const rows = await tx.select({ id: productVariants.id, sku: productVariants.sku, productId: productVariants.productId, size: productVariants.size, color: productVariants.color, attributes: productVariants.attributes }).from(productVariants);
+    const sku = input.sku?.trim() || nextVariantSku(resolveProductSku(product, registry), rows, nextSortOrder + 1);
+    if (hasVariantSkuConflict({ ...input, sku }, rows)) throw new Error(`Mã SKU biến thể ${sku} đã tồn tại. Hãy kiểm tra mã kho trước khi tạo mới.`);
+    const inserted = await tx.insert(productVariants).values({
       productId: input.productId,
       size: input.size || null,
       color: input.color || null,
       attributes: input.attributes?.trim() || null,
-      sku: input.sku || null,
+      sku,
       image: input.image?.trim() || null,
       priceAdjustment: input.priceAdjustment,
       costPrice: input.costPrice ?? "0",
@@ -1992,16 +2094,19 @@ export async function createProductVariant(input: CatalogVariantInput) {
       sortOrder: nextSortOrder,
       isActive: input.isActive,
     });
-    const row = await connection.select().from(productVariants).where(eq(productVariants.id, Number(inserted[0].insertId))).limit(1);
+    const row = await tx.select().from(productVariants).where(eq(productVariants.id, Number(inserted[0].insertId))).limit(1);
     return row[0] ? toProductVariantType(row[0]) : undefined;
+    });
   }
+  const sku = input.sku?.trim() || nextVariantSku(product.sku ?? defaultProductSku(product), memoryProductVariants, nextSortOrder + 1);
+  if (hasVariantSkuConflict({ ...input, sku }, memoryProductVariants)) throw new Error(`Mã SKU biến thể ${sku} đã tồn tại.`);
   const variant: ProductVariantType = {
     id: nextProductVariantId++,
     productId: input.productId,
     size: input.size,
     color: input.color,
     attributes: input.attributes?.trim() || undefined,
-    sku: input.sku,
+    sku,
     image: input.image?.trim() || undefined,
     priceAdjustment: input.priceAdjustment,
     costPrice: input.costPrice ?? "0",
@@ -2018,11 +2123,21 @@ export async function createProductVariant(input: CatalogVariantInput) {
 export async function updateProductVariant(variantId: number, input: Omit<CatalogVariantInput, "productId">) {
   const connection = await getDb();
   if (connection) {
-    await connection.update(productVariants).set({
+    return withCatalogSkuRegistry(connection, async tx => {
+    const [current] = await tx.select().from(productVariants).where(eq(productVariants.id, variantId)).limit(1);
+    if (!current) throw new Error("Không tìm thấy biến thể");
+    const rows = await tx.select({ id: productVariants.id, sku: productVariants.sku, productId: productVariants.productId, size: productVariants.size, color: productVariants.color, attributes: productVariants.attributes }).from(productVariants);
+    const sku = input.sku?.trim() || current.sku || nextVariantSku(`DHL-V-${variantId}`, rows, 1);
+    if (sku !== current.sku) {
+      const mapped = await tx.select({ id: sapoVariantMappings.id }).from(sapoVariantMappings).where(eq(sapoVariantMappings.localVariantId, variantId)).limit(1);
+      if (mapped.length) throw new Error("SKU đã liên kết Sapo. Cần đối chiếu mã kho trước khi đổi.");
+      if (hasVariantSkuConflict({ ...input, id: variantId, productId: current.productId, sku }, rows)) throw new Error(`Mã SKU biến thể ${sku} đã tồn tại.`);
+    }
+    await tx.update(productVariants).set({
       size: input.size || null,
       color: input.color || null,
       attributes: input.attributes?.trim() || null,
-      sku: input.sku || null,
+      sku,
       image: input.image?.trim() || null,
       priceAdjustment: input.priceAdjustment,
       costPrice: input.costPrice ?? "0",
@@ -2031,10 +2146,13 @@ export async function updateProductVariant(variantId: number, input: Omit<Catalo
       isActive: input.isActive,
     }).where(eq(productVariants.id, variantId));
     return { success: true };
+    });
   }
   const variant = memoryProductVariants.find(item => item.id === variantId);
   if (!variant) throw new Error("Không tìm thấy biến thể");
-  Object.assign(variant, input);
+  const sku = input.sku?.trim() || variant.sku || nextVariantSku(`DHL-V-${variantId}`, memoryProductVariants, 1);
+  if (sku !== variant.sku && hasVariantSkuConflict({ ...input, id: variantId, productId: variant.productId, sku }, memoryProductVariants)) throw new Error(`Mã SKU biến thể ${sku} đã tồn tại.`);
+  Object.assign(variant, input, { sku });
   return { success: true };
 }
 
@@ -2195,7 +2313,8 @@ export async function generateProductVariantCombinations(input: { productId: num
     if (existing.some(variant => variant.attributes === attributes)) continue;
     const colorIndex = groups.findIndex(group => /màu|color/i.test(group.name));
     const sizeIndex = groups.findIndex(group => /size|kích thước/i.test(group.name));
-    const sku = [input.skuPrefix?.trim() || "SKU", ...values.map(skuSegment)].filter(Boolean).join("-").slice(0, 128);
+    const parent = await getProductById(input.productId);
+    const sku = [input.skuPrefix?.trim() || parent?.sku || `DHL-P-${input.productId}`, ...values.map(skuSegment)].filter(Boolean).join("-").slice(0, 128);
     const variant = await createProductVariant({ productId: input.productId, color: colorIndex >= 0 ? values[colorIndex] : undefined, size: sizeIndex >= 0 ? values[sizeIndex] : undefined, attributes, sku, stock: input.stock, priceAdjustment: input.priceAdjustment, isActive: true });
     if (variant) created.push(variant);
   }
@@ -2303,7 +2422,8 @@ export async function getProducts(filter?: {
       connection.select({ id: categories.id, slug: categories.slug }).from(categories),
     ]);
     const categorySlugById = new Map(categoryRows.map(category => [category.id, category.slug]));
-    list = rows.map(product => toProductType(product, categorySlugById.get(product.categoryId))).filter(product => product.isActive !== false);
+    const registry = reconcileCatalogSkus(rows, await loadProductSkus(connection));
+    list = rows.map(product => toProductType(product, categorySlugById.get(product.categoryId), registry)).filter(product => product.isActive !== false);
     const sale = new Map(list.filter(p=>p.categorySlug==="do-thanh-ly").map(p=>[p.id,p] as const));
     if(sale.size){
       const sizes = await connection.select({id:productVariants.productId,size:productVariants.size,stock:productVariants.stock})
@@ -2320,7 +2440,7 @@ export async function getProducts(filter?: {
       list=list.filter(p=>!sale.has(p.id)||p.clearanceSizes);
     }
   } else {
-    list = [...memoryProducts];
+    list = memoryProducts.map(withMemorySku);
   }
   if (filter?.categoryId) {
     list = list.filter(p => p.categoryId === filter.categoryId);
@@ -2345,7 +2465,8 @@ export async function getProducts(filter?: {
       p.name.toLowerCase().includes(q)
       || p.description.toLowerCase().includes(q)
       || p.nameEn?.toLowerCase().includes(q)
-      || p.descriptionEn?.toLowerCase().includes(q),
+      || p.descriptionEn?.toLowerCase().includes(q)
+      || p.sku?.toLowerCase().includes(q),
     );
   }
   if (filter?.size || filter?.color) {
@@ -2385,9 +2506,10 @@ export async function getProductBySlug(slug: string) {
     const product = await connection.select().from(products).where(eq(products.slug, slug)).limit(1);
     if (!product[0] || !product[0].isActive) return undefined;
     const category = await connection.select({ slug: categories.slug }).from(categories).where(eq(categories.id, product[0].categoryId)).limit(1);
-    return toProductType(product[0], category[0]?.slug);
+    return toProductType(product[0], category[0]?.slug, await loadProductSkus(connection));
   }
-  return memoryProducts.find(p => p.slug === slug);
+  const product = memoryProducts.find(p => p.slug === slug);
+  return product && withMemorySku(product);
 }
 
 export async function getProductById(id: number) {
@@ -2397,9 +2519,10 @@ export async function getProductById(id: number) {
     const product = await connection.select().from(products).where(eq(products.id, id)).limit(1);
     if (!product[0]) return undefined;
     const category = await connection.select({ slug: categories.slug }).from(categories).where(eq(categories.id, product[0].categoryId)).limit(1);
-    return toProductType(product[0], category[0]?.slug);
+    return toProductType(product[0], category[0]?.slug, await loadProductSkus(connection));
   }
-  return memoryProducts.find(p => p.id === id);
+  const product = memoryProducts.find(p => p.id === id);
+  return product && withMemorySku(product);
 }
 
 export async function getCartItems(userId: number) {
@@ -2739,7 +2862,7 @@ async function notifyOrderPaidEmail(orderId: number) {
       orderCode: order.orderCode, createdAt: order.createdAt, totalAmount: order.totalAmount, paymentMethod: order.paymentMethod, customerEmail: email,
       shippingName: order.shippingName, shippingPhone: order.shippingPhone, shippingAddress: order.shippingAddress, shippingNote: order.shippingNote,
       shippingFee: order.shippingFee, hasPhysicalItems: order.hasPhysicalItems, downloads,
-      items: (order.items || []).map(item => ({ name: item.product?.name || `Sản phẩm #${item.productId}`, sku: item.product?.slug, variantLabel: item.variantLabel, quantity: item.quantity, price: item.price })),
+      items: (order.items || []).map(item => ({ name: item.product?.name || `Sản phẩm #${item.productId}`, sku: item.product?.sku ?? item.product?.slug, variantLabel: item.variantLabel, quantity: item.quantity, price: item.price })),
     });
     if (connection) {
       await connection.update(ordersTable).set({ confirmationEmailSentAt: sent ? now : null, confirmationEmailClaimedAt: null }).where(eq(ordersTable.id, orderId));
@@ -2782,7 +2905,7 @@ export async function resendOrderPaidEmail(userId: number, orderId: number) {
     orderCode: order.orderCode, createdAt: order.createdAt, totalAmount: order.totalAmount, paymentMethod: order.paymentMethod, customerEmail: email,
     shippingName: order.shippingName, shippingPhone: order.shippingPhone, shippingAddress: order.shippingAddress, shippingNote: order.shippingNote,
     shippingFee: order.shippingFee, hasPhysicalItems: order.hasPhysicalItems, downloads,
-    items: (order.items || []).map(item => ({ name: item.product?.name || `Sản phẩm #${item.productId}`, sku: item.product?.slug, variantLabel: item.variantLabel, quantity: item.quantity, price: item.price })),
+    items: (order.items || []).map(item => ({ name: item.product?.name || `Sản phẩm #${item.productId}`, sku: item.product?.sku ?? item.product?.slug, variantLabel: item.variantLabel, quantity: item.quantity, price: item.price })),
   });
   if (!sent) throw new Error("EMAIL_SEND_FAILED");
   manualEmailResendAt.set(key, Date.now());
@@ -2903,7 +3026,7 @@ export async function getOrders(userId?: number, isAdmin?: boolean) {
       .filter(oi => oi.orderId === order.id)
       .map(oi => ({
         ...oi,
-        product: memoryProducts.find(p => p.id === oi.productId)
+        product: memoryProducts.find(p => p.id === oi.productId) ? withMemorySku(memoryProducts.find(p => p.id === oi.productId)!) : undefined
       }))
   }));
 }

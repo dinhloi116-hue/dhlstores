@@ -48,6 +48,11 @@ function publicUser(user: NonNullable<Awaited<ReturnType<typeof db.getUserByOpen
   return safeUser;
 }
 
+// Catalog and order summaries never carry paid-delivery URLs. Payment-authorized
+// download procedures still resolve the unchanged server-side links.
+function withoutDownloadUrl<T extends { fileUrl?: unknown }>(product: T): T {
+  return { ...product, fileUrl: undefined };
+}
 function hideWholesalePrices<T extends db.ProductType>(product: T): T {
   return product.categorySlug === "si" ? { ...product, price: "0", priceUsd: undefined } : product;
 }
@@ -292,7 +297,7 @@ export const appRouter = router({
       }).optional())
       .query(async ({ ctx, input }) => {
         const products = await db.getProducts(input);
-        const storefrontProducts = products.map(product => ({ ...product, stock: db.STOREFRONT_STOCK }));
+        const storefrontProducts = products.map(product => ({ ...withoutDownloadUrl(product), stock: db.STOREFRONT_STOCK }));
         return ctx.user ? storefrontProducts : storefrontProducts.map(hideWholesalePrices);
       }),
 
@@ -363,7 +368,7 @@ export const appRouter = router({
         if (!product) {
           throw new TRPCError({ code: "NOT_FOUND", message: "Không tìm thấy tài nguyên" });
         }
-        const storefrontProduct = { ...product, fileUrl: undefined, stock: db.STOREFRONT_STOCK };
+        const storefrontProduct = { ...withoutDownloadUrl(product), stock: db.STOREFRONT_STOCK };
         return ctx.user ? storefrontProduct : hideWholesalePrices(storefrontProduct);
       }),
 
@@ -381,7 +386,7 @@ export const appRouter = router({
 
     favorites: protectedProcedure.query(async ({ ctx }) => {
       await requireActiveAccount(ctx.user!.id);
-      return db.getCustomerFavorites(ctx.user!.id);
+      return (await db.getCustomerFavorites(ctx.user!.id)).map(row => ({ ...row, product: row.product && withoutDownloadUrl(row.product) }));
     }),
 
     toggleFavorite: protectedProcedure
@@ -424,7 +429,7 @@ export const appRouter = router({
 
     cart: publicProcedure.query(async ({ ctx }) => {
       const user = await resolveStoreUser(ctx);
-      return await db.getCartItems(user.id);
+      return (await db.getCartItems(user.id)).map(row => ({ ...row, product: row.product && withoutDownloadUrl(row.product) }));
     }),
 
     addToCart: publicProcedure
@@ -708,12 +713,13 @@ export const appRouter = router({
     orders: protectedProcedure.query(async ({ ctx }) => {
       await requireActiveAccount(ctx.user!.id);
       const isOwner = ctx.user.role === 'owner';
-      return await db.getOrders(ctx.user!.id, isOwner);
+      const orders = await db.getOrders(ctx.user!.id, isOwner);
+      return isOwner ? orders : orders.map(order => ({ ...order, items: order.items?.map(item => ({ ...item, product: item.product && withoutDownloadUrl(item.product) })) }));
     }),
 
     myOrders: protectedProcedure.query(async ({ ctx }) => {
       await requireActiveAccount(ctx.user!.id);
-      return db.getOrders(ctx.user!.id, false);
+      return (await db.getOrders(ctx.user!.id, false)).map(order => ({ ...order, items: order.items?.map(item => ({ ...item, product: item.product && withoutDownloadUrl(item.product) })) }));
     }),
 
     resendDownloadEmail: protectedProcedure

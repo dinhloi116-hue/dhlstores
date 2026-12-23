@@ -13,6 +13,7 @@ export type ImportedWholesaleTier = { minQuantity: number; unitPrice: number };
 export type ImportedProduct = {
   sourceKey: string;
   slug: string;
+  productSku?: string;
   name: string;
   nameEn?: string;
   description: string;
@@ -120,7 +121,7 @@ function parseCommonWorkbook(workbook: XLSX.WorkBook) {
   const slug = slugify(name);
   const sku = profile.get("SKU sản phẩm dự kiến") || "";
   const variant: ImportedVariant = { sku, price, image, stock, costPrice, weightGrams, attributes };
-  return { sheetName: profileSheet, rowCount: Math.max(...workbook.SheetNames.map(sheet => sheetRows(workbook, sheet).length)), products: [{ sourceKey: slug, slug, name, nameEn: undefined, description, descriptionEn: undefined, image, gallery, tags, specs, specsEn: undefined, supplierUrl: supplierUrl || undefined, price, stock, costPrice, weightGrams, variants: [variant], wholesaleTiers }], errors: [] };
+  return { sheetName: profileSheet, rowCount: Math.max(...workbook.SheetNames.map(sheet => sheetRows(workbook, sheet).length)), products: [{ sourceKey: slug, slug, productSku: profile.get("Mã SKU sản phẩm") || undefined, name, nameEn: undefined, description, descriptionEn: undefined, image, gallery, tags, specs, specsEn: undefined, supplierUrl: supplierUrl || undefined, price, stock, costPrice, weightGrams, variants: [variant], wholesaleTiers }], errors: [] };
 }
 
 export function parseExcelProducts(buffer: Buffer) {
@@ -146,7 +147,7 @@ export function parseExcelProducts(buffer: Buffer) {
     if (!product) {
       if (!name) { errors.push({ row: index + 2, message: "Dòng mở đầu một sản phẩm cần có Tên sản phẩm*" }); continue; }
       const gallery = Array.from(new Set(rowImageValues(row)));
-      product = { sourceKey, slug: slugify(alias || name), name, nameEn: nameEn || undefined, description: descriptionVi || cleanDescription(row[headers.description]), descriptionEn: descriptionEn || undefined, image: gallery[0] || normalizeImageUrl(row[headers.variantImage]) || "generated:catalog-cover", gallery, tags: text(row[headers.tags]), specs: "Kiểu: Không in, Có in\nKích cỡ: S, M, L, XL, XXL", specsEn: "Style: No printing, With printing\nSize: S, M, L, XL, XXL", price, stock: 0, costPrice: 0, variants: [], wholesaleTiers: [] };
+      product = { sourceKey, slug: slugify(alias || name), productSku: text(row["Mã SKU sản phẩm"]) || undefined, name, nameEn: nameEn || undefined, description: descriptionVi || cleanDescription(row[headers.description]), descriptionEn: descriptionEn || undefined, image: gallery[0] || normalizeImageUrl(row[headers.variantImage]) || "generated:catalog-cover", gallery, tags: text(row[headers.tags]), specs: "Kiểu: Không in, Có in\nKích cỡ: S, M, L, XL, XXL", specsEn: "Style: No printing, With printing\nSize: S, M, L, XL, XXL", price, stock: 0, costPrice: 0, variants: [], wholesaleTiers: [] };
       bySourceKey.set(sourceKey, product); optionNamesByProduct.set(sourceKey, new Map());
     }
     const extraImages = rowImageValues(row);

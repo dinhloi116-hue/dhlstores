@@ -1,0 +1,9 @@
+# Chuẩn catalog DHL Stores
+
+Áp dụng cho cả sản phẩm số và vật lý trên dhlstores.com.
+
+- Mã SKU sản phẩm được cấp ở máy chủ, bất kể thêm thủ công, sửa hay nhập Excel. Giữ mã đã xác minh trong bảng giá; với sản phẩm chưa có mã, hệ thống cấp mã ổn định `DHL-P-<id>` (không phụ thuộc tên/slug). Mã nhập tay gồm 3–64 ký tự A–Z, 0–9, dấu gạch ngang giữa các nhóm. Không tái sử dụng mã của sản phẩm cũ. SKU biến thể kho là trường riêng, không tự đổi mã đang đồng bộ Sapo.
+- Giữ nguyên ID sản phẩm, slug/URL, giá, trạng thái bán, liên kết tải và ảnh hiện có khi chuẩn hoá. Thẻ và phần chi tiết lấy dữ liệu chung, ảnh đại diện luôn ở đầu danh sách ảnh; gallery không lặp URL. Nội dung song ngữ giữ nguyên. Dữ liệu vật lý và số dùng chung mẫu hiển thị nhưng giữ quy trình đặt mua riêng.
+- Quản trị: kiểm tra mã sản phẩm thiếu/sai/trùng và danh sách mã kho thiếu/dùng chung. Để trống SKU sản phẩm khi tạo để hệ thống tự cấp. Nhập Excel: cột `Mã SKU sản phẩm` là tùy chọn, khác `Mã SKU` biến thể. Không tự đổi mã kho có ánh xạ Sapo. Mã kho dùng chung cho tùy chọn in/không in chỉ hợp lệ khi chính xác cùng sản phẩm, màu và cỡ; mã dùng chung sỉ/lẻ hiện có phải đối chiếu riêng.
+- Khi upload: điền tên, danh mục, giá, mô tả Việt/Anh, ảnh đại diện, gallery và tệp giao nếu là sản phẩm số. Không thay đổi link bán cũ khi chỉnh sửa. Chỉ lấy URL giao file qua quy trình thanh toán đã xác nhận; không đưa link riêng vào dữ liệu catalog công khai, giỏ hàng hoặc tóm tắt đơn. Không đưa thông tin khách hàng, giá vốn hoặc đường dẫn trả phí vào báo cáo chia sẻ.
+- Kiểm thử: chạy `vitest run server/catalog-sku.test.ts server/excel-product-import.test.ts server/storefront-product-template.test.ts server/catalog-hover-preview.test.ts server/product-image-fallback.test.ts`; build Vite và bundle server. Sau triển khai, so sánh số lượng, SKU, ID/slug, giá, ảnh và quyền tải trước/sau, kiểm tra desktop/mobile. Không tạo đơn mua thật khi chưa có yêu cầu.
