@@ -122,17 +122,17 @@ async function materializeImportedImages(product: Awaited<ReturnType<typeof read
   };
 }
 
-async function preflightExcelSkus(imported: ReturnType<typeof readExcelImport>["products"], catalog: Awaited<ReturnType<typeof db.getAdminProducts>>, physical: boolean) {
+async function preflightExcelSkus(imported: ReturnType<typeof readExcelImport>["products"], catalog: Awaited<ReturnType<typeof db.getAdminProducts>>, isPhysical: (product: ReturnType<typeof readExcelImport>["products"][number]) => boolean) {
   const errors: Array<{ row: number; message: string }> = [];
   const parentCodes = new Set(catalog.map(product => product.sku).filter(Boolean));
-  const variants: VariantSkuIdentity[] = physical ? await db.getAdminProductVariants() : [];
+  const variants: VariantSkuIdentity[] = imported.some(isPhysical) ? await db.getAdminProductVariants() : [];
   for (const [index, product] of Array.from(imported.entries())) {
     if (product.productSku) {
       const sku = normalizeProductSku(product.productSku);
       if (!validProductSku(sku) || /^DHL-P-\d+$/.test(sku) || parentCodes.has(sku)) errors.push({ row: index + 2, message: `${product.name}: SKU sản phẩm sai cấu trúc hoặc đã tồn tại (${sku})` });
       parentCodes.add(sku);
     }
-    if (!physical) continue;
+    if (!isPhysical(product)) continue;
     for (const variant of product.variants) {
       if (!variant.sku.trim()) continue;
       const candidate = { productId: -(index + 1), sku: variant.sku, size: variant.attributes.find(attribute => /size|kích\s*cỡ|kíchcỡ|kích thước/i.test(attribute.name))?.value, color: variant.attributes.find(attribute => /màu|color/i.test(attribute.name))?.value, attributes: variant.attributes.map(attribute => `${attribute.name}: ${attribute.value}`).join("\n") };
@@ -141,6 +141,38 @@ async function preflightExcelSkus(imported: ReturnType<typeof readExcelImport>["
     }
   }
   return errors;
+}
+
+const excelImportOptions = { categoryId: z.number().int().positive(), skipDuplicates: z.boolean().default(true) };
+
+/** Preview and save share parsing, category resolution, skip policy and SKU checks.
+ * Save always recomputes against the current catalog; preview never writes data. */
+async function prepareExcelImport(input: z.infer<typeof excelImportInput> & { categoryId?: number; skipDuplicates: boolean }) {
+  const parsed = readExcelImport(input);
+  const categories = await db.getAdminCategories();
+  const category = categories.find(item => item.id === input.categoryId);
+  if (input.categoryId && !category) throw new Error("Danh mục được chọn không tồn tại");
+  const catalog = await db.getAdminProducts();
+  const existingSlugs = new Set(catalog.map(product => product.slug));
+  const seen = new Set(existingSlugs);
+  const duplicateErrors: Array<{row: number;message: string}> = [];
+  const duplicates: string[] = [];
+  const pending = parsed.products.filter((product, index) => {
+    if (seen.has(product.slug)) {
+      duplicates.push(product.name);
+      if (!input.skipDuplicates) duplicateErrors.push({ row:index+2, message:`Slug ${product.slug} đã tồn tại` });
+      return false;
+    }
+    seen.add(product.slug);
+    return true;
+  });
+  const skuErrors = await preflightExcelSkus(pending, catalog, product => {
+    if (!category) return false;
+    if (!isPlayerProduct(product.name, product.nameEn)) return category.type === "physical";
+    const target = isNationalTeamPlayerProduct(product.name, product.nameEn) ? NATIONAL_TEAM_PLAYER_CATEGORY : CLUB_PLAYER_CATEGORY;
+    return (categories.find(item => item.slug === target.slug)?.type ?? target.type) === "physical";
+  });
+  return { parsed, category, pending, duplicates, existingSlugs, errors: [...parsed.errors, ...duplicateErrors, ...skuErrors] };
 }
 
 export const catalogAdminRouter = router({
@@ -220,38 +252,32 @@ export const catalogAdminRouter = router({
   generateProductVariantCombinations: adminProcedure.input(z.object({ productId: z.number().int().positive(), skuPrefix: z.string().trim().max(48).optional(), stock: z.coerce.number().int().min(0).max(999_999), priceAdjustment: z.coerce.number().min(-999_999_999).max(999_999_999).default(0) })).mutation(({ input }) =>
     db.generateProductVariantCombinations({ ...input, priceAdjustment: String(input.priceAdjustment) }),
   ),
-  previewExcelImport: adminProcedure.input(excelImportInput).mutation(async ({ input }) => {
-    const parsed = readExcelImport(input);
-    const catalog = await db.getAdminProducts();
-    const existingSlugs = new Set(catalog.map(product => product.slug));
-    const skuErrors = await preflightExcelSkus(parsed.products.filter(product => !existingSlugs.has(product.slug)), catalog, false);
+  previewExcelImport: adminProcedure.input(excelImportInput.extend({ ...excelImportOptions, categoryId: excelImportOptions.categoryId.optional() })).mutation(async ({ input }) => {
+    const { parsed, category, duplicates, errors, pending } = await prepareExcelImport(input);
     return {
       sheetName: parsed.sheetName,
       rowCount: parsed.rowCount,
       productCount: parsed.products.length,
       variantCount: parsed.products.reduce((count, product) => count + product.variants.length, 0),
-      errors: [...parsed.errors, ...skuErrors],
-      duplicates: parsed.products.filter(product => existingSlugs.has(product.slug)).map(product => product.name),
+      errors, duplicates,
+      checkedCategoryId: category?.id ?? null,
+      skipDuplicates: input.skipDuplicates,
+      pendingCount: pending.length,
       imageWarnings: parsed.products.filter(product => product.image === "generated:catalog-cover" || product.gallery.length === 0).map(product => `${product.name}: chưa có ảnh bìa hoặc ảnh gallery`),
       products: parsed.products.slice(0, 20).map(product => ({ name: product.name, slug: product.slug, price: product.price, image: product.image, imageCount: product.gallery.length, hasImage: product.image !== "generated:catalog-cover" && product.gallery.length > 0, tags: product.tags, stock: product.stock, variants: product.variants.length, options: toOptionGroups(product) })),
     };
   }),
-  importExcelProducts: adminProcedure.input(excelImportInput.extend({ categoryId: z.number().int().positive(), skipDuplicates: z.boolean().default(true) })).mutation(async ({ input }) => {
-    const parsed = readExcelImport(input);
-    const category = (await db.getAdminCategories()).find(item => item.id === input.categoryId);
+  importExcelProducts: adminProcedure.input(excelImportInput.extend(excelImportOptions)).mutation(async ({ input }) => {
+    const { parsed, category, pending, duplicates, existingSlugs, errors } = await prepareExcelImport(input);
     if (!category) throw new Error("Danh mục được chọn không tồn tại");
-    const catalog = await db.getAdminProducts();
-    const existingSlugs = new Set(catalog.map(product => product.slug));
-    const pending = parsed.products.filter(product => !input.skipDuplicates || !existingSlugs.has(product.slug));
-    const skuErrors = await preflightExcelSkus(pending, catalog, category.type === "physical");
-    if (parsed.errors.length || skuErrors.length) throw new Error([...parsed.errors, ...skuErrors].map(error => error.message).slice(0, 5).join("; "));
+    if (errors.length) throw new Error(errors.map(error => error.message).slice(0, 5).join("; "));
     let createdProducts = 0;
     let createdVariants = 0;
-    const skipped: string[] = [];
+    const skipped: string[] = [...duplicates];
     let copiedImages = 0;
     const imageWarnings: string[] = [];
     const playerCategories = new Map<string, typeof category>();
-    for (const rawImported of parsed.products) {
+    for (const rawImported of pending) {
       const materialized = await materializeImportedImages(rawImported);
       const imported = materialized.product;
       copiedImages += materialized.copied;

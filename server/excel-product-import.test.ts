@@ -114,4 +114,40 @@ describe("excel product import", () => {
     const result = await caller.catalogAdmin.importExcelProducts({ fileName, base64, categoryId: physicalCategory!.id, skipDuplicates: true });
     expect(result).toMatchObject({ createdProducts: 1, createdVariants: 2 });
   });
+  it("uses the selected category in preview, rejects existing stock SKU before writes, and preserves printing aliases", async () => {
+    const caller = appRouter.createCaller(adminContext());
+    const categories = await caller.catalogAdmin.categories();
+    const physical = categories.find(category => category.type === "physical")!;
+    const digital = categories.find(category => category.type === "digital")!;
+    const stamp = Date.now().toString(36);
+    const existing = await caller.catalogAdmin.createProduct({name:`existing ${stamp}`,slug:`preview-exist-${stamp}`,price:99000,categoryId:physical.id,image:"/cover",stock:0,featured:false,isActive:true});
+    const usedSku = `PREVIEW-USED-${stamp}`;
+    await caller.catalogAdmin.createProductVariant({productId:existing!.id,sku:usedSku,priceAdjustment:0,stock:0,isActive:true});
+    const make = (slug:string,sku:string,alias:boolean) => {
+      const rows=[{"Đường dẫn/Alias":slug,"Tên sản phẩm*":"Áo thử nhập","Thuộc tính 1":"Kiểu","Giá trị thuộc tính 1":"Không in","Thuộc tính 2":"Kích cỡ","Giá trị thuộc tính 2":"M","Mã SKU":sku,"Ảnh đại diện":"https://example.com/test.jpg","Giá":99000}];
+      if(alias) rows.push({...rows[0],"Tên sản phẩm*":"","Giá trị thuộc tính 1":"Có in ( nhắn shop)"});
+      const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(rows),"Sản phẩm");
+      return {fileName:"products.xlsx",base64:XLSX.write(wb,{bookType:"xlsx",type:"buffer"}).toString("base64")};
+    };
+    const duplicate=make(`preview-new-${stamp}`,usedSku,false);
+    const initial=await caller.catalogAdmin.previewExcelImport(duplicate);
+    expect(initial.checkedCategoryId).toBeNull();
+    const physicalPreview=await caller.catalogAdmin.previewExcelImport({...duplicate,categoryId:physical.id,skipDuplicates:true});
+    expect(physicalPreview.checkedCategoryId).toBe(physical.id);
+    expect(physicalPreview.errors.some(x=>x.message.includes(usedSku))).toBe(true);
+    const digitalPreview=await caller.catalogAdmin.previewExcelImport({...duplicate,categoryId:digital.id,skipDuplicates:true});
+    expect(digitalPreview.errors).toHaveLength(0);
+    await expect(caller.catalogAdmin.importExcelProducts({...duplicate,categoryId:physical.id,skipDuplicates:true})).rejects.toThrow(usedSku);
+    expect((await caller.catalogAdmin.products()).some(p=>p.slug===`preview-new-${stamp}`)).toBe(false);
+    const alias=make(`preview-alias-${stamp}`,`PREVIEW-ALIAS-${stamp}`,true);
+    const aliasPreview=await caller.catalogAdmin.previewExcelImport({...alias,categoryId:physical.id,skipDuplicates:true});
+    expect(aliasPreview.errors).toHaveLength(0);
+    expect(await caller.catalogAdmin.importExcelProducts({...alias,categoryId:physical.id,skipDuplicates:true})).toMatchObject({createdProducts:1,createdVariants:2});
+    const skip=await caller.catalogAdmin.previewExcelImport({...alias,categoryId:physical.id,skipDuplicates:true});
+    expect(skip).toMatchObject({pendingCount:0,errors:[]});
+    const refuse=await caller.catalogAdmin.previewExcelImport({...alias,categoryId:physical.id,skipDuplicates:false});
+    expect(refuse.errors.some(x=>x.message.includes("Slug"))).toBe(true);
+    await expect(caller.catalogAdmin.importExcelProducts({...alias,categoryId:physical.id,skipDuplicates:false})).rejects.toThrow("Slug");
+  });
+
 });
