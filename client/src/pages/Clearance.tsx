@@ -1,7 +1,7 @@
 import { ProductCard } from "@/components/ProductCard";
 import { useCatalogTabs } from "@/components/CatalogTabs";
 import { useEffect } from "react";
-import { ArrowLeft, Flame } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { Link } from "wouter";
 import StoreLayout from "@/components/StoreLayout";
 import { getClientLanguage } from "@/lib/i18n";
@@ -24,21 +24,17 @@ export default function Clearance() {
 
   return (
     <StoreLayout>
-      <main className="min-h-screen bg-orange-50 pb-12">
-        <header className="bg-gradient-to-br from-rose-800 via-red-600 to-orange-600 px-4 py-8 text-white sm:px-8">
-          <div className="mx-auto max-w-7xl">
-            <Link href="/" className="inline-flex items-center gap-2 text-sm font-semibold">
-              <ArrowLeft aria-hidden="true" className="h-4 w-4" />
-              {isVietnamese ? "Về trang chủ" : "Back to home"}
-            </Link>
-            <h1 className="mt-4 flex items-center gap-3 text-5xl font-black uppercase text-yellow-200 sm:text-7xl">
-              <Flame aria-hidden="true" className="h-10 w-10 fill-yellow-300 text-yellow-300 sm:h-14 sm:w-14" />
-              {isVietnamese ? "Thanh lý" : "Clearance"}
-            </h1>
-            {products.length > 0 && <p className="mt-2 text-sm font-semibold">{isVietnamese ? `${products.length} mẫu áo bóng đá giá thanh lý` : `${products.length} football kits on clearance`}</p>}
-          </div>
+      <div className="mx-auto min-h-screen max-w-7xl px-3 pb-12 pt-5 sm:px-8">
+        <header className="mb-5">
+          <Link href="/" className="inline-flex items-center gap-1 text-sm hover:underline">
+            <ArrowLeft aria-hidden="true" size={16} />{isVietnamese ? "Về trang chủ" : "Back to home"}
+          </Link>
+          <h1 className="mt-3 text-2xl font-bold text-red-800 sm:text-3xl">
+            {isVietnamese ? "Áo thanh lý" : "Clearance shirts"}
+          </h1>
+          {!!products.length && <p className="mt-1 text-sm text-slate-600">{isVietnamese ? products.length+" mẫu áo còn hàng" : products.length+" shirts in stock"}</p>}
         </header>
-        <div className="mx-auto max-w-7xl px-4 pt-6 sm:px-8">
+        <div>
           {productsQuery.isLoading && <p role="status">{isVietnamese ? "Đang tải mẫu thanh lý…" : "Loading clearance kits…"}</p>}
           {productsQuery.isError && <button type="button" onClick={() => void productsQuery.refetch()} className="rounded-lg bg-white px-4 py-2 font-semibold text-rose-800 ring-1 ring-orange-200">{isVietnamese ? "Tải lại mẫu thanh lý" : "Retry loading clearance kits"}</button>}
           {productsQuery.isSuccess && products.length === 0 && <p>{isVietnamese ? "Hiện chưa có mẫu thanh lý." : "There are no clearance kits right now."}</p>}
@@ -54,7 +50,7 @@ export default function Clearance() {
             </li>)}
           </ul>
         </div>
-      </main>
+      </div>
     </StoreLayout>
   );
 }

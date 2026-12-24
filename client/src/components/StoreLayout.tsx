@@ -3,6 +3,7 @@ import { digitalOffer, orderSavings } from "../../../shared/store-promotions";
 import { shopStorage } from "@/lib/shopStorage";
 import { ShopContacts } from "@/components/ShopContacts";
 import ShopRail from "./ShopRail";
+import { ShopSign } from "./FootballShop";
 import React, { useState, useEffect } from "react";
 import { Link, useLocation, useSearch } from "wouter";
 import { useAuth } from "@/_core/hooks/useAuth";
@@ -13,7 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { ShoppingBag, User as UserIcon, ShieldCheck, Download, Package, Menu, X, LogOut, Sparkles, WandSparkles, BookOpen,  WalletCards, MapPin, History, Bell, LoaderCircle, Scale, Camera, Upload, Search, Heart } from "lucide-react";
+import { ShoppingBag, User as UserIcon, ShieldCheck, Download, Package, Menu, X, LogOut, House, Wrench, BookOpen,  WalletCards, MapPin, History, Bell, LoaderCircle, Scale, Camera, Upload, Search, Heart } from "lucide-react";
 import { toast } from "sonner";
 import CustomerContactHub from "@/components/CustomerContactHub";
 import { getComparedProductIds } from "@/lib/customer-tools";
@@ -24,7 +25,7 @@ import { FIRST_CART_ADD_EVENT } from "@/lib/cart-events";
 export default function StoreLayout({ children, hideCart = false }: { children: React.ReactNode; hideCart?: boolean }) {
   const [location] = useLocation();
   const params = new URLSearchParams(useSearch());
-  const active = location === "/" ? "football" : location === "/products" ? params.get("department") || params.get("type") : location === "/product/thanh-ly" ? "sale" : null;
+  const active = location === "/products" ? params.get("department") || params.get("type") || "all" : location === "/product/thanh-ly" ? "sale" : null;
   const { user, isAuthenticated, logout } = useAuth();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [cartOpen, setCartOpen] = useState(false);
@@ -227,78 +228,44 @@ export default function StoreLayout({ children, hideCart = false }: { children: 
   };
 
   return (
-    <div className="shop-v3 min-h-screen flex flex-col bg-white pb-16 text-slate-900 font-sans selection:bg-sky-400 selection:text-slate-950 md:pb-0">
-      <aside data-digital-deal aria-label={lang === "vi" ? "Ưu đãi file số" : "Digital deals"} className="bg-[#081323] text-white">
-        <Link href="/products?type=digital" className="flex min-h-9 items-center justify-center gap-2 px-2 py-1.5 text-center text-[11px] font-bold sm:text-sm">
-          <span aria-hidden="true" className="h-3 w-1.5 -skew-x-[18deg] border-x-2 border-[#ffd230]" />
-          {digitalOffer(lang === "vi")} <span aria-hidden="true" className="text-[#ffd230]">→</span>
-        </Link>
-      </aside>
-      {/* Mobile marketplace header */}
-      <header className="sticky top-0 z-30 border-b border-stone-200 bg-white px-2 py-1 sm:px-3 sm:py-2 text-slate-950 lg:hidden">
-        <div className="mx-auto flex max-w-2xl items-center justify-between gap-2">
-          <Link href="/" className="flex items-center gap-1 text-base sm:text-lg font-black italic tracking-tight text-slate-950"><img alt="" src={logoPath} className="size-8 rounded-full object-cover"/>ĐHL SPORTS</Link>
-          <div className="flex items-center gap-1">
-            <button type="button" onClick={() => setImageSearchOpen(true)} aria-label={lang === 'vi' ? 'Tìm kiếm bằng hình ảnh' : 'Search by image'} className="grid h-10 w-10 place-items-center rounded-lg hover:bg-slate-100"><Camera className="h-5 w-5" /></button>
-            <button type="button" onClick={toggleLanguage} aria-label={lang === 'vi' ? 'Chuyển sang tiếng Anh' : 'Switch to Vietnamese'} className="h-10 min-w-9 rounded-lg text-xs font-bold hover:bg-slate-100">{lang === 'vi' ? 'VI' : 'EN'}</button>
-            {!hideCart && <button type="button" onClick={() => setCartOpen(true)} aria-label={lang === 'vi' ? 'Mở giỏ hàng' : 'Open cart'} className="relative grid h-10 w-10 place-items-center rounded-lg hover:bg-slate-100">
-              <ShoppingBag className="h-5 w-5" />
-              {cartItemCount > 0 && <span className="absolute right-0 top-0 grid min-h-5 min-w-5 place-items-center rounded-full bg-slate-950 px-1 text-[10px] font-bold text-white">{cartItemCount}</span>}
-            </button>}
-          </div>
-        </div>
-      </header>
-
-      {/* Main Header */}
-      <header className="sticky top-0 z-50 hidden border-b border-slate-200 bg-white shadow-sm lg:block">
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-2 sm:h-[4.5rem] sm:px-6 lg:px-8 2xl:px-10">
-          {/* Logo */}
-          <Link href="/" className="flex items-center gap-2 sm:gap-3 group">
-            <div className="h-9 w-9 shrink-0 overflow-hidden rounded-full border-2 border-amber-400 bg-slate-900 shadow-sm sm:h-10 sm:w-10">
-              <img src={logoPath} alt="DHL Stores" className="w-full h-full object-cover" />
-            </div>
-            <div>
-              <span className="font-display block whitespace-nowrap text-2xl font-black italic leading-none tracking-tight text-slate-900 transition-colors group-hover:text-slate-700 sm:text-[1.85rem]">
-                ĐHL <span className="bg-[#ffd230] px-1.5 text-[#081323]">SPORTS</span>
-              </span>
-            </div>
-          </Link>
-
-          {/* Navigation: go from a main department to its subcategories. */}
-          <nav aria-label={lang === 'vi' ? 'Điều hướng chính' : 'Main navigation'} className="flex items-center gap-5 text-sm font-semibold text-slate-800">
-            <Link href="/" className="hover:underline">{navHome}</Link>
-            <Link href="/tools" className="hover:underline">{lang === 'vi' ? 'Công cụ' : 'Tools'}</Link>
+    <div data-front={location === "/"} className="shop-v3 min-h-screen flex flex-col bg-white pb-16 text-slate-900 font-sans selection:bg-sky-400 selection:text-slate-950 md:pb-0">
+      <aside data-digital-deal aria-label={lang === "vi" ? "Ưu đãi file số" : "Digital deals"} className="club-info">
+        <div>
+          <a href="https://zalo.me/0963898871" target="_blank" rel="noopener noreferrer">Zalo 0963 898 871</a>
+          <Link href="/products?type=digital">{digitalOffer(lang === "vi")}</Link>
+          <nav>
+            <Link href="/orders">{lang === "vi" ? "Tra đơn hàng" : "Track order"}</Link>
+            <Link href="/tools">{lang === "vi" ? "Công cụ" : "Tools"}</Link>
           </nav>
-
-          <form action="/products" className="hidden min-w-0 max-w-md flex-1 items-center rounded-full bg-slate-100 px-4 xl:flex">
-            <Search className="size-4 text-slate-500"/><input type="search" name="search" aria-label={lang==="vi"?"Tìm kiếm":"Search"} placeholder={lang==="vi"?"Tìm sản phẩm, đội bóng, SKU…":"Search products, teams, SKUs…"} className="min-w-0 flex-1 px-3 py-2.5 text-sm outline-none"/>
+        </div>
+      </aside>
+      <header className="club-header sticky top-0 z-40 bg-white text-slate-950">
+        <div className="club-bar">
+          <button type="button" className="club-menu" aria-expanded={mobileMenuOpen}
+            aria-label={lang === "vi" ? "Menu cửa hàng" : "Store menu"} onClick={() => setMobileMenuOpen(v => !v)}>
+            {mobileMenuOpen ? <X /> : <Menu />}
+          </button>
+          <form role="search" className="club-search" action="/products">
+            <button type="submit" aria-label={lang==="vi" ? "Tìm" : "Search"}><Search size={19}/></button>
+            <input type="search" name="search" autoComplete="off" aria-label={lang==="vi"?"Tìm sản phẩm":"Search products"}
+              placeholder={lang==="vi"?"Tìm áo, đội bóng, SKU…":"Search shirts, teams, SKUs…"} />
+            <button type="button" onClick={() => setImageSearchOpen(true)}
+              title={lang==="vi"?"Tìm bằng ảnh":"Search by image"}
+              aria-label={lang==="vi"?"Tìm kiếm bằng hình ảnh":"Search by image"}><Camera size={20}/></button>
           </form>
-          {/* Right Actions */}
-          <div className="flex items-center gap-1.5 sm:gap-3">
-            <Button variant="outline" size="sm" onClick={() => setImageSearchOpen(true)} className="h-9 w-9 shrink-0 border-slate-200 bg-white px-0 text-xs font-bold text-slate-800 hover:bg-slate-100 sm:w-auto sm:px-3" aria-label={lang === "vi" ? "Tìm kiếm bằng hình ảnh" : "Search by image"}>
-              <Camera className="h-4 w-4 sm:mr-1" /><span className="hidden lg:inline">{lang === "vi" ? "Tìm bằng ảnh" : "Search by image"}</span>
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={toggleLanguage}
-              aria-label={lang === 'vi' ? 'Chuyển từ tiếng Việt sang tiếng Anh' : 'Switch from English to Vietnamese'}
-              title={lang === 'vi' ? 'Tiếng Việt / English' : 'English / Tiếng Việt'}
-              className="h-9 shrink-0 bg-slate-100 px-2 text-slate-800 text-xs font-bold gap-1 sm:px-3"
-            >
-              <span aria-hidden="true" className="text-sm leading-none">{lang === 'vi' ? '🇻🇳' : '🇬🇧'}</span>
-              <span>{lang === 'vi' ? 'VI' : 'EN'}</span>
-              <span aria-hidden="true" className="text-slate-400">/</span>
-              <span aria-hidden="true" className="hidden text-sm leading-none sm:inline">{lang === 'vi' ? '🇬🇧' : '🇻🇳'}</span>
-            </Button>
-
+          <ShopSign logo={logoPath} home={navHome} />
+          <div className="club-actions">
+            <button type="button" className="club-language" onClick={toggleLanguage}
+              aria-label={lang === 'vi' ? 'Chuyển sang tiếng Anh' : 'Switch to Vietnamese'}>
+              {lang === 'vi' ? 'VI' : 'EN'}
+            </button>
             {/* Cart Trigger */}
             {!hideCart && <div className="group/cart relative">
             <Sheet open={cartOpen} onOpenChange={setCartOpen}>
               <SheetTrigger asChild>
-                <Button id="header-cart-trigger" data-authenticated={isAuthenticated ? "true" : "false"} aria-label={`${lang === 'vi' ? 'Mở giỏ hàng, ' : 'Open cart, '}${cartItemCount} ${lang === 'vi' ? 'sản phẩm' : 'items'}${isAuthenticated ? (lang === 'vi' ? ', đã đăng nhập' : ', signed in') : ''}`} variant="outline" size="sm" className="relative h-9 shrink-0 bg-[#ffd230] px-2 hover:bg-amber-400 text-slate-950 font-bold border-amber-400 shadow-sm sm:px-3">
-                  <ShoppingBag className="w-4 h-4 mr-1" />
-                  <span className="hidden sm:inline">{t.cart}</span>
+                <Button id="header-cart-trigger" data-authenticated={isAuthenticated ? "true" : "false"} aria-label={`${lang === 'vi' ? 'Mở giỏ hàng, ' : 'Open cart, '}${cartItemCount} ${lang === 'vi' ? 'sản phẩm' : 'items'}${isAuthenticated ? (lang === 'vi' ? ', đã đăng nhập' : ', signed in') : ''}`} variant="outline" size="sm" className="relative h-10 shrink-0 border-0 text-slate-950 shadow-none gap-1.5">
+                  <ShoppingBag className="size-5" />
+                  <span className="hidden lg:inline">{t.cart}</span>
                   {cartItemCount > 0 && (
                     <Badge className="absolute -top-2 -right-2 bg-slate-900 text-sky-400 font-bold px-1.5 py-0.5 text-xs rounded-full">
                       {cartItemCount}
@@ -403,15 +370,15 @@ export default function StoreLayout({ children, hideCart = false }: { children: 
             </Sheet>
             </div>}
 
-            {isAuthenticated && user && <Link href="/account#orders" aria-label={lang === 'vi' ? 'Thông báo đơn hàng' : 'Order notifications'} className="relative inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition hover:border-sky-300 hover:bg-sky-50 hover:text-sky-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"><Bell className="h-4 w-4" />{attentionOrderCount > 0 && <Badge className="absolute -right-2 -top-2 min-w-5 rounded-full bg-rose-600 px-1.5 py-0.5 text-[10px] font-black text-white">{attentionOrderCount > 99 ? '99+' : attentionOrderCount}</Badge>}</Link>}
+            {isAuthenticated && user && <Link href="/account#orders" aria-label={lang === 'vi' ? 'Thông báo đơn hàng' : 'Order notifications'} className="relative hidden lg:inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition hover:border-sky-300 hover:bg-sky-50 hover:text-sky-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"><Bell className="h-4 w-4" />{attentionOrderCount > 0 && <Badge className="absolute -right-2 -top-2 min-w-5 rounded-full bg-rose-600 px-1.5 py-0.5 text-[10px] font-black text-white">{attentionOrderCount > 99 ? '99+' : attentionOrderCount}</Badge>}</Link>}
 
             {/* Auth / Account */}
             {isAuthenticated && user ? (
-              <div className="group relative" onKeyDown={event => { if (event.key === "Escape") (event.currentTarget.querySelector("button") as HTMLButtonElement | null)?.focus(); }}>
+              <div className="group relative hidden lg:block" onKeyDown={event => { if (event.key === "Escape") (event.currentTarget.querySelector("button") as HTMLButtonElement | null)?.focus(); }}>
                 <Button variant="outline" size="sm" aria-haspopup="menu" aria-label={`${lang === 'vi' ? 'Tài khoản của ' : 'Account for '}${displayUserName}`} className="bg-slate-100 border-slate-200 hover:bg-slate-200 text-slate-800 font-bold gap-1.5">
                   {user.avatarUrl ? <img src={user.avatarUrl} alt={`${displayUserName} avatar`} className="h-6 w-6 rounded-full object-cover" /> : <span aria-hidden="true" className="grid h-6 w-6 place-items-center rounded-full bg-sky-100 text-[11px] font-black text-sky-700">{userInitial}</span>}
 		                  <span className="hidden max-w-[9rem] truncate sm:inline">{displayUserName}</span>
-                  <span className="hidden max-w-[11rem] truncate text-[10px] font-semibold text-slate-500 xl:inline">{displayUserEmail}</span>
+                  <span className="sr-only">{displayUserEmail}</span>
                 </Button>
                 <div className="pointer-events-none invisible absolute right-0 top-full z-50 w-72 pt-2 opacity-0 translate-y-1 transition-all duration-150 group-hover:pointer-events-auto group-hover:visible group-hover:opacity-100 group-hover:translate-y-0 group-focus-within:pointer-events-auto group-focus-within:visible group-focus-within:opacity-100 group-focus-within:translate-y-0">
                   <div role="menu" className="overflow-hidden rounded-2xl border border-slate-200 bg-white py-2 shadow-2xl ring-1 ring-slate-950/5">
@@ -433,32 +400,31 @@ export default function StoreLayout({ children, hideCart = false }: { children: 
             ) : (
               <Button
                 onClick={() => { setShowLegacyAuth(false); setAuthDialogOpen(true); }}
-                className="bg-slate-900 hover:bg-slate-800 text-white font-bold shadow-sm px-4 text-xs sm:text-sm"
+                className="hidden lg:inline-flex bg-transparent hover:underline text-slate-950 shadow-none px-1"
               >
                 {t.login}
               </Button>
             )}
 
-            <Button
-              variant="ghost"
-              size="icon"
-              className="lg:hidden text-slate-700"
-              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            >
-              {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
-            </Button>
           </div>
         </div>
 
         {mobileMenuOpen && (
-          <div className="lg:hidden max-h-[calc(100vh-5rem)] overflow-y-auto bg-white border-b border-slate-200 px-4 py-5 shadow-lg">
+          <div className="lg:hidden max-h-[calc(100dvh-12rem)] overflow-y-auto bg-white border-b border-slate-200 px-4 py-5 shadow-lg">
             <Link href="/" onClick={() => setMobileMenuOpen(false)} className="mb-3 block text-sm font-semibold text-slate-800 hover:text-sky-600">{navHome}</Link>
             <div className="grid gap-3 text-sm font-semibold">
               <Link href="/products?department=football" onClick={() => setMobileMenuOpen(false)}>{lang === 'vi' ? 'Áo bóng đá' : 'Football kits'}</Link>
               <Link href="/products?type=digital" onClick={() => setMobileMenuOpen(false)}>{lang === 'vi' ? 'File thiết kế' : 'Design files'}</Link>
               <Link href="/product/thanh-ly" onClick={() => setMobileMenuOpen(false)}>Thanh Lý</Link>
             </div>
-            <Link href="/tools" onClick={() => setMobileMenuOpen(false)} className="mt-4 flex items-center gap-2 border-t border-slate-100 pt-4 text-sm font-semibold text-slate-800 hover:text-sky-600"><WandSparkles className="w-4 h-4 text-cyan-600" /> Thư viện công cụ</Link>
+            <Link href="/tools" onClick={() => setMobileMenuOpen(false)} className="mt-4 flex items-center gap-2 border-t border-slate-100 pt-4 text-sm font-semibold text-slate-800 hover:text-sky-600"><Wrench className="w-4 h-4 text-cyan-600" /> Thư viện công cụ</Link>
+            <button type="button" className="flex items-center gap-2 py-3 text-sm font-semibold" onClick={() => { setMobileMenuOpen(false); setImageSearchOpen(true); }}>
+              <Camera size={18}/>{lang === "vi" ? "Tìm bằng ảnh" : "Search by image"}
+            </button>
+            <Link href="/orders" className="block py-3 text-sm font-semibold">{lang === "vi" ? "Tra đơn hàng" : "Track order"}</Link>
+            <a href="https://zalo.me/0963898871" className="block py-2 text-sm font-semibold" target="_blank" rel="noopener noreferrer">Zalo 0963 898 871</a>
+            {!isAuthenticated && <button type="button" className="py-2 text-sm font-semibold" onClick={() => { setMobileMenuOpen(false); setAuthDialogOpen(true); }}>{t.login}</button>}
+            {user?.role === "owner" && <Link href="/admin" className="block py-3 text-sm font-semibold">{t.admin}</Link>}
             {isAuthenticated && <Link href="/account" onClick={() => setMobileMenuOpen(false)} className="mt-3 block border-t border-slate-100 pt-3 text-sm font-semibold text-sky-600">{t.account}</Link>}
           </div>
         )}
@@ -525,14 +491,14 @@ export default function StoreLayout({ children, hideCart = false }: { children: 
       </Dialog>
 
       {/* Main Content */}
-      {location.startsWith("/product") &&
-        <ShopRail home={false} active={active} vi={lang==="vi"} />}
+      {(location === "/" || location.startsWith("/product")) &&
+        <ShopRail active={active} vi={lang==="vi"} />}
       <main key={location} className="dhl-page-enter flex-1">
         {children}
       </main>
       <nav aria-label={lang === 'vi' ? 'Điều hướng nhanh trên điện thoại' : 'Mobile quick navigation'} className="fixed inset-x-0 bottom-0 z-50 border-t border-slate-200 bg-white/95 px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 shadow-[0_-8px_24px_rgba(15,23,42,0.1)] backdrop-blur md:hidden">
         <div className="mx-auto grid max-w-lg grid-cols-4 gap-1">
-          {[{ href: '/', label: lang === 'vi' ? 'Trang chủ' : 'Home', icon: Sparkles, active: location === '/' }, { href: '/products', label: lang === 'vi' ? 'Danh mục' : 'Catalog', icon: ShoppingBag, active: location.startsWith('/products') || location.startsWith('/product') }, { href: '/tools', label: lang === 'vi' ? 'Công cụ' : 'Tools', icon: WandSparkles, active: location.startsWith('/tools') }, { href: '/account', label: lang === 'vi' ? 'Tài khoản' : 'Account', icon: UserIcon, active: location.startsWith('/account') || location.startsWith('/orders') }].map(item => { const Icon = item.icon; return <Link key={item.href} href={item.href} aria-current={item.active ? 'page' : undefined} className={`flex min-h-12 flex-col items-center justify-center gap-1 rounded-xl px-1 text-[10px] font-black transition-colors active:scale-95 ${item.active ? 'bg-blue-50 text-blue-700' : 'text-slate-500 hover:bg-slate-100 hover:text-slate-900'}`}><Icon className="h-4 w-4" /><span>{item.label}</span></Link>; })}
+          {[{ href: '/', label: lang === 'vi' ? 'Trang chủ' : 'Home', icon: House, active: location === '/' }, { href: '/products', label: lang === 'vi' ? 'Danh mục' : 'Catalog', icon: ShoppingBag, active: location.startsWith('/products') || location.startsWith('/product') }, { href: '/tools', label: lang === 'vi' ? 'Công cụ' : 'Tools', icon: Wrench, active: location.startsWith('/tools') }, { href: '/account', label: lang === 'vi' ? 'Tài khoản' : 'Account', icon: UserIcon, active: location.startsWith('/account') || location.startsWith('/orders') }].map(item => { const Icon = item.icon; return <Link key={item.href} href={item.href} aria-current={item.active ? 'page' : undefined} className={`flex min-h-12 flex-col items-center justify-center gap-1 rounded-xl px-1 text-[10px] font-black transition-colors active:scale-95 ${item.active ? 'text-slate-950 underline underline-offset-4' : 'text-slate-500 hover:text-slate-900'}`}><Icon className="h-4 w-4" /><span>{item.label}</span></Link>; })}
         </div>
       </nav>
       {comparedCount > 0 && <Link href="/compare" className="fixed bottom-20 left-4 z-40 md:bottom-5 inline-flex items-center gap-2 rounded-full border border-slate-200 bg-slate-950 px-4 py-3 text-xs font-black text-white shadow-xl transition hover:-translate-y-0.5 hover:bg-indigo-700 sm:left-6"><Scale className="h-4 w-4 text-indigo-200" />So sánh <span className="grid h-5 min-w-5 place-items-center rounded-full bg-sky-400 px-1 text-[10px] text-slate-950">{comparedCount}</span></Link>}

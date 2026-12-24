@@ -1,161 +1,193 @@
-.kit-store, .kit-stand {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  background: #091323;
-  color: #fff;
-  border-radius: 12px;
+.shop-v3 {
+  --ink: #102448;
+  --trim: #b52631;
+  --seam: #d8dce1;
+  --gutter: clamp(12px, 3vw, 32px);
 }
-.kit-store {
-  display: flex;
-  align-items: center;
-  aspect-ratio: 3;
+.club-info, .club-header, .shop-departments, .store-floor {
+  font-family: Manrope, Arial, sans-serif;
+  color: var(--ink);
 }
-.kit-store > img, .kit-store::after {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  z-index: -2;
+.club-info > div, .club-bar, .shop-departments > div, .store-floor {
+  max-width: 1280px;
+  padding-inline: var(--gutter);
+  margin-inline: auto;
 }
-.kit-store::after {
-  content: "";
-  z-index: -1;
-  background: linear-gradient(90deg, #030b18d9, #030b1899 24%, transparent 43%);
-}
-.kit-store-copy { padding: 2% 0 0 4%; }
-.kit-store h1, .store-heading, .stand-title {
-  font-family: "Barlow Condensed", "Arial Narrow", system-ui, sans-serif;
-  font-weight: 900;
-  text-transform: uppercase;
-  font-style: italic;
-  letter-spacing: -.035em;
-  line-height: 1.06;
-}
-.kit-store h1 { font-size: clamp(2.4rem, 5.55vw, 4.55rem); }
-.kit-store h1 span { display: block; color: #ffd230; }
-.kit-store-actions { display: flex; gap: clamp(10px, 1.5vw, 22px); margin-top: clamp(14px, 2vw, 30px); }
-.kit-store-actions a {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: .45rem;
-  min-height: 44px;
-  font-weight: 800;
-  font-size: clamp(.8rem, 1.12vw, 1rem);
-}
-.kit-store-actions a:first-child {
-  color: #081323;
-  background: #ffd230;
-  padding: 0 clamp(.75rem, 1.4vw, 1.35rem);
-  border-radius: 6px;
-}
-.kit-store-actions a:first-child:hover { background: #ffe67e; }
-.kit-store-actions a + a:hover { text-decoration: underline; }
-.store-heading {
-  display: flex;
-  align-items: center;
-  gap: .42em;
-  color: #081323;
-  font-size: clamp(1.35rem, 3vw, 2.25rem);
-}
-.store-heading::before {
-  content: "";
-  width: .33em;
-  height: .78em;
-  border-inline: .12em solid #f5bb00;
-  margin-left: .1em;
-  transform: skew(-15deg);
-}
-.kit-stands {
+.club-info { background: var(--ink); color: white; font-size: 12px; font-weight: 600; }
+.club-info > div, .club-bar {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: clamp(10px, 1.25vw, 16px);
-}
-.kit-stand {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: center;
-  min-height: clamp(132px, 13vw, 166px);
-  padding: 14px 5%;
-}
-.stand-photo, .kit-stand::after {
-  position: absolute;
-  z-index: -2;
-  right: 0;
-  top: 50%;
-  width: 60%;
-  aspect-ratio: 1;
-  transform: translateY(-50%);
-  background: url("/shop/departments.webp") no-repeat;
-  background-size: 400% 200%;
-}
-.kit-stand::after {
-  content: "";
-  z-index: -1;
-  inset: 0;
-  width: auto;
-  aspect-ratio: auto;
-  transform: none;
-  background: linear-gradient(100deg, #0d192b 16%, #0d192b 38%, #0d192b9e 55%, #0d192b00 77%);
-}
-.stand-number {
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: .14em;
-  font-size: .67rem;
-  color: #ffd230;
-}
-.stand-title { margin: .25em 0 .48em; font-size: clamp(1.35rem, 2.3vw, 1.9rem); text-shadow: 0 1px 5px #08132385; }
-.stand-arrow { width: 25px; height: 25px; border: 1px solid #ffffff80; padding: 3px; border-radius: 50%; }
-.kit-stand:hover .stand-arrow, .kit-stand:focus-visible .stand-arrow { background: #ffd230; border-color: #ffd230; color: #081323; }
-.kit-stand[data-department="sale"] {
-  grid-column: 1 / -1;
-  flex-direction: row;
+  grid-template-columns: 1fr auto 1fr;
   align-items: center;
-  justify-content: flex-start;
-  gap: 1rem;
-  min-height: 88px;
-  padding: .75rem 1.6%;
-  background: #ae1427;
 }
-.kit-stand[data-department="sale"]::after {
-  background: linear-gradient(108deg, #960d21, #c51b2c 51%, #ba1225e6 69%, transparent 89%);
+.club-info > div { min-height: 33px; }
+.club-info nav { display: flex; justify-content: flex-end; gap: 22px; }
+.club-info a:hover, .club-actions button:hover { text-decoration: underline; }
+.club-header { border-bottom: 1px solid var(--seam); }
+.club-bar { min-height: 96px; }
+.club-actions { display: flex; align-items: center; justify-content: flex-end; gap: 10px; min-width: 0; }
+.club-actions > button, .club-actions #header-cart-trigger { font-size: 14px; font-weight: 700; }
+.club-actions .club-language { min-height: 42px; min-width: 36px; font-size: 12px; }
+.club-menu { display: none; }
+.club-search {
+  display: flex;
+  align-items: center;
+  width: min(90%, 330px);
+  border-bottom: 1px solid var(--ink);
 }
-.kit-stand[data-department="sale"] .stand-title { margin: 0; }
-.kit-stand[data-department="sale"] .stand-photo { width: 32%; right: 0; }
-.stand-stock { border-left: 1px solid #ffffff80; padding-left: 1rem; font-size: .85rem; font-weight: 700; }
-.kit-shelf nav [role="group"] { flex-wrap: nowrap; overflow-x: auto; padding: 4px; scrollbar-width: thin; }
-.kit-shelf nav [role="group"] > * { flex-shrink: 0; }
-@media (prefers-reduced-motion: no-preference) {
-  .stand-photo { transition: transform .35s ease; }
-  .kit-stand:hover .stand-photo { transform: translateY(-50%) scale(1.06); }
+.club-search button, .club-menu { align-items: center; justify-content: center; width: 40px; height: 42px; }
+.club-search button { display: flex; }
+.club-search input { min-width: 0; flex: 1; font-size: 14px; }
+.club-search input::placeholder { color: #515865; }
+.club-search:focus-within { box-shadow: 0 1px var(--ink); }
+
+/* The shop sign borrows the hems and stripes of a supporters' scarf. */
+.club-sign {
+  display: inline-flex;
+  align-items: center;
+  justify-self: center;
+  position: relative;
+  color: #fffdf2;
+  background: var(--ink);
+  border-block: .07em solid var(--ink);
+  box-shadow: inset 0 .055em #fffdf2, inset 0 -.055em #fffdf2;
+  gap: .28em;
+  padding: 0 .24em;
+  height: 1.67em;
+  font-size: clamp(30px, 3vw, 41px);
+}
+.club-name {
+  line-height: 1;
+  font-family: "Barlow Condensed", Impact, "Arial Narrow", sans-serif;
+  font-weight: 800;
+  letter-spacing: .035em;
+  white-space: nowrap;
+}
+.club-sign img { width: 1.08em; height: 1.08em; border-radius: 50%; }
+.club-stripes { height: 100%; display: flex; width: .52em; background: var(--trim); border-inline: .12em solid #fffdf2; }
+.club-sign::before, .club-sign::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: .34em;
+  background: repeating-linear-gradient(0deg, var(--ink) 0 2px, transparent 2px 4px);
+}
+.club-sign::before { right: 100%; }
+.club-sign::after { left: 100%; }
+
+.shop-departments { border-bottom: 1px solid var(--seam); }
+.shop-departments > div { display: flex; justify-content: space-between; }
+.shop-departments a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 52px;
+  font-size: 15px;
+  font-weight: 800;
+  text-align: center;
+}
+.shop-departments a[data-department="sale"], .merch-shelf[data-shelf="sale"] h2 { color: var(--trim); }
+.shop-departments a:hover, .shop-departments a[aria-current] { box-shadow: inset 0 -3px currentColor; }
+
+.store-floor {
+  --gap: clamp(12px, 1.65vw, 24px);
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  column-gap: var(--gap);
+  padding-bottom: 48px;
+}
+.whole-shelf, .merch-loading { grid-column: 1 / -1; }
+.paired-patch { grid-column: span 3; }
+.merch-shelf { --columns: 4; }
+.merch-shelf[data-shelf="football"], .paired-patch .merch-shelf { --columns: 3; }
+.paired-print .merch-shelf { --columns: 1; }
+.merch-head {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 24px 0 16px;
+}
+.merch-head h2 { font-size: clamp(24px, 2.25vw, 30px); font-weight: 800; line-height: 1.25; letter-spacing: -.045em; margin-right: auto; }
+.merch-head a, .merch-filter { display: inline-flex; align-items: center; font-size: 14px; font-weight: 700; min-height: 42px; gap: 7px; }
+.merch-head a { text-decoration: underline; text-underline-offset: 4px; }
+.merch-filter[aria-expanded="true"] { color: var(--trim); }
+.shelf-pager { display: flex; align-items: center; }
+.shelf-pager button { display: grid; place-items: center; width: 40px; height: 42px; }
+.shelf-pager button:hover:enabled { background: #f3f4f6; }
+.shelf-pager button:disabled { opacity: .25; }
+.merch-row, .merch-loading {
+  display: grid;
+  gap: var(--gap);
+  grid-auto-flow: column;
+  grid-auto-columns: calc((100% + var(--gap)) / var(--columns, 3) - var(--gap));
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: thin;
+  scrollbar-color: #b4b9c3 transparent;
+  padding-bottom: 14px;
+}
+.merch-loading { padding-top: 80px; }
+.merch-loading div { background: #f2f2ef; aspect-ratio: 1; }
+.merch-row article { scroll-snap-align: start; }
+.merch-row article:last-child { scroll-snap-align: end; }
+.shop-v3 .dhl-hover-card.merch-link, .shop-v3 .dhl-hover-card.merch-link:hover {
+  transform: none;
+  box-shadow: none;
+  border-radius: 0;
+}
+.shop-v3 .merch-row .merch-link:focus-visible { outline-offset: -3px; }
+.merch-image { border-radius: 3px; }
+.merch-image [role="img"] { border-radius: inherit; }
+.merch-label { position: relative; padding: 12px 0 0; gap: 5px; }
+.merch-label h3 { min-height: 2.75em; padding-right: 34px; }
+.merch-price { font-size: 17px; font-weight: 750; line-height: 1.35; color: #12161e; letter-spacing: -.02em; }
+.merch-share { position: absolute; right: 0; z-index: 20; }
+/* Position the share action below the square cover regardless of copy length. */
+.merch-share { top: 0; width: 100%; pointer-events: none; display: flex; justify-content: flex-end; padding-top: calc(100% + 5px); }
+.merch-share button { pointer-events: auto; color: #536073; border: 0; background: transparent; width: 32px; height: 40px; border-radius: 0; }
+.merch-share button:hover { color: var(--ink); background: #f5f6f7; }
+@media (max-width: 1023px) {
+  .club-info > div { display: flex; justify-content: center; min-height: 30px; }
+  .club-info > div > a:first-child, .club-info nav { display: none; }
+  .club-bar { grid-template-columns: 1fr auto 1fr; min-height: 64px; }
+  .club-menu { display: flex; justify-content: start; }
+  .club-sign { font-size: clamp(20px, 5.45vw, 30px); }
+  .club-actions { gap: 0; }
+  .club-actions #header-cart-trigger { padding-inline: 6px; width: 35px; }
+  .club-search { grid-area: 2 / 1 / 3 / -1; width: 100%; margin: 0 0 9px; border: 1px solid var(--seam); border-radius: 3px; }
+  .club-search input { font-size: 16px; }
+  .club-search button { height: 38px; }
+  .club-header .club-bar { grid-template-rows: 66px auto; }
+  .shop-v3[data-front="false"] .club-search { display: none; }
+  .shop-departments a { font-size: 13px; min-height: 46px; }
+  .merch-head { gap: 10px; }
+  .merch-head h2 { font-size: 21px; }
+  .merch-head a { font-size: 12px; }
+  .merch-price { font-size: 15px; }
 }
 @media (max-width: 767px) {
-  .kit-store { aspect-ratio: 1.63; align-items: flex-end; }
-  .kit-store > img { object-position: 91% center; }
-  .kit-store::after { background: linear-gradient(transparent 60%, #040c1eab 79%, #040c1efc); }
-  .kit-store-copy { width: 100%; padding: 0 12px 10px; }
-  .kit-store h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .kit-store-actions { margin-top: 0; gap: .75rem; }
-  .kit-store-actions a { flex: 1; min-height: 42px; font-size: .84rem; }
-  .kit-store-actions a + a { border: 1px solid #ffffff90; border-radius: 6px; background: #071226aa; }
-  .store-heading { font-size: clamp(1.12rem, 5.6vw, 1.65rem); }
-  .kit-stands { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-  .kit-stand { justify-content: flex-end; min-height: clamp(109px, 32vw, 160px); padding: 11px; border-radius: 9px; }
-  .stand-photo { width: 100%; }
-  .kit-stand::after { background: linear-gradient(0deg, #05101ff7, #05101fb0 33%, transparent 75%); }
-  .stand-number { font-size: .58rem; }
-  .stand-title { font-size: clamp(1rem, 4.7vw, 1.5rem); margin: .28em 0 0; }
-  .stand-arrow { position: absolute; right: 8px; top: 8px; background: #071226bb; }
-  .kit-stand[data-department="sale"] { min-height: 70px; padding-inline: 11px; gap: 10px; }
-  .kit-stand[data-department="sale"] .stand-arrow { top: auto; }
-  .stand-stock { padding-left: 10px; font-size: .72rem; }
+  .club-info { font-size: 11px; }
+  .shop-departments > div { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 0 4px; }
+  .shop-departments a { min-height: 41px; font-size: clamp(11px, 3vw, 14px); line-height: 1.2; }
+  .shop-departments a:nth-child(n+5) { border-top: 1px solid #eceef1; }
+  .store-floor { --gap: 12px; padding-bottom: 20px; }
+  .paired-patch, .paired-print { grid-column: 1 / -1; }
+  .store-floor .merch-shelf, .merch-loading { --columns: 2; }
+  .merch-head { padding: 13px 0 9px; gap: 16px; }
+  .merch-head h2 { font-size: clamp(18px, 5vw, 23px); }
+  .merch-filter { font-size: 12px; gap: 4px; }
+  .shelf-pager { display: none; }
+  .merch-row { padding-bottom: 8px; }
+  .merch-label { padding-top: 9px; gap: 4px; }
+  .merch-label h3 { padding-right: 0; font-size: 14px; }
+  .merch-label p[data-product-sku] { font-size: 11px; }
+  .merch-price { font-size: clamp(12px, 3.55vw, 16px); }
+  .merch-share { padding-top: 0; right: 6px; top: 6px; justify-content: flex-start; left: 6px; width: auto; }
+  .merch-share button { background: #fffffff2; width: 32px; height: 32px; border-radius: 50%; }
 }
-@media (max-width: 370px) {
-  .stand-stock { display: none; }
-  .kit-store-actions a { font-size: .76rem; gap: 4px; }
-  .kit-store-actions a:first-child { padding: 0 .3rem; }
+@media (max-width: 360px) {
+  .club-sign { font-size: 17px; }
+  .club-actions .club-language { min-width: 26px; }
+  .merch-head { gap: 10px; }
 }
