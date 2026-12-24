@@ -151,3 +151,50 @@ describe("excel product import", () => {
   });
 
 });
+describe("consistent upload and catalog display", () => {
+  function file(rows: Record<string,unknown>[]) {
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), "Sản phẩm");
+    return { fileName:"sku.xlsx", base64:XLSX.write(wb,{type:"buffer",bookType:"xlsx"}).toString("base64") };
+  }
+  const rows = [
+    {"Tên sản phẩm*":"Patch thử nghiệm", "Đường dẫn/Alias":"test-patch-sku-preview",
+     "Mã SKU biến thể":"Patch-A", "Thuộc tính 1":"Mẫu", "Giá trị thuộc tính 1":"A", "Giá":79000},
+    {"SKU sản phẩm":" patch-main ", "Mã SKU biến thể":"Patch-B", "Giá trị thuộc tính 1":"B",
+     "Giá":49000, "Ảnh đại diện":"https://example.com/patch.jpg"},
+  ];
+
+  it("uses actual attributes, stock codes, cover and lowest price from later rows", async () => {
+    const caller = appRouter.createCaller(adminContext());
+    const categoryId = (await caller.catalogAdmin.categories()).find(c=>c.type==="physical")!.id;
+    const input = {...file(rows),categoryId,skipDuplicates:false};
+    const preview = await caller.catalogAdmin.previewExcelImport(input);
+    expect(preview.errors).toEqual([]);
+    expect(preview.products[0]).toMatchObject({productSku:"PATCH-MAIN", price:49000, maxPrice:79000,
+      imageCount:1, variantRows:expect.arrayContaining([
+        expect.objectContaining({sku:"Patch-A",row:2,price:79000}),
+        expect.objectContaining({sku:"Patch-B",row:3,price:49000})])});
+    await caller.catalogAdmin.importExcelProducts(input);
+    const saved = (await caller.store.products({search:"PATCH-MAIN"}))[0];
+    expect(saved).toMatchObject({sku:"PATCH-MAIN", price:"49000", retailPriceRange:{min:49000,max:79000},
+      specs:"Mẫu: A, B", gallery:["https://example.com/patch.jpg"]});
+    expect(saved.specs).not.toContain("XXL");
+  });
+
+  it("reports conflicting product codes on the source row before creating anything", async () => {
+    const caller = appRouter.createCaller(adminContext());
+    const categoryId = (await caller.catalogAdmin.categories()).find(c=>c.type==="physical")!.id;
+    const input = {...file([{...rows[0],"Đường dẫn/Alias":"test-sku-clash","Mã SKU sản phẩm":"FIRST"},
+      {...rows[1],"SKU sản phẩm":"SECOND"}]), categoryId,skipDuplicates:true};
+    const preview = await caller.catalogAdmin.previewExcelImport(input);
+    expect(preview.errors).toContainEqual(expect.objectContaining({row:3,message:expect.stringContaining("SECOND")}));
+    await expect(caller.catalogAdmin.importExcelProducts(input)).rejects.toThrow("SECOND");
+    expect((await caller.catalogAdmin.products()).some(p=>p.slug==="test-sku-clash")).toBe(false);
+  });
+
+  it("flags ambiguous variant columns without overwriting Sapo codes", () => {
+    const input = file([{...rows[0], "Mã SKU":"OTHER"}]);
+    const parsed = parseExcelProducts(Buffer.from(input.base64,"base64"));
+    expect(parsed.errors[0]).toMatchObject({row:2,message:expect.stringContaining("SKU biến thể")});
+  });
+});
