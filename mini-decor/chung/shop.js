@@ -10,6 +10,32 @@ const en=document.documentElement.lang==='en';
 const t=(vi,eng)=>en?eng:vi,$id=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&"<>'`]/g,c=>'&#'+c.charCodeAt(0)+';');
 const brand=qt?'Quỳnh Thỏ Handmade':'Mini Decor';
+const layered=[];
+const nativePanels=typeof document.createElement('dialog').showModal==='function';
+function supportPanel(d){
+  if(nativePanels)return;
+  d.classList.add('ch-panel');d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');
+  d.open=false;d.hidden=true;d.tabIndex=-1;
+  d.showModal=()=>{
+    if(d.open)return;
+    d.previousFocus=document.activeElement;
+    layered.push(d);d.hidden=false;d.open=true;d.setAttribute('open','');
+    d.style.zIndex=2147483500+layered.length;
+    document.body.classList.add('ch-mask');
+    d.focus({preventScroll:true});
+  };
+  d.close=()=>{
+    if(!d.open)return;
+    layered.splice(layered.indexOf(d),1);d.open=false;d.removeAttribute('open');d.hidden=true;
+    if(!layered.length)document.body.classList.remove('ch-mask');
+    d.previousFocus?.focus?.({preventScroll:true});d.dispatchEvent(new Event('close'));
+  };
+}
+if(!nativePanels)document.addEventListener('keydown',e=>{
+  if(e.key!=='Escape'||!layered.length)return;
+  const top=layered[layered.length-1];
+  if(top.dispatchEvent(new Event('cancel',{cancelable:true})))top.close();
+});
 const phone=qt?'0399865463':'0963898871',intl='84'+phone.slice(1),zalo='https://zalo.me/'+phone,wa='https://wa.me/'+intl;
 const api='https://mini-decor-analytics.onrender.com/store/'+store;
 const unit=p=>en?Math.round(p.price*200/26000):p.price,usd=en;
@@ -17,14 +43,16 @@ const money=n=>n==null?t('Liên hệ','Ask shop'):usd?'$'+(n/100).toFixed(2):n.t
 const home=qt?en?'/?lang=en':'/':en?'/en/':'/';
 const file=x=>x?.startsWith('media/'+store+'/')?api+'/media/'+x.split('/').pop():x;
 const cacheKey='shop-catalog-1-'+store,cartKey=qt?'quynh-tho-cart':'minidecor-cart';
-const read=(k,f)=>{try{return JSON.parse(localStorage.getItem(k))??f}catch{return f}};
-const write=(k,x)=>{try{localStorage.setItem(k,JSON.stringify(x))}catch{}};
+const volatile=new Map();
+const read=(k,f)=>{if(volatile.has(k))return volatile.get(k);try{return JSON.parse(localStorage.getItem(k))??f}catch{return f}};
+const write=(k,x)=>{try{localStorage.setItem(k,JSON.stringify(x));volatile.delete(k)}catch{volatile.set(k,x)}};
 const valid=data=>data&&data.shop===store&&Number.isSafeInteger(data.revision)&&data.policy&&Array.isArray(data.products);
 const urlFor=(prod,v)=>new URL((en&&(v?.urlEn||prod.urlEn))||v?.url||prod.url||home+(home.includes('?')?'&':'?')+'sp='+encodeURIComponent(prod.id),location.origin);
 const linkFor=(p)=>{const u=new URL(p.url,location.href);if(qt&&en)u.searchParams.set('lang','en');return u.href};
 const cleanPath=s=>s.replace(/\/(index\.html)?$/,'');
 const normal=s=>String(s||'').normalize('NFD').toLowerCase().replace(/\p{M}/gu,'').replace(/đ/g,'d').trim();
 const initial=seed[store],cached=read(cacheKey);
+const legacyIds=new Set(initial.products.flatMap(p=>p.variants.map(v=>v.id)));
 let source=valid(cached)?cached:{...initial,shop:store,revision:0,hidden:[]};
 const list=[],byId=id=>list.find(p=>p.id===id);
 const product=id=>source.products.find(p=>p.id===id),first=id=>list.find(p=>p.parent===id)||byId(id);
@@ -73,10 +101,10 @@ const eventTrack=k=>{if(!qt){if(en)window.MiniDecorCart?.track?.(k);else if(type
 const publicStock=id=>byId(id)?.stock;
 const legacyLine=x=>list.find(p=>p.parent===x.id&&p.model===x.color&&((product(p.parent)?.variants.filter(v=>v.model===x.color).findIndex(v=>v.id===p.id)??0)===(x.variant||0)));
 const onlyKnown=o=>Object.fromEntries(Object.entries(o||{}).filter(([k,n])=>byId(k)&&Number.isSafeInteger(n)&&n>0));
-let loose={};
 function readCart(){
-  const stored=read(cartKey,qt?[]:{});if(!qt)return onlyKnown({...stored,...loose});
-  const result={...read('qt-extra-lines',{}),...loose};
+  const stored=read(cartKey,qt?[]:{});
+  if(!qt)return onlyKnown({...read('md-extra-lines',{}),...stored});
+  const result={...read('qt-extra-lines',{})};
   for(const line of Array.isArray(stored)?stored:[]){
     const p=legacyLine(line);
     if(!p)continue;
@@ -85,7 +113,12 @@ function readCart(){
   return onlyKnown(result);
 }
 function countNow(){
-  const n=Object.values(readCart()).reduce((a,b)=>a+b,0);
+  const entries=readCart(),n=Object.values(entries).reduce((a,b)=>a+b,0);
+  const bottom=!qt&&$id('bottomTotal');
+  if(bottom){
+    const rows=selection(list,entries,new Set(),unit);
+    bottom.textContent=money(rows.some(x=>byId(x.id).price==null)?null:quote(rows).total);
+  }
   for(const field of document.querySelectorAll(qt?'#count,[data-qt-count]':'#cartCount,#count,#v20CartCount')){
     const text=n>99&&field.id!=='count'?'99+':String(n);
     if(field.textContent!==text)field.textContent=text;
@@ -94,6 +127,7 @@ function countNow(){
 }
 function writeCart(next){
   if(!qt){
+    write('md-extra-lines',Object.fromEntries(Object.entries(next).filter(([id])=>!legacyIds.has(id))));
     if(en&&window.MiniDecorCart?.replace)window.MiniDecorCart.replace(next);
     else if(!en&&typeof cart!=='undefined'&&typeof renderCart==='function'){
       cart={...next};renderCart();
@@ -104,7 +138,7 @@ function writeCart(next){
     for(const [id,n] of Object.entries(next)){
       const p=byId(id);if(!p)continue;
       const old=typeof byIdQt==='function'?byIdQt(p.parent):null;
-      if(!old?.colors?.includes(p.model)){extra[id]=n;continue}
+      if(!legacyIds.has(id)||!old?.colors?.includes(p.model)){extra[id]=n;continue}
       const variant=product(p.parent).variants.filter(v=>v.model===p.model).findIndex(v=>v.id===p.id);
       const past=prev.filter(x=>legacyLine(x)?.id===id);
       if(past.length&&past.reduce((a,b)=>a+b.qty,0)===n)lines.push(...past);
@@ -113,7 +147,7 @@ function writeCart(next){
     write('qt-extra-lines',extra);write(cartKey,lines);
     if(typeof loadCart==='function'){loadCart();cartCount()}
   }
-  loose={};countNow();updateDock();
+  countNow();updateDock();
 }
 const policy=()=>source.policy;
 const inTime=p=>(!p.start||Date.now()>=Date.parse(p.start+':00+07:00'))&&(!p.end||Date.now()<Date.parse(p.end+':00+07:00'));
@@ -202,7 +236,7 @@ const icon=k=>`<svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true
 const named=label=>`aria-label="${esc(label)}" title="${esc(label)}"`;
 const picture=(p,cls='')=>`<img class="${cls}" src="${esc(p.image)}" alt="${esc(short(p))}" loading="lazy">`;
 function makeDialog(cls){
-  const d=document.createElement('dialog');d.className='ms '+cls;document.body.append(d);
+  const d=document.createElement('dialog');d.className='ms '+cls;supportPanel(d);document.body.append(d);
   d.addEventListener('click',e=>{if(e.target===d)d.close()});
   return d;
 }
@@ -366,10 +400,10 @@ function refresh(){
   if(inquiry)find('.ms-actions').insertAdjacentHTML('beforeend',btn('request',t('Hỏi giá Zalo','Ask via WhatsApp'),'ms-main ms-request'));
 }
 function start(p,action){
-  if(p&&qt&&p.parent==='kem-nhung'&&!p.modified&&typeof purchaseUI!=='undefined'){
+  if(nativePanels&&p&&qt&&p.parent==='kem-nhung'&&!p.modified&&typeof purchaseUI!=='undefined'){
     detail.close();purchaseUI.choose(byIdQt('kem-nhung'),action==='buy'?'buy':'cart',p.model,0);return;
   }
-  if(action==='cart'&&qt&&read(cartKey,[]).some(line=>line.mix)&&!Object.keys(read('qt-extra-lines',{})).length&&typeof purchaseUI!=='undefined'){
+  if(nativePanels&&action==='cart'&&qt&&read(cartKey,[]).some(line=>line.mix)&&!Object.keys(read('qt-extra-lines',{})).length&&typeof purchaseUI!=='undefined'){
     detail.close();purchaseUI.orderReview();return;
   }
   mode=action;multi=false;focusItem=p;
@@ -461,7 +495,7 @@ function order(){
   const data=orderData(rows,id,now);
   const legacyOK=!qt&&!en&&typeof OrderCore!=='undefined'&&OrderCore.valid(data)&&OrderCore.calc(data.items).total===q.total;
   const message=[t('ĐƠN HÀNG '+brand.toUpperCase(),brand+' · ORDER REQUEST'),id,name,tel,address,
-    ...rows.map(p=>`${p.sku} · ${short(p)} × ${p.qty} = ${money(p.price*p.qty)}`),
+    ...rows.map(p=>`${p.sku} · ${p.name} × ${p.qty} = ${money(p.price*p.qty)}`),
     t('Tiền hàng ','Merchandise ')+money(q.subtotal),
     q.discount&&`${rateName(q)} −${money(q.discount)}`,
     en?(destination?'Please quote shipping to '+destination+'.':'Please quote international shipping.'):'SPX '+(q.shipping?money(q.shipping):'miễn phí'),
@@ -836,6 +870,8 @@ const detail=makeDialog('ms-detail');
 const book=()=>read(qt?'qt-favorites':'minidecor-favorites',[]);
 function moreInfo(p){
   if(!p)return;
+  detail.dataset.variant=p.id;
+  detail.dataset.product=p.parent;
   const top=p.title,photos=[...new Set([p.image,...p.images].filter(Boolean))];
   const group=family(p),liked=book().includes(qt?p.parent:p.id);
   const titleText=esc(top),priceText=range(p),discount=p.old>p.price?`<del>${money(unit({price:p.old}))}</del>`:'';
@@ -933,6 +969,19 @@ let chooseShared;
 const entryURL=new URL(location.href);
 const target=entryURL.searchParams.get('sp');
 let routed=false,obtained=false,lastFetched=0,fetching;
+const originalLinks=new Map();
+for(const p of initial.products){
+  for(const v of [p.url,p.urlEn,...p.variants.flatMap(v=>[v.url,v.urlEn])]){
+    if(v)originalLinks.set(cleanPath(new URL(v,location.origin).pathname),p.id);
+  }
+}
+function originalId(href){
+  if(!href||href.startsWith('#'))return;
+  try{
+    const u=new URL(href,location.href);
+    if(u.origin===location.origin)return originalLinks.get(cleanPath(u.pathname));
+  }catch{}
+}
 function freshLine(p){
   if(!p)return null;
   return byId(p.id)||first(p.id)||first(p.parent);
@@ -959,11 +1008,10 @@ function priceNotice(){
 function syncCards(){
   const replaced=source.products.filter(p=>p.updated),blocked=new Set([...(source.hidden||[]),...replaced.map(p=>p.id)]);
   for(const a of document.querySelectorAll('a[href]')){
-    const row=findProduct(a.getAttribute('href'));
-    const href=a.getAttribute('href');
-    const candidate=row?.parent||initial.products.find(p=>[p.url,p.urlEn,...p.variants.flatMap(v=>[v.url,v.urlEn])].some(v=>v&&href&&href.length>1&&(v===href||new URL(v).pathname===href)))?.id;
     const card=a.closest(qt?'article.card,.recent-card,.popular-item':'.v17-wrap,.v19-mini,.v20-arrival,.product');
-    if(card&&candidate)card.classList.toggle('ch-replaced',blocked.has(candidate));
+    if(!card)continue;
+    const candidate=originalId(a.getAttribute('href'));
+    if(candidate)card.classList.toggle('ch-replaced',blocked.has(candidate));
   }
   const gridEl=$id(qt?'grid':en?'enGrid':'products');
   if(!gridEl)return;
@@ -981,7 +1029,7 @@ function syncCards(){
 function route(){
   if(routed)return;
   if(target&&first(target)){routed=true;moreInfo(first(target));return}
-  const old=initial.products.find(p=>[p.url,p.urlEn,...p.variants.flatMap(v=>[v.url,v.urlEn])].some(x=>x&&new URL(x).pathname!=='/'&&cleanPath(new URL(x).pathname)===cleanPath(location.pathname)));
+  const old=initial.products.find(p=>p.id===originalId(location.href));
   if(!old&&!target)return;
   if((source.hidden||[]).includes(old?.id)||(obtained&&target&&!first(target))){
     routed=true;
@@ -996,6 +1044,7 @@ function install(sourceData){
   const prev=source;
   if(!valid(sourceData)||sourceData.revision<prev.revision)return;
   source=sourceData;flatten();page=findProduct(location.href);
+  coupon=null;clearTimeout(timer);
   if(sheet.open){
     if(focusItem&&!byId(focusItem.id))sheet.close();
     else{
@@ -1005,8 +1054,12 @@ function install(sourceData){
     }
   }
   if(preview.open)preview.close();
-  if(detail.open)detail.close();
-  syncCards();countNow();priceNotice();route();
+  if(detail.open){
+    const p=byId(detail.dataset.variant)||first(detail.dataset.product);
+    if(p)moreInfo(p);
+    else {detail.close();notify(t('Sản phẩm vừa ngừng bán.','Product unavailable.'))}
+  }
+  syncCards();countNow();priceNotice();updateDock();route();
 }
 async function syncStore(){
   if(fetching)return fetching;
@@ -1051,8 +1104,12 @@ function bridge(){
         if(!target&&page&&row.parent===page.parent&&a.closest('.gx-variant-picker'))return;
         cancel();moreInfo(row);return;
       }
-      if(href&&href.length>1&&!href.startsWith('#')&&initial.products.some(p=>source.hidden?.includes(p.id)&&[p.url,p.urlEn,...p.variants.flatMap(v=>[v.url,v.urlEn])].includes(a.href))){
-        cancel();notify(t('Sản phẩm đã được ẩn.','Product unavailable.'));
+      const previous=originalId(href);
+      if(previous){
+        cancel();
+        if(first(previous))moreInfo(first(previous));
+        else notify(t('Sản phẩm đã được ẩn.','Product unavailable.'));
+        return;
       }
     }
     if(!b)return;
