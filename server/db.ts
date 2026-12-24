@@ -1,4 +1,4 @@
-import { CATALOG_SKU_SETTING, assertAvailableProductSku, defaultProductSku, hasVariantSkuConflict, normalizeCatalogGallery, readCatalogSkuRegistry, reconcileCatalogSkus, resolveProductSku, type CatalogSkuRegistry } from "../shared/catalog-sku";
+import { catalogPriceRange, CATALOG_SKU_SETTING, assertAvailableProductSku, defaultProductSku, hasVariantSkuConflict, normalizeCatalogGallery, readCatalogSkuRegistry, reconcileCatalogSkus, resolveProductSku, type CatalogSkuRegistry } from "../shared/catalog-sku";
 import { orderSavings } from "../shared/store-promotions";
 import { isFootballFont, FONT_USD, orderUnitVnd } from "../shared/fontPrice";
 import { and, desc, eq, gte, inArray, lte, ne, sql } from "drizzle-orm";
@@ -33,6 +33,7 @@ export async function getDb() {
 
 export interface ProductType {
   clearanceSizes?: Record<string, number>;
+  retailPriceRange?: { min: number; max: number };
   id: number;
   name: string;
   nameEn?: string;
@@ -2120,6 +2121,13 @@ export async function createProductVariant(input: CatalogVariantInput) {
   return variant;
 }
 
+function variantIdentityChanged(current: {sku?: string | null; size?: string | null; color?: string | null; attributes?: string | null},
+  input: Omit<CatalogVariantInput, "productId">, sku: string) {
+  return current.sku !== sku || (["size", "color", "attributes"] as const).some(
+    key => (current[key] || "").trim() !== (input[key] || "").trim()
+  );
+}
+
 export async function updateProductVariant(variantId: number, input: Omit<CatalogVariantInput, "productId">) {
   const connection = await getDb();
   if (connection) {
@@ -2131,8 +2139,10 @@ export async function updateProductVariant(variantId: number, input: Omit<Catalo
     if (sku !== current.sku) {
       const mapped = await tx.select({ id: sapoVariantMappings.id }).from(sapoVariantMappings).where(eq(sapoVariantMappings.localVariantId, variantId)).limit(1);
       if (mapped.length) throw new Error("SKU đã liên kết Sapo. Cần đối chiếu mã kho trước khi đổi.");
-      if (hasVariantSkuConflict({ ...input, id: variantId, productId: current.productId, sku }, rows)) throw new Error(`Mã SKU biến thể ${sku} đã tồn tại.`);
     }
+    if (variantIdentityChanged(current, input, sku) &&
+        hasVariantSkuConflict({ ...input, id: variantId, productId: current.productId, sku }, rows))
+      throw new Error(`Mã SKU biến thể ${sku} đã tồn tại.`);
     await tx.update(productVariants).set({
       size: input.size || null,
       color: input.color || null,
@@ -2151,7 +2161,7 @@ export async function updateProductVariant(variantId: number, input: Omit<Catalo
   const variant = memoryProductVariants.find(item => item.id === variantId);
   if (!variant) throw new Error("Không tìm thấy biến thể");
   const sku = input.sku?.trim() || variant.sku || nextVariantSku(`DHL-V-${variantId}`, memoryProductVariants, 1);
-  if (sku !== variant.sku && hasVariantSkuConflict({ ...input, id: variantId, productId: variant.productId, sku }, memoryProductVariants)) throw new Error(`Mã SKU biến thể ${sku} đã tồn tại.`);
+  if (variantIdentityChanged(variant, input, sku) && hasVariantSkuConflict({ ...input, id: variantId, productId: variant.productId, sku }, memoryProductVariants)) throw new Error(`Mã SKU biến thể ${sku} đã tồn tại.`);
   Object.assign(variant, input, { sku });
   return { success: true };
 }
@@ -2477,15 +2487,15 @@ export async function getProducts(filter?: {
     list = list.filter((_, index) => matchingProducts[index]);
   }
 
-  // Với sản phẩm có SKU, tồn kho hiển thị trên catalog phải phản ánh tổng các SKU
-  // đang hoạt động. Chỉ dùng tồn kho cấp sản phẩm khi sản phẩm chưa có SKU.
-  const stockByProduct = await Promise.all(list.map(async product => {
+  // Reuse the active stock rows. Do not expose variant records or wholesale prices.
+  list = await Promise.all(list.map(async product => {
     const variants = await getProductVariants(product.id);
-    if (variants.length === 0) return [product.id, product.stock] as const;
-    return [product.id, variants.reduce((total, variant) => total + Math.max(0, Number(variant.stock) || 0), 0)] as const;
+    if (!variants.length) return product;
+    const stock = variants.reduce((sum, variant) => sum + Math.max(0, Number(variant.stock) || 0), 0);
+    const retailPriceRange = product.type === "physical" && product.categorySlug !== "si"
+      ? catalogPriceRange(product.price, variants) : undefined;
+    return { ...product, stock, retailPriceRange };
   }));
-  const stockMap = new Map(stockByProduct);
-  list = list.map(product => ({ ...product, stock: stockMap.get(product.id) ?? product.stock }));
 
   return list;
 }
