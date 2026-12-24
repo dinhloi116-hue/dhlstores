@@ -310,6 +310,7 @@
   }
   function tieBand(r,book=bands) {
     const link=quote(r,book);
+    link.source=cleanName((r.name||'')+' '+(r.skuSnapshot||''));
     pricing.clear(r);
     delete r.entryRule;
     delete r.bandError;
@@ -323,10 +324,11 @@
       (!r.price&&!r.priceFactor)||(r.bandLink?.price===r.price&&!r.bandLink?.add)||!!(r.entryRule&&pricing.metadata(r).priceFactor));
   }
   function refreshBand(r) {
-    if(!r.bandLink&&r.bandError&&r.cost==null)delete r.bandError;
+    if(!r.bandLink&&r.bandError&&(r.cost==null||r.priceFactor||r.price||r.manualZero))delete r.bandError;
     if(!r.bandLink||$('stockCommit').value)return;
     if(r.price!==r.bandLink.price||r.manualZero||r.comboId||r.priceFactor){untieBand(r);return}
-    if(r.cost===r.bandLink.cost&&(r.bandLink.add||!bands||groupFor(r)?.name===r.bandLink.group)) {delete r.bandError;return}
+    const renamed=r.bandLink.source!==undefined&&r.bandLink.source!==cleanName((r.name||'')+' '+(r.skuSnapshot||''));
+    if(r.cost===r.bandLink.cost&&(!renamed||r.bandLink.add||!bands||groupFor(r)?.name===r.bandLink.group)) {delete r.bandError;return}
     try{
       if(r.bandLink.add){r.bandLink=plusQuote(r,r.bandLink.add);r.price=r.bandLink.price;delete r.bandError}
       else if(!bands)throw Error('Cần cài lại khoảng vốn trên máy này.');
@@ -374,7 +376,7 @@
     '<p class="band-guide"></p><div id="bandTable"></div><div class="band-tools"><button class="btn" id="addBand">＋ Thêm khoảng</button><button class="btn" id="sampleBands">Dùng 5 khoảng mẫu</button></div>',
     '<label class="band-round">Làm tròn giá mỗi sản phẩm<select id="bandRound"><option value="none">Giữ đúng công thức</option><option value="1000">Lên nghìn đồng</option><option value="9000">Lên đuôi 9.000đ</option><option value="99000">Lên đuôi 99.000đ</option></select></label>',
     '<div class="band-test"><label>Thử vốn (đ)<input id="tryCost" inputmode="numeric" value="120.000"></label><div><small>Giá bán</small><strong id="tryPrice"></strong></div><div><small>Lãi gộp / SP</small><strong id="tryProfit"></strong></div></div></div>',
-    '<div class="band-foot"><div><div id="bandsError" role="alert"></div><small id="bandScope"></small></div><button class="btn primary" id="saveBands">Lưu & áp dụng</button></div>'
+    '<div class="band-foot"><div><div id="bandsError" role="alert"></div><div id="bandWarning" role="status"></div><small id="bandScope"></small></div><button class="btn primary" id="saveBands">Lưu & áp dụng</button></div>'
   ].join('');
   document.body.append(bandDlg);
   const bandTable=$('bandTable'), tabList=bandDlg.querySelector('.band-tabs');
@@ -393,9 +395,30 @@
       $('bandsError').textContent='';
       $('saveBands').disabled=!editable()||priceMode.value!=='manual';
     }catch(e){
-      $('bandsError').textContent=e.message;
+      const empty=group.bands.find(b=>b.from===''||b.value==='');
+      const start=groupAt===0&&work.groups.length===1&&group.bands.length===1&&empty?.value==='';
+      $('bandsError').textContent=start?'':empty?'Điền mốc vốn và '+(empty.op==='times'?'hệ số nhân.':'số tiền lãi.') : e.message;
       $('saveBands').disabled=true;
     }
+    const warnings=[];
+    for(const node of bandTable.querySelectorAll('.band-break'))node.remove();
+    if(book)for(const [i,g] of book.groups.entries()){
+      for(const [j,b] of g.bands.entries()){
+        if(!j)continue;
+        try{
+          const last=quote({cost:b.from-1,bandGroup:g.name},book).price;
+          const next=quote({cost:b.from,bandGroup:g.name},book).price;
+          if(next>=last)continue;
+          warnings.push(i);
+          if(i===groupAt) {
+            const note=el('div','Tại mốc '+money(b.from)+', giá bán giảm từ '+money(last)+' xuống '+money(next)+'.','band-break');
+            bandTable.children[j].append(note);
+          }
+        }catch(e){$('bandsError').textContent=g.name+' · '+e.message;$('saveBands').disabled=true}
+      }
+    }
+    for(let j=0;j<work.groups.length;j++)tabList.children[j].classList.toggle('warn-group',warnings.includes(j));
+    $('bandWarning').textContent=warnings.length?'Có '+warnings.length+' mốc vốn tăng nhưng giá bán giảm. Kiểm tra các dòng màu vàng trước khi lưu.':'';
     try{
       if(!book)throw Error();
       const cost=vndValue($('tryCost').value);
@@ -839,7 +862,7 @@
           if(!f||(!f.stockCommit&&!['paid','sent'].includes(f.orderStatus)))continue;
           for(const r of d.rows){
             if(!r.price||!r.qty||r.comboId)continue;
-            const rec={cost:r.cost,price:r.price,ref:f.customerRef,customer:norm(f.customer||''),sku:norm(r.skuSnapshot||''),product:r.productId};
+            const rec={date:String(f.date||d.updated||'').slice(0,10),cost:r.cost,price:r.price,ref:f.customerRef,customer:norm(f.customer||''),sku:norm(r.skuSnapshot||''),product:r.productId};
             for(const key of historyKeys(r)){
               if(!index.has(key))index.set(key,[]);
               index.get(key).push(rec);
@@ -847,8 +870,9 @@
           }
         }
       }
+      for(const list of index.values())list.sort((a,b)=>b.date.localeCompare(a.date));
       saleIndex=index;
-      refresh();
+      if(catalogCopy.length)refresh();
     }catch{ /* A bill being removed must not interrupt checkout. */ }
   }
   function priceHistory(r,host) {
@@ -1037,7 +1061,7 @@
 
   const zoom=el('img',undefined,'photo-zoom');
   zoom.hidden=true;zoom.alt='';document.body.append(zoom);
-  function hideZoom(){zoom.hidden=true;zoom.removeAttribute('src')}
+  function hideZoom(){if(!zoom.hidden){zoom.hidden=true;zoom.removeAttribute('src')}}
   body.addEventListener('pointerover',e=>{
     const img=e.target.closest('.photo')?.querySelector('img');
     if(!img||e.pointerType==='touch'||innerWidth<760)return;
@@ -1199,6 +1223,7 @@
     rangeToggle.disabled=bandEdit.disabled=!canEdit;
     rangeToggle.setAttribute('aria-pressed',String(bandMode&&canEdit));
     setText(rangeToggle,bands?'Theo khoảng':'Theo khoảng vốn');
+    rangeToggle.title=bands?'Tính giá theo các khoảng vốn đã lưu':'Cài khoảng vốn, hệ số nhân hoặc số tiền lãi';
     bandEdit.hidden=!bands;
     if(bandMode&&canEdit){
       choices.children[0].setAttribute('aria-pressed','false');

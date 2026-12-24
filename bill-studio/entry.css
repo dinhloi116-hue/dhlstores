@@ -516,3 +516,22 @@ button,select,input,textarea{font:inherit}
 #counterDisplay .sumline{margin:10px 0}
 #counterDisplay .grand{font-size:20px;color:var(--blue)}
 @media(max-width:810px){#counterDisplay>article{margin:10px}}
+.band-break{grid-column:1/-1;color:#8c4912;background:#fff5d9;font-size:12px;padding:7px 10px;border-radius:7px}
+#bandWarning{font-size:12px;color:#965309}
+#bandWarning:not(:empty)~#bandScope,.bands-dialog #bandsError:not(:empty)~small{display:none}
+.band-tabs .warn-group::after{content:' !';color:#a25113;background:#fff0c3;display:inline-block;width:15px;line-height:15px;font-size:11px;border-radius:50%;margin-left:6px}
+.sales #useBands[aria-pressed=false]{color:#104ebd}
+.sales .checkout .settle>.fields:has(#paidAmount){grid-template-columns:minmax(0,1.32fr) minmax(0,1fr)}
+.sales .checkout .settle>.fields:has(#paidAmount) :is(input,select){min-width:0;width:100%}
+.sales .checkout .settle .field{min-width:0}
+@container (min-width:591px) and (max-width:1050px){
+  .sales .checkout .settle>.fields:has(#paidAmount){grid-template-columns:1fr 1fr 1fr}
+}
+@media(max-width:760px){
+  .top>div:first-child{order:-3}
+  .top .actions #reset{margin-left:auto}
+  .top .actions #draftList,.top .actions #v220ToolsToggle{flex-basis:40%}
+}
+@media(max-width:360px){
+  .sales .price-options button{font-size:12px;padding-inline:2px}
+}

@@ -471,3 +471,14 @@ test('pasted column pairs 30 photos, keeps manual price, reuses settings after r
   b.input(b.line(9).cost,'200k');assert.equal(b.read()[9].price,300000);
   b.id('addBottom').click();b.input(b.line(30).cost,'8k');assert.equal(b.read()[30].price,32000);
 });
+
+test('falling prices are flagged at each boundary without silently raising the sale',async t=>{
+  const {id,input}=await openApp(t);
+  id('useBands').click();assert.equal(id('bandsError').textContent,'');
+  id('sampleBands').click();
+  assert.match(id('bandWarning').textContent,/3 mốc/);
+  assert.match(id('bandTable').textContent,/giá bán giảm từ 199.998 đ xuống 180.000 đ/);
+  input(id('tryCost'),'100k');assert.equal(id('tryPrice').textContent,'180.000 đ');
+  assert.equal(id('saveBands').disabled,false);
+  id('cancelBands').click();
+});
