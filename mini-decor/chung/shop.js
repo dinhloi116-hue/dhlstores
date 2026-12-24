@@ -965,6 +965,88 @@ function incentives(rows,q){
 
 
 
+// One campaign for both shops. Use Vietnam time and the current shop catalog.
+function tetSelection(){
+  const preferred=qt?['dao-mai','lua','ly','da-lan-huong','toc','huong-duong']:['GX-MOUSEPAD-V1','TT-MOUSEPAD-V1','MD009','MD007','MD005','MD002'];
+  const tagged=source.products.filter(p=>/(^|\s)(tet|nam moi|xuan)(\s|$)/.test(normal(p.category))).map(p=>p.id);
+  const names=[...new Set([...tagged,...preferred])];
+  return names.map(id=>list.find(p=>p.parent===id&&max(p.id)>0)).filter(Boolean).slice(0,10);
+}
+function tetSeason(now){
+  return now>=Date.parse('2026-12-24T00:00:00+07:00')&&now<Date.parse('2027-03-01T00:00:00+07:00');
+}
+function mountTet(){
+  if(!tetSeason(Date.now()))return;
+  const root=document.querySelector(qt?'main.shell':'main.wrap');
+  if(!root)return;
+  body.classList.add('tet27');
+  const anchor=root.querySelector(qt?'.bio-home':'.nav');
+  if(!anchor||!$id(qt?'grid':en?'enGrid':'products')||page&&!target||$id('tet27'))return;
+  const art=new URL('tet-dinh-mui.webp',document.currentScript.src).href;
+  const panel=document.createElement('section'),collapseKey='tet27-folded-'+store;
+  panel.id='tet27';
+  const name=qt?t('Tết nở hoa','Spring blooms'):t('Tết về nhà','Tết at home');
+  const pickName=qt?t('Chọn hoa Tết','Shop flowers'):t('Chọn quà Tết','Shop gifts');
+  const title=qt?t('Hoa đón Tết','Flowers for Tết'):t('Quà đón Tết','Gifts for Tết');
+  const label=t('Xuân Đinh Mùi','Year of the Goat');
+  const arrow='<svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" aria-hidden="true"><path d="M3 10h14m-6-6 6 6-6 6"/></svg>';
+  const star='<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 0Q13.7 10 24 12Q13.7 14 12 24Q10.3 14 0 12Q10.3 10 12 0Z"/></svg>';
+  const flower='<svg width="22" height="22" aria-hidden="true" viewBox="-20 -20 40 40" fill="currentColor">'+[0,72,144,216,288].map(a=>`<path transform="rotate(${a})" d="M0-4C-11-8-7-21 0-17C7-21 11-8 0-4Z"/>`).join('')+'<circle r="3"/></svg>';
+  panel.setAttribute('aria-label',label+' 2027');
+  panel.innerHTML=`<div class="tz-frame" aria-hidden="true"></div>
+    <div class="tz-stars" aria-hidden="true">${star+star+star+flower+flower}</div>
+    <img class="tz-scene" src="${esc(art)}" width="900" height="600" alt="" decoding="async" fetchpriority="high">
+    <div class="tz-copy"><div class="tz-year">${flower}<span>${label}</span><i></i>2027</div>
+      <h2>${name}</h2>
+      <p>${qt?t('Tự tay làm hoa, đón xuân vào nhà.','Flowers made by hand, with love.'):t('Quà xinh cho góc nhỏ của bạn.','Little gifts for your favorite corners.')}</p>
+      <button class="tz-go" type="button" aria-haspopup="dialog">${pickName} ${arrow}</button>
+    </div>
+    <button class="tz-fold" type="button"><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 13 6-6 6 6"/></svg></button>`;
+  const toggle=panel.querySelector('.tz-fold');
+  function fold(compact){
+    panel.classList.toggle('tz-small',compact);
+    toggle.setAttribute('aria-expanded',String(!compact));
+    const hint=compact?t('Mở rộng ảnh Tết','Expand Tết banner'):t('Thu gọn ảnh Tết','Collapse Tết banner');
+    toggle.title=hint;toggle.setAttribute('aria-label',hint);
+  }
+  fold(read(collapseKey,false)===true);
+  toggle.onclick=()=>{const compact=!panel.classList.contains('tz-small');fold(compact);write(collapseKey,compact)};
+  if(qt)anchor.before(panel);else anchor.after(panel);
+  let collection;
+  function openGifts(){
+    if(!collection){
+      collection=makeDialog('tz-gifts');
+      collection.setAttribute('aria-label',title);
+      collection.onclick=e=>{
+        const button=e.target.closest('button');
+        if(!button)return;
+        const id=button.dataset.tetProduct;
+        if(button.dataset.action==='close'){collection.close();return}
+        if(!id)return;
+        const picked=list.find(p=>p.parent===id&&max(p.id)>0);
+        if(!picked){paint();return}
+        collection.close();moreInfo(picked);
+      };
+    }
+    paint();
+    if(!collection.open)collection.showModal();
+    collection.querySelector('.ms-scroll').scrollTop=0;
+  }
+  function paint(){
+    const picks=tetSelection();
+    collection.innerHTML=`<section class="ms-panel">${head(title)}
+    <div class="ms-scroll">${picks.length?picks.map(p=>{
+      const src=media(product(p.parent))[0]||p.image;
+      return `<button class="tz-item" type="button" data-tet-product="${esc(p.parent)}"><img src="${esc(src)}" alt="" width="80" height="80"><span><strong>${esc(p.title)}</strong><b>${esc(range(p))}</b></span>${arrow}</button>`;
+    }).join(''):`<p>${t('Shop đang chuẩn bị các mẫu mới cho dịp Tết.','New items for Tết are coming soon.')}</p>`}</div>
+    <div class="ms-foot">${btn('close',t('Tiếp tục xem cửa hàng','Continue shopping'),'ms-alt')}</div></section>`;
+  }
+  panel.querySelector('.tz-go').onclick=openGifts;
+  document.addEventListener('shop:catalog',()=>{if(collection?.open)paint()});
+}
+
+
+
 let chooseShared;
 const entryURL=new URL(location.href);
 const target=entryURL.searchParams.get('sp');
@@ -1060,6 +1142,7 @@ function install(sourceData){
     else {detail.close();notify(t('Sản phẩm vừa ngừng bán.','Product unavailable.'))}
   }
   syncCards();countNow();priceNotice();updateDock();route();
+  if(document.dispatchEvent)document.dispatchEvent(new Event('shop:catalog'));
 }
 async function syncStore(){
   if(fetching)return fetching;
@@ -1135,6 +1218,7 @@ function bridge(){
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncStore()});
   setInterval(()=>{if(!document.hidden)syncStore()},60000);
   syncStore();
+  mountTet();
 }
 
 
