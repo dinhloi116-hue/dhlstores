@@ -4,7 +4,7 @@ import { buildRetailVariantMatrix, chooseRetailOption, exactRetailVariant, fixed
 import { getPublicImageUrl, getStoragePreviewFallback } from '@/lib/image';
 import type { Language } from '@/lib/i18n';
 
-const aliases:Record<string,string>={'Kiểu':'Style','Màu sắc':'Colour','Kích cỡ':'Size','Phiên bản':'Variant','Lựa chọn':'Option'};
+const aliases:Record<string,string>={'Kiểu':'Style','Kiểu in':'Print style','Loại':'Type','Màu sắc':'Colour','Kích cỡ':'Size','Phiên bản':'Variant','Lựa chọn':'Option'};
 export function RetailVariantPicker<T extends RetailVariant>({variants,selectedId,onSelect,lang,coverImage}: { variants:T[]; selectedId:number|null; onSelect:(variant:T|undefined)=>void; lang:Language; coverImage:string }) {
   const matrix=buildRetailVariantMatrix(variants);
   const vi=lang==='vi';
@@ -20,7 +20,7 @@ export function RetailVariantPicker<T extends RetailVariant>({variants,selectedI
           const relative={...selection,[group.name]:value};
           const compatible=matchingRetailRows(matrix,relative);const incompatible=!compatible.length;
           const images=Array.from(new Set((compatible.length?compatible:matchingRetailRows(matrix,{[group.name]:value})).map(row=>row.variant.image).filter((x):x is string=>Boolean(x))));
-          const image=(group.name==='Màu sắc'||group.name==='Kiểu'||group.name.startsWith('Phiên bản'))&&images.length===1 ? images[0] : undefined;
+          const image=(group.name==='Màu sắc'||group.name==='Kiểu'||group.name==='Kiểu in'||group.name.startsWith('Phiên bản'))&&images.length===1 ? images[0] : undefined;
           return <button type="button" key={value} aria-pressed={active} title={incompatible?(vi?'Đổi lựa chọn; thuộc tính không phù hợp sẽ bỏ chọn':'Change option; incompatible choices will be cleared'):undefined} onClick={()=>commit(chooseRetailOption(matrix,selection,group.name,value))} className={`relative flex min-h-11 min-w-12 max-w-full items-center gap-2 overflow-hidden rounded-sm border bg-white px-3 py-2 text-left text-sm font-medium shadow-none outline-offset-2 transition hover:border-[#0875e1] hover:text-[#0875e1] focus-visible:outline-2 focus-visible:outline-[#0875e1] ${active?'border-[#0875e1] text-[#0875e1] ring-1 ring-[#0875e1]':'border-slate-300 text-slate-800'} ${incompatible?'border-dashed':''}`}>
             {image&&<img src={getPublicImageUrl(image)} alt="" width={34} height={34} loading="lazy" className="h-8 w-8 shrink-0 rounded-sm object-contain" onError={event=>{const fallback=getStoragePreviewFallback(image)||getPublicImageUrl(coverImage);if(fallback&&event.currentTarget.getAttribute('src')!==fallback)event.currentTarget.src=fallback;else event.currentTarget.hidden=true;}}/>}
             <span className="min-w-0 break-words pr-1">{value==='—'?(vi?'Không áp dụng':'Not applicable'):value}</span>
@@ -30,7 +30,15 @@ export function RetailVariantPicker<T extends RetailVariant>({variants,selectedI
       </div>
     </div>)}
     <div aria-live="polite" className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
-      <span>{chosen?(vi?'Đã chọn':'Selected')+' · '+Object.values(selection).filter(value=>value!=='—').join(' / ')+(chosen.sku?` · SKU ${chosen.sku}`:''):(vi?'Chọn đủ các phân loại để xác định mã hàng.':'Select each option to identify the variant.')}</span>
+      <div className="min-w-0 space-y-1 break-words text-sm">
+        {chosen ? <>
+          <p>{vi ? 'Đã chọn' : 'Selected'} · {matrix.groups.map(g=>selection[g.name]).filter(v=>v!=='—').join(' / ')}</p>
+          <p className="break-all" data-variant-sku={chosen.sku?.trim() || undefined}>
+            <span className="font-semibold">{vi ? 'SKU biến thể' : 'Variant SKU'}: </span>
+            {chosen.sku?.trim() || (vi ? 'Đang cập nhật' : 'Being updated')}
+          </p>
+        </> : (vi ? 'Chọn đủ phân loại để xem SKU biến thể.' : 'Select all options to see the variant SKU.')}
+      </div>
       {Object.keys(selection).length>Object.keys(fixedRetailChoices(matrix)).length&&<button type="button" className="text-[#0875e1] underline-offset-2 hover:underline" onClick={()=>commit(fixedRetailChoices(matrix))}>{vi?'Bỏ chọn':'Clear'}</button>}
     </div>
   </div>;
