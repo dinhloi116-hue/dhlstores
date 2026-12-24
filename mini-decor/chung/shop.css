@@ -323,9 +323,9 @@ body.tet27 .ms .ms-progress>i{background:linear-gradient(90deg,#da9129,var(--tz-
 #tet27 .tz-stars svg:nth-child(3){width:11px;left:47%;top:26%}
 #tet27 .tz-stars svg:nth-child(4){width:90px;height:90px;left:-23px;bottom:-17px;transform:rotate(21deg);opacity:.17}
 #tet27 .tz-stars svg:nth-child(5){width:94px;height:94px;right:-17px;bottom:4px;transform:rotate(-25deg);opacity:.15}
-body.tet27 .tz-gifts .ms-head{background:var(--tz-red);border:0;padding-block:11px}
-body.tet27 .tz-gifts .ms-head h2{color:#ffedc1;font-size:20px}
-body.tet27 .tz-gifts .ms-head .ms-icon{color:#ffe7ac;background:#75051460;border-color:#ffdb9160}
+body.tet27.ms-store dialog.ms.tz-gifts .ms-head{background:var(--tz-red);border:0;padding-block:11px}
+body.tet27.ms-store dialog.ms.tz-gifts .ms-head h2{color:#ffedc1;font-size:20px}
+body.tet27.ms-store dialog.ms.tz-gifts .ms-head .ms-icon{color:#ffe7ac;background:#75051460;border-color:#ffdb9160}
 body.tet27 .tz-gifts .ms-scroll{padding:2px 15px}
 body.tet27 .tz-gifts .tz-item{display:flex;width:100%;padding:12px 0;gap:13px;border:0;border-bottom:1px solid var(--ms-border);background:transparent;text-align:left;border-radius:0;line-height:1.35;color:var(--ms-text)}
 body.tet27 .tz-gifts .tz-item:last-child{border:0}
