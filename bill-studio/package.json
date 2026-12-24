@@ -1,6 +1,6 @@
 {
   "name": "bill-studio",
-  "version": "2.3.0",
+  "version": "2.5.0",
   "private": true,
   "scripts": {
     "start": "node server.cjs",

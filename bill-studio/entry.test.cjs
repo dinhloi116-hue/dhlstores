@@ -12,7 +12,7 @@ class AppFiles extends ResourceLoader {
     return Promise.resolve(fs.readFileSync(path.join(__dirname,pathname)));
   }
 }
-async function openApp(t, database = new IDBFactory()) {
+async function openApp(t, database = new IDBFactory(), settings={}) {
   const errors = [];
   const log = new VirtualConsole();
   log.on('jsdomError',e => errors.push(e.detail?.stack || e.message));
@@ -20,6 +20,7 @@ async function openApp(t, database = new IDBFactory()) {
   const page = new JSDOM(fs.readFileSync(path.join(__dirname,'index.html'),'utf8'), {
     url:'https://bill.test/', runScripts:'dangerously', resources:new AppFiles(), virtualConsole:log,
     beforeParse(w) {
+      for(const [k,v] of Object.entries(settings))w.localStorage.setItem(k,v);
       Object.assign(w,{indexedDB:database,TextEncoder,TextDecoder,structuredClone,matchMedia:()=>({matches:false})});
       w.HTMLElement.prototype.scrollIntoView = function(){};
       w.HTMLDialogElement.prototype.showModal = function(){this.open=true};
@@ -187,13 +188,286 @@ test('markup on cost is distinct from gross margin and preserves the chosen roun
   input(line().cost,'12,5k');assert.equal(read()[0].price,16000);
 });
 
-test('mobile customer section prioritizes entry and keeps existing payments visible',async t=>{
-  const {d,id,line,input,key}=await openApp(t);
-  const info=id('customer').closest('section'), toggle=info.querySelector('.entry-shortcuts button');
-  assert.equal(toggle.getAttribute('aria-expanded'),'false');toggle.click();
-  assert.ok(info.classList.contains('entry-expanded'));toggle.click();
+test('checkout keeps contact and payment fields reachable, mobile jumps do not create a product',async t=>{
+  const {d,id,line,input,key,read}=await openApp(t);
+  const panel=id('checkout');
+  for(const field of ['shop','customer','customerRef','date','code','paidAmount','note','grand','export','preview','stockConfirm']) {
+    assert.ok(panel.contains(id(field)),field);
+    assert.equal(d.querySelectorAll('#'+field).length,1);
+  }
+  id('mobilePayment').click();id('toLines').click();
   key(id('customer'));assert.equal(d.activeElement,line().name);
+  input(line().price,'220k');input(id('paidAmount'),'50k');
+  assert.equal(id('paymentBalance').textContent,'170.000 đ');
+  assert.equal(read().length,1);
+  assert.ok(id('customer').closest('section') && !id('paidAmount').closest('details'));
+});
+
+test('one-tap price applies to empty prices, follows the selected multiplier and preserves manual, zero, custom and confirmed prices',async t=>{
+  const {w,d,id,input,line,read}=await openApp(t);
+  const rule=n=>d.querySelector('[data-rule="'+n+'"]').click();
+  input(line().cost,'120k'); rule('2');
+  assert.equal(line().price.value,'240.000');
+  id('addBottom').click();input(line(1).cost,'110k');input(line(1).price,'179k');
+  id('addBottom').click();input(line(2).cost,'130k');input(line(2).price,'0');
+  id('addBottom').click();input(line(3).cost,'80k');line(3).choices[0].click();
+  rule('3');
+  assert.deepEqual(Array.from(read(),r=>r.price),[360000,179000,0,120000]);
+  const old=w.snapshot();w.applyDraft(old);
+  assert.equal(id('entryAuto').checked,true);
+  id('addBottom').click();input(line(4).cost,'60k');assert.equal(read()[4].price,180000);
+  rule('manual');input(line(1).cost,'90k');assert.equal(read()[1].price,179000);
+  old.fields.stockCommit='{}';w.applyDraft(old);rule('2');
+  assert.deepEqual(Array.from(read(),r=>r.price),[360000,179000,0,120000]);
+});
+
+test('batch paste of 3 rows, explicit unit prices, subtotal, delivery, discount, preview cancel and undo',async t=>{
+  const {d,id,input,read}=await openApp(t);
+  d.querySelector('[data-rule="2"]').click();
+  const data='Tên sản phẩm\tGiá vốn\tSL\tGiá bán\nÁo đỏ\t120k\t2\t\nPatch\t2,5¥\t3\t\nTên số\t40.000\t1\t99k';
+  id('pasteOrder').click();input(id('pasteData'),data);
+  assert.equal(id('pastePreview').children.length,3);
+  assert.equal(read().length,1);id('pasteCancel').click();
+  assert.equal(read()[0].cost,null);
+  id('pasteOrder').click();input(id('pasteData'),data);
+  id('pasteApply').click();
+  assert.deepEqual(Array.from(read(),r=>[r.cost,r.price,r.qty]),[[120000,240000,2],[10250,20000,3],[40000,99000,1]]);
+  assert.equal(id('subtotal').textContent,'639.000 đ');
+  input(id('shipping'),'25k');input(id('discount'),'14000');
+  assert.equal(id('grand').textContent,'650.000 đ');
+  id('v213Undo').click();assert.equal(read().length,1);
+  assert.equal(read()[0].cost,null);id('v213Redo').click();assert.equal(read().length,3);
+});
+
+test('multi-image workflow focuses next uncosted photo and pairs pasted costs without overwriting known costs or manual sales',async t=>{
+  const {d,id,w,input,key,line,read}=await openApp(t);
+  const record=w.snapshot();record.rows=[{}, {cost:18000,price:29000}, {price:71000}, {}].map((r,i)=>({...record.rows[0],id:i+1,image:'data:image/png;base64,AAAA',...r}));
+  w.applyDraft(record);
+  d.querySelector('[data-rule="1.5"]').click();
+  input(line().cost,'120000');key(line().cost);assert.equal(d.activeElement,line(2).cost);
+  const event=new w.Event('paste',{cancelable:true,bubbles:true});
+  Object.defineProperty(event,'clipboardData',{value:{getData:()=> '52k\n60k'}});
+  line(2).cost.dispatchEvent(event);assert.equal(event.defaultPrevented,true);
+  assert.equal(id('pastePreview').children.length,2);
+  id('pasteApply').click();
+  assert.deepEqual(Array.from(read(),r=>r.cost),[120000,18000,52000,60000]);
+  assert.deepEqual(Array.from(read(),r=>r.price),[180000,29000,71000,90000]);
+  id('v213Undo').click();assert.equal(read()[2].cost,null);
+  id('pasteOrder').click();input(id('pasteData'),'10\n20\n30');
+  assert.ok(id('pasteApply').disabled);
+  assert.match(id('pasteInfo').textContent,/chưa có vốn/);
+});
+test('quantity buttons, compact selection and invalid pasted amounts never create extra lines',async t=>{
+  const {id,d,line,input,read}=await openApp(t);
+  input(line().name,'Áo');input(line().price,'130k');
+  d.querySelectorAll('.qty-step')[1].click();assert.equal(read()[0].qty,2);
+  d.querySelector('.qty-step').click();assert.equal(read()[0].qty,1);
+  id('chooseMany').click();line().pick.click();id('chooseMany').click();
+  assert.equal(line().pick.checked,false);
+  id('lineDetail').click();d.querySelector('.clone-one').click();assert.equal(read().length,2);
+  id('pasteOrder').click();
+  for(const value of ['Áo\t-10','Áo\t100k\t3.5','Áo\t100k\t0','Áo\tHết hàng','Áo\t100\t1\t1\t2']) {
+    input(id('pasteData'),value);assert.ok(id('pasteApply').disabled,value);
+    assert.equal(read().length,2);
+  }
+});
+
+test('one-off pricing inside a paste preview does not reprice the bill or commit a cancelled choice',async t=>{
+  const {d,id,input,w,read,line}=await openApp(t);
+  const choose=value=>{
+    id('pastePrice').value=value;
+    id('pastePrice').dispatchEvent(new w.Event('change'));
+  };
+  input(line().cost,'99k');input(line().price,'135k');
+  const data='Áo\t120k\t2\nIn số\t40k\t1\t59k';
+  id('pasteOrder').click();input(id('pasteData'),data);
+  assert.match(id('pasteInfo').textContent,/1 dòng chưa có giá/);
+  choose('2');
+  assert.match(id('pasteInfo').textContent,/539.000 đ/);
+  choose('1.5');
+  assert.match(id('pasteInfo').textContent,/419.000 đ/);
+  id('pasteCancel').click();
+  assert.equal(read().length,1);
+  assert.equal(id('entryAuto').checked,false);
+  id('pasteOrder').click();
+  assert.equal(id('pastePrice').value,'');
+  input(id('pasteData'),data);choose('2');id('pasteApply').click();
+  assert.deepEqual(Array.from(read(),r=>r.price),[135000,240000,59000]);
+  assert.equal(id('entryAuto').checked,false);
+  assert.equal(id('grand').textContent,'674.000 đ');
+  d.querySelector('[data-rule="3"]').click();
+  id('pasteOrder').click();
+  assert.equal(id('pastePrice').value,'3');
+  choose('');
+  input(id('pasteData'),'Sọc\t30k');id('pasteApply').click();
+  assert.equal(read()[3].price,0);
+  assert.equal(id('entryAuto').checked,true);
+});
+
+function change(w,node,value){node.value=String(value);node.dispatchEvent(new w.Event('change',{bubbles:true}))}
+function sampleRules(id){
+  id('useBands').click();id('sampleBands').click();id('saveBands').click();
+  assert.equal(id('bandsDialog').open,false);
+  assert.equal(id('useBands').getAttribute('aria-pressed'),'true');
+}
+test('user-defined thresholds are inclusive at the start, exclusive at the end and protect manual overrides',async t=>{
+  const {id,d,w,input,line,read}=await openApp(t);
+  input(line().cost,'120k');
+  id('useBands').click();
+  assert.ok(id('saveBands').disabled);
+  const band=i=>id('bandTable').children[i];
+  input(band(0).querySelector('.band-value'),'1,75');
+  id('addBand').click();
+  input(band(1).querySelector('.band-lower'),'100k');
+  change(w,band(1).querySelector('.band-op'),'plus');
+  input(band(1).querySelector('.band-value'),'80k');
+  assert.equal(id('tryPrice').textContent,'200.000 đ');
+  assert.equal(id('tryProfit').textContent,'80.000 đ');
+  input(id('tryCost'),'99.999');
+  assert.equal(id('tryPrice').textContent,'174.999 đ');
+  assert.equal(read()[0].price,0);
+  id('saveBands').click();
+  assert.equal(read()[0].price,200000);
+  assert.equal(line().price.value,'200.000');
+  for(const [cost,price] of [[100000,180000],[99999,174999],[120000,200000]]){
+    input(line().cost,cost);assert.equal(read()[0].price,price);
+    assert.equal(id('subtotal').textContent,price.toLocaleString('vi-VN')+' đ');
+    assert.equal(id('grand').textContent,(Math.floor(price/1000)*1000).toLocaleString('vi-VN')+' đ');
+  }
+  input(line().price,'179k');input(line().cost,'70k');
+  assert.equal(read()[0].price,179000);
+  id('editBands').click();id('sampleBands').click();id('saveBands').click();
+  assert.equal(read()[0].price,179000);
+  id('addBottom').click();input(line(1).cost,'10k');input(line(1).price,'0');input(line(1).cost,'80k');
+  assert.equal(read()[1].price,0);
+  const old=w.snapshot();w.applyDraft(old);
+  id('addBottom').click();input(line(2).cost,'200k');assert.equal(read()[2].price,300000);
+  d.querySelector('[data-rule="2"]').click();
+  assert.deepEqual(Array.from(read(),r=>r.price),[179000,0,400000]);
+  assert.equal(read()[2].bandLink,undefined);
+});
+test('invalid or cancelled bands never change a sale, explicit rounding goes up',async t=>{
+  const {id,d,w,input,line,read}=await openApp(t);
+  id('useBands').click();id('sampleBands').click();
+  const start=d.querySelectorAll('.band-lower')[1];
+  for(const v of ['0','-200','40k','abc']){
+    input(start,v);assert.equal(id('saveBands').disabled,true);
+  }
+  input(start,'10k');assert.equal(id('saveBands').disabled,false);
+  input(d.querySelector('.band-value'),'0.5');assert.ok(id('saveBands').disabled);
+  id('cancelBands').click();input(line().cost,'120k');assert.equal(read()[0].price,0);
+  id('useBands').click();id('sampleBands').click();change(w,id('bandRound'),'9000');id('saveBands').click();
+  assert.equal(read()[0].price,209000);
+  const draft=w.snapshot();
+  draft.fields.stockCommit='{}';w.applyDraft(draft);
+  assert.ok(id('editBands').disabled);assert.ok(id('useBands').disabled);
+  assert.equal(read()[0].price,209000);
+});
+test('fast entry supports inline syntax, group overrides, pasted lists, CNY and custom prices',async t=>{
+  const {id,d,w,input,key,line,read}=await openApp(t);
+  id('useBands').click();id('sampleBands').click();id('addBandGroup').click();
+  input(id('bandGroupName'),'Patch');input(id('bandKeywords'),'patch, huy hiệu');
+  input(d.querySelector('.band-value'),'16k');
+  id('saveBands').click();
+  input(id('oneLine'),'Áo Bayern 120k 2c');key(id('oneLine'));
+  assert.deepEqual(Array.from(read(),r=>[r.name,r.price,r.qty]),[['Áo Bayern',200000,2]]);
+  id('addBottom').click();input(line(1).name,'Huy hiệu C1 15k 3c');key(line(1).name);
+  assert.equal(read()[1].price,31000);assert.equal(read()[1].qty,3);
+  input(line(1).name,'Logo C1');assert.equal(read()[1].price,45000);
+  change(w,line(1).tr.querySelector('.row-group'),'Patch');assert.equal(read()[1].price,31000);
+  id('pasteOrder').click();assert.equal(id('pastePrice').value,'bands');
+  input(id('pasteData'),'Áo đỏ 120k 2c\nPatch C1 15k 3c\nTên số Kroos 35k 1c\nÁo xanh\t2,5¥\t1\t98k');
+  assert.equal(id('pastePreview').children.length,4);
+  id('pasteApply').click();
+  assert.deepEqual(Array.from(read(),r=>r.price),[200000,31000,200000,31000,70000,98000]);
+  assert.equal(read()[5].cost,10250);
+  id('v213Undo').click();assert.equal(read().length,2);
+});
+test('thousands is opt-in, applies just once, and preserves VND, decimal CNY, quantities and manual prices',async t=>{
+  const {id,input,line,read}=await openApp(t);
+  sampleRules(id);
+  id('thousandMode').click();
+  line().cost.focus();
+  for(const n of ['1','12','120']){input(line().cost,n);assert.equal(line().cost.value,n)}
+  assert.equal(read()[0].price,200000);assert.equal(read()[0].cost,120000);
+  line().price.focus();assert.equal(line().cost.value,'120.000');
+  assert.equal(line().price.value,'200');input(line().price,'211,5');
+  line().qty.focus();assert.equal(line().price.value,'211.500');
+  input(line().qty,'3');assert.equal(read()[0].qty,3);
+  input(line().cost,'130k');assert.equal(read()[0].price,211500);
+  id('addBottom').click();line(1).cny.click();input(line(1).cost,'2,5');assert.equal(read()[1].cost,10250);
+  assert.equal(read()[1].price,30750);
+  id('thousandMode').click();input(line().cost,'120');assert.equal(read()[0].cost,120);
+});
+test('customer view and text include amounts paid but exclude cost and profit',async t=>{
+  const {id,input,w,line}=await openApp(t);let copied='';
+  Object.defineProperty(w.navigator,'clipboard',{value:{writeText:async v=>{copied=v}}});
+  sampleRules(id);input(line().name,'Áo Bayern');input(line().cost,'120k');input(line().qty,'2');
   input(id('paidAmount'),'50k');
-  assert.ok(info.classList.contains('entry-payment-active'));
-  assert.ok(toggle.hidden);
+  id('hideCosts').click();
+  const counter=id('counterDisplay');
+  assert.equal(counter.open,true);assert.match(counter.textContent,/400.000 đ/);
+  assert.match(counter.textContent,/350.000 đ/);
+  assert.doesNotMatch(counter.textContent,/120.000|[Vv]ốn|[Ll]ãi|160.000/);
+  id('showCosts').click();assert.equal(counter.open,false);
+  await id('copyText').onclick();
+  assert.match(copied,/400.000 đ/);assert.match(copied,/350.000 đ/);
+  assert.doesNotMatch(copied,/120.000|[Vv]ốn|[Ll]ãi|160.000/);
+});
+test('fixed quick prices, deletion shortcut, undo, missing images, unresolved formulas and bulk changes',async t=>{
+  const {id,d,input,line,read,w}=await openApp(t);
+  input(line().name,'Áo');input(line().cost,'120k');
+  line().tr.querySelector('.more-prices button').click();
+  assert.equal(read()[0].price,150000);
+  input(line().cost,'130k');assert.equal(read()[0].price,160000);
+  sampleRules(id);assert.equal(read()[0].price,160000);
+  const alt=(f,code)=>f.dispatchEvent(new w.KeyboardEvent('keydown',{altKey:true,code,bubbles:true,cancelable:true}));
+  alt(line().name,'KeyN');assert.equal(read().length,2);
+  input(line(1).name,'Patch');input(line(1).cost,'15k');assert.equal(read()[1].price,45000);
+  input(line(1).cost,'');assert.ok(read()[1].bandError);
+  assert.equal(w.BillV216.unresolved(read()).length,1);
+  input(line(1).cost,'20k');assert.equal(read()[1].price,60000);
+  alt(line(1).cost,'KeyX');assert.equal(read().length,1);
+  id('v213Undo').click();assert.equal(read().length,2);
+  const p=read();p[1]={...p[1],cost:140000};
+  await w.billStudioApplyBulk218({rows:p,changes:1});
+  assert.equal(read()[1].price,220000);
+  assert.equal(id('grand').textContent,'380.000 đ');
+});
+test('duplicate order receives a fresh ID, no old payments or stock write and shows customer history',async t=>{
+  const {id,d,w,input,line,read}=await openApp(t);
+  input(id('customer'),'Khách mẫu');input(line().name,'Tên số');input(line().cost,'30k');input(line().price,'70k');
+  change(w,id('orderStatus'),'paid');input(id('paidAmount'),'70k');
+  await w.saveCurrent();
+  const first=w.snapshot();
+  id('savedBills').value=first.id;id('copyOrder').click();
+  for(let i=0;i<120&&(w.snapshot().id===first.id||!d.querySelector('.sale-history button'));i++)await new Promise(r=>setTimeout(r,10));
+  const other=w.snapshot();
+  assert.notEqual(first.id,other.id);assert.notEqual(first.fields.code,other.fields.code);
+  assert.equal(other.fields.customer,'Khách mẫu');assert.equal(other.fields.orderStatus,'waiting');
+  assert.equal(other.fields.stockCommit,'');assert.equal(other.fields.paidAmount,'');assert.equal(other.fields.paymentLedger,'');
+  assert.equal(other.rows[0].price,70000);assert.equal(other.rows[0].cost,30000);
+  assert.match(d.querySelector('.sale-history').textContent,/Khách này/);
+  input(line().cost,'39k');assert.match(d.querySelector('.sale-history').textContent,/Vốn tăng/);
+  input(line().price,'80k');d.querySelector('.sale-history button').click();assert.equal(read()[0].price,70000);
+});
+
+test('pasted column pairs 30 photos, keeps manual price, reuses settings after reload and tracks a crossing',async t=>{
+  const db=new IDBFactory();
+  const a=await openApp(t,db);
+  sampleRules(a.id);
+  const draft=a.w.snapshot();
+  draft.rows=Array.from({length:30},(_,i)=>({...draft.rows[0],id:i+1,image:'data:image/png;base64,AAAA',price:i===19?333333:0}));
+  a.w.applyDraft(draft);a.id('pasteOrder').click();
+  a.input(a.id('pasteData'),Array.from({length:30},(_,i)=>(i+1)*10+'k').join('\n'));
+  assert.equal(a.id('pastePreview').children.length,30);
+  a.id('pasteApply').click();
+  assert.deepEqual([0,1,2,8,9,18,19,20,29].map(i=>a.read()[i].price),[30000,60000,60000,180000,180000,270000,333333,310000,400000]);
+  await a.w.saveCurrent();
+  const storage=JSON.parse(JSON.stringify(a.w.localStorage));
+  const b=await openApp(t,db,storage);
+  assert.equal(b.id('useBands').getAttribute('aria-pressed'),'true');
+  assert.equal(b.read().length,30);assert.equal(b.read()[19].price,333333);
+  b.input(b.line(9).cost,'200k');assert.equal(b.read()[9].price,300000);
+  b.id('addBottom').click();b.input(b.line(30).cost,'8k');assert.equal(b.read()[30].price,32000);
 });
