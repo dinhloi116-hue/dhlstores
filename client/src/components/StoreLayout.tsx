@@ -62,7 +62,7 @@ export default function StoreLayout({ children, hideCart = false }: { children: 
     document.documentElement.lang = lang;
     if (location.startsWith("/product") || location.startsWith("/products/")) return;
     const isEnglish = lang === "en";
-    const title = isEnglish ? "DHL Stores | Sports design resources and football apparel" : "DHL Stores | Thư viện tài nguyên thiết kế thể thao";
+    const title = isEnglish ? "DHL Stores | Football kits, accessories and design resources" : "DHL Stores | Cửa hàng bóng đá, áo đấu và phụ kiện";
     const description = isEnglish ? "Shop football jerseys, namesets, sleeve patches and digital sports design resources at DHL Stores." : "Mua áo bóng đá, nameset, patch tay và tài nguyên thiết kế thể thao tại DHL Stores.";
     document.title = title;
     const setMeta = (name: string, content: string, property = false) => {
@@ -228,38 +228,14 @@ export default function StoreLayout({ children, hideCart = false }: { children: 
 
   return (
     <div className="shop-v3 min-h-screen flex flex-col bg-white pb-16 text-slate-900 font-sans selection:bg-sky-400 selection:text-slate-950 md:pb-0">
-      {visitors.data != null && (
-        <div className="flex items-center justify-center gap-2 bg-slate-950 py-1 text-xs font-medium text-slate-100">
-          <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
-            <path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/>
-          </svg>
-          {lang === "vi" ? "Khách truy cập hôm nay" : "Visitors today"}
-          <strong className="tabular-nums text-sky-300">{visitors.data.toLocaleString(lang === "vi" ? "vi-VN" : "en-US")}</strong>
-        </div>
-      )}
-      <aside data-digital-deal aria-label={lang==="vi"?"Ưu đãi file số":"Digital deals"}
-        className="sticky top-0 z-40 shrink-0 text-white shadow-md"
-        style={{background:"linear-gradient(112deg,#881337 0%,#be123c 48%,#9f1239 100%)"}}>
-        <Link href="/products?type=digital" className="mx-auto flex h-10 md:h-12 max-w-7xl items-center justify-center gap-2 px-1.5 leading-none sm:gap-6 lg:h-16 lg:gap-9">
-          <span className="flex shrink-0 flex-col items-center gap-0.5 text-[10px] font-black uppercase tracking-wide sm:text-sm">
-            <span className="rounded bg-yellow-300 px-1.5 py-1 text-rose-950">{lang==="vi"?"File số":"Digital"}</span>
-            <span className="hidden lg:block lg:text-[11px]">{lang==="vi"?"Tự động giảm":"Auto discount"}</span>
-          </span>
-          {[[2,10],[5,20]].map(([qty,percent])=>(
-            <span key={qty} className="flex shrink-0 items-center gap-1 border-l border-white/30 pl-2 sm:gap-3 sm:pl-6">
-              <span className="flex flex-col gap-0.5 text-[10px] font-black uppercase sm:text-sm lg:text-base">
-                <span>{lang==="vi"?"Từ "+qty:qty+"+"}</span><span>{lang==="vi"?"Giảm":"Off"}</span>
-              </span>
-              <strong className="font-black italic tracking-tight text-yellow-300" style={{fontSize:"clamp(24px,7.6vw,44px)",lineHeight:1}}>{percent}%</strong>
-            </span>
-          ))}
-          <span className="hidden rounded-full bg-white px-4 py-2 text-sm font-extrabold text-rose-900 sm:inline-flex">
-            {lang==="vi"?"Xem file":"Browse files"} →
-          </span>
+      <aside data-digital-deal aria-label={lang === "vi" ? "Ưu đãi file số" : "Digital deals"} className="bg-[#081323] text-white">
+        <Link href="/products?type=digital" className="flex min-h-9 items-center justify-center gap-2 px-2 py-1.5 text-center text-[11px] font-bold sm:text-sm">
+          <span aria-hidden="true" className="h-3 w-1.5 -skew-x-[18deg] border-x-2 border-[#ffd230]" />
+          {digitalOffer(lang === "vi")} <span aria-hidden="true" className="text-[#ffd230]">→</span>
         </Link>
       </aside>
       {/* Mobile marketplace header */}
-      <header className="sticky top-10 md:top-12 z-30 border-b border-stone-200 bg-white px-2 py-1 sm:px-3 sm:py-2 text-slate-950 lg:hidden">
+      <header className="sticky top-0 z-30 border-b border-stone-200 bg-white px-2 py-1 sm:px-3 sm:py-2 text-slate-950 lg:hidden">
         <div className="mx-auto flex max-w-2xl items-center justify-between gap-2">
           <Link href="/" className="flex items-center gap-1 text-base sm:text-lg font-black italic tracking-tight text-slate-950"><img alt="" src={logoPath} className="size-8 rounded-full object-cover"/>ĐHL SPORTS</Link>
           <div className="flex items-center gap-1">
@@ -274,16 +250,16 @@ export default function StoreLayout({ children, hideCart = false }: { children: 
       </header>
 
       {/* Main Header */}
-      <header className="sticky top-16 z-50 hidden border-b border-slate-200 bg-white shadow-sm lg:block">
+      <header className="sticky top-0 z-50 hidden border-b border-slate-200 bg-white shadow-sm lg:block">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-2 sm:h-[4.5rem] sm:px-6 lg:px-8 2xl:px-10">
           {/* Logo */}
           <Link href="/" className="flex items-center gap-2 sm:gap-3 group">
-            <div className="h-9 w-9 shrink-0 overflow-hidden rounded-full border-2 border-sky-300 bg-slate-900 shadow-sm sm:h-10 sm:w-10">
+            <div className="h-9 w-9 shrink-0 overflow-hidden rounded-full border-2 border-amber-400 bg-slate-900 shadow-sm sm:h-10 sm:w-10">
               <img src={logoPath} alt="DHL Stores" className="w-full h-full object-cover" />
             </div>
             <div>
-              <span className="font-display block text-2xl font-black leading-none tracking-wider text-slate-900 transition-colors group-hover:text-sky-600 sm:text-[1.65rem]">
-                ĐHL <span className="text-blue-700">SPORTS</span>
+              <span className="font-display block whitespace-nowrap text-2xl font-black italic leading-none tracking-tight text-slate-900 transition-colors group-hover:text-slate-700 sm:text-[1.85rem]">
+                ĐHL <span className="bg-[#ffd230] px-1.5 text-[#081323]">SPORTS</span>
               </span>
             </div>
           </Link>
@@ -299,7 +275,7 @@ export default function StoreLayout({ children, hideCart = false }: { children: 
           </form>
           {/* Right Actions */}
           <div className="flex items-center gap-1.5 sm:gap-3">
-            <Button variant="outline" size="sm" onClick={() => setImageSearchOpen(true)} className="h-9 w-9 shrink-0 border-cyan-200 bg-cyan-50 px-0 text-xs font-bold text-cyan-800 hover:bg-cyan-100 sm:w-auto sm:px-3" aria-label={lang === "vi" ? "Tìm kiếm bằng hình ảnh" : "Search by image"}>
+            <Button variant="outline" size="sm" onClick={() => setImageSearchOpen(true)} className="h-9 w-9 shrink-0 border-slate-200 bg-white px-0 text-xs font-bold text-slate-800 hover:bg-slate-100 sm:w-auto sm:px-3" aria-label={lang === "vi" ? "Tìm kiếm bằng hình ảnh" : "Search by image"}>
               <Camera className="h-4 w-4 sm:mr-1" /><span className="hidden lg:inline">{lang === "vi" ? "Tìm bằng ảnh" : "Search by image"}</span>
             </Button>
             <Button
@@ -320,7 +296,7 @@ export default function StoreLayout({ children, hideCart = false }: { children: 
             {!hideCart && <div className="group/cart relative">
             <Sheet open={cartOpen} onOpenChange={setCartOpen}>
               <SheetTrigger asChild>
-                <Button id="header-cart-trigger" data-authenticated={isAuthenticated ? "true" : "false"} aria-label={`${lang === 'vi' ? 'Mở giỏ hàng, ' : 'Open cart, '}${cartItemCount} ${lang === 'vi' ? 'sản phẩm' : 'items'}${isAuthenticated ? (lang === 'vi' ? ', đã đăng nhập' : ', signed in') : ''}`} variant="outline" size="sm" className="relative h-9 shrink-0 bg-sky-500 px-2 hover:bg-sky-600 text-slate-950 font-bold border-sky-600 shadow-sm sm:px-3">
+                <Button id="header-cart-trigger" data-authenticated={isAuthenticated ? "true" : "false"} aria-label={`${lang === 'vi' ? 'Mở giỏ hàng, ' : 'Open cart, '}${cartItemCount} ${lang === 'vi' ? 'sản phẩm' : 'items'}${isAuthenticated ? (lang === 'vi' ? ', đã đăng nhập' : ', signed in') : ''}`} variant="outline" size="sm" className="relative h-9 shrink-0 bg-[#ffd230] px-2 hover:bg-amber-400 text-slate-950 font-bold border-amber-400 shadow-sm sm:px-3">
                   <ShoppingBag className="w-4 h-4 mr-1" />
                   <span className="hidden sm:inline">{t.cart}</span>
                   {cartItemCount > 0 && (
@@ -549,8 +525,8 @@ export default function StoreLayout({ children, hideCart = false }: { children: 
       </Dialog>
 
       {/* Main Content */}
-      {(location === "/" || location.startsWith("/product")) &&
-        <ShopRail home={location==="/"} active={active} vi={lang==="vi"} />}
+      {location.startsWith("/product") &&
+        <ShopRail home={false} active={active} vi={lang==="vi"} />}
       <main key={location} className="dhl-page-enter flex-1">
         {children}
       </main>
@@ -563,7 +539,12 @@ export default function StoreLayout({ children, hideCart = false }: { children: 
 
       <footer className="border-t border-stone-200 bg-white text-slate-700">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-8 gap-y-4 px-4 py-6 text-sm sm:px-8">
-          <Link href="/" className="font-black text-slate-950">DHL STORES</Link>
+          <div>
+            <Link href="/" className="font-black text-slate-950">DHL STORES</Link>
+            {visitors.data != null && <p className="mt-1 text-xs text-slate-600">
+              {lang === "vi" ? "Khách truy cập hôm nay" : "Visitors today"} <strong>{visitors.data.toLocaleString(lang === "vi" ? "vi-VN" : "en-US")}</strong>
+            </p>}
+          </div>
           <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
             <Link href="/orders" className="hover:underline">{lang === 'vi' ? 'Theo dõi đơn' : 'Track order'}</Link>
             <Link href="/account#downloads" className="hover:underline">{lang === 'vi' ? 'File đã mua' : 'Downloads'}</Link>

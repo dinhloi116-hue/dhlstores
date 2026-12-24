@@ -1,13 +1,12 @@
 import { ProductCard } from "@/components/ProductCard";
 import { useCatalogTabs } from "@/components/CatalogTabs";
+import FootballShop from "@/components/FootballShop";
 import { isKit } from "@/lib/departments";
 import { useEffect, useState } from "react";
-import { ArrowRight, Flame, Search } from "lucide-react";
+import { ArrowRight, Search } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import StoreLayout from "@/components/StoreLayout";
-import { HomeSkeleton } from "@/components/StorefrontSkeletons";
 import { getClientLanguage } from "@/lib/i18n";
-import { getPublicImageUrl } from "@/lib/image";
 import { trpc } from "@/lib/trpc";
 
 export default function Home() {
@@ -15,7 +14,6 @@ export default function Home() {
   const [search, setSearch] = useState("");
   const [, navigate] = useLocation();
   const products = trpc.store.products.useQuery({});
-
   const vi = lang === "vi";
 
   useEffect(() => {
@@ -24,45 +22,39 @@ export default function Home() {
     return () => window.removeEventListener("dhlstores-language-detected", syncLanguage);
   }, []);
 
-  const clearance = (products.data ?? []).filter(product => product.categorySlug === "do-thanh-ly").sort((a,b) => b.id - a.id);
+  const clearanceCount = products.data?.filter(p => p.categorySlug === "do-thanh-ly").length;
   const newest = (products.data ?? [])
     .filter(isKit)
     .sort((a, b) => new Date(String(b.createdAt)).getTime() - new Date(String(a.createdAt)).getTime() || b.id - a.id);
-  const groups = useCatalogTabs(newest,"home",vi);
+  const groups = useCatalogTabs(newest, "home", vi);
 
-  const cover = clearance.find(item => item.image)?.image;
   return (
     <StoreLayout>
-      <div className="mx-auto max-w-7xl px-3 pt-3 sm:px-6 lg:px-8 lg:pt-5">
-        <form className="mb-3 flex items-center gap-2 rounded-full bg-slate-100 py-1 pl-4 pr-1 focus-within:ring-2 focus-within:ring-blue-700 xl:hidden" onSubmit={event=>{
-          event.preventDefault();
-          navigate("/products?department=football&search="+encodeURIComponent(search.trim()));
-        }}>
-          <Search className="size-5 text-slate-500"/>
-          <input type="search" aria-label={vi?"Tìm áo":"Search kits"} className="min-w-0 flex-1 outline-none" placeholder={vi?"Tìm áo, cầu thủ, đội bóng…":"Find a kit, player or team…"} value={search} onChange={e=>setSearch(e.target.value)}/>
-          <button className="rounded-full bg-slate-950 px-5 py-2.5 text-sm font-bold text-white">{vi?"Tìm":"Search"}</button>
+      <div className="mx-auto max-w-7xl px-3 pt-2 sm:px-6 lg:px-8 lg:pt-4">
+        <form role="search" className="mb-3 flex items-center gap-2 rounded-lg bg-slate-100 py-1 pl-3 pr-1 focus-within:ring-2 focus-within:ring-blue-700 xl:hidden"
+          onSubmit={event => {
+            event.preventDefault();
+            const term = search.trim();
+            navigate(term ? "/products?search=" + encodeURIComponent(term) : "/products");
+          }}>
+          <Search aria-hidden="true" className="size-5 text-slate-500"/>
+          <input type="search" aria-label={vi ? "Tìm sản phẩm" : "Search products"} className="min-w-0 flex-1 outline-none"
+            placeholder={vi ? "Tìm áo, đội bóng, SKU…" : "Find a kit, team or SKU…"} value={search} onChange={e => setSearch(e.target.value)}/>
+          <button className="rounded-md bg-slate-950 px-5 py-2.5 text-sm font-bold text-white">{vi ? "Tìm" : "Search"}</button>
         </form>
-        <Link href="/product/thanh-ly" className="group relative isolate flex min-h-56 items-center overflow-hidden rounded-2xl bg-red-800 px-5 py-7 text-white sm:min-h-72 sm:px-10 lg:min-h-[370px] lg:px-16">
-          <img src={cover ? getPublicImageUrl(cover) : "/clearance/2026-12-13/20.webp"} alt="" fetchPriority="high"
-            onError={e => { if (!e.currentTarget.src.endsWith("/20.webp")) e.currentTarget.src="/clearance/2026-12-13/20.webp"; }}
-            className="absolute inset-y-0 right-0 -z-20 h-full w-[58%] object-cover transition duration-500 group-hover:scale-105 lg:object-contain"/>
-          <div className="absolute inset-0 -z-10 bg-[linear-gradient(105deg,#710717_0%,#de1827_39%,transparent_65%)]"/>
-          <div>
-            <span className="inline-flex items-center gap-1 rounded-full bg-yellow-300 px-3 py-1 text-xs font-black tracking-widest text-red-950"><Flame className="size-4 fill-orange-500"/>SALE</span>
-            <h1 className="mt-3 text-[clamp(1.65rem,8vw,6.5rem)] font-black uppercase italic leading-none tracking-tighter">{vi?"Thanh lý":"Clearance"}</h1>
-            <p className="mt-2 text-xs font-bold sm:text-lg">{clearance.length || ""} {vi?"mẫu áo bóng đá":"football kits"}</p>
-            <span className="mt-5 inline-flex items-center gap-2 rounded-full bg-white px-4 py-2.5 text-xs font-bold text-red-900 sm:text-sm">{vi?"Xem áo thanh lý":"Shop clearance"}<ArrowRight className="size-4"/></span>
+        <FootballShop vi={vi} clearanceCount={clearanceCount} />
+        <section aria-labelledby="new-products-title" className="kit-shelf py-6 sm:py-9">
+          <div className="mb-3 flex items-center justify-between gap-2 sm:mb-4">
+            <h2 id="new-products-title" className="store-heading">{vi ? "Áo đấu mới nhất" : "Latest kits"}</h2>
+            <Link href="/products?department=football" className="flex min-h-10 shrink-0 items-center gap-1 text-xs font-bold hover:underline sm:text-sm">
+              {vi ? "Xem tất cả" : "View all"} <ArrowRight aria-hidden="true" size={16} />
+            </Link>
           </div>
-        </Link>
-        <section aria-labelledby="new-products-title" className="py-6 sm:py-9">
-          <div className="mb-4 flex items-center justify-between gap-3 sm:mb-6">
-            <h2 id="new-products-title" className="text-2xl font-black tracking-tight text-slate-950 sm:text-3xl">{vi ? "Quần áo bóng đá" : "Football kits"}</h2>
-            <Link href="/products?department=football" className="flex min-h-10 shrink-0 items-center gap-1 text-sm font-semibold text-slate-800 hover:underline">{vi ? "Xem tất cả" : "View all"} <ArrowRight aria-hidden="true" className="h-4 w-4" /></Link>
-          </div>
-          {!products.isLoading && groups.tabs}
-          {products.isLoading && <HomeSkeleton />}
+          {!!newest.length && groups.tabs}
           {products.isError && <button className="rounded-lg border border-stone-300 bg-white px-4 py-2 font-semibold" onClick={() => void products.refetch()}>{vi ? "Tải lại sản phẩm" : "Retry loading products"}</button>}
-          <div className="grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4 xl:grid-cols-5">
+          {products.isSuccess && !newest.length && <Link href="/products" className="underline">{vi ? "Xem sản phẩm ở các gian khác" : "Explore other departments"}</Link>}
+          <div aria-busy={products.isLoading} className="grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4 xl:grid-cols-5">
+            {products.isLoading && Array.from({ length: 5 }, (_, i) => <div key={i} className="aspect-[3/4] rounded-xl bg-slate-100 motion-safe:animate-pulse" />)}
             {groups.items.map((product, index) => <ProductCard key={product.id} product={product} lang={lang} eager={index < 4} />)}
           </div>
         </section>
