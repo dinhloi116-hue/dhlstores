@@ -3,7 +3,7 @@ import { digitalOffer, orderSavings } from "../../../shared/store-promotions";
 import { shopStorage } from "@/lib/shopStorage";
 import { ShopContacts } from "@/components/ShopContacts";
 import ShopRail from "./ShopRail";
-import { ShopSign } from "./FootballShop";
+import { ShopSign, wholesaleUrl } from "./FootballShop";
 import React, { useState, useEffect } from "react";
 import { Link, useLocation, useSearch } from "wouter";
 import { useAuth } from "@/_core/hooks/useAuth";
@@ -234,6 +234,7 @@ export default function StoreLayout({ children, hideCart = false }: { children: 
           <a href="https://zalo.me/0963898871" target="_blank" rel="noopener noreferrer">Zalo 0963 898 871</a>
           <Link href="/products?type=digital">{digitalOffer(lang === "vi")}</Link>
           <nav>
+            <a href={wholesaleUrl} target="_blank" rel="noopener noreferrer">{lang === "vi" ? "Mua sỉ ↗" : "Wholesale ↗"}</a>
             <Link href="/orders">{lang === "vi" ? "Tra đơn hàng" : "Track order"}</Link>
             <Link href="/tools">{lang === "vi" ? "Công cụ" : "Tools"}</Link>
           </nav>
@@ -415,6 +416,7 @@ export default function StoreLayout({ children, hideCart = false }: { children: 
             <div className="grid gap-3 text-sm font-semibold">
               <Link href="/products?department=football" onClick={() => setMobileMenuOpen(false)}>{lang === 'vi' ? 'Áo bóng đá' : 'Football kits'}</Link>
               <Link href="/products?type=digital" onClick={() => setMobileMenuOpen(false)}>{lang === 'vi' ? 'File thiết kế' : 'Design files'}</Link>
+              <a href={wholesaleUrl} target="_blank" rel="noopener noreferrer">{lang === "vi" ? "Mua sỉ ↗" : "Wholesale ↗"}</a>
               <Link href="/product/thanh-ly" onClick={() => setMobileMenuOpen(false)}>Thanh Lý</Link>
             </div>
             <Link href="/tools" onClick={() => setMobileMenuOpen(false)} className="mt-4 flex items-center gap-2 border-t border-slate-100 pt-4 text-sm font-semibold text-slate-800 hover:text-sky-600"><Wrench className="w-4 h-4 text-cyan-600" /> Thư viện công cụ</Link>

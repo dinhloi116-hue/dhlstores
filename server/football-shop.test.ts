@@ -2,7 +2,8 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { Router } from "wouter";
-import { ShopSign, ShopTiles } from "../client/src/components/FootballShop";
+import { buildPreviews } from "./home-previews";
+import { ShopSign, ShopTiles, PreviewCaption } from "../client/src/components/FootballShop";
 import ShopRail from "../client/src/components/ShopRail";
 import { departments } from "../client/src/lib/departments";
 import { ProductCard } from "../client/src/components/ProductCard";
@@ -37,12 +38,50 @@ describe("Football shop", () => {
 
   it.each([true,false])("starts with category photos and links, before any product selection (vi=%s)", vi => {
     const html = renderToStaticMarkup(createElement(Router, { ssrPath: "/" }, createElement(ShopTiles, {vi})));
-    expect(html.match(/<img /g)).toHaveLength(departments.length+1);
+    expect(html.match(/data-tile=/g)).toHaveLength(departments.length);
+    expect(html.match(/class="shop-montage"/g)).toHaveLength(departments.length+1);
+    expect(html.match(/<img /g)!.length).toBeGreaterThan(2*departments.length);
+    expect(html.indexOf('data-tile="sale"')).toBeLessThan(html.indexOf('class="shop-tiles"'));
+    expect(html).toContain('href="https://si.dhlstores.com/" target="_blank" rel="noopener noreferrer"');
     for (const d of departments) {
       expect(html.split('href="' + d.href + '"')).toHaveLength(2);
       expect(html).toContain(vi ? d.vi : d.en);
     }
     expect(html).toContain('href="/products"');
     expect(html).not.toMatch(/data-product-sku|<article|\/shop\/stands|generated:/);
+  });
+});
+
+describe("Home previews", () => {
+  const offer = {...shirt, type: "physical" as const, isActive: true, price: "180000",
+    categorySlug: "do-thanh-ly", fileUrl: "private", supplierUrl: "secret"};
+  const option = {productId: offer.id, size:"XL", stock:2, priceAdjustment:"-40000", isActive:true};
+  it("uses available sizes only, and replaces the banner once clearance is sold out", () => {
+    const data = buildPreviews([offer,{...offer, id:4, image:"/sold.jpg"}],[
+      option, {...option, stock:0, priceAdjustment:"-120000"},
+      {...option, productId:4, stock:0}, {...option, productId:4, isActive:false}, {...option,productId:4,size:null},
+    ],[]);
+    expect(data.clearance).toEqual({count:1, min:140000});
+    expect(data.groups.sale).toHaveLength(1);
+    expect(JSON.stringify(data)).not.toMatch(/fileUrl|secret|stock|sold\.jpg/);
+    const render = (previews: typeof data) => renderToStaticMarkup(createElement(Router,{ssrPath:"/"},
+      createElement(ShopTiles,{vi:true,previews})));
+    const html = render(data);
+    expect(html).toContain("1 mẫu còn hàng");
+    expect(html.replace(/\s/g,"")).toContain("Chỉtừ140.000₫");
+    expect(html).not.toContain("/clearance/2026-12-18/");
+    const empty = render(buildPreviews([offer], [], []));
+    expect(empty).toContain("Tạm hết hàng");
+    expect(empty).not.toContain("Chỉ từ");
+  });
+  it("keeps wholesale, hidden products, digital files and fonts separate and only displays actual ratings", () => {
+    const font = {...offer, categoryId:1, type:"digital" as const, categorySlug:"font-chu-the-thao"};
+    const data = buildPreviews([font, {...font,id:5,categoryId:6},
+      {...offer,categorySlug:"si",categoryId:30012}, {...offer,isActive:false,categorySlug:"quan-ao-bong-da"}],
+      [], [{productId:font.id,rating:4.5,count:2}]);
+    expect(Object.keys(data.groups).sort()).toEqual(["digital","fonts"]);
+    const render = (item: typeof data.groups.fonts) => renderToStaticMarkup(createElement(PreviewCaption,{item:item![0],vi:true}));
+    expect(render(data.groups.fonts)).toContain("4.5 (2)");
+    expect(render(data.groups.digital)).not.toContain("<small");
   });
 });

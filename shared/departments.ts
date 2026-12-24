@@ -1,0 +1,10 @@
+export type Department = "football" | "fonts" | "nameset" | "patch" | "print" | "digital" | "sale";
+export const departments: Array<{ key: Department; vi: string; en: string; href: string; id?: number }> = [
+  { key: "football", vi: "Áo bóng đá", en: "Football kits", href: "/products?department=football" },
+  { key: "fonts", vi: "Font số bóng đá", en: "Football fonts", href: "/products?department=fonts", id: 1 },
+  { key: "nameset", vi: "Nameset", en: "Namesets", href: "/products?department=nameset", id: 30013 },
+  { key: "patch", vi: "Patch tay", en: "Patches", href: "/products?department=patch", id: 30012 },
+  { key: "print", vi: "Áo in hình", en: "Printed tees", href: "/products?department=print", id: 11070079 },
+  { key: "digital", vi: "File thiết kế", en: "Design files", href: "/products?type=digital" },
+  { key: "sale", vi: "Thanh lý", en: "Sale", href: "/product/thanh-ly" },
+];

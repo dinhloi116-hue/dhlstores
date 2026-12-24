@@ -284,6 +284,7 @@ export const appRouter = router({
       return await db.getCategories();
     }),
 
+    homePreviews: publicProcedure.query(() => db.getHomePreviews()),
     products: publicProcedure
       .input(z.object({
         categoryId: z.number().optional(),

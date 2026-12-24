@@ -1,3 +1,4 @@
+import { buildPreviews } from "./home-previews";
 import { chartLibrary, checkChart, isApparel, legacyChart, titleWithChart, type SizeChart } from "../shared/size-charts";
 import { catalogPriceRange, CATALOG_SKU_SETTING, assertAvailableProductSku, defaultProductSku, hasVariantSkuConflict, normalizeCatalogGallery, readCatalogSkuRegistry, reconcileCatalogSkus, resolveProductSku, type CatalogSkuRegistry } from "../shared/catalog-sku";
 import { orderSavings } from "../shared/store-promotions";
@@ -2485,6 +2486,32 @@ export async function getPublicProductSlugs() {
     return memoryProducts.filter(product => product.isActive !== false).map(({ slug }) => ({ slug }));
   }
   return connection.select({ slug: products.slug }).from(products).where(eq(products.isActive, true));
+}
+
+// Fetch the storefront reels in batches. Pointer movement never causes new database queries.
+export async function getHomePreviews() {
+  const connection = await getDb();
+  if (!connection) {
+    if (process.env.DATABASE_URL) throw new Error("Catalogue database unavailable");
+    return buildPreviews(await withShirtGuides(memoryProducts), memoryProductVariants, []);
+  }
+  const [rows, options, scores] = await Promise.all([
+    connection.select({product: products, categorySlug: categories.slug}).from(products)
+      .innerJoin(categories, eq(categories.id, products.categoryId))
+      .where(and(eq(products.isActive, true), ne(categories.slug, "si")))
+      .orderBy(desc(products.createdAt), desc(products.id)),
+    connection.select({
+      productId: productVariants.productId, size: productVariants.size, isActive: productVariants.isActive,
+      stock: productVariants.stock, priceAdjustment: productVariants.priceAdjustment,
+    }).from(productVariants).where(eq(productVariants.isActive, true)),
+    connection.select({
+      productId: productReviews.productId,
+      rating: sql<number>`round(avg(${productReviews.rating}), 1)`,
+      count: sql<number>`count(*)`,
+    }).from(productReviews).where(eq(productReviews.isPublished, true)).groupBy(productReviews.productId),
+  ]);
+  const list = rows.map(row => toProductType(row.product, row.categorySlug));
+  return buildPreviews(await withShirtGuides(list), options, scores);
 }
 
 export async function getProducts(filter?: {
