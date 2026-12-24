@@ -4,10 +4,25 @@ const events=new Set(['visit','zalo','whatsapp','copy_order','add_cart']);
 const sources=new Set(['tiktok','direct','other']);
 const counters={};
 function record(event,source){const key=event+':'+source;counters[key]=(counters[key]||0)+1;console.log(JSON.stringify({site:'mini-decor',event,source,at:new Date().toISOString()}));}
+let checkCoupon;
+try { checkCoupon=require('./coupons.cjs').loadCoupons(process.env.MD_COUPONS_JSON); }
+catch { console.warn('Voucher configuration unavailable'); }
 const server=http.createServer(async(req,res)=>{
 const url=new URL(req.url,'http://localhost');const origin=req.headers.origin;
 if(origin===allowed){res.setHeader('Access-Control-Allow-Origin',allowed);res.setHeader('Vary','Origin');}
 res.setHeader('Cache-Control','no-store');
+if(url.pathname==='/api/coupons' && req.method==='POST'){
+  const json=(status,obj)=>{res.writeHead(status,{'Content-Type':'application/json'});res.end(JSON.stringify(obj))};
+  if(origin!==allowed)return json(403,{error:'forbidden'});
+  if(!checkCoupon)return json(503,{error:'unavailable'});
+  if(!req.headers['content-type']?.startsWith('application/json'))return json(415,{error:'invalid input'});
+  let input='';
+  try {
+    for await(const chunk of req){input+=chunk;if(input.length>512)return json(413,{error:'invalid input'})}
+    const result=checkCoupon(JSON.parse(input)?.code);
+    return result?json(200,result):json(400,{error:'invalid input'});
+  }catch{return json(400,{error:'invalid request'})}
+}
 if(req.method==='OPTIONS'){res.setHeader('Access-Control-Allow-Methods','GET,POST,PUT,OPTIONS');res.setHeader('Access-Control-Allow-Headers','Content-Type, Authorization');res.writeHead(origin===allowed?204:403);return res.end();}
 if(await cloud.handle(req,res,url))return;
 if(url.pathname==='/traffic'&&req.method==='GET'){try{const stats=await trafficStore.stats();res.writeHead(200,{'Content-Type':'application/json; charset=utf-8'});return res.end(JSON.stringify(stats))}catch{res.writeHead(503,{'Content-Type':'application/json'});return res.end(JSON.stringify({error:'Traffic database unavailable'}))}}

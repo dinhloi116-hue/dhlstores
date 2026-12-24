@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Xem cửa hàng trên điện thoại · Mini Decor</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.4 system-ui,sans-serif;color:#263a35;background:#f5f6f5}
+main{display:grid;grid-template-columns:minmax(0,260px) auto;justify-content:center;align-items:start;gap:38px;padding:22px}
+aside{padding-top:12px}
+img{width:64px;max-width:100%}
+h1{font-size:22px;line-height:1.28;margin:16px 0 20px}
+label{display:block;font-weight:550;font-size:14px}
+select,a{display:block;width:100%;font:inherit;color:inherit;padding:10px;background:white;border:1px solid #d8dedb;border-radius:7px;margin:6px 0 16px}
+a{color:white;background:#12624f;text-align:center;text-decoration:none}
+p{font-size:13px;color:#52625e}
+iframe{display:block;border:none;width:390px;height:844px;max-width:100%;max-height:calc(100dvh - 44px);border-radius:18px;box-shadow:0 0 0 6px #232b29,0 12px 35px #10261f33;background:white}
+@media(max-width:780px){main{display:block;padding:10px 14px}aside{max-width:430px;margin:auto;display:flex;gap:8px;padding:0}label{min-width:0;flex:auto}img,h1,a,p{display:none}select{font-size:14px;margin-bottom:12px}iframe{margin:auto;max-height:calc(100dvh - 112px)}}
+</style>
+</head>
+<body>
+<main>
+<aside>
+<img src="/icons/mini-decor.svg" alt="Mini Decor">
+<h1>Xem trên điện thoại</h1>
+<label>Trang hiển thị
+<select id="page">
+<option value="/">Trang chủ</option>
+<option value="/san-pham/lot-chuot-tuoi-tho-8x-9x-tt01-s/">Lót chuột Tuổi thơ</option>
+<option value="/san-pham/lot-chuot-goc-xua-gx01-l/">Lót chuột Góc Xưa</option>
+<option value="/san-pham/nam-cham-tu-lanh-3d-conan/">Nam châm</option>
+<option value="/en/">English</option>
+</select>
+</label>
+<label>Chiều rộng
+<select id="size">
+<option value="320">320 px</option><option value="360">360 px</option><option value="390" selected>390 px</option><option value="430">430 px</option>
+</select>
+</label>
+<a id="full" href="/" target="_blank" rel="noopener">Mở trang đã chọn</a>
+<p>Đây là cửa hàng đang hoạt động. Bạn có thể thử chọn mẫu, kích thước và số lượng để xem ưu đãi. Giỏ hàng dùng chung với cửa hàng trên trình duyệt này.</p>
+</aside>
+<iframe title="Cửa hàng trên điện thoại" src="/"></iframe>
+</main>
+<script>
+const page=document.getElementById('page'),frame=document.querySelector('iframe'),size=document.getElementById('size');
+function resize(){frame.style.width=size.value+'px'}
+function navigate(){frame.src=document.getElementById('full').href=page.value}
+page.onchange=navigate;size.onchange=resize;resize();
+if(page.value!==frame.getAttribute('src'))navigate();
+</script>
+</body>
+</html>

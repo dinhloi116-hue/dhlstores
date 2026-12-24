@@ -20,21 +20,21 @@ function picture(src){
  return pending;
 }
 export function prepareBillPictures(items){return Promise.all(items.map(p=>picture(p.image)));}
-export async function renderBill(items,{en=false,id='',name='',phone='',address='',domestic=!en}={}){
+export async function renderBill(items,{en=false,id='',name='',phone='',address='',domestic=!en,quote=null}={}){
  if(!items.length||items.length>100||items.some(p=>!Number.isSafeInteger(p.qty)||p.qty<1||!Number.isSafeInteger(p.price)||p.price<=0))throw Error('Invalid order');
- const t=totals(items,domestic),c=document.createElement('canvas'),ctx=c.getContext('2d'),tr=(v,e)=>en?e:v;const W=720;
+ const t=quote||totals(items,domestic),fmt=quote?quote.format:(n=>n.toLocaleString(en?'en-US':'vi-VN')+(en?' VND':'đ')),c=document.createElement('canvas'),ctx=c.getContext('2d'),tr=(v,e)=>en?e:v;const W=720;
  ctx.font='26px system-ui';const info=[name&&tr('Khách: ','Customer: ')+name,phone&&tr('SĐT: ','Phone: ')+phone,address&&tr('Địa chỉ: ','Address: ')+address].filter(Boolean).flatMap(x=>wrapped(ctx,x,W-64));
  ctx.font='bold 28px system-ui';const lines=items.map(p=>wrapped(ctx,p.name,518));
  const heights=lines.map(l=>Math.max(152,94+l.length*34));c.width=W;c.height=Math.max(960,172+info.length*33+heights.reduce((a,b)=>a+b,0)+338);
  ctx.fillStyle='#fcf8f0';ctx.fillRect(0,0,W,c.height);ctx.fillStyle='#303c2e';ctx.fillRect(0,0,W,100);ctx.fillStyle='#fff';ctx.font='bold 42px system-ui';ctx.fillText('MINI DECOR',32,48);ctx.font='22px system-ui';ctx.fillText(tr('PHIẾU ĐẶT HÀNG • CHỜ XÁC NHẬN','ORDER REQUEST • PENDING CONFIRMATION'),32,80);
  ctx.fillStyle='#303c2e';ctx.font='22px system-ui';ctx.fillText(tr('Mã đơn: ','Order: ')+(id||tr('Bản tạm tính','Estimate')),32,134);ctx.fillText(new Date().toLocaleString(en?'en-GB':'vi-VN',{timeZone:'Asia/Ho_Chi_Minh'}),32,162);
- let y=184;ctx.font='24px system-ui';for(const l of info){ctx.fillText(l,32,y);y+=33}
+ let y=info.length?202:184;ctx.font='24px system-ui';for(const l of info){ctx.fillText(l,32,y,656);y+=33}
  const photos=await prepareBillPictures(items);
  for(let i=0;i<items.length;i++){const p=items[i],h=heights[i],im=photos[i];ctx.fillStyle=i%2?'#f0ede4':'#fffdf8';ctx.fillRect(20,y,W-40,h-8);ctx.fillStyle='#e9e6dc';ctx.fillRect(32,y+12,120,120);if(im){const k=Math.min(120/im.width,120/im.height);ctx.drawImage(im,32+(120-im.width*k)/2,y+12+(120-im.height*k)/2,im.width*k,im.height*k)}
- ctx.fillStyle='#303c2e';ctx.font='bold 28px system-ui';let yy=y+36;for(const l of lines[i]){ctx.fillText(l,168,yy);yy+=34}ctx.font='22px system-ui';ctx.fillText(p.id+'  •  '+tr('SL: ','Qty: ')+p.qty+'  ×  '+fmt(p.price,en),168,yy+6);ctx.font='bold 25px system-ui';ctx.fillText(tr('Thành tiền: ','Amount: ')+fmt(p.price*p.qty,en),168,yy+40);y+=h}
+ ctx.fillStyle='#303c2e';ctx.font='bold 28px system-ui';let yy=y+36;for(const l of lines[i]){ctx.fillText(l,168,yy,520);yy+=34}ctx.font='22px system-ui';ctx.fillText(p.id+'  •  '+tr('SL: ','Qty: ')+p.qty+'  ×  '+fmt(p.price,en),168,yy+6);ctx.font='bold 25px system-ui';ctx.fillText(tr('Thành tiền: ','Amount: ')+fmt(p.price*p.qty,en),168,yy+40);y+=h}
  y+=Math.max(12,c.height-y-310);ctx.font='28px system-ui';ctx.fillStyle='#303c2e';
- const row=(label,value)=>{ctx.textAlign='left';ctx.fillText(label,32,y);ctx.textAlign='right';ctx.fillText(value,688,y);ctx.textAlign='left';y+=40};
- row(tr('Tiền hàng','Merchandise'),fmt(t.subtotal,en));row(tr('Giảm giá','Discount'),domestic?'−'+fmt(t.discount,en):tr('Chờ xác nhận','Confirm with shop'));row(tr('Phí ship SPX','Shipping'),domestic?(t.shipping?fmt(t.shipping,en):tr('Miễn phí','Free')):'To be quoted');ctx.fillStyle='#303c2e';ctx.fillRect(20,y-14,680,72);ctx.fillStyle='white';ctx.font='bold 30px system-ui';ctx.textAlign='left';ctx.fillText(tr('TỔNG THANH TOÁN','TOTAL PAYMENT'),32,y+31);ctx.textAlign='right';ctx.fillText(t.total===null?'Pending quote':fmt(t.total,en),688,y+31);ctx.textAlign='left';y+=91;
+ const row=(label,value)=>{ctx.textAlign='left';ctx.fillText(label,32,y,404);ctx.textAlign='right';ctx.fillText(value,688,y);ctx.textAlign='left';y+=40};
+ row(tr('Tiền hàng','Merchandise'),fmt(t.subtotal,en));row(t.label||tr('Giảm giá','Discount'),domestic?'−'+fmt(t.discount,en):'—');row(tr('Phí ship SPX','Shipping'),domestic?(t.shipping?fmt(t.shipping,en):tr('Miễn phí','Free')):'To be quoted');ctx.fillStyle='#303c2e';ctx.fillRect(20,y-14,680,72);ctx.fillStyle='white';ctx.font='bold 30px system-ui';ctx.textAlign='left';ctx.fillText(tr('TỔNG THANH TOÁN',quote?'EST. SUBTOTAL':'TOTAL PAYMENT'),32,y+31);ctx.textAlign='right';ctx.fillText(t.total===null?'Pending quote':fmt(t.total,en),688,y+31);ctx.textAlign='left';y+=91;
  ctx.fillStyle='#303c2e';ctx.font='21px system-ui';ctx.fillText('Zalo / WhatsApp: +84 963 898 871',32,y);ctx.fillText(tr('Đơn chưa xác nhận. Ảnh mang tính minh họa.','Order not confirmed. Images are illustrative.'),32,y+31);
  return new Promise((resolve,reject)=>c.toBlob(b=>b?resolve(b):reject(Error('Image export unavailable')),'image/png'));
 }
