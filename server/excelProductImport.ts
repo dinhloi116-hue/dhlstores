@@ -1,6 +1,8 @@
+import { normalizeProductSku, normalizeCatalogGallery } from "../shared/catalog-sku";
 import * as XLSX from "xlsx";
 
 export type ImportedVariant = {
+  sourceRow?: number;
   sku: string;
   price: number;
   image: string;
@@ -11,6 +13,8 @@ export type ImportedVariant = {
 };
 export type ImportedWholesaleTier = { minQuantity: number; unitPrice: number };
 export type ImportedProduct = {
+  sourceRow?: number;
+  skuRow?: number;
   sourceKey: string;
   slug: string;
   productSku?: string;
@@ -33,6 +37,25 @@ export type ImportedProduct = {
 };
 
 const headers = { alias: "Đường dẫn/Alias", name: "Tên sản phẩm*", sku: "Mã SKU", image: "Ảnh đại diện", variantImage: "Ảnh phiên bản", description: "Mô tả sản phẩm", tags: "Tags", price: "Giá" };
+// Never infer a product code from a warehouse variant column.
+const parentHeaders = ["Mã SKU sản phẩm", "SKU sản phẩm", "Product SKU"];
+const variantHeaders = ["Mã SKU biến thể", "SKU biến thể", "SKU kho", "Variant SKU", headers.sku];
+function skuFrom(row: Record<string, unknown>, names: string[], parent: boolean, line: number,
+  errors: Array<{row: number; message: string}>) {
+  const values = Object.entries(row)
+    .filter(([key]) => names.some(name => name.toLowerCase() === key.trim().toLowerCase()))
+    .map(([, value]) => parent ? normalizeProductSku(text(value)) : text(value)).filter(Boolean);
+  if (new Set(values).size > 1)
+    errors.push({row: line, message: parent ? "Các cột SKU sản phẩm không khớp." : "Các cột SKU biến thể không khớp."});
+  return values[0] || "";
+}
+
+export function importBasePrice(product: ImportedProduct) {
+  return product.variants.length
+    ? Math.min(...product.variants.map(variant => variant.price || product.price))
+    : product.price;
+}
+
 function text(value: unknown) { return String(value ?? "").trim(); }
 export function normalizeImageUrl(value: unknown) {
   const raw = text(value);
@@ -119,9 +142,18 @@ function parseCommonWorkbook(workbook: XLSX.WorkBook) {
   const gallery = Array.from(new Set([cover, ...imageLinks].filter(Boolean)));
   const image = gallery[0] || "generated:catalog-cover";
   const slug = slugify(name);
-  const sku = profile.get("SKU sản phẩm dự kiến") || "";
-  const variant: ImportedVariant = { sku, price, image, stock, costPrice, weightGrams, attributes };
-  return { sheetName: profileSheet, rowCount: Math.max(...workbook.SheetNames.map(sheet => sheetRows(workbook, sheet).length)), products: [{ sourceKey: slug, slug, productSku: profile.get("Mã SKU sản phẩm") || undefined, name, nameEn: undefined, description, descriptionEn: undefined, image, gallery, tags, specs, specsEn: undefined, supplierUrl: supplierUrl || undefined, price, stock, costPrice, weightGrams, variants: [variant], wholesaleTiers }], errors: [] };
+  const errors: Array<{row:number; message:string}> = [];
+  const fieldRow = (names: string[]) => profileRows.findIndex(row =>
+    names.some(name => name.toLowerCase() === text(row[0]).toLowerCase()) && text(row[1])) + 1 || 1;
+  const skuRow = fieldRow(parentHeaders);
+  const sourceRow = fieldRow(["Tên sản phẩm"]);
+  const record = Object.fromEntries(profile);
+  const productSku = skuFrom(record, parentHeaders, true, skuRow, errors) || undefined;
+  // Older multi-sheet templates used this field for the physical stock SKU.
+  const variantRow = fieldRow([...variantHeaders, "SKU sản phẩm dự kiến"]);
+  const sku = skuFrom(record, variantHeaders, false, variantRow, errors) || profile.get("SKU sản phẩm dự kiến") || "";
+  const variant: ImportedVariant = { sourceRow: variantRow, sku, price, image, stock, costPrice, weightGrams, attributes };
+  return { sheetName: profileSheet, rowCount: Math.max(...workbook.SheetNames.map(sheet => sheetRows(workbook, sheet).length)), products: [{ sourceKey: slug, slug, sourceRow, skuRow, productSku, name, nameEn: undefined, description, descriptionEn: undefined, image, gallery, tags, specs, specsEn: undefined, supplierUrl: supplierUrl || undefined, price, stock, costPrice, weightGrams, variants: [variant], wholesaleTiers }], errors };
 }
 
 export function parseExcelProducts(buffer: Buffer) {
@@ -141,21 +173,45 @@ export function parseExcelProducts(buffer: Buffer) {
   const nameEn = firstDescriptionLine(descriptionEn);
   const bySourceKey = new Map<string, ImportedProduct>(); const optionNamesByProduct = new Map<string, Map<number, string>>(); const errors: Array<{ row: number; message: string }> = []; let activeKey = "";
   for (let index = 0; index < rows.length; index += 1) {
-    const row = rows[index]; const name = text(row[headers.name]); const alias = text(row[headers.alias]); const sourceKey = alias || (name ? slugify(name) : activeKey);
-    if (!sourceKey) { errors.push({ row: index + 2, message: "Thiếu Đường dẫn/Alias hoặc Tên sản phẩm" }); continue; }
+    const row = rows[index];
+    const line = Number(row.__rowNum__ ?? index + 1) + 1;
+    const productSku = skuFrom(row, parentHeaders, true, line, errors);
+    const name = text(row[headers.name]); const alias = text(row[headers.alias]); const sourceKey = alias || (name ? slugify(name) : activeKey);
+    if (!sourceKey) { errors.push({ row: line, message: "Thiếu Đường dẫn/Alias hoặc Tên sản phẩm" }); continue; }
     activeKey = sourceKey; const price = amount(row[headers.price]); let product = bySourceKey.get(sourceKey);
     if (!product) {
-      if (!name) { errors.push({ row: index + 2, message: "Dòng mở đầu một sản phẩm cần có Tên sản phẩm*" }); continue; }
+      if (!name) { errors.push({ row: line, message: "Dòng mở đầu một sản phẩm cần có Tên sản phẩm*" }); continue; }
       const gallery = Array.from(new Set(rowImageValues(row)));
-      product = { sourceKey, slug: slugify(alias || name), productSku: text(row["Mã SKU sản phẩm"]) || undefined, name, nameEn: nameEn || undefined, description: descriptionVi || cleanDescription(row[headers.description]), descriptionEn: descriptionEn || undefined, image: gallery[0] || normalizeImageUrl(row[headers.variantImage]) || "generated:catalog-cover", gallery, tags: text(row[headers.tags]), specs: "Kiểu: Không in, Có in\nKích cỡ: S, M, L, XL, XXL", specsEn: "Style: No printing, With printing\nSize: S, M, L, XL, XXL", price, stock: 0, costPrice: 0, variants: [], wholesaleTiers: [] };
+      product = { sourceKey, slug: slugify(alias || name), sourceRow: line, name, nameEn: nameEn || undefined, description: descriptionVi || cleanDescription(row[headers.description]), descriptionEn: descriptionEn || undefined, image: gallery[0] || normalizeImageUrl(row[headers.variantImage]) || "generated:catalog-cover", gallery, tags: text(row[headers.tags]), specs: text(row["Thông số"]), specsEn: text(row["Thông số EN"]) || undefined, price, stock: 0, costPrice: 0, variants: [], wholesaleTiers: [] };
       bySourceKey.set(sourceKey, product); optionNamesByProduct.set(sourceKey, new Map());
+    }
+    if (productSku) {
+      if (product.productSku && product.productSku !== productSku) {
+        errors.push({row: line, message: `${product.name}: SKU sản phẩm ${productSku} khác mã ${product.productSku} ở dòng ${product.skuRow}.`});
+      } else if (!product.productSku) {
+        product.productSku = productSku;
+        product.skuRow = line;
+      }
     }
     const extraImages = rowImageValues(row);
     product.gallery = Array.from(new Set([...product.gallery, ...extraImages]));
-    const attributes = optionPairs(row, optionNamesByProduct.get(sourceKey) || new Map()); const sku = text(row[headers.sku]);
-    if (attributes.length || sku) product.variants.push({ sku, price, image: normalizeImageUrl(row[headers.variantImage]) || product.image, stock: 0, costPrice: 0, attributes });
+    const attributes = optionPairs(row, optionNamesByProduct.get(sourceKey) || new Map()); const sku = skuFrom(row, variantHeaders, false, line, errors);
+    if (attributes.length || sku) product.variants.push({ sourceRow: line, sku, price, image: normalizeImageUrl(row[headers.variantImage]) || product.image, stock: 0, costPrice: 0, attributes });
   }
-  const products = Array.from(bySourceKey.values()).map(product => ({ ...product, variants: [...product.variants].sort(compareImportedVariants) }));
+  const products = Array.from(bySourceKey.values()).map(product => {
+    product.variants.sort(compareImportedVariants);
+    const cover = product.image === "generated:catalog-cover"
+      ? product.gallery[0] || product.variants.find(v => v.image && v.image !== "generated:catalog-cover")?.image
+      : product.image;
+    if (cover) {
+      product.image = cover;
+      product.gallery = normalizeCatalogGallery(cover, product.gallery);
+      for (const variant of product.variants) if (variant.image === "generated:catalog-cover") variant.image = cover;
+    }
+    if (!product.specs) product.specs = toOptionGroups(product)
+      .map(group => `${group.name}: ${group.values.join(", ")}`).join("\n");
+    return product;
+  });
   if (!products.length && !errors.length) throw new Error("Không tìm thấy sản phẩm hợp lệ trong file Excel");
   if (products.length > 100) throw new Error("Mỗi lần chỉ được nhập tối đa 100 sản phẩm");
   return { sheetName: firstSheetName, rowCount: rows.length, products, errors };
