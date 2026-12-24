@@ -18,7 +18,13 @@
  document.querySelector(".bio-dock [data-cart]")?.insertAdjacentHTML("beforeend",'<b data-qt-count hidden></b>');
  document.querySelector(".cart-trigger")?.insertAdjacentHTML("afterbegin",icon("cart"));
  document.querySelector("[data-bio-share]")?.insertAdjacentHTML("afterbegin",icon("share"));
+ cartCount();
  if(isEnglish){
+   const offers=document.querySelector(".delivery-offer");
+   if(offers)offers.innerHTML="<span>International shipping</span><span>Choose a country for a quote on WhatsApp</span><span hidden></span>";
+   for(const a of document.querySelectorAll('.bio-g,.bio-extra a,.logo,.bio-dock a:not(.nav-zalo):not(.nav-wa)')){
+     const u=new URL(a.href); u.searchParams.set('lang','en');a.href=u.href;
+   }
    for(const selectors of [[".bio-z",".bio-w"],[".nav-zalo",".nav-wa"]]){
      const a=document.querySelector(selectors[0]),b=document.querySelector(selectors[1]);
      if(a&&b)a.before(b);
@@ -61,6 +67,7 @@
    const chan={"zalo.me":"zalo","wa.me":"whatsapp","s.shopee.vn":"shopee"}[a.hostname]||
      (a.origin===location.origin&&(a.closest(".grid,.recent-grid,.qt-order-row")||a.hash==="#catalog")?"web":null);
    if(!chan)return;
+   if(bioCatalog.main&&(chan==="web"||chan==="shopee"))trackEvent(chan,"home");
    window.bioV20Record?.("bio_channel_click",{channel:chan});
    window.bioDailyRecord?.("bio_channel_click",{channel:chan});
    if(!["zalo","whatsapp"].includes(chan)||a.closest(".bio-help"))return;
@@ -72,6 +79,7 @@
    const img=event.target;if(img.tagName!=="IMG"||!img.src.startsWith("https://quynh-tho-handmade."))return;
    img.src="/assets/brand.webp";
  },true);
+ if(bioCatalog.main)return;
  // Existing anonymous visitor counter, with a daily rotating ID.
 const V20_TEST_KEY='qt_bio_v20_diagnostic_enabled',V20_LOG_KEY='qt_bio_v20_diagnostic_counts';
 function v20MetricKey(name,params){if(name==='bio_channel_click'&&['web','shopee','zalo','whatsapp'].includes(params.channel))return 'click.'+params.channel;if(['bio_zalo_handoff_attempt','bio_zalo_page_hidden','bio_zalo_still_visible'].includes(name)&&['app','chrome','https','web'].includes(params.method)){const group=name==='bio_zalo_handoff_attempt'?'attempt':name==='bio_zalo_page_hidden'?'hidden':'visible';const platform=['android','ios','other'].includes(params.platform)?params.platform:'other';return group+'.'+params.method+'.'+platform}if(name==='bio_zalo_copy'&&['phone','url'].includes(params.kind))return 'copy.'+params.kind;return null}

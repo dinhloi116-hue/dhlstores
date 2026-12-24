@@ -279,7 +279,7 @@ const currencyFormatter = new Intl.NumberFormat(isEnglish ? "en-US" : "vi-VN", {
 const priceInCents = value => Math.round(value * 200 / vndPerUsd);
 const money = (value, qty = 1) => currencyFormatter.format(isEnglish ? priceInCents(value) * qty / 100 : value * qty);
 const fold = value => value.toLowerCase().normalize("NFD").replace(/\p{Diacritic}/gu,"").replace(/đ/g,"d");
-const whatsappApp = message => "whatsapp://send?phone=84399865463" + (message ? "&text=" + encodeURIComponent(message) : "");
+const whatsappApp = message => "https://wa.me/84399865463" + (message ? "?text=" + encodeURIComponent(message) : "");
 const whatsapp = message => "https://wa.me/84399865463?text=" + encodeURIComponent(message);
 const internationalChat = "https://wa.me/84399865463";
 const chatLink = isEnglish
@@ -373,6 +373,26 @@ document.addEventListener("click", event => {
     document.querySelectorAll('[data-share-favorite="'+id+'"]').forEach(el=>el.hidden=!favorites.has(id));
   }
 });
+function trackEvent(event,id) {
+  if(!bioCatalog.main)return;
+  const body = JSON.stringify({event,product:id && Object.prototype.hasOwnProperty.call(byId,id) ? id : "home",visitor:window.qtDailyVisitor?.()});
+  fetch("/api/events",{method:"POST",headers:{"Content-Type":"application/json"},body,keepalive:true}).catch(()=>{});
+}
+if (bioCatalog.main && productId && Object.prototype.hasOwnProperty.call(byId,productId)) {
+  let counted = false;
+  try { counted = sessionStorage.getItem("qt-view-"+productId) === "yes"; } catch {}
+  if (!counted) {
+    trackEvent("view",productId);
+    try { sessionStorage.setItem("qt-view-"+productId,"yes"); } catch {}
+  }
+}
+document.addEventListener("click", event => {
+  const link = event.target.closest("a[href]");
+  if (!link) return;
+  const url = new URL(link.href,location.origin);
+  const channel = url.hostname === "zalo.me" ? "zalo" : url.hostname === "wa.me" || url.protocol === "whatsapp:" ? "whatsapp" : "";
+  if (channel) trackEvent(channel,link.dataset.cardZalo??link.dataset.cardContact??productId);
+}, true);
 let cart = [];
 function loadCart() {
   try {
@@ -437,13 +457,16 @@ function installQuickSearch(){
   });
 }
 const newProductIds = ["kem-nhung","nhuy-hoa","da-lan-huong","den-hoa-lan","den-huong-duong","huong-duong"];
-let viewRank = new Map();
+let viewRank = bioCatalog.ranking();
 function renderPopular() {
   const section=document.createElement("section");
   section.id="new-products";
   section.className="popular-section";
   section.innerHTML=`<h2>${isEnglish?"New arrivals":"Sản phẩm mới"}</h2><div class="grid" id="new-product-grid"></div>`;
   get("catalog").before(section);
+  if(bioCatalog.main)fetch("/api/popular").then(r=>r.ok?r.json():null).then(ids=>{
+    if(Array.isArray(ids)){viewRank=new Map(ids.map((id,i)=>[id,i])); render()}
+  }).catch(()=>{});
   section.querySelector("h2").insertAdjacentHTML("beforeend",'<a href="#catalog">'+(isEnglish?"All products":"Tất cả sản phẩm")+' <span>›</span></a>');
   render();
 }
@@ -656,6 +679,7 @@ function domesticOffer(subtotal,count,coupon=null,stemCount=0) {
 function domesticSummary(subtotal,count,needsQuote,coupon=null,stemCount=0) {
   const offer = domesticOffer(subtotal,count,coupon,stemCount);
   if(stemCount>=10)return [
+    ...(coupon?["Mã "+coupon.code+" · "+coupon.percent+"% (áp dụng mức giảm cao hơn)"]:[]),
     "Giá sỉ: "+stemCount+" bó × "+money(17000),
     "Tiền hàng: "+money(subtotal),"Miễn phí ship SPX","Giảm giá: −"+money(offer.discount),
     "Bạn tiết kiệm: "+money(offer.savings),
@@ -664,11 +688,11 @@ function domesticSummary(subtotal,count,needsQuote,coupon=null,stemCount=0) {
   const lines = ["Tiền hàng: " + money(subtotal) + (needsQuote ? " (các mẫu đã có giá)" : ""),
     "Phí ship SPX: " + (offer.shipping ? money(offer.shipping) : "Miễn phí")];
   if (offerActive() && offerPolicy.shipping && count < offerPolicy.freeFrom) lines.push("Thêm " + (offerPolicy.freeFrom-count) + " sản phẩm để miễn phí ship");
-  if (offerActive() && offerPolicy.discountPercent) {
+  if (offerActive() && offerPolicy.discountPercent && !(coupon?.percent>=offerPolicy.discountPercent)) {
     if (count >= offerPolicy.discountFrom) lines.push("Giảm " + offerPolicy.discountPercent + "%: " + (needsQuote ? "tính sau khi báo giá" : "−" + money(Math.round(subtotal*offerPolicy.discountPercent/100))));
     else lines.push("Thêm " + (offerPolicy.discountFrom-count) + " sản phẩm để được giảm " + offerPolicy.discountPercent + "%");
   }
-  if (coupon) lines.push("Mã "+coupon.code+": "+coupon.percent+"% (không cộng dồn; shop xác nhận)");
+  if (coupon) lines.push("Mã "+coupon.code+" · "+coupon.percent+"% (áp dụng mức giảm cao hơn)");
   lines.push("Bạn tiết kiệm: " + money(offer.savings) + (needsQuote && count >= offerPolicy.discountFrom ? " (tối thiểu)" : ""));
   lines.push(needsQuote ? "Tổng đơn: chờ shop xác nhận giá còn thiếu" : "Tổng thanh toán: " + money(offer.total));
   return lines;
@@ -698,19 +722,28 @@ function refreshOfferBanner() {
     discount.hidden = !offerActive() || !offerPolicy.discountPercent;
   });
 }
-function loadOfferPolicy() {
-  const next=bioCatalog.policy();
-  if(isEnglish||!next||JSON.stringify(offerPolicy)===JSON.stringify(next))return;
+async function loadOfferPolicy() {
+  if(isEnglish)return;
+  let next=bioCatalog.policy();
+  if(bioCatalog.main){
+    try{
+      const r=await fetch("/api/promotions",{cache:"no-store"});
+      if(!r.ok)return;
+      next=bioCatalog.policy(await r.json());
+    }catch{return}
+  }
+  if(!next||JSON.stringify(offerPolicy)===JSON.stringify(next))return;
   offerPolicy=next;
   refreshOfferBanner();
   window.dispatchEvent(new Event("offer-policy-change"));
 }
 window.addEventListener("pageshow",loadOfferPolicy);
+if(!isEnglish)refreshOfferBanner();
 let previouslyActive = offerActive();
 setInterval(() => {
   refreshCountdown();
   const active = offerActive();
-  if (active === previouslyActive) return;
+  if (isEnglish || active === previouslyActive) return;
   previouslyActive = active;
   window.dispatchEvent(new Event("offer-policy-change"));
   refreshOfferBanner();
@@ -889,6 +922,9 @@ window.addEventListener("pageshow", () => {
 });
 installQuickSearch();
 if (productId !== null) {
+  if(isEnglish){
+    const lang=document.createElement("input");lang.type="hidden";lang.name="lang";lang.value="en";get("search-form").append(lang);
+  }
   search.name = "q";
   get("search-form").action = "./#catalog";
   showProduct(Object.prototype.hasOwnProperty.call(byId, productId) ? byId[productId] : null);
@@ -928,12 +964,16 @@ if (productId !== null) {
 }
 renderRecentlyViewed();
 
-document.addEventListener("bio-catalog",()=>{
+function refreshCatalogView(){
+  const sheet=document.querySelector(".qt-sheet[open]");
+  if(sheet){sheet.addEventListener("close",refreshCatalogView,{once:true});return}
   loadOfferPolicy();
-  if(productId!==null)return;
   bioCatalog.apply(products);
+  if(productId!==null){document.dispatchEvent(new Event("shop-prices-ready"));return}
+  viewRank=bioCatalog.ranking();
   for(const p of products)byId[p.id]=p;
-  if(productKey&&Object.prototype.hasOwnProperty.call(byId,productKey)&&bioCatalog.read("qt_bio_shop_25")?.data){location.replace(productLink(productKey));return}
+  if(productKey&&Object.prototype.hasOwnProperty.call(byId,productKey)&&bioCatalog.read("qt_bio_shop_26")?.data){location.replace(productLink(productKey));return}
   render();
-});
+}
+document.addEventListener("bio-catalog",refreshCatalogView);
 bioCatalog.ready();

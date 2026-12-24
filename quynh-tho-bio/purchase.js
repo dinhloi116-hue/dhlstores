@@ -195,6 +195,13 @@ const purchaseUI = (() => {
       return [t("Chào shop, mình muốn hỏi về","Hello, I'd like to ask about"),p.name,...selected.map(l=>nameOf(p,l)+recipe(l)+" × "+l.qty),new URL(productLink(p.id),location.origin).href].join("\n");
     };
     const updateLinks=bindContacts(productPage,inquiry);
+    document.addEventListener("shop-prices-ready",()=>{
+      const unit=choice?linePrice({...choice,id:p.id},0):null;
+      find(".qt-price").textContent=choice?pretty(unit):priceRange(p);
+      if(choice)choice.price=unit;
+      find("h1").textContent=p.name;
+      updateLinks();
+    });
     connectShippingQuote(productPage,inquiry);
     onSelect=(id,line)=>{
       if(id!==p.id)return;
@@ -512,6 +519,7 @@ const purchaseUI = (() => {
       if(!d.open)d.showModal();return;
     }
     const coupon=isEnglish?null:appliedCoupon;
+    const pending=(!coupon&&!isEnglish&&/^[A-Z0-9_-]{3,32}$/.test(d.dataset.voucher||""))?d.dataset.voucher:"";
     let total=0,totalCents=0,needsQuote=false;
     const list=lines.map((line,i)=>{
       const p=byId[line.id],price=linePrice(line,stemCount),src=photo(p,line);
@@ -527,7 +535,7 @@ const purchaseUI = (() => {
     const message=[needsQuote?t("Chào Quỳnh Thỏ, mình muốn hỏi giá các mẫu sau","Hi Quỳnh Thỏ, could you quote these items?"):t("Chào Quỳnh Thỏ, mình muốn đặt:","Hi Quỳnh Thỏ, I'd like to order:"),
       ...list.map(({p,line,spec,sku})=>"- "+p.name+" ("+spec+(sku?" · SKU "+sku:"")+") × "+line.qty),
       ...(needsQuote&&!total?[]:isEnglish?["Subtotal: "+subtotal+(needsQuote?" (priced items only)":"")]:domesticSummary(total,count,needsQuote,coupon,stemCount)),
-      ...(d.dataset.voucher?[t("Nhờ shop kiểm tra mã ","Please check my code ")+d.dataset.voucher]:[]),
+      ...(pending?["Nhờ shop kiểm tra mã "+pending]:[]),
       t("Shop xác nhận đơn giúp mình nhé.","Please confirm availability and shipping.")].join("\n");
     const rows=list.map(({line,p,price,src,spec,sku,i})=>`<article class="qt-order-row">
       <button data-zoom-src="${src}" aria-label="${nameOf(p,line)}"><img src="${src}" alt=""></button>
@@ -543,16 +551,16 @@ const purchaseUI = (() => {
         <div class="qt-row"><span>${t("Vận chuyển SPX","Shipping")}</span><b>${isEnglish?"Ask shop":estimate.shipping?money(estimate.shipping):"Miễn phí"}</b></div>
         ${!isEnglish&&estimate.discount?`<div class="qt-row qt-discount"><span>Giảm giá</span><b>−${money(estimate.discount)}</b></div>`:""}
         ${!isEnglish&&!needsQuote&&estimate.savings?`<div class="qt-rate">Bạn tiết kiệm ${money(estimate.savings)} ${!estimate.shipping&&offerPolicy.shipping?"<small>(gồm phí ship)</small>":""}</div>`:""}
-        ${isEnglish?shippingQuote():`<details class="qt-code" ${d.dataset.voucher?"open":""}><summary>Mã giảm giá ${d.dataset.voucher||""}</summary><form id="coupon-form"><input placeholder="Gửi mã cho shop" aria-label="Mã giảm giá" maxlength="32" pattern="[A-Za-z0-9_\\-]{3,32}" required><button>Gửi kèm</button>${d.dataset.voucher?'<button type="button" data-remove-code>Bỏ mã</button>':""}</form><small>Shop xác nhận mức giảm khi chốt đơn.</small></details>`}
+        ${isEnglish?shippingQuote():`<details class="qt-code" ${coupon||pending?"open":""}><summary>Mã giảm giá ${coupon?.code||pending}</summary><form id="coupon-form"><input placeholder="Nhập mã" aria-label="Mã giảm giá" maxlength="32" pattern="[A-Za-z0-9_\\-]{3,32}" required><button>Áp dụng</button>${coupon||pending?'<button type="button" data-remove-code>Bỏ mã</button>':""}</form><small role="status">${pending?"Chưa kết nối được với shop. Mã sẽ được gửi kèm đơn để shop xác nhận.":coupon?"Giảm "+coupon.percent+"% · Áp dụng mức giảm cao hơn giữa mã và ưu đãi số lượng.":""}</small></details>`}
         ${!direct&&!isEnglish?`<details class="qt-code"><summary>Gợi ý mua thêm và ưu đãi</summary>${offerProgress(count)}</details>`:""}
-        <div class="qt-order-tools"><button id="view-cart-bill">${ico("list")} ${t("Xem ảnh bill","Order image")}</button><button data-copy-order>${t("Sao chép đơn","Copy order")}</button></div>
+        <div class="qt-order-tools"><button id="view-cart-bill">${ico("list")} ${t("Xem ảnh bill","Order image")}</button></div>
       </div>
     </div><div class="qt-foot">
       <div class="qt-row"><b>${t("Tổng thanh toán","Subtotal")}</b><strong class="qt-price">${final}</strong></div>
       <textarea readonly hidden data-order-text></textarea>
       <small role="status">${t("Chạm Zalo để sao chép đơn, rồi dán vào tin nhắn.","Tap WhatsApp to send your order for confirmation.")}</small>
       ${contacts()}
-      <div class="bio-backup">${copyNumber()}<button data-backup-order>${t("Sao chép đơn","Copy order")}</button></div>
+      <div class="bio-backup">${copyNumber()}<button data-copy-order>${t("Sao chép đơn","Copy order")}</button></div>
     </div>`;
     const find=q=>d.querySelector(q);
     bindContacts(d,()=>message);
@@ -565,17 +573,34 @@ const purchaseUI = (() => {
       if(!direct)saveCart();
       orderReview(direct);
     });
-    find("#coupon-form")?.addEventListener("submit",e=>{
+    find("#coupon-form")?.addEventListener("submit",async e=>{
       e.preventDefault();
-      const code=e.target.querySelector("input").value.trim().toUpperCase();
-      if(/^[A-Z0-9_-]{3,32}$/.test(code)){d.dataset.voucher=code;orderReview(direct)}
+      const form=e.target,code=form.querySelector("input").value.trim().toUpperCase(),status=form.nextElementSibling;
+      if(!/^[A-Z0-9_-]{3,32}$/.test(code))return;
+      const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),5000);
+      const submit=form.querySelector("button");submit.disabled=true;
+      status.textContent="Đang kiểm tra mã…";
+      try{
+        const response=await fetch(bioCatalog.coupons,{method:"POST",headers:{"Content-Type":"text/plain"},
+          body:JSON.stringify({code}),credentials:"omit",referrerPolicy:"strict-origin",signal:controller.signal});
+        if(!d.open||!form.isConnected)return;
+        if(response.status===404||response.status===400){status.textContent="Mã không hợp lệ hoặc đã hết hạn.";return}
+        if(!response.ok)throw Error("unavailable");
+        const result=await response.json();
+        if(!d.open||!form.isConnected)return;
+        if(result.code!==code||!Number.isInteger(result.percent)||result.percent<1||result.percent>100)throw Error("bad response");
+        delete d.dataset.voucher;appliedCoupon={code,percent:result.percent};orderReview(direct);
+      }catch{
+        if(!d.open||!form.isConnected)return;
+        if(coupon){status.textContent="Chưa kiểm tra được mã mới. Mã đã áp dụng vẫn được giữ.";return}
+        d.dataset.voucher=code;orderReview(direct);
+      }finally{clearTimeout(timer);submit.disabled=false}
     });
-    find("[data-remove-code]")?.addEventListener("click",()=>{delete d.dataset.voucher;orderReview(direct)});
+    find("[data-remove-code]")?.addEventListener("click",()=>{delete d.dataset.voucher;appliedCoupon=null;orderReview(direct)});
     find("[data-copy-order]").onclick=async()=>{
       try{await navigator.clipboard.writeText(message);find(".qt-foot small").textContent=t("Đã sao chép đơn. Mở Zalo và dán vào tin nhắn.","Order copied. Paste it in chat.");}
       catch{const field=find("[data-order-text]");field.hidden=false;field.value=message;field.select()}
     };
-    find("[data-backup-order]").onclick=()=>find("[data-copy-order]").click();
     find("#view-cart-bill").onclick=()=>showBillImage({lines,total,totalCents,count,stemCount,needsQuote,message,coupon});
     if(!d.open)d.showModal();
     find(".qt-scroll").scrollTop=currentScroll;
