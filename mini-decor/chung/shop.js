@@ -1096,7 +1096,8 @@ function bridge(){
   countNow();priceNotice();route();
   document.addEventListener('click',e=>{
     if(e.ctrlKey||e.metaKey||e.altKey||e.shiftKey||e.button>0)return;
-    const a=e.target.closest('a[href]'),b=e.target.closest('button');
+    const b=e.target.closest('button');
+    const a=e.target.closest('a[href]')||(!b&&e.target.closest('.card h3,.product h3,.product h2')?.querySelector('a[href]'));
     const cancel=()=>{e.preventDefault();e.stopImmediatePropagation()};
     if(a){
       const href=a.getAttribute('href'),row=findProduct(href);

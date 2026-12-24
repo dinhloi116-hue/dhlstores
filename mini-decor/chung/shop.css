@@ -222,6 +222,9 @@ body .ms .ms-head button{flex:none}
 .ms .ms-selected .ms-text{font-size:13px;min-height:25px;padding:4px 0;text-decoration:underline}
 .ms .ms-step{flex:none}
 body.ms-store .ch-replaced{display:none!important}
+body.ms-store .card h3,body.ms-store .product h3,body.ms-store .product h2{position:relative}
+body.ms-store .card h3>a,body.ms-store .product h3>a,body.ms-store .product h2>a{touch-action:manipulation}
+body.ms-store .card h3>a::before,body.ms-store .product h3>a::before,body.ms-store .product h2>a::before{content:"";position:absolute;inset:0;cursor:pointer}
 body.ms-store #ch-managed{margin:10px 0 18px}
 body.ms-store #ch-managed[hidden]{display:none!important}
 #ch-managed select{max-width:45%;border:1px solid var(--ms-border);padding:8px;border-radius:9px;font:inherit;color:inherit;background:var(--ms-bg)}
