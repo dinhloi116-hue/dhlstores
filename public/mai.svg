@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 200 230" fill="none">
+  <defs>
+    <g id="mai">
+      <path d="M0-7c-19-19-42 5-16 13-12 27 22 32 20 7 20 18 38-11 12-16 15-23-16-33-16-4Z" fill="#ffda7c"/>
+      <path d="M0 2l-11-7m12 6 7-14M2 3l13 3M0 4l-8 11" stroke="#f69d2e" stroke-width="2"/>
+      <circle r="5.5" fill="#ae2331"/>
+      <circle r="3" fill="#ffba36"/>
+    </g>
+    <g id="light" stroke="#ffda77" stroke-width="2">
+      <path d="M0-60V0M0 83v29m-3-13v15m6-15v15"/>
+      <path d="M0 83c-55 0-55-78 0-78S55 83 0 83Z" fill="#ca1826"/>
+      <ellipse cy="44" rx="27" ry="39" fill="#e22c2d"/>
+      <ellipse cy="44" rx="11" ry="39"/>
+      <path d="M-38 29Q0 40 38 29M-38 55Q0 67 38 55" stroke-width="1.3"/>
+      <path d="M-14 0H14V7H-14ZM-14 80H14V87H-14Z" fill="#ffd772"/>
+      <circle cy="95" r="3" fill="#ffd772"/>
+    </g>
+  </defs>
+  <use xlink:href="#light" transform="translate(96 40) scale(.84)"/>
+  <use xlink:href="#light" transform="translate(156 70) scale(.48)"/>
+  <path d="M-8 164Q22 94 37 84T76 37Q95 21 150 6M24 104Q22 60 44 21M71 44Q108 41 129 30M9 127Q28 137 58 112" stroke="#da923e" stroke-width="3"/>
+  <path d="M7 139Q28 131 33 97Q33 111 50 106M101 17Q107 9 113-5" stroke="#ffcd70" stroke-width="2"/>
+  <use xlink:href="#mai" transform="translate(30 85) rotate(35) scale(.85)"/>
+  <use xlink:href="#mai" transform="translate(49 70) rotate(-30) scale(.44)"/>
+  <use xlink:href="#mai" transform="translate(47 115) rotate(28) scale(.42)"/>
+  <use xlink:href="#mai" transform="translate(38 32) rotate(4) scale(.56)"/>
+  <use xlink:href="#mai" transform="translate(81 32) rotate(-30) scale(.54)"/>
+  <use xlink:href="#mai" transform="translate(119 30) rotate(17) scale(.35)"/>
+  <use xlink:href="#mai" transform="translate(136 8) rotate(-19) scale(.52)"/>
+  <g fill="#ffda73">
+    <path d="M47 155q2 10 9 11-7 1-9 11-1-10-9-11 8-1 9-11M146 53q1 6 6 7-5 1-6 7-1-6-6-7 5-1 6-7"/>
+    <circle cx="32" cy="208" r="2"/><circle cx="12" cy="182" r="3"/><circle cx="25" cy="21" r="2"/>
+    <path d="M26 160q14-15 2-15t-2 15M65 74q14-15 2-15t-2 15M64 144q13-14 1-14t-1 14"/>
+  </g>
+</svg>

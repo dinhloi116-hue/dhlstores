@@ -1,6 +1,9 @@
 const $=id=>document.getElementById(id), en=localStorage.lang==='en', t=(a,b)=>en?b:a, esc=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;'),money=x=>en?'$'+(x*2/25000).toFixed(2):x.toLocaleString('vi-VN')+'đ',norm=x=>x.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replaceAll('đ','d'),url=p=>'/san-pham/'+p.slug+'/',sizes=['S','M','L','XL','XXL'];
 let products=[],basket=JSON.parse(localStorage.cart||'[]');
 $('lang').textContent=en?'VI':'EN';$('lang').onclick=()=>{localStorage.lang=en?'vi':'en';location.reload()};$('old').textContent=t('Web cũ & tra cứu đơn','Original shop & past orders');
+document.documentElement.lang=en?'en':'vi';
+$('retailLabel').textContent=t('Mua lẻ','Retail');
+document.querySelector('.sign').setAttribute('aria-label','ĐHL Sports · '+t('Kho sỉ','Wholesale'));
 function save(){localStorage.cart=JSON.stringify(basket);$('bag').textContent=t('Giỏ hàng','Cart')+' ('+basket.reduce((a,b)=>a+b.qty,0)+')'}
 function tiers(p,i){return p.price?(p.tiers||[[1,p.price]]):p.rates?.[p.rateKeys?.[i]]||p.tiers}
 function total(){return basket.reduce((sum,line)=>sum+line.qty,0)}
@@ -71,8 +74,8 @@ function tile(p){
 }
 const nameA=t('Name loại A','Type A Nameset');
 function home(){
-let p=products[0];$('app').innerHTML='<div class="hero"><div><small>ĐHL SPORTS　/　RETRO</small><h1>'+t('Áo retro dài tay','Long sleeve retro shirts')+'</h1><p>76 '+t('mẫu CLB & đội tuyển','club & national designs')+' · S–XXL<br>'+money(price(p,0,10))+' – '+money(p.price)+'</p><a class="btn lime" href="'+url(p)+'">'+t('Chọn mẫu','Browse designs')+' →</a></div><img src="/'+p.cover+'" alt="Retro"></div><input type="search" id="q" placeholder="'+t('Tìm cầu thủ, CLB, giải đấu, mã mẫu…','Search player, club or SKU…')+'"><nav id="tabs"></nav><div id="grid" class="grid"></div>';
-let cat=0;const draw=()=>{let q=norm($('q').value.trim());let items=products.filter(p=>(!cat||p.cat===cat)&&norm([p.title,p.name,p.slug,p.family,p.competition,...p.models.map(m=>m.id+' '+m.title)].join(' ')).includes(q));$('grid').innerHTML=items.map(card).join('')||t('Không có mẫu phù hợp','No results')};[t('Tất cả','All'),t('Áo retro','Shirts'),nameA,'Patch & Badge'].forEach((a,i)=>{let b=document.createElement('button');b.textContent=a;b.onclick=()=>{cat=i;for(let x of $('tabs').children)x.className='';b.className='active';draw()};$('tabs').append(b)});$('q').oninput=draw;$('tabs').firstChild.click()}
+  renderWholesaleStore(products);
+}
 function applyWholesale(items){
  const typeACollections=new Set(["nameset-ac-milan-2006-07-san-nha-vang-vien-den","nameset-bvb-dortmund-2026-2027-san-khach-vang","nameset-psg-2026-2027-c1-san-khach-2-vang-vien-do-xanh"]);
  const typeA={
@@ -280,15 +283,6 @@ products=[...shirts.reverse().map(p=>({...p,cat:1,cover:p.models[0].images[0],ti
 applyWholesale(products);
 basket=basket.filter(l=>products.find(x=>x.slug===l.slug)?.models[l.i]);save();$('bag').onclick=openCart;let p=products.find(p=>location.pathname.split('/')[2]===p.slug);if(p)detail(p);else home()
 }).catch(e=>{$('app').innerHTML='<a href="https://si-dhlsports.miudecor0412.chatgpt.site/">Mở kho sỉ ĐHL SPORTS →</a>';console.error(e)})
-let cycle;
-document.addEventListener('pointerover',e=>{
- const card=e.target.closest('.card');if(!card||e.pointerType!=='mouse'||card.contains(e.relatedTarget))return;
- const p=products.find(x=>url(x)===card.getAttribute('href'));if(!p)return;
- const overlay=card.querySelector('.hover-shot'),img=overlay||card.querySelector('img');let i=0;
- const stop=()=>{clearInterval(cycle);if(overlay)overlay.hidden=true;else img.src='/'+p.cover};
- card.addEventListener('pointerleave',stop,{once:true});clearInterval(cycle);
- cycle=setInterval(()=>{if(!card.isConnected)return stop();i=(i+1)%p.models.length;img.src='/'+p.models[i].images[0];if(overlay)overlay.hidden=false},900)
-});
 async function makeBill(){
  const btn=$('bill'),box=$('cart'),snapshot=JSON.stringify(basket);
  btn.disabled=true;
