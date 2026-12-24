@@ -70,7 +70,7 @@ export default function NamesetOrder({ variants, base, vi }: {
   const [busy,setBusy] = useState(false);
   const [note,setNote] = useState("");
   useEffect(()=>()=>{ if(bill) URL.revokeObjectURL(bill.url); },[bill]);
-  const rows = variants.map(v=>({id:v.id,name:v.attributes?.replace(/^Mẫu: /,"").replace(/^Số lớn /i,vi?"Số lớn ":"Large digit ").replace(/^Số (?:lẻ )?/i,vi?"Số ":"Digit ") || v.sku || "",image:v.image || "",price:base+Number(v.priceAdjustment || 0),quantity:counts[v.id] || 0}));
+  const rows = variants.map(v=>({id:v.id,sku:v.sku?.trim(),name:v.attributes?.replace(/^Mẫu: /,"").replace(/^Số lớn /i,vi?"Số lớn ":"Large digit ").replace(/^Số (?:lẻ )?/i,vi?"Số ":"Digit ") || v.sku || "",image:v.image || "",price:base+Number(v.priceAdjustment || 0),quantity:counts[v.id] || 0}));
   const selected = rows.filter(r=>r.quantity);
   const count = selected.reduce((n,r)=>n+r.quantity,0);
   const message = [bvb ? (vi?"Đặt nameset BVB 2026/27 sân khách vàng":"BVB 2026/27 Away Yellow nameset order") : vi ? "Đặt trước nameset PSG 2026/27 C1" : "PSG 2026/27 UCL nameset preorder", ...selected.map(r=>r.name+" × "+r.quantity),(vi ? "Tạm tính " : "Subtotal ")+money(total(selected)),location.origin+location.pathname].join("\n");
@@ -109,7 +109,10 @@ export default function NamesetOrder({ variants, base, vi }: {
         return <div key={r.id} className={`flex items-center gap-2 p-2 ${r.quantity?"bg-sky-50":""}`}>
           <button onClick={()=>setPhoto(r)}><img className="size-12 rounded-md object-contain" src={r.image} alt={r.name} loading="lazy"/></button>
           <div className="min-w-0 flex-1 text-sm font-semibold sm:flex sm:justify-between sm:gap-2">
-            <span className="break-words">{r.name}</span><span className="block text-orange-700">{money(r.price)}</span>
+            <span className="break-words">{r.name}</span>
+            {r.sku && <span className="block break-all text-xs font-normal text-slate-600" data-variant-sku={r.sku}>
+              {vi ? "SKU biến thể" : "Variant SKU"}: {r.sku}
+            </span>}<span className="block text-orange-700">{money(r.price)}</span>
           </div>
           <div className="flex items-center rounded-lg border bg-white">
             <button disabled={busy||!r.quantity} aria-label={"− "+r.name} className="size-9 text-xl disabled:opacity-25" onClick={()=>change(r.quantity-1)}>−</button>
