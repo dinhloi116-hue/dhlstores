@@ -242,3 +242,48 @@ input[type=checkbox]{accent-color:var(--blue);cursor:pointer}
   .entry-rule select{padding-inline:4px}
   #entryFill{margin:0;flex:1}
 }
+.entry-shortcuts{display:none}
+.entry-order .entry-fields>.fields:has(#paidAmount){margin-top:0!important}
+#productDialog .v211-switch button{min-height:32px;min-width:42px;font-size:13px}
+.entry-items .v215-table thead tr{align-items:stretch}
+.entry-items th:last-child::after{content:'Thao tác'}
+.entry-items .v215-table th:last-child{text-align:center!important}
+.entry-items td .v216-fx{justify-content:center}
+@container (min-width:921px){
+  .entry-items .v215-table tbody tr{align-items:start}
+  .entry-items .v215-table tbody tr>td{padding-top:34px}
+  .entry-items .v215-table tbody tr>td:nth-child(5){padding-top:6px}
+  .entry-items .v215-table tbody tr>td:nth-child(2),.entry-items .v215-table tbody tr>td:nth-child(9){padding-top:18px}
+  .entry-items .v215-table tbody tr>td:nth-child(1),.entry-items .v215-table tbody tr>td:nth-child(7){padding-top:43px}
+  .entry-items .v215-table tbody tr>td:nth-child(8){margin-top:34px;padding:5px 3px}
+}
+@container (max-width:620px){
+  .entry-shortcuts{display:flex;align-items:center;justify-content:space-between;gap:4px;margin-top:4px}
+  .entry-shortcuts button{border:0;background:transparent;color:var(--blue);font-size:12px;padding:5px 0;font-weight:650;min-height:36px}
+  .entry-shortcuts button:first-child::before{content:"▸ ";color:var(--muted)}
+  .entry-shortcuts button[aria-expanded=true]::before{content:"▾ "}
+  .entry-shortcuts button:last-child{margin-left:auto;padding:5px 10px;border-radius:7px;background:#edf4ff}
+  .entry-order:not(.entry-expanded,.entry-payment-active) .entry-fields>.fields:last-child,
+  .entry-order:not(.entry-expanded,.entry-payment-active) .entry-fields>.fields>.field:not(:has(#customer)),
+  .entry-order:not(.entry-expanded,.entry-payment-active) .entry-tools{display:none}
+  .bill-workspace .entry-items .v215-table tr{grid-template-columns:58px minmax(0,1fr) minmax(0,1.65fr)}
+  .bill-workspace .entry-items .v215-table td:nth-child(4){display:contents}
+  .bill-workspace .entry-items .v215-table td:nth-child(4)::before{grid-area:2/3;align-self:start}
+  .bill-workspace .entry-items .bill-price-cell>input{grid-area:2/3;align-self:start;margin-top:32px}
+  .bill-workspace .entry-items .bill-price-cell .v216-fx{grid-area:2/3;align-self:start;margin-top:77px}
+  .bill-workspace .entry-items .bill-price-cell .entry-suggestions{grid-area:3/1/4/4;margin:0;gap:6px}
+  .bill-workspace .entry-items .bill-price-cell .entry-suggestions button{font-size:13px;min-height:48px}
+  .bill-workspace .entry-items .v215-table td:nth-child(6){grid-area:4/1}
+  .bill-workspace .entry-items .v215-table td:nth-child(7){grid-area:4/3}
+  .bill-workspace .entry-items .v215-table td:nth-child(8){grid-area:4/2}
+  .bill-workspace .entry-items .v215-table td:nth-child(9){grid-area:5/1/6/4}
+  .entry-items .entry-rule:has(#entryCustom:not([hidden])) #entryRound{flex-basis:100%}
+  .entry-items .entry-rule:has(#entryCustom:not([hidden])) #entryFactor{min-width:119px}
+  .entry-items .entry-rule:has(#entryCustom:not([hidden])) #entryCustom{flex:1}
+}
+@container (max-width:330px){
+  .entry-items .v211-switch button{min-width:28px}
+  .entry-items .bill-profit-cell .cost-label{font-size:10px}
+  .entry-shortcuts button{font-size:11px}
+  .entry-items .entry-actions .v213-history .btn{font-size:11px;padding:3px}
+}

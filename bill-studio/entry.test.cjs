@@ -186,3 +186,14 @@ test('markup on cost is distinct from gross margin and preserves the chosen roun
   input(line().cost,'1.200k');assert.equal(read()[0].price,1560000);
   input(line().cost,'12,5k');assert.equal(read()[0].price,16000);
 });
+
+test('mobile customer section prioritizes entry and keeps existing payments visible',async t=>{
+  const {d,id,line,input,key}=await openApp(t);
+  const info=id('customer').closest('section'), toggle=info.querySelector('.entry-shortcuts button');
+  assert.equal(toggle.getAttribute('aria-expanded'),'false');toggle.click();
+  assert.ok(info.classList.contains('entry-expanded'));toggle.click();
+  key(id('customer'));assert.equal(d.activeElement,line().name);
+  input(id('paidAmount'),'50k');
+  assert.ok(info.classList.contains('entry-payment-active'));
+  assert.ok(toggle.hidden);
+});

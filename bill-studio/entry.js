@@ -28,6 +28,31 @@
   $('v220OrderMeta').querySelector('summary').textContent = 'Mã đơn & tên bill';
   const payment = info.querySelector('.v217-payment');
   orderTools.append(payment);
+
+  // On narrow screens a draft starts with just the customer field and the order shortcut.
+  const orderShortcuts = el('div',undefined,'entry-shortcuts');
+  const expandOrder = el('button','Cửa hàng, ngày & thanh toán');
+  const goItems = el('button','Nhập SP ↓');
+  expandOrder.type = goItems.type = 'button';
+  orderBody.id = 'entryOrderFields';
+  orderTools.id = 'entryOrderTools';
+  expandOrder.setAttribute('aria-controls','entryOrderFields entryOrderTools');
+  function showOrder(open) {
+    info.classList.toggle('entry-expanded',open);
+    expandOrder.setAttribute('aria-expanded',String(open));
+    setText(expandOrder, open ? 'Thu gọn thông tin đơn' : 'Cửa hàng, ngày & thanh toán');
+  }
+  expandOrder.onclick = () => showOrder(!info.classList.contains('entry-expanded'));
+  goItems.onclick = () => {
+    if (!editable()) return;
+    const index = rows.findIndex(r => !r.name.trim() && !r.image && !r.price && !r.comboId);
+    const tr = body.children[Math.max(index,0)];
+    tr?.scrollIntoView({block:'center'});
+    selectInput(tr?.querySelector('.bill-name-cell input'));
+  };
+  orderShortcuts.append(expandOrder,goItems);
+  info.append(orderShortcuts);
+  showOrder(false);
   // Keep catalog pricing and image matching available without pushing the first row below the fold.
   const options = el('details', undefined, 'entry-options');
   options.append(el('summary', 'Bảng giá & nhận diện ảnh'), items.querySelector('.v20-pricing'), items.querySelector('.v21-strip'));
@@ -93,6 +118,7 @@
   }
   function reset() {
     auto.checked = false;
+    showOrder(false);
     hideMatches();
   }
   window.BillEntry = {onCost, reset};
@@ -159,6 +185,10 @@
   function refresh() {
     const frozen = !!$('stockCommit').value, book = priceMode.value !== 'manual';
     if (frozen || book) auto.checked = false;
+    const keepVisible = frozen || $('orderStatus').value !== 'waiting' || !!num($('paidAmount').value) || !!$('paymentLedger').value;
+    info.classList.toggle('entry-payment-active',keepVisible);
+    expandOrder.hidden = keepVisible;
+    goItems.hidden = frozen;
     let rule, warning = '', count = 0, failed = 0;
     try { rule = getRule() } catch(error) { warning = error.message }
     custom.setAttribute('aria-invalid', String(!rule));
@@ -181,13 +211,13 @@
     for (const node of [factor,custom,round]) node.disabled = frozen || busy || !ready;
     auto.disabled = !editable() || book || !rule;
     fill.disabled = auto.disabled || !count;
-    setText(fill,(selected.size ? 'Điền giá đã chọn' : 'Điền giá trống') + (count && !book && !frozen ? ' (' + count + ')' : ''));
+    setText(fill,(selected.size ? 'Điền ô đã chọn' : 'Điền giá trống') + (count && !book && !frozen ? ' (' + count + ')' : ''));
     setText($('entryNote'), frozen ? 'Bill đã xác nhận · Không tự thay đổi giá bán.' :
       book ? 'Đang dùng bảng giá. Chọn “Giữ giá đã nhập” để tự điền theo vốn.' :
       warning || (failed ? failed + ' dòng không thể làm tròn an toàn. Hãy đổi hệ số hoặc chọn Giữ nguyên.' :
-      (auto.checked ? 'Tự điền giá trống khi nhập vốn mới. ' : '') +
+      (auto.checked ? 'Tự điền các dòng mới. ' : '') +
       (selected.size ? 'Chỉ điền ô trống trong các dòng đã chọn. ' : '') +
-      'Chọn giá gợi ý để giá bán đổi theo vốn. Gõ giá trực tiếp để chốt giá riêng.'));
+      'Chọn gợi ý để giá đổi theo vốn. Gõ giá bán để giữ cố định.'));
     priceBar.classList.toggle('entry-warning', !!(warning || failed) && !frozen && !book);
     priceBar.classList.toggle('entry-on',auto.checked);
     setText(total.querySelector('strong'), $('grand').textContent);
@@ -201,7 +231,7 @@
     if (node === factor && !custom.hidden) {
       const percent = factor.value === 'markup';
       custom.value = '';
-      custom.placeholder = percent ? 'VD 30%' : 'VD 1,8';
+      custom.placeholder = percent ? 'VD 30' : 'VD 1,8';
       custom.setAttribute('aria-label',percent ? 'Phần trăm cộng thêm trên vốn' : 'Hệ số tùy chọn');
       selectInput(custom);
     }
@@ -293,7 +323,7 @@
           field.value = customerLabel(item);
           $('customerRef').value = item.id;
           update();
-          selectInput(body.querySelector('.bill-name-cell input'));
+          goItems.click();
         } else {
           if (!rows.includes(r) || r.comboId) return;
           r.name = item.name || item.sku || '';
@@ -358,7 +388,7 @@
     if (event.key !== 'Enter' || !editable() || !field.matches('#customer,#rows input:not([type=checkbox])')) return;
     event.preventDefault();
     hideMatches();
-    if (field === $('customer')) { selectInput(body.querySelector('.bill-name-cell input')); return }
+    if (field === $('customer')) { goItems.click(); return }
     const tr = field.closest('tr'), r = locate(field);
     const name = tr.cells[2].querySelector('input'), cost = visibleCost(tr);
     const price = tr.cells[3].querySelector('input'), qty = tr.cells[5].querySelector('input');
