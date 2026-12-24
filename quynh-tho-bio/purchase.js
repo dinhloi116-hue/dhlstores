@@ -15,6 +15,7 @@ const purchaseUI = (() => {
     chat:'<path d="M12 3a10 9 0 0 0-8.7 13.4L2 21l5-1.4A10 9 0 1 0 12 3Z"/><path d="M7.5 11.5H8m4 0h.5m4 0h.5" stroke-width="2.5"/>',
     phone:'<path d="M12 2a10 10 0 0 0-8.6 15L2 22l5-1.4A10 10 0 1 0 12 2Z"/><path fill="currentColor" stroke="none" d="M8 6.7c.6-.4 1.2-.2 1.5.4l1 2.2c.4.9-1.2 1.4-.9 2.1.7 1.5 2 2.6 3.5 3.1.6.2 1.1-1.6 2-1.3l2.1 1c1.2.6.3 2.6-.8 3-3.4 1.3-11.9-6.5-9.1-10Z"/>',
     search:'<circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/>',
+    bill:'<path d="M5 3h14v18l-3.5-2-3.5 2-3.5-2L5 21V3Z"/><path d="M8 7h8m-8 4h8m-8 4h4"/>',
     list:'<path d="M4 5h16v14H4zM4 10h16m-10 0v9"/>',
     play:'<path fill="currentColor" d="M7 4v16l13-8Z"/>',
     grid:'<path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/>'
@@ -399,7 +400,6 @@ const purchaseUI = (() => {
       id:p.id,color:all[i].color,variant:all[i].variant,qty,...(i===customId?{mix:mix.slice()}:{})
     }));
     const title=action==="cart"?t("Thêm vào giỏ hàng","Add to cart"):action==="buy"?(p.prices?t("Mua ngay","Buy now"):t("Hỏi giá","Ask for price")):t("Chọn phân loại","Choose options");
-    const addLabel=t("Thêm vào giỏ hàng","Add to cart");
     const buyLabel=p.prices?t("Mua ngay","Buy now"):t("Hỏi giá","Ask for price");
     const multiLabel=t("Chọn nhiều","Select multiple");
     const isKit=p.id==="lua";
@@ -435,10 +435,14 @@ const purchaseUI = (() => {
         <p class="qt-sku-text"></p>
       </div>
       <div class="qt-foot">
-        <div class="qt-preprice" aria-live="polite" hidden></div>
         <div class="qt-row"><div class="qt-tally"><b></b><small></small></div>${qtyField("qty",multiTitle)}</div>
+        <div class="qt-preprice" aria-live="polite" hidden></div>
         <div class="qt-warning" role="status"></div>
-        <div class="qt-buttons">${action!=="buy"?`<button data-confirm="cart" class="${action==="choose"?"qt-soft":""}">${addLabel}</button>`:""}${action!=="cart"?`<button data-confirm="buy">${buyLabel}</button>`:""}</div>
+        <div class="qt-buttons qt-pick-actions">
+          ${action!=="buy"?`<button data-confirm="cart" class="qt-soft">${t("Thêm vào giỏ","Add to cart")}</button>`:""}
+          ${action!=="cart"?`<button data-confirm="buy" class="qt-soft">${p.prices?t("Xem đơn","Review"):buyLabel}</button>`:""}
+          ${billButton('data-confirm="bill"')}
+        </div>
       </div>`;
     const find=q=>d.querySelector(q),each=(q,fn)=>d.querySelectorAll(q).forEach(fn),scroll=find(".qt-scroll");
     const warn=find(".qt-warning"),recipeBox=find(".qt-recipe"),optionBox=find(".qt-choice");
@@ -502,25 +506,24 @@ const purchaseUI = (() => {
       }
       const label=find(".qt-tally b"),sub=find(".qt-tally small");
       label.textContent=active===customId?t("Số bó theo mẫu này","Identical bundles"):more?t("SL mẫu đang chọn","Active quantity"):t("Số lượng","Quantity");
-      const quote=items.some(x=>!linePrice(x,n));
-      const amount=items.reduce((sum,x)=>sum+linePrice(x,n)*x.qty,0);
-      const itemSum=isEnglish?currencyFormatter.format(items.reduce((sum,x)=>sum+priceInCents(linePrice(x,n))*x.qty,0)/100):money(amount);
-      sub.textContent=incomplete?t("Còn "+remaining()+" sợi cần phối",remaining()+" more stems needed"):items.length?(more?items.length+t(" mẫu · "," items · "):"")+(quote?pretty(null):itemSum):"";
       const previewOffer=find(".qt-preprice");
       const order=action==="cart"?mergeStems(cart,items):items;
-      previewOffer.hidden=true;
+      const hasCart=action==="cart"&&cart.length>0;
+      const enough=!!(order&&items.length&&!incomplete);
+      sub.textContent=incomplete?t("Còn "+remaining()+" sợi cần phối",remaining()+" more stems needed"):
+        more?t(items.length+" mẫu · "+totalQty(items)+" sản phẩm",items.length+" options · "+totalQty(items)+" items"):"";
+      previewOffer.hidden=!enough;
       find(".qt-ship span").textContent=promotion(p);
-      if(order&&items.length&&!isEnglish&&!incomplete&&!quote){
-        const qty=totalQty(order),stems=bundleCount(order);
-        const subtotal=order.reduce((sum,x)=>sum+linePrice(x,stems)*x.qty,0);
-        if(Number.isFinite(subtotal)){
-          const estimate=domesticOffer(subtotal,qty,appliedCoupon,stems);
-          const perks=[!estimate.shipping&&"Miễn phí ship",estimate.discount&&"Giảm "+money(estimate.discount)].filter(Boolean);
-          if(perks.length){
-            previewOffer.hidden=false;
-            previewOffer.innerHTML=`<span>${perks.join(" · ")}</span><b>${action==="cart"?"Cả giỏ":"Tổng"} ${money(estimate.total)}</b>`;
-          }
-        }
+      find('[data-confirm="bill"]').disabled=!enough;
+      if(!order)warn.textContent=t("Tối đa 99 sản phẩm mỗi mẫu trong giỏ.","Maximum 99 per option.");
+      if(enough){
+        const q=priceOrder(order);
+        const label=hasCart?t("Cả giỏ sau khi thêm","Cart after adding"):t("Tổng dự kiến","Subtotal");
+        const shipping=q.estimate.shipping;
+        const discount=q.estimate.discount;
+        const note=q.needsQuote?t("Có mẫu cần shop báo giá","Some items need a quote"):isEnglish?"Shipping quoted by the shop":
+          [q.subtotal,shipping?"+ Ship "+money(shipping):"Miễn phí ship",discount?"− "+money(discount):""].filter(Boolean).join(" · ");
+        previewOffer.innerHTML=`<div><span>${label}</span><strong>${q.final}</strong></div><small>${note}</small>`;
       }
       stepState("qty",selected.get(active)||0,more?0:1,99);
       drafts.set(p.id,{touched,active,multiple:more,entries:[...selected],lines:items,mix:mix.slice()});
@@ -549,6 +552,12 @@ const purchaseUI = (() => {
       if(selected.has(customId)&&!validMix(mix)){pick(customId);warn.textContent=t("Chọn đủ 100 sợi để tạo bó mix.","Select exactly 100 stems.");return;}
       if(!items.length){warn.textContent=t("Hãy chọn ít nhất một mẫu.","Select at least one option.");return;}
       loadCart();
+      if(mode==="bill"){
+        const order=action==="cart"?mergeStems(cart,items):items;
+        if(!order){refresh();return}
+        showBillImage(priceOrder(order),find('[data-confirm="bill"]'));
+        return;
+      }
       if(mode==="cart"){
         const merged=mergeStems(cart,items);
         if(!merged){warn.textContent=t("Tối đa 99 sản phẩm mỗi mẫu trong giỏ.","Maximum 99 per option in the cart.");return;}
@@ -561,7 +570,7 @@ const purchaseUI = (() => {
       if(mode==="buy")orderReview(items);
       else{
         drafts.delete(p.id);
-        notify(t("Đã thêm "+totalQty(items)+" sản phẩm vào giỏ","Added to cart"));
+        notify(t("Đã thêm "+totalQty(items)+" sản phẩm","Added to cart"),true);
       }
     }
     d.addEventListener("click",e=>{
@@ -613,11 +622,45 @@ const purchaseUI = (() => {
     }
   }
 
+  function pendingCode(d){
+    return !isEnglish&&/^[A-Z0-9_-]{3,32}$/.test(d.dataset.voucher||"")?d.dataset.voucher:"";
+  }
+  // The picker, cart, text message and PNG use the same quote.
+  function priceOrder(lines,requested=""){
+    const count=totalQty(lines),stemCount=bundleCount(lines);
+    if(appliedCoupon?.expiresAt&&Date.now()>=appliedCoupon.expiresAt)appliedCoupon=null;
+    const coupon=isEnglish?null:appliedCoupon;
+    const pending=coupon?"":requested;
+    let total=0,totalCents=0,needsQuote=false;
+    const list=lines.map((line,i)=>{
+      const p=byId[line.id],price=linePrice(line,stemCount),src=photo(p,line);
+      const spec=nameOf(p,line)+recipe(line),sku=p.variants?.[line.color]?.[line.variant]?.sku;
+      if(!price)needsQuote=true;
+      else {total+=price*line.qty;totalCents+=priceInCents(price)*line.qty;}
+
+      return {line,p,price,src,spec,sku,i};
+    });
+    const estimate=domesticOffer(total,count,coupon,stemCount);
+    const subtotal=needsQuote&&!total?t("Hỏi giá","Ask shop"):isEnglish?currencyFormatter.format(totalCents/100):money(total);
+    const final=needsQuote?t("Chờ báo giá","Ask shop"):isEnglish?subtotal:money(estimate.total);
+    const message=[needsQuote?t("Chào Quỳnh Thỏ, mình muốn hỏi giá các mẫu sau","Hi Quỳnh Thỏ, could you quote these items?"):t("Chào Quỳnh Thỏ, mình muốn đặt:","Hi Quỳnh Thỏ, I'd like to order:"),
+      ...list.map(({p,line,spec,sku})=>"- "+p.name+" ("+spec+(sku?" · SKU "+sku:"")+") × "+line.qty),
+      ...(needsQuote&&!total?[]:isEnglish?["Subtotal: "+subtotal+(needsQuote?" (priced items only)":"")]:domesticSummary(total,count,needsQuote,coupon,stemCount)),
+      ...(pending?["Nhờ shop kiểm tra mã "+pending]:[]),
+      t("Shop xác nhận đơn giúp mình nhé.","Please confirm availability and shipping.")].join("\n");
+    return {lines,total,totalCents,count,stemCount,needsQuote,list,estimate,subtotal,final,message,coupon,pending};
+  }
+  function billButton(attrs=""){
+    return `<button type="button" class="qt-create-bill" ${attrs}>${ico("bill")}${t("Tạo ảnh bill","Create bill image")}</button>`;
+  }
+  const lineKey=l=>JSON.stringify([l.id,l.color,l.variant,l.mix]);
   let activeReview;
   function orderReview(direct){
     if(!direct)loadCart();
-    const lines=direct||cart, stemCount=bundleCount(lines),count=totalQty(lines);
     const d=activeReview?.open?activeReview:chooserDialog();
+    const omitted=d.omitted??=new Set();
+    const allLines=direct||cart,lines=allLines.filter(l=>!omitted.has(lineKey(l)));
+    const stemCount=bundleCount(lines),count=totalQty(lines);
     if(d!==activeReview){
       const sync=()=>{if(d.open)orderReview(direct)};
       window.addEventListener("offer-policy-change",sync);
@@ -629,66 +672,71 @@ const purchaseUI = (() => {
     }
     activeReview=d;
     const caption=direct?t("Xác nhận đơn hàng","Review order"):t("Giỏ hàng","Cart");
-    const head=`<div class="qt-review-head"><h2 id="qt-sheet-name">${caption}${count?' ('+count+')':''}</h2>${button("close",closeLabel(),"data-dismiss")}</div>`;
+    const head=`<div class="qt-review-head"><h2 id="qt-sheet-name">${caption}${allLines.length?' ('+totalQty(allLines)+')':''}</h2>${button("close",closeLabel(),"data-dismiss")}</div>`;
     d.classList.add("qt-review");
-    if(!lines.length){
+    if(!allLines.length){
       d.innerHTML=head+`<div class="qt-empty">${ico("cart")}<b>${t("Giỏ hàng đang trống","Your cart is empty")}</b><a href="./#catalog">${t("Xem sản phẩm","Shop products")}</a></div>`;
       if(!d.open)d.showModal();return;
     }
-    if(appliedCoupon?.expiresAt&&Date.now()>=appliedCoupon.expiresAt)appliedCoupon=null;
-    const coupon=isEnglish?null:appliedCoupon;
-    const pending=(!coupon&&!isEnglish&&/^[A-Z0-9_-]{3,32}$/.test(d.dataset.voucher||""))?d.dataset.voucher:"";
-    let total=0,totalCents=0,needsQuote=false;
-    const list=lines.map((line,i)=>{
-      const p=byId[line.id],price=linePrice(line,stemCount),src=photo(p,line);
-      const spec=nameOf(p,line)+recipe(line),sku=p.variants?.[line.color]?.[line.variant]?.sku;
-      if(!price)needsQuote=true;
-      else {total+=price*line.qty;totalCents+=priceInCents(price)*line.qty;}
-      billPicture(src);
-      return {line,p,price,src,spec,sku,i};
+    const order=priceOrder(lines,pendingCode(d));
+    const {total,totalCents,needsQuote,list,estimate,subtotal,final,message,coupon,pending}=order;
+    const display=allLines.map((line,i)=>{
+      const p=byId[line.id],selected=!omitted.has(lineKey(line));
+      return {line,p,selected,i,src:photo(p,line),spec:nameOf(p,line)+recipe(line),price:linePrice(line,selected?stemCount:0)};
     });
-    const estimate=domesticOffer(total,count,coupon,stemCount);
-    const subtotal=needsQuote&&!total?t("Hỏi giá","Ask shop"):isEnglish?currencyFormatter.format(totalCents/100):money(total);
-    const final=needsQuote?t("Chờ báo giá","Ask shop"):isEnglish?subtotal:money(estimate.total);
-    const message=[needsQuote?t("Chào Quỳnh Thỏ, mình muốn hỏi giá các mẫu sau","Hi Quỳnh Thỏ, could you quote these items?"):t("Chào Quỳnh Thỏ, mình muốn đặt:","Hi Quỳnh Thỏ, I'd like to order:"),
-      ...list.map(({p,line,spec,sku})=>"- "+p.name+" ("+spec+(sku?" · SKU "+sku:"")+") × "+line.qty),
-      ...(needsQuote&&!total?[]:isEnglish?["Subtotal: "+subtotal+(needsQuote?" (priced items only)":"")]:domesticSummary(total,count,needsQuote,coupon,stemCount)),
-      ...(pending?["Nhờ shop kiểm tra mã "+pending]:[]),
-      t("Shop xác nhận đơn giúp mình nhé.","Please confirm availability and shipping.")].join("\n");
-    const rows=list.map(({line,p,price,src,spec,sku,i})=>`<article class="qt-order-row">
+    const rows=display.map(({line,p,price,src,spec,i,selected})=>`<article class="qt-order-row ${direct?"":"qt-pick-row"} ${selected?"":"qt-skipped"}">
+      ${direct?"":`<input type="checkbox" aria-label="${t("Chọn","Select")} ${p.name} · ${spec}" data-tick="${i}" ${selected?"checked":""}>`}
       <button data-zoom-src="${src}" aria-label="${nameOf(p,line)}"><img src="${src}" alt=""></button>
       <div><a href="${productLink(p.id)}">${p.name}</a><span>${spec}</span>
-        <div class="qt-row"><b>${pretty(price)}</b><div class="qt-step"><button data-q="${i}" data-inc="-1" aria-label="${t('Giảm số lượng','Decrease quantity')}" ${direct&&line.qty===1?'disabled':''}>−</button><span>${line.qty}</span><button data-q="${i}" data-inc="1" aria-label="${t('Tăng số lượng','Increase quantity')}" ${line.qty>=99?'disabled':''}>+</button></div></div>
+        <div class="qt-row"><b>${pretty(price)}</b><div class="qt-step"><button data-item="${i}" data-inc="-1" aria-label="${t('Giảm số lượng','Decrease quantity')}" ${direct&&line.qty===1?'disabled':''}>−</button><span>${line.qty}</span><button data-item="${i}" data-inc="1" aria-label="${t('Tăng số lượng','Increase quantity')}" ${line.qty>=99?'disabled':''}>+</button></div></div>
       </div></article>`).join("");
     const currentScroll=d.querySelector(".qt-scroll")?.scrollTop||0;
     d.innerHTML=head+`<div class="qt-scroll">
+      ${direct?"":`<label class="qt-tick-all"><input type="checkbox" data-all ${lines.length===allLines.length?"checked":""}>${t("Chọn tất cả","Select all")}<small>${t("Đã chọn ","Selected ")}${count}/${totalQty(allLines)}</small></label>`}
       <div class="qt-order-list">${rows}</div>
-      ${direct?"":nextBenefit(lines,count,stemCount,coupon,needsQuote)}
+      ${lines.length?nextBenefit(lines,count,stemCount,coupon,needsQuote):""}
       ${stemCount?`<div class="qt-rate">${stemCount>=10?t(stemCount+" bó × 17.000đ · Giảm thêm 10% · Miễn ship SPX",stemCount+" wholesale bundles"):t("Thêm "+(10-stemCount)+" bó kẽm nhung để có giá sỉ",(10-stemCount)+" more bundles for wholesale")}</div>`:""}
-      <div class="qt-receipt">
+      <div class="qt-receipt" ${lines.length?"":"hidden"}>
         <div class="qt-row"><span>${needsQuote&&total?t("Mẫu đã có giá","Priced items"):t("Tiền hàng","Subtotal")}</span><b>${subtotal}</b></div>
         <div class="qt-row"><span>${t("Vận chuyển SPX","Shipping")}</span><b>${isEnglish?"Ask shop":estimate.shipping?money(estimate.shipping):"Miễn phí"}</b></div>
         ${!isEnglish&&estimate.discount?`<div class="qt-row qt-discount"><span>Giảm giá</span><b>−${money(estimate.discount)}</b></div>`:""}
         ${!isEnglish&&!needsQuote&&estimate.savings?`<div class="qt-rate">Bạn tiết kiệm ${money(estimate.savings)} ${!estimate.shipping&&offerPolicy.shipping?"<small>(gồm phí ship)</small>":""}</div>`:""}
         ${isEnglish?shippingQuote():`<details class="qt-code" ${coupon||pending?"open":""}><summary>Mã giảm giá ${coupon?.code||pending}</summary><form id="coupon-form"><input placeholder="Nhập mã" aria-label="Mã giảm giá" maxlength="32" pattern="[A-Za-z0-9_\\-]{3,32}" required><button>Áp dụng</button>${coupon||pending?'<button type="button" data-remove-code>Bỏ mã</button>':""}</form><small role="status">${pending?"Chưa kết nối được với shop. Mã sẽ được gửi kèm đơn để shop xác nhận.":coupon?"Giảm "+coupon.percent+"% · Áp dụng mức giảm cao hơn giữa mã và ưu đãi số lượng.":""}</small></details>`}
         ${!direct&&!isEnglish?`<details class="qt-code"><summary>Gợi ý mua thêm và ưu đãi</summary>${offerProgress(count)}</details>`:""}
-        <div class="qt-order-tools"><button id="view-cart-bill">${ico("list")} ${t("Xem ảnh bill","Order image")}</button></div>
+        <div class="bio-backup">${copyNumber()}</div>
       </div>
-    </div><div class="qt-foot">
-      <div class="qt-row"><b>${t("Tổng thanh toán","Subtotal")}</b><strong class="qt-price">${final}</strong></div>
-      <textarea readonly hidden data-order-text></textarea>
-      <small role="status">${t("Chạm Zalo để sao chép đơn, rồi dán vào tin nhắn.","Tap WhatsApp to send your order for confirmation.")}</small>
-      ${contacts()}
-      <div class="bio-backup">${copyNumber()}<button data-copy-order>${t("Sao chép đơn","Copy order")}</button></div>
+    </div><div class="qt-foot qt-checkout">
+      <div class="qt-row" aria-live="polite"><b>${!count?t("Chọn sản phẩm để xem giá","Select items to see the price"):t("Tổng dự kiến","Subtotal")}</b><strong class="qt-price">${count?final:""}</strong></div>
+      <div ${count?"":"hidden"}>
+        ${billButton('id="view-cart-bill"')}
+        <textarea readonly hidden data-order-text></textarea>
+        <div class="qt-send">${contacts()}<button data-copy-order>${t("Sao chép đơn","Copy order")}</button></div>
+        <small role="status">${t("Chạm Zalo để sao chép đơn, rồi dán vào tin nhắn.","Use WhatsApp to confirm shipping with the shop.")}</small>
+      </div>
     </div>`;
     const find=q=>d.querySelector(q);
     bindContacts(d,()=>message);
     connectShippingQuote(d,()=>message);
-    d.querySelectorAll("[data-q]").forEach(btn=>btn.onclick=()=>{
-      const i=+btn.dataset.q,line=lines[i];
+    if(!direct){
+      const all=find("[data-all]");
+      all.indeterminate=lines.length>0&&lines.length<allLines.length;
+      all.onchange=()=>{
+        omitted.clear();
+        if(!all.checked)allLines.forEach(l=>omitted.add(lineKey(l)));
+        orderReview();
+      };
+      d.querySelectorAll("[data-tick]").forEach(input=>input.onchange=()=>{
+        const id=lineKey(allLines[+input.dataset.tick]);
+        if(input.checked)omitted.delete(id);else omitted.add(id);
+        orderReview();
+      });
+    }
+    d.querySelectorAll("[data-q],[data-item]").forEach(btn=>btn.onclick=()=>{
+      const line=btn.hasAttribute("data-item")?allLines[+btn.dataset.item]:lines[+btn.dataset.q];
       const n=line.qty+Number(btn.dataset.inc);
       if(n>99||n<0||direct&&n===0)return;
-      if(n===0)lines.splice(i,1);else line.qty=n;
+      omitted.delete(lineKey(line));
+      if(n===0)allLines.splice(allLines.indexOf(line),1);else line.qty=n;
       if(!direct)saveCart();
       orderReview(direct);
     });
@@ -731,7 +779,7 @@ const purchaseUI = (() => {
       try{await navigator.clipboard.writeText(message);find(".qt-foot small").textContent=t("Đã sao chép đơn. Mở Zalo và dán vào tin nhắn.","Order copied. Paste it in chat.");}
       catch{const field=find("[data-order-text]");field.hidden=false;field.value=message;field.select()}
     };
-    find("#view-cart-bill").onclick=()=>showBillImage({lines,total,totalCents,count,stemCount,needsQuote,message,coupon});
+    find("#view-cart-bill").onclick=e=>{if(count)showBillImage(order,e.currentTarget)};
     if(!d.open)d.showModal();
     find(".qt-scroll").scrollTop=currentScroll;
   }

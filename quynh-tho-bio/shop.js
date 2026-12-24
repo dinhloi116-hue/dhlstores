@@ -479,6 +479,7 @@ function render() {
           <a class="price" href="${href}">${query && matches.get(p.id)?.price ? money(matches.get(p.id).price) : p.prices ? (new Set(p.prices).size===1?"":isEnglish?"From ":"Từ ") + money(Math.min(...p.prices)) : p.listedPrice?(isEnglish?"From ":"Từ ")+money(p.listedPrice):translate("Hỏi giá")}</a>
           ${purchaseUI.quickAdd(p)}
         </div>
+        <button type="button" class="qt-fast-buy" data-buy-now="${p.id}">${p.prices?(isEnglish?"Buy now":"Mua ngay"):(isEnglish?"Ask shop":"Hỏi giá")}</button>
       </div>
     </article>`;
   };
@@ -492,12 +493,20 @@ function showDialog(title, body) {
   if (!modal.open) modal.showModal();
 }
 let toastTimer;
-function notify(message) {
+function notify(message,cartLink=false) {
   const toast = get("toast");
   toast.textContent = message;
+  toast.classList.toggle("qt-with-cart",cartLink);
+  if(cartLink){
+    const open=document.createElement("button");
+    open.type="button";
+    open.textContent=isEnglish?"View cart":"Xem giỏ";
+    open.onclick=()=>{toast.classList.remove("show");showCart()};
+    toast.append(open);
+  }
   toast.classList.add("show");
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => toast.classList.remove("show"), 2500);
+  toastTimer = setTimeout(() => toast.classList.remove("show"), cartLink?4300:2500);
 }
 const shareLabel=(vi,en)=>isEnglish?en:vi;
 function shareItem(p,choice){
@@ -630,9 +639,9 @@ function mergeStems(previous,lines){
   }
   return merged;
 }
-function showMultiSku(p){
+function showMultiSku(p,mode="cart"){
   const match=search.value.trim()?discover.results(search.value,priceLimit).find(h=>h.p===p)?.line:null;
-  purchaseUI.choose(p,"cart",match?.color,match?.variant);
+  purchaseUI.choose(p,mode,match?.color,match?.variant);
 }
 function riceKitPanel(product){
   const vi=["60 sợi kẽm nhung vàng","30 sợi kẽm nhung xanh","30 que kẽm thép xanh (30 cm)","1 cuộn băng xanh","1 cây keo nến","3 tag trang trí Tết"];
@@ -758,23 +767,21 @@ function billPicture(src){
   if(billPictures.size>32)billPictures.delete(billPictures.keys().next().value);
   return pending;
 }
-function showBillImage(order){
-  const button=get("view-cart-bill");
-  if(!button)return;
+function showBillImage(order,button){
+  if(!button||!order.count||button.disabled)return;
   const dialog=document.createElement("dialog");
   dialog.className="order-image-dialog";
-  dialog.innerHTML='<header class="order-image-head"><h2>'+ (isEnglish?"Order image":"Xem trước ảnh bill")+'</h2><button type="button" class="secondary">×</button></header><div class="bill-preview" aria-live="polite"></div>';
+  dialog.innerHTML='<header class="order-image-head"><h2>'+ (isEnglish?"Order image":"Xem trước ảnh bill")+'</h2><button type="button" aria-label="'+(isEnglish?"Close":"Đóng ảnh bill")+'" class="secondary">×</button></header><div class="bill-preview" aria-live="polite"></div>';
   document.body.append(dialog);
   const preview=dialog.querySelector(".bill-preview");
   dialog.querySelector("button").onclick=()=>dialog.close();
   let imageUrl;
   dialog.addEventListener("close",()=>{if(imageUrl)URL.revokeObjectURL(imageUrl);dialog.remove();button.disabled=false;},{once:true});
   dialog.showModal();
-  const rows=order.lines.map(line=>{
-    const p=byId[line.id],variant=p.variants?.[line.color]?.[line.variant];
-    const price=linePrice(line,order.stemCount);
-    return {image:skuPhoto(p,line.color,line.variant),name:p.name,spec:translate(line.color)+recipe(line)+(p.prices?" · "+translate(formatsFor(p)[line.variant]):""),sku:variant?.sku??"",qty:line.qty,amount:price?money(price,line.qty):translate("Hỏi giá")};
-  });
+  const rows=order.list.map(({line,p,price,src,spec,sku})=>({
+    image:src,name:p.name,spec,sku:sku||"",qty:line.qty,unit:price?money(price):"",
+    amount:price?money(price,line.qty):(isEnglish?"Ask shop":"Hỏi giá")
+  }));
   preview.hidden=false;
   preview.innerHTML='<p class="bill-loading"><span class="bill-spinner" aria-hidden="true"></span>'+ (isEnglish?"Creating order image…":"Đang tạo ảnh bill…")+'</p>';
   button.disabled=true;
@@ -791,24 +798,30 @@ function showBillImage(order){
         if(line)lines.push(line);return lines;
       }
       const layout=rows.map(r=>({...r,names:wrap(r.name,contentWidth-photoSize-35,24,700),specs:wrap(r.spec,contentWidth-photoSize-35,21),codes:r.sku?wrap("SKU: "+r.sku,contentWidth-photoSize-35,17):[]}));
-      const offer=isEnglish?null:domesticOffer(order.total,order.count,order.coupon,order.stemCount);
+      const offer=order.estimate;
       const totals=isEnglish?[
         [isEnglish?"Subtotal":"Tiền hàng",order.needsQuote&&!order.total?"Ask shop":currencyFormatter.format(order.totalCents/100)],
         ["Shipping","Ask shop"]
       ]:[
-        ["Tiền hàng",order.needsQuote&&!order.total?"Hỏi giá":money(order.total)],
+        [order.needsQuote&&order.total?"Mẫu đã có giá":"Tiền hàng",order.subtotal],
         ["Phí ship SPX",offer.shipping?money(offer.shipping):"Miễn phí"],
-        ["Giảm giá",order.needsQuote?"Chờ xác nhận":money(offer.discount)]
+        ["Giảm giá",order.needsQuote?"Chờ xác nhận":(offer.discount?"− ":"")+money(offer.discount)]
       ];
+      if(order.coupon)totals.push(["Mã đã nhập",order.coupon.code+" · "+order.coupon.percent+"%"]);
+      if(order.pending)totals.push(["Mã chờ kiểm tra",order.pending]);
+      if(!isEnglish&&offer.savings&&!order.needsQuote)totals.push(["Tiết kiệm cả đơn",money(offer.savings)]);
       if(!isEnglish&&order.stemCount>=10)totals.unshift(["Giá sỉ kẽm nhung",order.stemCount+" × "+money(17000)]);
       const finalLabel=order.needsQuote?(isEnglish?"Total pending quote":"Tổng đơn chờ báo giá"):(isEnglish?"Subtotal (excl. shipping)":"Tổng thanh toán dự kiến");
-      const finalValue=order.needsQuote?"":isEnglish?currencyFormatter.format(order.totalCents/100):money(offer.total);
+      const finalValue=order.needsQuote?"":order.final;
       const headerHeight=185,rowHeights=layout.map(r=>Math.max(145,28*r.names.length+25*r.specs.length+21*r.codes.length+63));
-      canvas.width=width;canvas.height=Math.max(960,headerHeight+rowHeights.reduce((a,b)=>a+b,0)+totals.length*48+230);
-      ctx.fillStyle="#fffaf4";ctx.fillRect(0,0,width,canvas.height);
+      const fullHeight=headerHeight+rowHeights.reduce((a,b)=>a+b,0)+totals.length*48+230;
+      const scale=Math.min(1,15000/fullHeight);
+      canvas.width=Math.ceil(width*scale);canvas.height=Math.ceil(fullHeight*scale);
+      ctx.scale(scale,scale);
+      ctx.fillStyle="#fffaf4";ctx.fillRect(0,0,width,fullHeight);
       ctx.fillStyle="#254c39";ctx.fillRect(0,0,width,165);
       function text(value,x,y,size,color="#26332b",weight=400,align="left"){
-        font(size,weight);ctx.fillStyle=color;ctx.textAlign=align;ctx.fillText(String(value),x,y);
+        font(size,weight);ctx.fillStyle=color;ctx.textAlign=align;ctx.fillText(String(value),x,y,align==="right"&&size===26?414:align==="left"&&x===textX?contentWidth-photoSize-35:contentWidth);
       }
       text("QUỲNH THỎ HANDMADE",width/2,63,38,"#fff6e7",700,"center");
       text(isEnglish?"ORDER ESTIMATE":"PHIẾU ĐẶT HÀNG DỰ KIẾN",width/2,111,28,"#fff6e7",700,"center");
@@ -822,10 +835,10 @@ function showBillImage(order){
         r.names.forEach(line=>{text(line,textX,lineY,24,"#25332b",700);lineY+=28;});
         r.specs.forEach(line=>{text(line,textX,lineY,21);lineY+=25;});
         r.codes.forEach(line=>{text(line,textX,lineY,17,"#6c6257");lineY+=21;});
-        text((isEnglish?"Qty: ":"SL: ")+r.qty,textX,lineY+13,23,"#285740",700);
+        text(r.unit?r.qty+" × "+r.unit:(isEnglish?"Qty: ":"SL: ")+r.qty,textX,lineY+13,22,"#285740",700);
         text(r.amount,width-pad-9,lineY+13,25,"#9d3948",700,"right");y+=rowHeights[index];
       });
-      y=Math.max(y,canvas.height-totals.length*48-230);
+      y=Math.max(y,fullHeight-totals.length*48-230);
       totals.forEach(([label,value])=>{text(label,pad,y+35,26);text(value,width-pad,y+35,26,"#26332b",700,"right");y+=48;});
       ctx.fillStyle="#25543e";ctx.fillRect(pad,y+12,contentWidth,110);
       text(finalLabel,pad+18,y+53,25,"#fff",700);
@@ -836,33 +849,45 @@ function showBillImage(order){
         if(!dialog.open||!preview.isConnected)return;
         if(!blob){preview.textContent=isEnglish?"Could not create image.":"Chưa tạo được ảnh bill.";return;}
         const url=imageUrl=URL.createObjectURL(blob);
-        preview.innerHTML=`<img class="bill-image" alt="${isEnglish?"Order estimate image":"Ảnh bill đặt hàng"}"><p class="muted" id="bill-feedback">${isEnglish?"Download the image, then attach it in WhatsApp.":"Tải ảnh bill, mở Zalo và gửi ảnh cho shop."}</p><div class="bill-actions"><a class="secondary bill-download" download="Quynh-Tho-Bill.png">${isEnglish?"Download image":"Tải ảnh"}</a>${isEnglish?`<a class="primary whatsapp-link" href="${whatsapp(order.message)}" target="_blank" rel="noopener noreferrer">Send via WhatsApp</a>`:'<a class="primary zalo-link" id="bill-send-zalo" href="https://zalo.me/0399865463">Gửi qua Zalo</a>'}</div>`;
-        preview.querySelector("img").src=url;preview.querySelector(".bill-download").href=url;
-        if(!isEnglish){
-          const file=new File([blob],"Quynh-Tho-Bill.png",{type:"image/png"});
-          const fallback=document.createElement("div");
-          fallback.className="bill-zalo-fallback";
-          fallback.innerHTML='<p><strong>Zalo: 0399 865 463</strong></p><div class="bill-actions"><button type="button" class="secondary" id="bill-share-image" hidden>Chia sẻ ảnh bill</button><button type="button" class="secondary" id="bill-copy-phone">Sao chép số +84</button></div><button type="button" class="secondary" id="bill-copy-order">Sao chép nội dung đơn</button><textarea id="bill-order-text" readonly hidden aria-label="Nội dung đơn hàng"></textarea>';
-          preview.append(fallback);
-          const feedback=preview.querySelector("#bill-feedback");
-          const field=fallback.querySelector("textarea");
-          function copyText(value){
-            if(navigator.clipboard?.writeText)return navigator.clipboard.writeText(value).then(()=>{feedback.textContent="Đã sao chép. Mở Zalo và dán vào chat.";}).catch(()=>{field.value=value;field.hidden=false;field.focus();field.select();});
-            field.value=value;field.hidden=false;field.focus();field.select();return Promise.resolve();
-          }
-          fallback.querySelector("#bill-copy-phone").onclick=()=>copyText("+84399865463");
-          fallback.querySelector("#bill-copy-order").onclick=()=>copyText(order.message);
-          const shareButton=fallback.querySelector("#bill-share-image");
-          if(navigator.canShare?.({files:[file]})){
-            shareButton.hidden=false;
-            shareButton.onclick=async()=>{
-              try{await navigator.share({files:[file],title:"Quỳnh Thỏ Handmade"});}
-              catch(error){if(error.name!=="AbortError")feedback.textContent="Hãy tải ảnh và mở Zalo để gửi cho shop.";}
-            };
-          }else{shareButton.remove();}
-
+        preview.innerHTML=`<div class="qt-bill-scroll"><img class="bill-image" alt="${isEnglish?"Order estimate image":"Ảnh bill đặt hàng"}"></div>
+          <div class="qt-bill-bottom">
+            <div class="qt-bill-total"><span>${isEnglish?"Subtotal":"Tổng dự kiến"}</span><strong>${order.final}</strong></div>
+            <div class="qt-bill-save">
+              <a class="bill-download" download="Quynh-Tho-Bill.png">${isEnglish?"Save image":"Tải ảnh bill"}</a>
+              <button type="button" id="bill-share-image" hidden>${isEnglish?"Share image":"Chia sẻ ảnh"}</button>
+              <a class="qt-bill-contact" target="_blank" rel="noopener noreferrer">${isEnglish?"WhatsApp":"Mở Zalo"}</a>
+            </div>
+            <p id="bill-feedback" role="status">${isEnglish?"Save and attach the image to your chat.":"Tải ảnh rồi gửi vào Zalo của shop để xác nhận đơn."}</p>
+            <div class="qt-bill-tools">
+              <button type="button" id="bill-copy-order">${isEnglish?"Copy order":"Sao chép đơn"}</button>
+              <button type="button" id="bill-copy-phone">${isEnglish?"Copy number":"Sao chép số"} · 0399 865 463</button>
+            </div>
+            <textarea id="bill-order-text" readonly hidden aria-label="${isEnglish?"Order text":"Nội dung đơn"}"></textarea>
+          </div>`;
+        const find=q=>preview.querySelector(q);
+        find("img").src=url;find(".bill-download").href=url;
+        find(".qt-bill-contact").href=isEnglish?whatsapp(order.message):"https://zalo.me/0399865463";
+        const feedback=find("#bill-feedback"),field=find("#bill-order-text");
+        async function copyText(value){
+          try{
+            await navigator.clipboard.writeText(value);
+            feedback.textContent=isEnglish?"Copied to clipboard.":"Đã sao chép. Bạn có thể dán vào tin nhắn.";
+          }catch{field.value=value;field.hidden=false;field.focus();field.select()}
         }
-        preview.querySelector(".bill-download").addEventListener("click",()=>{preview.querySelector("#bill-feedback").textContent=isEnglish?"Attach the downloaded image in WhatsApp.":"Ảnh đã được yêu cầu tải xuống. Bấm Gửi qua Zalo để mở chat.";});
+        find("#bill-copy-phone").onclick=()=>copyText("+84399865463");
+        find("#bill-copy-order").onclick=()=>copyText(order.message);
+        if(typeof File==="function"&&navigator.canShare&&navigator.share){
+          const file=new File([blob],"Quynh-Tho-Bill.png",{type:"image/png"});
+          const share=find("#bill-share-image");
+          if(navigator.canShare({files:[file]})){
+            share.hidden=false;
+            share.onclick=async()=>{
+              try{await navigator.share({files:[file],title:"Quỳnh Thỏ Handmade"})}
+              catch(error){if(error.name!=="AbortError")feedback.textContent=isEnglish?"Save the image to share it.":"Bạn có thể tải ảnh và mở Zalo để gửi cho shop."}
+            };
+          }
+        }
+        find(".bill-download").onclick=()=>{feedback.textContent=isEnglish?"Attach the image in WhatsApp.":"Nếu ảnh chưa được tải, hãy nhấn giữ ảnh để lưu."};
         button.disabled=false;
       },"image/png");
     }catch{preview.textContent=isEnglish?"Could not create image. Try again.":"Chưa tạo được ảnh bill. Hãy thử lại.";button.disabled=false;}
@@ -873,6 +898,7 @@ document.addEventListener("click", event => {
   const control = event.target.closest("button");
   if (!control) return;
   if ("cart" in control.dataset) showCart();
+  if(control.dataset.buyNow&&byId[control.dataset.buyNow])showMultiSku(byId[control.dataset.buyNow],"buy");
   if(control.dataset.quickAdd && byId[control.dataset.quickAdd]) showMultiSku(byId[control.dataset.quickAdd]);
   if ("close" in control.dataset) modal.close();
   if (control.dataset.category !== undefined) {
@@ -962,3 +988,57 @@ function refreshCatalogView(){
 }
 document.addEventListener("bio-catalog",refreshCatalogView);
 bioCatalog.ready();
+
+// Retrieve a customer's existing selections from the retired storefront.
+// Never trust URL-supplied prices, quantities, labels or discount data.
+function restoreStorefront(){
+  const marker="#qt-restore=";
+  if(!location.hash.startsWith(marker))return;
+  let bag,ids,hash;
+  try{[bag,ids,hash]=JSON.parse(decodeURIComponent(location.hash.slice(marker.length)))}catch{}
+  const safeHash=typeof hash==="string"&&/^#[a-zA-Z0-9_-]+$/.test(hash)?hash:"";
+  history.replaceState(history.state,"",location.pathname+location.search+safeHash);
+  if(!Array.isArray(bag)||!Array.isArray(ids)||bag.length>400)return;
+  const rows=[];
+  for(const row of bag){
+    if(!Array.isArray(row))continue;
+    const [id,color,variant,qty,mix]=row;
+    const p=typeof id==="string"&&Object.prototype.hasOwnProperty.call(byId,id)&&byId[id];
+    if(!p||!p.colors.includes(color)||!Number.isInteger(variant)||variant<0||
+       variant>=(p.prices?formatsFor(p).length:1)||!Number.isInteger(qty)||qty<1||qty>99)continue;
+    const custom=id===stemId&&color===customColor;
+    if(custom&&!validMix(mix))continue;
+    rows.push({id,color,variant,qty,...(custom?{mix}:{})});
+  }
+  const saved=ids.filter(id=>typeof id==="string"&&Object.prototype.hasOwnProperty.call(byId,id));
+  if(!rows.length&&!saved.length)return;
+  const key="qt-previous-shop-v1", signature=JSON.stringify([rows,saved]);
+  if(bioCatalog.read(key)===signature)return;
+  const vi=!isEnglish;
+  const box=document.createElement("aside");
+  box.className="qt-restore";
+  box.innerHTML=`<strong>${vi?"Bạn có lựa chọn đã lưu ở web cũ":"Saved on the previous site"}</strong>
+    <span>${rows.reduce((n,r)=>n+r.qty,0)} ${vi?"sản phẩm trong giỏ":"items in cart"} · ${saved.length} ${vi?"yêu thích":"favorites"}</span>
+    <button type="button">${vi?"Gộp vào link bio":"Merge here"}</button>
+    <button type="button">${vi?"Bỏ qua":"Skip"}</button>`;
+  const done=()=>{bioCatalog.write(key,signature);box.remove()};
+  box.querySelector("button").onclick=()=>{
+    loadCart();
+    for(const row of rows){
+      const found=cart.find(l=>l.id===row.id&&l.color===row.color&&l.variant===row.variant&&JSON.stringify(l.mix)===JSON.stringify(row.mix));
+      if(found)found.qty=Math.max(found.qty,row.qty);else cart.push(row);
+    }
+    saveCart();
+    for(const id of saved)favorites.add(id);
+    bioCatalog.write("qt-favorites",[...favorites]);
+    done();
+    if(productId===null)render();
+    for(const btn of document.querySelectorAll("[data-favorite]")){
+      if(favorites.has(btn.dataset.favorite)){btn.setAttribute("aria-pressed","true");btn.textContent="♥"}
+    }
+    if(rows.length)showCart();else notify(vi?"Đã gộp mục yêu thích":"Favorites merged");
+  };
+  box.querySelector("button:last-child").onclick=done;
+  document.body.append(box);
+}
+restoreStorefront();
