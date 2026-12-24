@@ -12,7 +12,7 @@ export function ProductSku({ product, lang, compact = false }: {
   compact?: boolean;
 }) {
   const sku = publicProductSku(product);
-  return <p data-product-sku={sku || undefined} className={`min-w-0 break-all font-medium text-slate-600 ${compact ? "text-[11px] leading-snug" : "mt-2 text-xs sm:text-sm"}`}>
-    {sku ? <><span className="font-semibold">SKU: </span>{sku}</> : lang === "vi" ? "SKU đang cập nhật" : "SKU being updated"}
+  return <p data-product-sku={sku || undefined} className={`min-w-0 break-all font-medium text-slate-600 ${compact ? "text-xs leading-snug" : "mt-2 text-xs sm:text-sm"}`}>
+    {sku ? <><span className="font-semibold">{lang === "vi" ? "SKU sản phẩm" : "Product SKU"}: </span>{sku}</> : lang === "vi" ? "SKU đang cập nhật" : "SKU being updated"}
   </p>;
 }
