@@ -318,7 +318,7 @@ function connectShippingQuote(scope, orderDetails) {
 const get = id => document.getElementById(id);
 const grid = get("grid");
 const page = new URLSearchParams(location.search);
-const pathId=bioCatalog.main?Object.keys(productSeo).find(id=>productSeo[id].path?.replace(/\.html$/,"")===location.pathname.replace(/\.html$/,"")):null;
+const pathId=Object.keys(productSeo).find(id=>productSeo[id].path?.replace(/\.html$/,"")===location.pathname.replace(/\.html$/,""));
 const productKey=bioCatalog.resolve(document.body.dataset.productId ?? pathId ?? page.get("san-pham") ?? page.get("product"));
 const productId=Object.prototype.hasOwnProperty.call(byId,productKey)?productKey:null;
 const productPage = get("product-page");
@@ -375,26 +375,6 @@ document.addEventListener("click", event => {
     document.querySelectorAll('[data-share-favorite="'+id+'"]').forEach(el=>el.hidden=!favorites.has(id));
   }
 });
-function trackEvent(event,id) {
-  if(!bioCatalog.main)return;
-  const body = JSON.stringify({event,product:id && Object.prototype.hasOwnProperty.call(byId,id) ? id : "home",visitor:window.qtDailyVisitor?.()});
-  fetch("/api/events",{method:"POST",headers:{"Content-Type":"application/json"},body,keepalive:true}).catch(()=>{});
-}
-if (bioCatalog.main && productId && Object.prototype.hasOwnProperty.call(byId,productId)) {
-  let counted = false;
-  try { counted = sessionStorage.getItem("qt-view-"+productId) === "yes"; } catch {}
-  if (!counted) {
-    trackEvent("view",productId);
-    try { sessionStorage.setItem("qt-view-"+productId,"yes"); } catch {}
-  }
-}
-document.addEventListener("click", event => {
-  const link = event.target.closest("a[href]");
-  if (!link) return;
-  const url = new URL(link.href,location.origin);
-  const channel = url.hostname === "zalo.me" ? "zalo" : url.hostname === "wa.me" || url.protocol === "whatsapp:" ? "whatsapp" : "";
-  if (channel) trackEvent(channel,link.dataset.cardZalo??link.dataset.cardContact??productId);
-}, true);
 let cart = [];
 function loadCart() {
   try {
@@ -466,9 +446,6 @@ function renderPopular() {
   section.className="popular-section";
   section.innerHTML=`<h2>${isEnglish?"New arrivals":"Sản phẩm mới"}</h2><div class="grid" id="new-product-grid"></div>`;
   get("catalog").before(section);
-  if(bioCatalog.main)fetch("/api/popular").then(r=>r.ok?r.json():null).then(ids=>{
-    if(Array.isArray(ids)){viewRank=new Map(ids.map((id,i)=>[id,i])); render()}
-  }).catch(()=>{});
   section.querySelector("h2").insertAdjacentHTML("beforeend",'<a href="#catalog">'+(isEnglish?"All products":"Tất cả sản phẩm")+' <span>›</span></a>');
   render();
 }
@@ -670,7 +647,7 @@ function englishDetails(product,details){
 }
 function showProduct(p){purchaseUI.purchasePage(p)}
 let appliedCoupon = null;
-let offerPolicy = {shipping:25000,freeFrom:2,discountFrom:3,discountPercent:10};
+let offerPolicy = (!isEnglish&&bioCatalog.policy()) || {shipping:25000,freeFrom:2,discountFrom:3,discountPercent:10};
 function offerActive(now=Date.now()) {
   return (!offerPolicy.startAt || now>=Date.parse(offerPolicy.startAt+"+07:00")) &&
     (!offerPolicy.endAt || now<Date.parse(offerPolicy.endAt+"+07:00"));
@@ -732,16 +709,9 @@ function refreshOfferBanner() {
     discount.hidden = !offerActive() || !offerPolicy.discountPercent;
   });
 }
-async function loadOfferPolicy() {
+function loadOfferPolicy() {
   if(isEnglish)return;
-  let next=bioCatalog.policy();
-  if(bioCatalog.main){
-    try{
-      const r=await fetch("/api/promotions",{cache:"no-store"});
-      if(!r.ok)return;
-      next=bioCatalog.policy(await r.json());
-    }catch{return}
-  }
+  const next=bioCatalog.policy();
   if(!next||JSON.stringify(offerPolicy)===JSON.stringify(next))return;
   offerPolicy=next;
   refreshOfferBanner();
@@ -752,6 +722,10 @@ if(!isEnglish)refreshOfferBanner();
 let previouslyActive = offerActive();
 setInterval(() => {
   refreshCountdown();
+  if(appliedCoupon?.expiresAt&&Date.now()>=appliedCoupon.expiresAt){
+    appliedCoupon=null;
+    window.dispatchEvent(new Event("offer-policy-change"));
+  }
   const active = offerActive();
   if (isEnglish || active === previouslyActive) return;
   previouslyActive = active;
@@ -976,14 +950,14 @@ renderRecentlyViewed();
 discover.init();
 
 function refreshCatalogView(){
+  loadOfferPolicy();
   const sheet=document.querySelector(".qt-sheet[open]");
   if(sheet){sheet.addEventListener("close",refreshCatalogView,{once:true});return}
-  loadOfferPolicy();
   bioCatalog.apply(products);
   if(productId!==null){document.dispatchEvent(new Event("shop-prices-ready"));return}
   viewRank=bioCatalog.ranking();
   for(const p of products)byId[p.id]=p;
-  if(productKey&&Object.prototype.hasOwnProperty.call(byId,productKey)&&bioCatalog.read("qt_bio_shop_26")?.data){location.replace(productLink(productKey));return}
+  if(productKey&&Object.prototype.hasOwnProperty.call(byId,productKey)&&bioCatalog.known[productKey]){location.replace(productLink(productKey));return}
   render();
 }
 document.addEventListener("bio-catalog",refreshCatalogView);

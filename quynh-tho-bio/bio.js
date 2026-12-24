@@ -67,7 +67,6 @@
    const chan={"zalo.me":"zalo","wa.me":"whatsapp","s.shopee.vn":"shopee"}[a.hostname]||
      (a.origin===location.origin&&(a.closest(".grid,.recent-grid,.qt-order-row")||a.hash==="#catalog")?"web":null);
    if(!chan)return;
-   if(bioCatalog.main&&(chan==="web"||chan==="shopee"))trackEvent(chan,"home");
    window.bioV20Record?.("bio_channel_click",{channel:chan});
    window.bioDailyRecord?.("bio_channel_click",{channel:chan});
    if(!["zalo","whatsapp"].includes(chan)||a.closest(".bio-help"))return;
@@ -76,10 +75,9 @@
  },true);
  if(page.get("contact")==="zalo")help();
  document.addEventListener("error",event=>{
-   const img=event.target;if(img.tagName!=="IMG"||!img.src.startsWith("https://quynh-tho-handmade."))return;
+   const img=event.target;if(img.tagName!=="IMG"||!img.src.startsWith(location.origin+"/assets/")||img.src.endsWith("/assets/brand.webp"))return;
    img.src="/assets/brand.webp";
  },true);
- if(bioCatalog.main)return;
  // Existing anonymous visitor counter, with a daily rotating ID.
 const V20_TEST_KEY='qt_bio_v20_diagnostic_enabled',V20_LOG_KEY='qt_bio_v20_diagnostic_counts';
 function v20MetricKey(name,params){if(name==='bio_channel_click'&&['web','shopee','zalo','whatsapp'].includes(params.channel))return 'click.'+params.channel;if(['bio_zalo_handoff_attempt','bio_zalo_page_hidden','bio_zalo_still_visible'].includes(name)&&['app','chrome','https','web'].includes(params.method)){const group=name==='bio_zalo_handoff_attempt'?'attempt':name==='bio_zalo_page_hidden'?'hidden':'visible';const platform=['android','ios','other'].includes(params.platform)?params.platform:'other';return group+'.'+params.method+'.'+platform}if(name==='bio_zalo_copy'&&['phone','url'].includes(params.kind))return 'copy.'+params.kind;return null}

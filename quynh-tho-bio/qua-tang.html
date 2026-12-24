@@ -59,7 +59,7 @@ body.gift-focus .gift-discovery select,body.gift-focus .gift-discovery textarea{
 
 const BIO_URL=location.origin;
 const publicStore='https://quynh-tho-bio.onrender.com';
-const mainShop=document.documentElement.dataset.store==='web';
+
 const dict={vi:{desc:'Hoa kẽm nhung · Quà tặng handmade',tag:'Trao yêu thương qua từng món quà ♡',holiday:'Mùa Noel thêm ấm áp cùng những món quà nhỏ',shopee:'Shopee (Miễn ship)',shopeeSub:'Mua sắm và săn ưu đãi',web:'Cửa hàng Quỳnh Thỏ',webSub:'Xem toàn bộ mẫu và giá bán',copy:'Sao chép',done:'Đã sao chép',copied:'Đã sao chép',manual:'Nhấn giữ số bên dưới để sao chép.',help:'Không mở được ứng dụng? Sao chép số điện thoại và tìm kiếm trực tiếp trong Zalo hoặc WhatsApp.',shipping:'Ưu đãi miễn ship theo điều kiện của Shopee.',snowOff:'❄ Tắt tuyết rơi',snowOn:'❄ Bật tuyết rơi',share:'↗ Chia sẻ cửa hàng',qr:'▦ Mã QR',qrTitle:'Quét mã để mở cửa hàng',save:'Lưu mã QR',close:'Đóng',shareCopied:'Đã sao chép Link Bio',shareManual:'Nhấn giữ liên kết để sao chép.',privacy:'Cho phép thống kê truy cập tùy chọn?',allow:'Cho phép',deny:'Không',reset:'Tùy chọn thống kê'},en:{desc:'Chenille flowers · Handmade gifts',tag:'Made with love, one gift at a time ♡',holiday:'Make Christmas warmer with little handmade gifts',shopee:'Shopee (Free shipping offers)',shopeeSub:'Shop and discover offers',web:'Website (Great prices)',webSub:'Explore all designs and prices',copy:'Copy',done:'Copied',copied:'Copied',manual:'Press and hold the number to copy.',help:'Cannot open the app? Copy the number and search in Zalo or WhatsApp.',shipping:'Shopee free shipping offers are subject to eligibility.',snowOff:'❄ Turn snow off',snowOn:'❄ Turn snow on',share:'↗ Share Link Bio',qr:'▦ QR code',qrTitle:'Scan to open Link Bio',save:'Save QR code',close:'Close',shareCopied:'Link Bio copied',shareManual:'Press and hold the link to copy.',privacy:'Allow optional visit analytics?',allow:'Allow',deny:'No',reset:'Analytics preferences'}};
 function getPref(k){try{return localStorage.getItem(k)}catch{return null}}function savePref(k,v){try{localStorage.setItem(k,v)}catch{}}
 let lang=new URLSearchParams(location.search).get('lang');if(!['vi','en'].includes(lang))lang=getPref('quynh-tho-language')||getPref('bio_lang')||'vi';if(!dict[lang])lang='vi';
@@ -140,7 +140,7 @@ window.bioV7Language=updateV7Language;updateV7Language();refreshCountdown();setI
 document.querySelector('#promo-cta').addEventListener('click',()=>{track('bio_channel_click',{channel:'shopee',placement:'promo'});track('bio_promo_click',{campaign:'noel_2026'})});document.getElementById('featured-grid').addEventListener('click',e=>{const a=e.target.closest('.product-ask,.product-detail');if(!a)return;const channel=a.classList.contains('product-detail')?'web':lang==='en'?'whatsapp':'zalo';track('bio_featured_click',{product_id:a.dataset.product,channel});track('bio_channel_click',{channel,placement:'featured'})});
 
 /* V9: configure only a verified public catalog on the official website with CORS. */
-const CATALOG_SOURCE_URL=location.origin+(mainShop?'/api/products.json':'/catalog-feed.json'); const SYNC_MS=86400000; const CACHE_KEY='qt_bio_gifts_26';
+const CATALOG_SOURCE_URL=location.origin+'/catalog-feed.json'; const SYNC_MS=300000; const CACHE_KEY='qt_render_gifts_28';
 const OFFICIAL_SITE=location.origin;
 const NEW_MS=7*86400000;
 function isNewProduct(date,now=Date.now()){const t=Date.parse(date);return Number.isFinite(t)&&now>=t&&now-t<NEW_MS}
@@ -215,34 +215,19 @@ const priorV9Language=window.bioV7Language;window.bioV7Language=function(){prior
 document.getElementById('catalog-all').addEventListener('click',()=>track('bio_channel_click',{channel:'web',placement:'catalog_all'}));document.getElementById('catalog-jump').addEventListener('click',()=>track('bio_channel_click',{channel:'web',placement:'catalog_top'}));
 refreshCatalogDate();
 let syncedPromotion=null;
-function restoreCatalog(){try{const cached=JSON.parse(localStorage.getItem(CACHE_KEY)||'null');if(!cached||!Number.isFinite(cached.time)||cached.time>Date.now())return;const rows=normalizeCatalog(cached.data);renderCatalog(rows);giftCatalog=rows;syncedPromotion=cached.data.promotion;renderOffers(syncedPromotion);renderGiftDiscovery(giftCatalog,syncedPromotion);lastCatalogAttempt=cached.time;catalogUpdatedAt=new Date(cached.time).toISOString();refreshCatalogDate();catalogState('Đã đồng bộ · Cập nhật mỗi 24 giờ','Synced · Refreshes every 24 hours');}catch{}}
+function restoreCatalog(){try{const cached=JSON.parse(localStorage.getItem(CACHE_KEY)||'null');if(!cached||!Number.isFinite(cached.time)||cached.time>Date.now()||Date.now()-cached.time>=SYNC_MS)return;const rows=normalizeCatalog(cached.data);renderCatalog(rows);giftCatalog=rows;syncedPromotion=cached.data.promotion;renderOffers(syncedPromotion);renderGiftDiscovery(giftCatalog,syncedPromotion);lastCatalogAttempt=cached.time;catalogUpdatedAt=new Date(cached.time).toISOString();refreshCatalogDate();catalogState('Đã đồng bộ · Cập nhật mỗi 5 phút','Synced · Refreshes every 5 minutes');}catch{}}
 async function syncCatalog(){
  if(!CATALOG_SOURCE_URL||catalogBusy||Date.now()-lastCatalogAttempt<SYNC_MS)return;
  const source=safeCatalogURL(CATALOG_SOURCE_URL);if(!source||source.origin!==OFFICIAL_SITE)return;
  catalogBusy=true;lastCatalogAttempt=Date.now();const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),10000);
  try{
    const options={cache:'no-store',credentials:'omit',signal:controller.signal};
-   let response;
-   try{response=await fetch(source.href,options)}catch{}
-   if(mainShop&&!response?.ok)response=await fetch('/catalog-feed.json',{credentials:'omit'});
-   if(!response?.ok)throw Error('Catalog HTTP error');
+   const response=await fetch(source.href,options);
+   if(!response.ok)throw Error('Catalog HTTP error');
    const data=JSON.parse((await response.text()).split(publicStore).join(location.origin));
-   if(!mainShop){
-   // Keep gift suggestions on local product URLs, using the latest synced selling prices.
-   try{
-     const catalog=JSON.parse(localStorage.getItem('qt_bio_shop_26')||'null')?.data;
-     if(catalog?.promotion)data.promotion=catalog.promotion;
-     for(const item of data.products){
-       const row=catalog?.products?.find(p=>p.id===item.id);
-       if(row&&Number.isSafeInteger(row.price)&&row.price>0&&row.price_max>=row.price){
-         item.price=row.price;item.price_max=row.price_max;
-       }
-     }
-   }catch{}
- }
  const rows=normalizeCatalog(data);renderCatalog(rows);giftCatalog=rows;syncedPromotion=data.promotion;renderOffers(syncedPromotion);renderGiftDiscovery(giftCatalog,syncedPromotion);
  if(['#gift-request','#gift-recipient','#gift-budget'].includes(location.hash)&&window.scrollY<60)document.querySelector(location.hash)?.scrollIntoView();
- catalogUpdatedAt=new Date(lastCatalogAttempt).toISOString();refreshCatalogDate();try{localStorage.setItem(CACHE_KEY,JSON.stringify({time:lastCatalogAttempt,data}));}catch{}catalogState('Đã đồng bộ · Cập nhật mỗi 24 giờ','Synced · Refreshes every 24 hours');featuredGrid.dataset.sync='ok'}
+ catalogUpdatedAt=new Date(lastCatalogAttempt).toISOString();refreshCatalogDate();try{localStorage.setItem(CACHE_KEY,JSON.stringify({time:lastCatalogAttempt,data}));}catch{}catalogState('Đã đồng bộ · Cập nhật mỗi 5 phút','Synced · Refreshes every 5 minutes');featuredGrid.dataset.sync='ok'}
  catch(e){featuredGrid.dataset.sync='fallback';catalogState('Chưa đồng bộ được · Đang hiển thị danh sách đã lưu','Sync unavailable · Showing saved catalog')}
  finally{clearTimeout(timeout);catalogBusy=false}
 }
@@ -328,7 +313,7 @@ document.getElementById('zalo-direct-open').addEventListener('click',()=>{zaloFe
 document.getElementById('zalo-wa-fallback').addEventListener('click',()=>track('bio_channel_click',{channel:'whatsapp',placement:'zalo_help'}));
 
 /* V18: full catalog category filters, shareable product focus, persistent contact dock. */
-function makeProductLinkV18(id,name){const preview=sharePreviewV22(id,name);if(!mainShop&&preview)return BIO_URL+preview.path;const u=new URL(BIO_URL);u.searchParams.set('product',id);if(name)u.searchParams.set('name',name);return u.href}
+function makeProductLinkV18(id,name){const preview=sharePreviewV22(id,name);if(preview)return BIO_URL+preview.path;const u=new URL(BIO_URL);u.searchParams.set('product',id);if(name)u.searchParams.set('name',name);return u.href}
 const shareProductV18=document.getElementById('v18-share-product-dialog'),shareURLV18=document.getElementById('v18-share-url'),shareStatusV18=document.getElementById('v18-share-status'),nativeProductV18=document.getElementById('v18-native-product');let shareTriggerV18=null;
 function ensureProductSharingV18(){for(const c of activeCardsV18()){if(!c.id||c.card.querySelector('.v18-product-share'))continue;const b=translatedNode('button','v18-product-share','Chia sẻ mẫu','Share product');b.type='button';c.card.querySelector('.featured-copy').append(b)}}
 function showProductShareV18(b){const c=activeCardsV18().find(x=>x.card===b.closest('.featured-card'));if(!c)return;shareTriggerV18=b;shareURLV18.value=makeProductLinkV18(c.id,c.name);document.getElementById('v22-preview-note').textContent=sharePreviewV22(c.id,c.name)?(lang==='en'?'Product-specific preview on supported social apps.':'Có ảnh xem trước riêng trên nền tảng hỗ trợ.'):(lang==='en'?'Direct product link; product-specific preview is not available yet.':'Link riêng của sản phẩm; ảnh xem trước riêng chưa được tạo.');document.getElementById('v18-share-name').textContent=lang==='en'?c.en:c.name;shareStatusV18.textContent='';nativeProductV18.hidden=typeof navigator.share!=='function';shareProductV18.querySelectorAll('[data-vi][data-en]').forEach(el=>el.textContent=el.dataset[lang]);document.getElementById('v18-share-close').setAttribute('aria-label',lang==='en'?'Close':'Đóng');if(typeof shareProductV18.showModal==='function'){if(!shareProductV18.open)shareProductV18.showModal()}else shareProductV18.setAttribute('open','');document.getElementById('v18-copy-product').focus();track('bio_product_share',{product_id:c.id})}
@@ -425,7 +410,7 @@ searchInput.addEventListener('input',renderSuggestionsV22);searchInput.addEventL
 suggestionListV22.addEventListener('pointerdown',e=>e.preventDefault());suggestionListV22.addEventListener('click',e=>{const row=e.target.closest('[data-index]');if(row)chooseSuggestionV22(Number(row.dataset.index))});document.addEventListener('click',e=>{if(e.target!==searchInput&&!suggestionListV22.contains(e.target))closeSuggestionsV22()});searchInput.addEventListener('blur',()=>closeSuggestionsV22());
 const priorV22Language=window.bioV7Language;window.bioV7Language=function(){priorV22Language?.();refreshFavoritesV22();suggestionListV22.setAttribute('aria-label',lang==='en'?'Product suggestions':'Gợi ý sản phẩm');renderSuggestionsV22()};window.bioV7Language();
 
-if(!mainShop){
+{
 /* V24 daily anonymous browser estimates, independent of optional GA4. */
 const DAILY_URL='https://quynh-tho-analytics.onrender.com',DAILY_KEY='qt_daily_visitor_v1';
 let dailyIdentity=null,dailyLast=null,dailySequence=0,dailyApplied=0;
@@ -441,18 +426,6 @@ async function refreshDaily(){const seq=++dailySequence;try{const r=await fetch(
 sendDaily('visit');setInterval(()=>{if(!document.hidden){if(dailyIdentity?.day!==dailyVN())sendDaily('visit');else refreshDaily()}},60000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(dailyIdentity?.day!==dailyVN())sendDaily('visit');else refreshDaily()}});
 const priorDailyLanguage=window.bioV7Language;window.bioV7Language=function(){priorDailyLanguage?.();if(dailyLast)showDaily(dailyLast,dailyApplied)};
- } else {
-   window.bioDailyRecord=(name,params)=>{
-     if(name!=="bio_channel_click"||!["zalo","whatsapp","web","shopee"].includes(params?.channel))return;
-     fetch("/api/events",{method:"POST",body:JSON.stringify({product:"home",event:params.channel,visitor:window.qtDailyVisitor?.()}),keepalive:true}).catch(()=>{});
-   };
-   const counter=document.createElement("section");counter.id="visitor-counter";counter.hidden=true;counter.style.display="none";
-   const slot=document.getElementById("daily-traffic");
-   if(slot){
-     slot.append(counter);
-
-     const t=document.createElement('script');t.src="/visitors.js?v=26";document.body.append(t);
-   }
  }
 </script><script>
 if(!new URLSearchParams(location.search).has('product'))document.body.classList.add('gift-focus');

@@ -1,14 +1,12 @@
-// The shipped catalog, photos and options are local. Refresh public fields in
-// the background at most once per day. External browsing is never required.
+// Storefront prices, ranking and automatic offers ship in the same Render release.
 const bioCatalog=(()=>{
-  const main=document.documentElement.dataset.store==="web";
-  const source="https://quynh-tho-handmade.miudecor0412.chatgpt.site";
-  const key="qt_bio_shop_26",interval=5*60*1000;
+  const source=location.origin;
+  const key="qt_render_shop_28",interval=5*60*1000;
   const aliases={"rain-lily-12":"toc","noel-wand":"gay","tree-keychain":"moc"};
   const resolve=id=>Object.prototype.hasOwnProperty.call(aliases,id)?aliases[id]:id;
   const read=(k,d=null)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
   const write=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
-  if(!main)for(const [legacy,newName] of [["qt_bio_v22_favorites","qt-favorites"],["qt_bio_v21_recent_products","qt-recent-products"]]){
+  for(const [legacy,newName] of [["qt_bio_v22_favorites","qt-favorites"],["qt_bio_v21_recent_products","qt-recent-products"]]){
     const list=read(legacy);
     if(Array.isArray(list)&&!read(newName))write(newName,list.map(x=>resolve(x?.id)).filter(id=>typeof id==="string"));
   }
@@ -28,7 +26,7 @@ const bioCatalog=(()=>{
     return data;
   }
   const cached=read(key);
-  let snapshot=Date.now()-cached?.time<86400000?check(cached.data):null;
+  let snapshot=cached?.time<=Date.now()&&Date.now()-cached.time<interval?check(cached.data):null;
   function ranking(){
     const ids=snapshot?.popular;
     return new Map(Array.isArray(ids)?ids.filter(id=>snapshot.products.some(row=>row.id===id)).map((id,i)=>[id,i]):[]);
@@ -64,10 +62,12 @@ const bioCatalog=(()=>{
     if(snapshot&&now-read(key)?.time<interval)return;
     write(key+"-attempt",now);
     const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),6000);
-    fetch((main?"":source)+"/api/products.json",{credentials:"omit",referrerPolicy:"no-referrer",cache:"no-store",signal:controller.signal})
+    fetch("/catalog-feed.json",{credentials:"omit",referrerPolicy:"no-referrer",cache:"no-store",signal:controller.signal})
       .then(res=>res.ok?res.json():null).then(check).then(data=>{
         if(!data)return;
+        const changed=JSON.stringify(snapshot)!==JSON.stringify(data);
         snapshot=data;write(key,{data,time:now});
+        if(!changed)return;
         document.dispatchEvent(new Event("bio-catalog"));
       }).catch(()=>{}).finally(()=>clearTimeout(timer));
   }
@@ -107,5 +107,5 @@ const bioCatalog=(()=>{
       if(data){snapshot=data;document.dispatchEvent(new Event("bio-catalog"))}
     });
   };
-  return {apply,policy,ready,pic,resolve,read,write,known,main,ranking,coupons:(main?"":source)+"/api/coupons"};
+  return {apply,policy,ready,pic,resolve,read,write,known,ranking,coupons:"https://quynh-tho-analytics.onrender.com/api/coupons"};
 })();

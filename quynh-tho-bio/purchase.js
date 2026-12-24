@@ -121,6 +121,10 @@ const purchaseUI = (() => {
     if(!p){productPage.innerHTML=`<a href="./#catalog">← ${t("Tất cả sản phẩm","All products")}</a>`;return;}
     document.body.classList.add("viewing-product","qt-product");
     const seo=productSeo[p.id], colors=orderedColors(p), lines=skuLines(p);
+    const formats=p.prices?formatsFor(p):[];
+    const kind=p.id===stemId?t("Màu sắc và phụ kiện","Colors and accessories"):p.id==="lua"?t("Bình hoa","Vase"):p.id==="vong"?t("Mẫu vòng","Design"):t("Màu sắc","Color");
+    const formatLabel=p.id==="huong-duong"?t("Lời chúc","Greeting"):t("Hình thức","Format");
+    const inlineFormats=formats.length>1?`<div class="qt-inline"><b>${formatLabel}</b><div class="qt-options">${formats.map((label,i)=>`<button class="qt-chip" data-inline-format="${i}" aria-pressed="false">${translate(label)}</button>`).join("")}</div></div>`:"";
     const photos=p.photos?.length?p.photos:[{file:p.id,label:p.name}];
     let choice=null, photoIndex=0;
     const canonical=document.querySelector('link[rel="canonical"]');
@@ -129,10 +133,10 @@ const purchaseUI = (() => {
     const desc=document.querySelector('meta[name="description"]');
     if(desc)desc.content=(!isEnglish&&seo?.description)||p.description;
     const selectedPrice=priceRange(p);
-    const ask=t("Chọn phân loại","Choose options");
+    const ask=lines.length+" "+t("phân loại","options");
     const strip=colors.map((color,i)=>{
       const src=skuPhoto(p,color,0);
-      return `<button type="button" data-swatch="${i}" aria-label="${translate(color)}" title="${translate(color)}"><img src="${src}" loading="lazy" alt="">${p.photos?"":`<span>${translate(color)}</span>`}</button>`;
+      return `<button type="button" data-swatch="${i}" aria-pressed="false" aria-label="${translate(color)}" title="${translate(color)}"><img src="${src}" loading="lazy" alt="">${p.photos?"":`<span>${translate(color)}</span>`}</button>`;
     }).join("");
     const controls=`<div class="qt-controls">
       <a class="qt-back" href="./#catalog" aria-label="${t("Trở về cửa hàng","Back to store")}">${ico("back")}</a>
@@ -144,7 +148,7 @@ const purchaseUI = (() => {
     const actions=`<div class="qt-dock">
       ${contacts(true)}
       <button class="qt-add" data-start="cart">${ico('add')}<span>${t("Thêm vào giỏ","Add to cart")}</span></button>
-      <button class="qt-buy" data-start="buy">${p.prices?t("Mua ngay","Buy now"):t("Hỏi giá","Ask for price")}</button>
+      <button class="qt-buy" data-start="buy"><span>${p.prices?t("Mua ngay","Buy now"):t("Hỏi giá","Ask for price")}</span><strong data-buy-price></strong></button>
     </div>`;
     const productExtras=kitContent(p);
     productPage.innerHTML=`
@@ -162,16 +166,21 @@ const purchaseUI = (() => {
         </div>
         <section class="qt-info">
           <div class="qt-summary">
-            <button class="qt-open" data-start="choose"><span>${lines.length} ${t("phân loại","options")}</span><span data-picked>${ask}</span>${ico("next")}</button>
-            <div class="qt-strip">${strip}</div>
-            <div class="qt-price-row"><b class="qt-price">${selectedPrice}</b>${favoriteButton(p)}</div>
+            <button type="button" class="qt-offer-band" data-shipping hidden>
+              ${ico("tag")}<b data-offer-title></b><span data-offer-time></span>${ico("next")}
+            </button>
+            <div class="qt-price-row"><b class="qt-price" aria-live="polite">${selectedPrice}</b>${favoriteButton(p)}</div>
             <div class="qt-savings"></div>
-            <h1>${p.name}</h1>${favoriteShareButton(p)}<div data-price-brief>${summary(p,lines)}</div>
+            <h1>${p.name}</h1>${favoriteShareButton(p)}
+            <button class="qt-open" data-start="choose"><span>${kind}</span><span data-picked>${ask}</span>${ico("next")}</button>
+            <div class="qt-strip">${strip}</div>
+            ${inlineFormats}
           </div>
           <div class="qt-services">
             <button data-shipping>${ico('truck')}<span><b data-shipping-note>${promotion(p)}</b><small>${isEnglish?"International delivery":'SPX · '+money(offerPolicy.shipping)+'/đơn'}</small></span>${ico('next')}</button>
             ${p.id===stemId?`<button data-wholesale>${ico("tag")}<span><b>${t("Giá bán sỉ","Wholesale")}</b><small>${t("Từ 10 bó · 17.000đ/bó, giảm thêm 10%","10+ bundles, extra 10% off")}</small></span>${ico("next")}</button>`:""}
           </div>
+          <div data-price-brief>${summary(p,lines)}</div>
           ${actions}
           <div class="qt-support">
             <img src="assets/brand.webp" alt="Quỳnh Thỏ Handmade">
@@ -220,12 +229,36 @@ const purchaseUI = (() => {
       const btn=strip.children[photoIndex];
       strip.scrollLeft=btn.offsetLeft-strip.clientWidth/2+btn.offsetWidth/2;
     }
+    function showDockPrice(){
+      const value=choice?linePrice(choice,0):Math.min(...skuLines(p).map(l=>l.price).filter(Boolean));
+      const from=!choice&&skuLines(p).some(l=>l.price>value);
+      find("[data-buy-price]").textContent=Number.isFinite(value)&&value>0?(from?t("Từ ","From "):"")+money(value):"";
+    }
+    showDockPrice();
+    function tickOffer(){
+      const node=find("[data-offer-time]");
+      const now=Date.now(),start=Date.parse((offerPolicy.startAt||"")+"+07:00");
+      const upcoming=start>now,target=upcoming?start:Date.parse((offerPolicy.endAt||"")+"+07:00");
+      if(isEnglish||!(target>now)){node.replaceChildren();return}
+      const seconds=Math.ceil((target-now)/1000);
+      const parts=[Math.floor(seconds/3600),Math.floor(seconds/60)%60,seconds%60];
+      node.innerHTML=(upcoming?"Bắt đầu sau ":"Còn ")+parts.map(n=>"<i>"+String(n).padStart(2,"0")+"</i>").join(" : ");
+    }
     function showDeals(){
       find("[data-shipping-note]").textContent=promotion(p);
       find("[data-shipping-note]").nextElementSibling.textContent=isEnglish?"International delivery":"SPX · "+money(offerPolicy.shipping)+"/đơn";
-      find(".qt-savings").innerHTML=isEnglish||!offerActive()||!offerPolicy.discountPercent?"":`<button data-shipping>${ico('tag')} Giảm ${offerPolicy.discountPercent}% từ ${offerPolicy.discountFrom} sản phẩm</button>`;
+      const band=find(".qt-offer-band");
+      const soon=Date.parse((offerPolicy.startAt||"")+"+07:00")>Date.now();
+      band.hidden=isEnglish||(!offerActive()&&!soon);
+      find("[data-offer-title]").textContent=offerPolicy.discountPercent?
+        "Giảm "+offerPolicy.discountPercent+"% từ "+offerPolicy.discountFrom+" sản phẩm":
+        "Miễn phí ship từ "+offerPolicy.freeFrom+" sản phẩm";
+      find(".qt-savings").innerHTML=isEnglish||!offerActive()?"":`<button data-shipping>${ico("truck")} Freeship từ ${offerPolicy.freeFrom} sản phẩm</button>`;
+      tickOffer();
     }
-    showDeals();window.addEventListener("offer-policy-change",showDeals);
+    showDeals();
+    window.addEventListener("offer-policy-change",showDeals);
+    if(!isEnglish)setInterval(()=>{if(!document.hidden&&(offerPolicy.startAt||offerPolicy.endAt))tickOffer()},1000);
     const inquiry=()=> {
       const picked=drafts.get(p.id)?.lines||[];
       const selected=picked.length?picked:cart.filter(l=>l.id===p.id);
@@ -237,6 +270,7 @@ const purchaseUI = (() => {
       const unit=choice?linePrice({...choice,id:p.id},0):null;
       find(".qt-price").textContent=choice?pretty(unit):priceRange(p);
       if(choice)choice.price=unit;
+      showDockPrice();
       find("h1").textContent=p.name;
       updateLinks();
     });
@@ -253,16 +287,36 @@ const purchaseUI = (() => {
         find(".qt-index span").textContent=t("Ảnh mẫu","Option");
         find(".qt-thumbs").querySelectorAll("button").forEach(el=>el.setAttribute("aria-pressed","false"));
       }
-      find("[data-picked]").textContent=nameOf(p,line);
-      find(".qt-price").textContent=pretty(line.price);
+      find("[data-picked]").textContent=shortColor(line.color);
+      find(".qt-price").textContent=pretty(linePrice(line,0));
+      showDockPrice();
+      productPage.querySelectorAll("[data-inline-format]").forEach((b,j)=>b.setAttribute("aria-pressed",String(line.variant===j)));
       const swatches=find(".qt-strip");
       swatches.querySelectorAll("[data-swatch]").forEach((el,j)=>{
         const matched=colors[j]===line.color;
+        const thumb=skuPhoto(p,colors[j],line.variant);
+        if(el.firstElementChild.getAttribute("src")!==thumb)el.firstElementChild.src=thumb;
         el.setAttribute("aria-pressed",String(matched));
         if(matched)swatches.scrollLeft=el.offsetLeft-(swatches.clientWidth-el.offsetWidth)/2;
       });
       updateLinks();
     };
+    function selectInline(color,variant){
+      const list=skuLines(p),active=list.findIndex(l=>l.color===color&&l.variant===variant);
+      if(active<0)return;
+      const draft=drafts.get(p.id);
+      if(p.id===stemId&&color===customColor&&!validMix(draft?.mix)){
+        choose(p,"choose",color,variant);return;
+      }
+      const selected=new Map(draft?.entries);
+      const qty=selected.get(active)||(!draft?.multiple&&selected.get(draft?.active))||1;
+      if(!draft?.multiple)selected.clear();
+      selected.set(active,qty);
+      const selectedLines=[...selected].map(([i,qty])=>({id:p.id,color:list[i].color,variant:list[i].variant,qty,
+        ...(p.id===stemId&&list[i].color===customColor?{mix:draft?.mix}:{})}));
+      drafts.set(p.id,{...draft,active,touched:true,entries:[...selected],lines:selectedLines});
+      onSelect(p.id,list[active]);
+    }
     const start=Number(page.get("photo"))-1;
     showPhoto(start>=0&&start<photos.length?start:0);
     const requested=/^(\d+)-(\d+)$/.exec(page.get("option")||"");
@@ -281,7 +335,8 @@ const purchaseUI = (() => {
       const b=e.target.closest("button");if(!b)return;
       const d=b.dataset;
       if("start" in d)choose(p,d.start,drafts.has(p.id)?undefined:choice?.color,choice?.variant);
-      if("swatch" in d)choose(p,"choose",colors[+d.swatch]);
+      if("swatch" in d)selectInline(colors[+d.swatch],choice?.variant??0);
+      if("inlineFormat" in d)selectInline(choice?.color??p.colors[0],+d.inlineFormat);
       if("pic" in d)showPhoto(+d.pic);
       if("turn" in d)showPhoto(photoIndex+Number(d.turn));
       if("shareNow" in d){
@@ -363,11 +418,11 @@ const purchaseUI = (() => {
       </div>
       <div class="qt-scroll">
         <div class="qt-ship">${ico("truck")}<b>${isEnglish?"Shipping":"SPX"}</b><span>${promotion(p)}</span></div>
-        ${formats.length>1?`<div class="qt-section"><b>${p.id==="huong-duong"?t("Lời chúc","Greeting"):t("Hình thức","Format")}</b><div class="qt-options">${formats.map((f,i)=>`<button type="button" class="qt-chip" data-format="${i}">${translate(f)}<b hidden></b></button>`).join("")}</div></div>`:""}
         <div class="qt-section qt-choice">
           <div class="qt-row"><b>${kind}</b><div>${isStem?button("grid",t("Bảng màu","Color grid"),"data-layout"):""}${all.length>1?`<button data-multiple aria-pressed="false">${multiLabel}</button>`:""}</div></div>
           <div class="qt-options qt-palette">${colors.map(chip).join("")}</div>
         </div>
+        ${formats.length>1?`<div class="qt-section"><b>${p.id==="huong-duong"?t("Lời chúc","Greeting"):t("Hình thức","Format")}</b><div class="qt-options">${formats.map((f,i)=>`<button type="button" class="qt-chip" data-format="${i}">${translate(f)}<b hidden></b></button>`).join("")}</div></div>`:""}
         ${isStem?`<div class="qt-recipe" hidden>
           <div class="qt-row"><button data-return>‹ ${t("Phân loại","Options")}</button><b>${t("Tự phối 100 sợi","Mix 100 stems")}</b><button data-reset>${t("Đặt lại","Reset")}</button></div>
           <div class="qt-meter">
@@ -380,6 +435,7 @@ const purchaseUI = (() => {
         <p class="qt-sku-text"></p>
       </div>
       <div class="qt-foot">
+        <div class="qt-preprice" aria-live="polite" hidden></div>
         <div class="qt-row"><div class="qt-tally"><b></b><small></small></div>${qtyField("qty",multiTitle)}</div>
         <div class="qt-warning" role="status"></div>
         <div class="qt-buttons">${action!=="buy"?`<button data-confirm="cart" class="${action==="choose"?"qt-soft":""}">${addLabel}</button>`:""}${action!=="cart"?`<button data-confirm="buy">${buyLabel}</button>`:""}</div>
@@ -450,6 +506,22 @@ const purchaseUI = (() => {
       const amount=items.reduce((sum,x)=>sum+linePrice(x,n)*x.qty,0);
       const itemSum=isEnglish?currencyFormatter.format(items.reduce((sum,x)=>sum+priceInCents(linePrice(x,n))*x.qty,0)/100):money(amount);
       sub.textContent=incomplete?t("Còn "+remaining()+" sợi cần phối",remaining()+" more stems needed"):items.length?(more?items.length+t(" mẫu · "," items · "):"")+(quote?pretty(null):itemSum):"";
+      const previewOffer=find(".qt-preprice");
+      const order=action==="cart"?mergeStems(cart,items):items;
+      previewOffer.hidden=true;
+      find(".qt-ship span").textContent=promotion(p);
+      if(order&&items.length&&!isEnglish&&!incomplete&&!quote){
+        const qty=totalQty(order),stems=bundleCount(order);
+        const subtotal=order.reduce((sum,x)=>sum+linePrice(x,stems)*x.qty,0);
+        if(Number.isFinite(subtotal)){
+          const estimate=domesticOffer(subtotal,qty,appliedCoupon,stems);
+          const perks=[!estimate.shipping&&"Miễn phí ship",estimate.discount&&"Giảm "+money(estimate.discount)].filter(Boolean);
+          if(perks.length){
+            previewOffer.hidden=false;
+            previewOffer.innerHTML=`<span>${perks.join(" · ")}</span><b>${action==="cart"?"Cả giỏ":"Tổng"} ${money(estimate.total)}</b>`;
+          }
+        }
+      }
       stepState("qty",selected.get(active)||0,more?0:1,99);
       drafts.set(p.id,{touched,active,multiple:more,entries:[...selected],lines:items,mix:mix.slice()});
     }
@@ -530,6 +602,8 @@ const purchaseUI = (() => {
     d.addEventListener("focusin",e=>{if(e.target.tagName==="INPUT")e.target.select()});
     d.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.tagName==="INPUT"){e.preventDefault();e.target.blur();}});
     d.addEventListener("close",()=>{if(!d.dataset.confirmed&&touched&&rows().length)onSelect?.(p.id,selected.has(active)&&!(active===customId&&!validMix(mix))?current():all[key(rows()[0])])},{once:true});
+    window.addEventListener("offer-policy-change",refresh);
+    d.addEventListener("close",()=>window.removeEventListener("offer-policy-change",refresh),{once:true});
     editMix(active===customId);
     refresh();d.showModal();scroll.scrollTop=0;
     if((preselected||draft?.touched)&&active!==customId){
@@ -561,6 +635,7 @@ const purchaseUI = (() => {
       d.innerHTML=head+`<div class="qt-empty">${ico("cart")}<b>${t("Giỏ hàng đang trống","Your cart is empty")}</b><a href="./#catalog">${t("Xem sản phẩm","Shop products")}</a></div>`;
       if(!d.open)d.showModal();return;
     }
+    if(appliedCoupon?.expiresAt&&Date.now()>=appliedCoupon.expiresAt)appliedCoupon=null;
     const coupon=isEnglish?null:appliedCoupon;
     const pending=(!coupon&&!isEnglish&&/^[A-Z0-9_-]{3,32}$/.test(d.dataset.voucher||""))?d.dataset.voucher:"";
     let total=0,totalCents=0,needsQuote=false;
@@ -621,19 +696,30 @@ const purchaseUI = (() => {
       e.preventDefault();
       const form=e.target,code=form.querySelector("input").value.trim().toUpperCase(),status=form.nextElementSibling;
       if(!/^[A-Z0-9_-]{3,32}$/.test(code))return;
-      const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),5000);
+      const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),12000);
+      function invalid(){
+        if(pending){
+          delete d.dataset.voucher;
+          orderReview(direct);
+          find(".qt-code").open=true;
+          find("#coupon-form input").value=code;
+        }
+        find("#coupon-form").nextElementSibling.textContent="Mã không hợp lệ hoặc đã hết hạn.";
+      }
       const submit=form.querySelector("button");submit.disabled=true;
       status.textContent="Đang kiểm tra mã…";
       try{
         const response=await fetch(bioCatalog.coupons,{method:"POST",headers:{"Content-Type":"text/plain"},
           body:JSON.stringify({code}),credentials:"omit",referrerPolicy:"strict-origin",signal:controller.signal});
         if(!d.open||!form.isConnected)return;
-        if(response.status===404||response.status===400){status.textContent="Mã không hợp lệ hoặc đã hết hạn.";return}
+        if(response.status===400){invalid();return}
         if(!response.ok)throw Error("unavailable");
         const result=await response.json();
         if(!d.open||!form.isConnected)return;
-        if(result.code!==code||!Number.isInteger(result.percent)||result.percent<1||result.percent>100)throw Error("bad response");
-        delete d.dataset.voucher;appliedCoupon={code,percent:result.percent};orderReview(direct);
+        if(result.valid===false){invalid();return}
+        if(result.expiresAt!=null&&(!Number.isSafeInteger(result.expiresAt)||result.expiresAt<=Date.now())){invalid();return}
+        if(result.valid!==true||result.code!==code||!Number.isInteger(result.percent)||result.percent<1||result.percent>100)throw Error("bad response");
+        delete d.dataset.voucher;appliedCoupon={code,percent:result.percent,expiresAt:result.expiresAt??null};orderReview(direct);
       }catch{
         if(!d.open||!form.isConnected)return;
         if(coupon){status.textContent="Chưa kiểm tra được mã mới. Mã đã áp dụng vẫn được giữ.";return}
