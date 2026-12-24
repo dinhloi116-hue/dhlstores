@@ -618,7 +618,7 @@ function bundleCount(lines){
   return lines.reduce((n,l)=>n+(l.id===stemId&&bundles.has(l.color)?l.qty:0),0);
 }
 function linePrice(line,n){
-  if(n>=10&&line.id===stemId&&bundles.has(line.color))return isEnglish?15300:17000;
+  if(n>=(offerPolicy.wholesaleFrom||10)&&line.id===stemId&&bundles.has(line.color))return Math.round((offerPolicy.wholesale||17000)*(isEnglish?0.9:1));
   const p=byId[line.id];
   return p.variants?.[line.color]?.[line.variant]?.price??p.prices?.[line.variant];
 }
@@ -662,10 +662,10 @@ function offerActive(now=Date.now()) {
     (!offerPolicy.endAt || now<Date.parse(offerPolicy.endAt+"+07:00"));
 }
 function domesticOffer(subtotal,count,coupon=null,stemCount=0) {
-  if(stemCount>=10){
+  if(stemCount>=(offerPolicy.wholesaleFrom||10)){
     const rate=Math.max(10,coupon?.percent??0,offerActive()&&count>=offerPolicy.discountFrom?offerPolicy.discountPercent:0);
     const discount=Math.round(subtotal*rate/100);
-    return {shipping:0,discount,total:subtotal-discount,savings:offerPolicy.shipping+discount+stemCount*2000};
+    return {shipping:0,discount,total:subtotal-discount,savings:offerPolicy.shipping+discount+stemCount*Math.max(0,19000-(offerPolicy.wholesale||17000))};
   }
   const shipping = count && (!offerActive() || count < offerPolicy.freeFrom) ? offerPolicy.shipping : 0;
   const rate = Math.max(offerActive() && count >= offerPolicy.discountFrom ? offerPolicy.discountPercent : 0,coupon?.percent ?? 0);
@@ -674,9 +674,9 @@ function domesticOffer(subtotal,count,coupon=null,stemCount=0) {
 }
 function domesticSummary(subtotal,count,needsQuote,coupon=null,stemCount=0) {
   const offer = domesticOffer(subtotal,count,coupon,stemCount);
-  if(stemCount>=10)return [
+  if(stemCount>=(offerPolicy.wholesaleFrom||10))return [
     ...(coupon?["Mã "+coupon.code+" · "+coupon.percent+"% (áp dụng mức giảm cao hơn)"]:[]),
-    "Giá sỉ: "+stemCount+" bó × "+money(17000),
+    "Giá sỉ: "+stemCount+" bó × "+money(offerPolicy.wholesale||17000),
     "Tiền hàng: "+money(subtotal),"Miễn phí ship SPX","Giảm giá: −"+money(offer.discount),
     "Bạn tiết kiệm: "+money(offer.savings),
     needsQuote?"Tổng đơn chờ báo giá":"Tổng thanh toán: "+money(offer.total)
@@ -810,7 +810,7 @@ function showBillImage(order,button){
       if(order.coupon)totals.push(["Mã đã nhập",order.coupon.code+" · "+order.coupon.percent+"%"]);
       if(order.pending)totals.push(["Mã chờ kiểm tra",order.pending]);
       if(!isEnglish&&offer.savings&&!order.needsQuote)totals.push(["Tiết kiệm cả đơn",money(offer.savings)]);
-      if(!isEnglish&&order.stemCount>=10)totals.unshift(["Giá sỉ kẽm nhung",order.stemCount+" × "+money(17000)]);
+      if(!isEnglish&&order.stemCount>=(offerPolicy.wholesaleFrom||10))totals.unshift(["Giá sỉ kẽm nhung",order.stemCount+" × "+money(offerPolicy.wholesale||17000)]);
       const finalLabel=order.needsQuote?(isEnglish?"Total pending quote":"Tổng đơn chờ báo giá"):(isEnglish?"Subtotal (excl. shipping)":"Tổng thanh toán dự kiến");
       const finalValue=order.needsQuote?"":order.final;
       const headerHeight=185,rowHeights=layout.map(r=>Math.max(145,28*r.names.length+25*r.specs.length+21*r.codes.length+63));

@@ -93,6 +93,8 @@ const bioCatalog=(()=>{
     }
   }
   function policy(p=snapshot?.promotion){
+    const current=read('shop-catalog-1-qt')?.policy;
+    if(current&&[current.shipping,current.freeFrom,current.discountFrom,current.discountPercent].every(validPrice))return {...current,startAt:current.start,endAt:current.end};
     if(!p||!["shipping","freeFrom","discountFrom","discountPercent"].every(k=>validPrice(p[k]))||p.discountPercent>100||p.freeFrom<1||p.discountFrom<p.freeFrom)return null;
     return {shipping:p.shipping,freeFrom:p.freeFrom,discountFrom:p.discountFrom,discountPercent:p.discountPercent,startAt:p.startAt,endAt:p.endAt};
   }
@@ -107,5 +109,31 @@ const bioCatalog=(()=>{
       if(data){snapshot=data;document.dispatchEvent(new Event("bio-catalog"))}
     });
   };
-  return {apply,policy,ready,pic,resolve,read,write,known,ranking,coupons:"https://quynh-tho-analytics.onrender.com/api/coupons"};
+  return {apply,policy,ready,pic,resolve,read,write,known,ranking,coupons:"https://mini-decor-analytics.onrender.com/store/qt/coupon"};
+})();
+
+(function(){
+  if(window.shopBooted)return;
+  window.shopBooted=true;
+  const base='https://mini-decor-bio.onrender.com/chung/';
+  const shop='qt';
+  let queued=null;
+  const guard=e=>{
+    if(e.metaKey||e.ctrlKey||e.button>0)return;
+    const link=e.target.closest('a[href]');
+    if(!link||link.origin!==location.origin||link.getAttribute('href').startsWith('#'))return;
+    if(!(/^\/(san-pham|en\/products)\//.test(link.pathname)||link.closest('.card,.v17-wrap,.recent-card')||link.searchParams.has('san-pham')))return;
+    e.preventDefault();e.stopImmediatePropagation();queued=link;
+  };
+  document.addEventListener('click',guard,true);
+  function load(){
+    const css=document.createElement('link');css.rel='stylesheet';css.href=base+'shop.css';document.head.append(css);
+    const script=document.createElement('script');script.src=base+'shop.js';script.dataset.shop=shop;
+    script.onload=script.onerror=()=>{
+      document.removeEventListener('click',guard,true);
+      if(queued&&window.commonStoreMounted)queued.click();
+    };
+    document.body.append(script);
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',load,{once:true});else load();
 })();

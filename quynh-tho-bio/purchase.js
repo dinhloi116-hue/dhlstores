@@ -87,7 +87,7 @@ const purchaseUI = (() => {
       goals.push({left:offerPolicy.freeFrom-count,goal:offerPolicy.freeFrom,text:"miễn phí ship SPX"});
     if(offerActive()&&offerPolicy.discountPercent>(coupon?.percent||0)&&count<offerPolicy.discountFrom)
       goals.push({left:offerPolicy.discountFrom-count,goal:offerPolicy.discountFrom,text:"giảm "+offerPolicy.discountPercent+"%"});
-    if(stemCount>0&&stemCount<10)goals.push({left:10-stemCount,goal:10,wholesale:true,text:"giá sỉ 17.000 ₫/bó"});
+    if(stemCount>0&&stemCount<(offerPolicy.wholesaleFrom||10))goals.push({left:(offerPolicy.wholesaleFrom||10)-stemCount,goal:offerPolicy.wholesaleFrom||10,wholesale:true,text:"giá sỉ "+money(offerPolicy.wholesale||17000)+"/bó"});
     const goal=goals.sort((a,b)=>a.left-b.left)[0];
     if(!goal)return "";
     const i=lines.findIndex(l=>l.qty+goal.left<=99&&(!goal.wholesale||l.id===stemId&&bundles.has(l.color)));
@@ -179,7 +179,7 @@ const purchaseUI = (() => {
           </div>
           <div class="qt-services">
             <button data-shipping>${ico('truck')}<span><b data-shipping-note>${promotion(p)}</b><small>${isEnglish?"International delivery":'SPX · '+money(offerPolicy.shipping)+'/đơn'}</small></span>${ico('next')}</button>
-            ${p.id===stemId?`<button data-wholesale>${ico("tag")}<span><b>${t("Giá bán sỉ","Wholesale")}</b><small>${t("Từ 10 bó · 17.000đ/bó, giảm thêm 10%","10+ bundles, extra 10% off")}</small></span>${ico("next")}</button>`:""}
+            ${p.id===stemId?`<button data-wholesale>${ico("tag")}<span><b>${t("Giá bán sỉ","Wholesale")}</b><small>${t("Từ "+(offerPolicy.wholesaleFrom||10)+" bó · "+money(offerPolicy.wholesale||17000)+"/bó, giảm thêm 10%",""+(offerPolicy.wholesaleFrom||10)+"+ bundles, extra 10% off")}</small></span>${ico("next")}</button>`:""}
           </div>
           <div data-price-brief>${summary(p,lines)}</div>
           ${actions}
@@ -354,7 +354,7 @@ const purchaseUI = (() => {
         content.querySelector("[data-find]").onclick=()=>document.querySelector(".floating-search").click();
       }
       if("shipping" in d||"wholesale" in d){
-        showDialog(t("Vận chuyển và ưu đãi","Shipping and offers"),`<div class="qt-terms">${isEnglish?shippingQuote():`<p>Đơn vị vận chuyển SPX · ${money(offerPolicy.shipping)}/đơn</p>${offerActive()?`<p>${promotion(p)}</p><p>Giảm ${offerPolicy.discountPercent}% từ ${offerPolicy.discountFrom} sản phẩm.</p>`:""}`}${p.id===stemId?`<p>${t("Từ 10 bó kẽm nhung, shop tính 17.000đ/bó rồi giảm thêm 10% còn 15.300đ/bó. Gộp bó đơn màu và bó mix. Phụ kiện không tính vào mốc 10 bó.","Mix and match single-color and mixed bundles for the 10-bundle price. Accessories excluded.")}</p>`:""}</div>`);
+        showDialog(t("Vận chuyển và ưu đãi","Shipping and offers"),`<div class="qt-terms">${isEnglish?shippingQuote():`<p>Đơn vị vận chuyển SPX · ${money(offerPolicy.shipping)}/đơn</p>${offerActive()?`<p>${promotion(p)}</p><p>Giảm ${offerPolicy.discountPercent}% từ ${offerPolicy.discountFrom} sản phẩm.</p>`:""}`}${p.id===stemId?`<p>${t("Từ "+(offerPolicy.wholesaleFrom||10)+" bó kẽm nhung, shop tính "+money(offerPolicy.wholesale||17000)+"/bó rồi giảm thêm 10% còn 15.300đ/bó. Gộp bó đơn màu và bó mix. Phụ kiện không tính vào mốc "+(offerPolicy.wholesaleFrom||10)+" bó.","Mix and match single-color and mixed bundles for the 10-bundle price. Accessories excluded.")}</p>`:""}</div>`);
         connectShippingQuote(content,inquiry);
       }
       if(b.classList.contains("qt-play")){
@@ -409,7 +409,7 @@ const purchaseUI = (() => {
     d.innerHTML=`<h2 class="sr-only" id="qt-sheet-name">${title} · ${p.name}</h2>
       <div class="qt-preview">
         <button class="qt-preview-image" data-zoom-src=""><img alt=""><span>${ico('zoom')}</span></button>
-        <div><small>${isStem?t("Có giá bán sỉ từ 10 bó","Wholesale from 10 bundles"):t("Quỳnh Thỏ Handmade","Quỳnh Thỏ Handmade")}</small>
+        <div><small>${isStem?t("Có giá bán sỉ từ "+(offerPolicy.wholesaleFrom||10)+" bó","Wholesale from "+(offerPolicy.wholesaleFrom||10)+" bundles"):t("Quỳnh Thỏ Handmade","Quỳnh Thỏ Handmade")}</small>
           <b class="qt-price" aria-live="polite"></b>
           <div class="qt-selected"></div>
           <span class="qt-tier"></span>
@@ -470,7 +470,7 @@ const purchaseUI = (() => {
       image.alt=nameOf(p,line);
       find(".qt-price").textContent=pretty(unit);
       find(".qt-selected").textContent=nameOf(p,line);
-      find(".qt-tier").textContent=isStem&&bundles.has(line.color)?n>=10?t("Giá sỉ · Giảm thêm 10%","Wholesale applied"):t("10 bó · 17.000đ/bó","10+ bundles · wholesale"):t("Đã chọn ","Selected ")+totalQty(items);
+      find(".qt-tier").textContent=isStem&&bundles.has(line.color)?n>=(offerPolicy.wholesaleFrom||10)?t("Giá sỉ · Giảm thêm 10%","Wholesale applied"):t(""+(offerPolicy.wholesaleFrom||10)+" bó · "+money(offerPolicy.wholesale||17000)+"/bó",""+(offerPolicy.wholesaleFrom||10)+"+ bundles · wholesale"):t("Đã chọn ","Selected ")+totalQty(items);
       const sku=find(".qt-sku-text");
       sku.textContent=line.sku?"SKU · "+line.sku:"";sku.hidden=!line.sku;
       if(find("[data-multiple]")){
@@ -695,7 +695,7 @@ const purchaseUI = (() => {
       ${direct?"":`<label class="qt-tick-all"><input type="checkbox" data-all ${lines.length===allLines.length?"checked":""}>${t("Chọn tất cả","Select all")}<small>${t("Đã chọn ","Selected ")}${count}/${totalQty(allLines)}</small></label>`}
       <div class="qt-order-list">${rows}</div>
       ${lines.length?nextBenefit(lines,count,stemCount,coupon,needsQuote):""}
-      ${stemCount?`<div class="qt-rate">${stemCount>=10?t(stemCount+" bó × 17.000đ · Giảm thêm 10% · Miễn ship SPX",stemCount+" wholesale bundles"):t("Thêm "+(10-stemCount)+" bó kẽm nhung để có giá sỉ",(10-stemCount)+" more bundles for wholesale")}</div>`:""}
+      ${stemCount?`<div class="qt-rate">${stemCount>=(offerPolicy.wholesaleFrom||10)?t(stemCount+" bó × "+money(offerPolicy.wholesale||17000)+" · Giảm thêm 10% · Miễn ship SPX",stemCount+" wholesale bundles"):t("Thêm "+((offerPolicy.wholesaleFrom||10)-stemCount)+" bó kẽm nhung để có giá sỉ",((offerPolicy.wholesaleFrom||10)-stemCount)+" more bundles for wholesale")}</div>`:""}
       <div class="qt-receipt" ${lines.length?"":"hidden"}>
         <div class="qt-row"><span>${needsQuote&&total?t("Mẫu đã có giá","Priced items"):t("Tiền hàng","Subtotal")}</span><b>${subtotal}</b></div>
         <div class="qt-row"><span>${t("Vận chuyển SPX","Shipping")}</span><b>${isEnglish?"Ask shop":estimate.shipping?money(estimate.shipping):"Miễn phí"}</b></div>
