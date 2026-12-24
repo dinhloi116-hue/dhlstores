@@ -18,8 +18,18 @@ type CardProduct = {
   image: string;
   gallery?: unknown;
   price: string | number;
+  retailPriceRange?: { min: number; max: number };
   priceUsd?: string | number | null;
 };
+
+export function catalogPriceLabel(product: Pick<CardProduct, "type" | "price" | "priceUsd" | "retailPriceRange">,
+  lang: Language, price = product.price, priceUsd = product.priceUsd) {
+  const range = product.type === "physical" && Number(price) > 0 ? product.retailPriceRange : undefined;
+  if (!range) return formatLocalizedPrice(Number(price), lang, product.type === "digital" ? priceUsd : undefined);
+  const low = formatLocalizedPrice(range.min, lang);
+  const high = formatLocalizedPrice(range.max, lang);
+  return low === high ? low : `${low} – ${high}`;
+}
 
 export function productCardGallery(product: CardProduct) {
   return Array.from(new Set([product.image, ...(Array.isArray(product.gallery) ? product.gallery : [])]
@@ -54,10 +64,7 @@ export function ProductCard({product, lang, price = product.price, priceUsd = pr
   }, [hovered, galleryLength]);
 
   const activeImage = (galleryLength ? gallery[index % galleryLength] : undefined) || placeholder;
-  const numberPrice = Number(price);
-  const priceLabel = Number.isFinite(numberPrice) && numberPrice > 0
-    ? formatLocalizedPrice(numberPrice, lang, priceUsd)
-    : lang === "vi" ? "Đang cập nhật giá" : "Price being updated";
+  const priceLabel = catalogPriceLabel(product, lang, price, priceUsd);
 
   return <article className="group relative h-full min-w-0" data-product-card
     onPointerEnter={event => {
