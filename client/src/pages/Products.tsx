@@ -1,4 +1,4 @@
-import { ProductCard, productCardGallery } from "@/components/ProductCard";
+import { ProductCard, productCardGallery, catalogPriceLabel } from "@/components/ProductCard";
 import { ProductSku } from "@/components/ProductSku";
 import { catalogSeo } from "../../../shared/catalog-seo";
 import { digitalOffer } from "../../../shared/store-promotions";
@@ -18,7 +18,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Download, Search, Filter, Eye, ShoppingCart, Zap } from "lucide-react";
 import { getProductImagePlaceholder, getStoragePreviewFallback } from "@/lib/image";
-import { formatLocalizedPrice, localizedPriceUsd } from "@/lib/pricing";
+import { localizedPriceUsd } from "@/lib/pricing";
 import { dispatchFirstCartAdd } from "@/lib/cart-events";
 
 export default function Products({ wholesaleOnly = false }: any) {
@@ -129,15 +129,17 @@ export default function Products({ wholesaleOnly = false }: any) {
   };
   products = [...products].sort(newestFirst);
   const physicalProductIds = useMemo(() => (productsQuery.data || []).filter(product => product.type === "physical").map(product => product.id), [productsQuery.data]);
-  const wholesaleTiersQuery = trpc.store.productWholesaleTiersForProducts.useQuery({ productIds: physicalProductIds.length ? physicalProductIds : [1] }, { enabled: isPhysicalCatalog && physicalProductIds.length > 0 });
+  const wholesaleTiersQuery = trpc.store.productWholesaleTiersForProducts.useQuery({ productIds: physicalProductIds.length ? physicalProductIds : [1] }, { enabled: wholesaleOnly && physicalProductIds.length > 0 });
   const lowestWholesalePriceByProduct = useMemo(() => new Map((wholesaleTiersQuery.data || []).flatMap(entry => { const prices = entry.tiers.map(tier => Number(tier.unitPrice)).filter(price => Number.isFinite(price) && price > 0); return prices.length ? [[entry.productId, Math.min(...prices)] as const] : []; })), [wholesaleTiersQuery.data]);
-  const previewPrice = (product: (typeof products)[number]) => lowestWholesalePriceByProduct.get(product.id) || Number(product.price);
+  const previewPrice = (product: (typeof products)[number]) => wholesaleOnly
+    ? lowestWholesalePriceByProduct.get(product.id) || Number(product.price)
+    : product.retailPriceRange?.min ?? Number(product.price);
   const isCatalogLoading = categoriesQuery.isLoading || productsQuery.isLoading;
 	  const hasActiveCatalogFilters = (!department?.id && selectedCategory !== undefined) || Boolean(searchQuery || minPrice || maxPrice || colorFilter) || catalogQuickFilter !== "all";
   const [quickViewProduct, setQuickViewProduct] = useState<(typeof products)[number] | null>(null);
   const quickViewPlaceholder = getProductImagePlaceholder(quickViewProduct ? catalogName(quickViewProduct, lang) : undefined);
   const quickViewCover = quickViewProduct ? productCardGallery(quickViewProduct)[0] || quickViewPlaceholder : quickViewPlaceholder;
-  const displayPrice = (p: (typeof products)[number]) => localizedPriceUsd(isPhysicalCatalog ? previewPrice(p) : Number(p.price), lang, p.type === "digital" ? p.priceUsd : undefined);
+  const displayPrice = (p: (typeof products)[number]) => localizedPriceUsd(previewPrice(p), lang, p.type === "digital" ? p.priceUsd : undefined);
   if (lang === "en") products = products.filter(p=>(!minPrice || displayPrice(p)>=Number(minPrice)) && (!maxPrice || displayPrice(p)<=Number(maxPrice)));
   const groups = useCatalogTabs(products, routeSearch, lang==="vi");
   products = groups.items;
@@ -148,12 +150,6 @@ export default function Products({ wholesaleOnly = false }: any) {
   } else if (sortBy === "name") {
     products = [...products].sort((a, b) => a.name.localeCompare(b.name));
   }
-
-  const formatCurrency = (val: string | number, priceUsd?: string | number | null) => {
-    const num = Number(val);
-    if (!Number.isFinite(num) || num <= 0) return lang === 'vi' ? 'Đang cập nhật giá' : 'Price being updated';
-    return formatLocalizedPrice(num, lang, priceUsd);
-  };
 
   return (
     <StoreLayout>
@@ -248,7 +244,7 @@ export default function Products({ wholesaleOnly = false }: any) {
         ) : (
           <div className={`grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5 ${isPhysicalCatalog ? 'lg:grid-cols-4 xl:grid-cols-5' : 'lg:grid-cols-4 xl:grid-cols-5'}`}>
             {products.map((p, index) => <ProductCard
-              key={p.id} product={p} lang={lang} price={isPhysicalCatalog ? previewPrice(p) : p.price}
+              key={p.id} product={p} lang={lang} price={previewPrice(p)}
               priceUsd={p.type === "digital" ? p.priceUsd : null} share={!wholesaleOnly} eager={index < 4}
               actions={<><button type="button" onClick={() => setQuickViewProduct(p)} aria-label={`${lang === 'vi' ? 'Xem nhanh' : 'Quick view'} ${catalogName(p, lang)}`} className="inline-flex h-8 items-center gap-1 rounded-lg border border-white/80 bg-white/95 px-2 text-[10px] font-black text-slate-800 shadow-sm transition hover:bg-sky-400 hover:text-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"><Eye className="h-3.5 w-3.5" /><span className="hidden sm:inline">{lang === 'vi' ? 'Xem nhanh' : 'Quick view'}</span></button><button type="button" disabled={addToCartMutation.isPending} onClick={() => handleQuickAdd(p)} aria-label={`${lang === 'vi' ? 'Thêm nhanh' : 'Quick add'} ${catalogName(p, lang)}`} className="inline-flex h-8 items-center gap-1 rounded-lg bg-sky-500 px-2 text-[10px] font-black text-slate-950 shadow-sm transition hover:bg-sky-400 disabled:cursor-not-allowed disabled:opacity-50"><ShoppingCart className="h-3.5 w-3.5" /><span className="hidden sm:inline">{lang === 'vi' ? 'Thêm nhanh' : 'Quick add'}</span></button></>} />)}
           </div>
@@ -256,7 +252,7 @@ export default function Products({ wholesaleOnly = false }: any) {
       </div>
       <Dialog open={Boolean(quickViewProduct)} onOpenChange={open => { if (!open) setQuickViewProduct(null); }}>
         <DialogContent className="max-w-2xl max-h-[90dvh] overflow-y-auto border-slate-200 bg-white p-0 text-slate-900">
-          {quickViewProduct && <div className="grid sm:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]"><div className="aspect-square bg-slate-50 p-4"><img src={quickViewCover} alt={catalogName(quickViewProduct, lang)} className="h-full w-full object-contain" onError={event => { const fallback = getStoragePreviewFallback(quickViewCover); const image = event.currentTarget; if (fallback && image.getAttribute("src") !== fallback) image.src = fallback; else if (image.getAttribute("src") !== quickViewPlaceholder) image.src = quickViewPlaceholder; }} /></div><div className="flex flex-col p-6"><DialogHeader><Badge className={`w-fit ${quickViewProduct.type === "physical" ? "bg-sky-100 text-sky-800" : "bg-violet-100 text-violet-800"}`}>{quickViewProduct.type === "physical" ? (lang === 'vi' ? 'Hàng vật lý' : 'Physical item') : (lang === 'vi' ? 'Tài nguyên số' : 'Digital asset')}</Badge><DialogTitle className="mt-3 text-left font-display text-3xl font-black uppercase leading-none text-slate-900">{catalogName(quickViewProduct, lang)}</DialogTitle><DialogDescription className="mt-3 text-left text-xs leading-relaxed text-slate-600">{catalogDescription(quickViewProduct, lang) || (lang === 'vi' ? 'Mở chi tiết để xem toàn bộ thông tin sản phẩm.' : 'Open details to view the full product information.')}</DialogDescription></DialogHeader><ProductSku product={quickViewProduct} lang={lang} /><div className="mt-5 space-y-3"><p className="text-2xl font-black text-[#0759b8]">{formatCurrency(quickViewProduct.type === "physical" ? previewPrice(quickViewProduct) : quickViewProduct.price, quickViewProduct.type === "digital" ? quickViewProduct.priceUsd : undefined)}</p>{quickViewProduct.type === "physical" ? <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-900"><p className="font-black">{lang === 'vi' ? 'Có sẵn để đặt hàng' : 'Available to order'}</p><p className="mt-1 leading-relaxed">{lang === 'vi' ? 'Mở chi tiết để chọn màu, size và số lượng theo từng SKU.' : 'Open details to choose colour, size and quantity by SKU.'}</p></div> : <div className="rounded-xl border border-violet-200 bg-violet-50 p-3 text-xs leading-relaxed text-violet-900"><p className="font-black">{lang === 'vi' ? 'Tài nguyên số' : 'Digital asset'}</p><p className="mt-1">{lang === 'vi' ? 'Liên kết tải được mở sau khi giao dịch được xác nhận.' : 'Your download link becomes available once payment is confirmed.'}</p></div>}</div><Link href={`/product/${quickViewProduct.slug}`} onClick={() => setQuickViewProduct(null)} className="mt-auto inline-flex justify-center rounded-xl bg-slate-900 px-4 py-3 text-sm font-black text-white transition hover:bg-sky-500 hover:text-slate-950">{lang === 'vi' ? 'Xem chi tiết & chọn SKU' : 'View details & choose SKU'}</Link></div></div>}
+          {quickViewProduct && <div className="grid sm:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]"><div className="aspect-square bg-slate-50 p-4"><img src={quickViewCover} alt={catalogName(quickViewProduct, lang)} className="h-full w-full object-contain" onError={event => { const fallback = getStoragePreviewFallback(quickViewCover); const image = event.currentTarget; if (fallback && image.getAttribute("src") !== fallback) image.src = fallback; else if (image.getAttribute("src") !== quickViewPlaceholder) image.src = quickViewPlaceholder; }} /></div><div className="flex flex-col p-6"><DialogHeader><Badge className={`w-fit ${quickViewProduct.type === "physical" ? "bg-sky-100 text-sky-800" : "bg-violet-100 text-violet-800"}`}>{quickViewProduct.type === "physical" ? (lang === 'vi' ? 'Hàng vật lý' : 'Physical item') : (lang === 'vi' ? 'Tài nguyên số' : 'Digital asset')}</Badge><DialogTitle className="mt-3 text-left font-display text-3xl font-black leading-tight text-slate-900">{catalogName(quickViewProduct, lang)}</DialogTitle><DialogDescription className="mt-3 text-left text-xs leading-relaxed text-slate-600">{catalogDescription(quickViewProduct, lang) || (lang === 'vi' ? 'Mở chi tiết để xem toàn bộ thông tin sản phẩm.' : 'Open details to view the full product information.')}</DialogDescription></DialogHeader><ProductSku product={quickViewProduct} lang={lang} /><div className="mt-5 space-y-3"><p className="text-2xl font-black text-[#0759b8]">{catalogPriceLabel(quickViewProduct, lang, previewPrice(quickViewProduct))}</p>{quickViewProduct.type === "physical" ? <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-900"><p className="font-black">{lang === 'vi' ? 'Có sẵn để đặt hàng' : 'Available to order'}</p><p className="mt-1 leading-relaxed">{lang === 'vi' ? 'Mở chi tiết để chọn màu, size và số lượng theo từng SKU.' : 'Open details to choose colour, size and quantity by SKU.'}</p></div> : <div className="rounded-xl border border-violet-200 bg-violet-50 p-3 text-xs leading-relaxed text-violet-900"><p className="font-black">{lang === 'vi' ? 'Tài nguyên số' : 'Digital asset'}</p><p className="mt-1">{lang === 'vi' ? 'Liên kết tải được mở sau khi giao dịch được xác nhận.' : 'Your download link becomes available once payment is confirmed.'}</p></div>}</div><Link href={`/product/${quickViewProduct.slug}`} onClick={() => setQuickViewProduct(null)} className="mt-auto inline-flex justify-center rounded-xl bg-slate-900 px-4 py-3 text-sm font-black text-white transition hover:bg-sky-500 hover:text-slate-950">{lang === 'vi' ? 'Xem chi tiết & chọn SKU' : 'View details & choose SKU'}</Link></div></div>}
         </DialogContent>
       </Dialog>
     </StoreLayout>
