@@ -69,10 +69,28 @@ export function normalizeCatalogGallery(cover: string, gallery: readonly string[
   return Array.from(new Set([cover, ...gallery].filter(Boolean)));
 }
 
+/** Display only. Order prices and inventory continue to use the selected variant ID. */
+export function catalogPriceRange(base: string | number, variants: ReadonlyArray<{
+  priceAdjustment?: string | number | null; isActive?: boolean;
+}>) {
+  const price = Number(base);
+  if (!Number.isFinite(price) || price <= 0) return undefined;
+  let min = Infinity;
+  let max = 0;
+  for (const variant of variants) {
+    if (variant.isActive === false) continue;
+    const value = price + Number(variant.priceAdjustment || 0);
+    if (!Number.isFinite(value) || value <= 0) continue;
+    min = Math.min(min, value);
+    max = Math.max(max, value);
+  }
+  return max ? { min, max } : undefined;
+}
+
 export type VariantSkuIdentity = { id?: number; productId: number; sku?: string | null; size?: string | null; color?: string | null; attributes?: string | null };
 function printingOption(attributes: string | null | undefined) {
   const lines = (attributes || '').split(/\r?\n/).map(line => line.trim()).filter(Boolean);
-  const printing = lines.filter(line => /^(?:kiểu|style)\s*:/i.test(line));
+  const printing = lines.filter(line => /^(?:kiểu(?:\s+in)?|style|print style)\s*:/i.test(line));
   if (printing.length !== 1) return undefined;
   const value = printing[0].split(':').slice(1).join(':').trim().toLowerCase();
   const kind = /^(?:không in|no printing)\b/i.test(value) ? 'no' : /^(?:có in|with printing)\b/i.test(value) ? 'yes' : undefined;
