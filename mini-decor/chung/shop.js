@@ -1,0 +1,1084 @@
+// Shared shopping and catalog, both storefronts
+(function(byIdQt){
+'use strict';
+if(window.commonStoreMounted)return;
+const seed={"qt":{"products":[{"id":"kem-nhung","name":"Kẽm nhung loại 1 lông dày mịn – Bó 100 sợi và phụ kiện làm hoa","nameEn":"Chenille stems – 100 stems per bundle and flower-making supplies","category":"Phụ liệu","description":"Kẽm nhung 6 mm × 30 cm, 19.000đ/bó. Chọn trong 32 màu, mix ngẫu nhiên hoặc mix theo yêu cầu. Phụ kiện làm hoa bán riêng.","descriptionEn":"6 mm × 30 cm. Choose from 32 colors, a random mix or a custom mix. Accessories sold separately.","url":"https://quynh-tho-bio.onrender.com/kem-nhung-loai-1-100-soi.html","images":["https://quynh-tho-bio.onrender.com/assets/kem-nhung.webp","https://quynh-tho-bio.onrender.com/assets/kem-nhung-1.webp","https://quynh-tho-bio.onrender.com/assets/kem-nhung-2.webp","https://quynh-tho-bio.onrender.com/assets/kem-nhung-3.webp","https://quynh-tho-bio.onrender.com/assets/kem-nhung-4.webp","https://quynh-tho-bio.onrender.com/assets/kem-nhung-5.webp","https://quynh-tho-bio.onrender.com/assets/kem-nhung-6.webp","https://quynh-tho-bio.onrender.com/assets/kem-nhung-7.webp","https://quynh-tho-bio.onrender.com/assets/kem-nhung-8.webp","https://quynh-tho-bio.onrender.com/assets/kem-nhung-9.webp","https://quynh-tho-bio.onrender.com/assets/kem-nhung-10.webp","https://quynh-tho-bio.onrender.com/assets/kem-nhung-11.webp","https://quynh-tho-bio.onrender.com/assets/kem-nhung-12.webp","https://quynh-tho-bio.onrender.com/assets/kem-nhung-13.webp","https://quynh-tho-bio.onrender.com/assets/kem-nhung-14.webp","https://quynh-tho-bio.onrender.com/assets/kem-nhung-15.webp","https://quynh-tho-bio.onrender.com/assets/kem-nhung-16.webp","https://quynh-tho-bio.onrender.com/assets/kem-nhung-17.webp","https://quynh-tho-bio.onrender.com/assets/kem-nhung-18.webp","https://quynh-tho-bio.onrender.com/assets/kem-nhung-19.webp","https://quynh-tho-bio.onrender.com/assets/kem-nhung-20.webp","https://quynh-tho-bio.onrender.com/assets/kem-nhung-21.webp","https://quynh-tho-bio.onrender.com/assets/kem-nhung-22.webp","https://quynh-tho-bio.onrender.com/assets/kem-nhung-23.webp","https://quynh-tho-bio.onrender.com/assets/kem-nhung-24.webp","https://quynh-tho-bio.onrender.com/assets/kem-nhung-25.webp","https://quynh-tho-bio.onrender.com/assets/kem-nhung-26.webp","https://quynh-tho-bio.onrender.com/assets/kem-nhung-27.webp","https://quynh-tho-bio.onrender.com/assets/kem-nhung-28.webp","https://quynh-tho-bio.onrender.com/assets/kem-nhung-29.webp","https://quynh-tho-bio.onrender.com/assets/kem-nhung-30.webp","https://quynh-tho-bio.onrender.com/assets/kem-nhung-31.webp","https://quynh-tho-bio.onrender.com/assets/kem-nhung-32.webp","https://quynh-tho-bio.onrender.com/assets/kem-nhung-33.webp","https://quynh-tho-bio.onrender.com/assets/kem-nhung-34.webp","https://quynh-tho-bio.onrender.com/assets/kem-nhung-35.webp","https://quynh-tho-bio.onrender.com/assets/kem-nhung-36.webp","https://quynh-tho-bio.onrender.com/assets/kem-nhung-37.webp","https://quynh-tho-bio.onrender.com/assets/kem-nhung-38.webp","https://quynh-tho-bio.onrender.com/assets/kem-nhung-39.webp","https://quynh-tho-bio.onrender.com/assets/kem-nhung-40.webp","https://quynh-tho-bio.onrender.com/assets/kem-nhung-41.webp","https://quynh-tho-bio.onrender.com/assets/kem-nhung-42.webp","https://quynh-tho-bio.onrender.com/assets/kem-nhung-43.webp","https://quynh-tho-bio.onrender.com/assets/kem-nhung-44.webp","https://quynh-tho-bio.onrender.com/assets/kem-nhung-45.webp","https://quynh-tho-bio.onrender.com/assets/kem-nhung-46.webp","https://quynh-tho-bio.onrender.com/assets/kem-nhung-47.webp"],"variants":[{"id":"QT-kem-nhung-1","sku":"kemnhung-3.Xanh lá","model":"3. Xanh lá","size":"1 phần","modelEn":"3. Leaf green","sizeEn":"1 unit","price":19000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/kem-nhung-43.webp"},{"id":"QT-kem-nhung-2","sku":"kemnhung-4.Xanh ngọc","model":"4. Xanh mint","size":"1 phần","modelEn":"4. Mint green","sizeEn":"1 unit","price":19000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/kem-nhung-17.webp"},{"id":"QT-kem-nhung-3","sku":"kemnhung-5.Xanh rêu","model":"5. Xanh rêu","size":"1 phần","modelEn":"5. Moss green","sizeEn":"1 unit","price":19000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/kem-nhung-42.webp"},{"id":"QT-kem-nhung-4","sku":"kemnhung-6.Xanh rêu nhạt","model":"6. Xanh rêu nhạt","size":"1 phần","modelEn":"6. Light moss green","sizeEn":"1 unit","price":19000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/kem-nhung-18.webp"},{"id":"QT-kem-nhung-5","sku":"kemnhung-7.Xanh cây thông","model":"7. Xanh cây thông","size":"1 phần","modelEn":"7. Pine green","sizeEn":"1 unit","price":19000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/kem-nhung-23.webp"},{"id":"QT-kem-nhung-6","sku":"kemnhung-8.Hồng vừa","model":"8. Hồng vừa","size":"1 phần","modelEn":"8. Medium pink","sizeEn":"1 unit","price":19000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/kem-nhung-12.webp"},{"id":"QT-kem-nhung-7","sku":"kemnhung-9.Hồng đào phấn","model":"9. Hồng đào phấn","size":"1 phần","modelEn":"9. Peach pink","sizeEn":"1 unit","price":19000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/kem-nhung-35.webp"},{"id":"QT-kem-nhung-8","sku":"kemnhung-10.Hồng Pastel","model":"10. Hồng Pastel","size":"1 phần","modelEn":"10. Pastel pink","sizeEn":"1 unit","price":19000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/kem-nhung-22.webp"},{"id":"QT-kem-nhung-9","sku":"kemnhung-11.Hồng đậm","model":"11. Hồng đậm","size":"1 phần","modelEn":"11. Deep pink","sizeEn":"1 unit","price":19000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/kem-nhung-33.webp"},{"id":"QT-kem-nhung-10","sku":"kemnhung-12.Hồng nhạt","model":"12. Hồng nhạt","size":"1 phần","modelEn":"12. Light pink","sizeEn":"1 unit","price":19000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/kem-nhung-36.webp"},{"id":"QT-kem-nhung-11","sku":"kemnhung-13.Đỏ đô","model":"13. Đỏ đô","size":"1 phần","modelEn":"13. Burgundy","sizeEn":"1 unit","price":19000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/kem-nhung-34.webp"},{"id":"QT-kem-nhung-12","sku":"kemnhung-14.Đỏ","model":"14. Đỏ","size":"1 phần","modelEn":"14. Red","sizeEn":"1 unit","price":19000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/kem-nhung-20.webp"},{"id":"QT-kem-nhung-13","sku":"kemnhung-19.Nâu","model":"19. Nâu","size":"1 phần","modelEn":"19. Brown","sizeEn":"1 unit","price":19000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/kem-nhung-40.webp"},{"id":"QT-kem-nhung-14","sku":"kemnhung-20.Nâu nhạt","model":"20. Nâu nhạt","size":"1 phần","modelEn":"20. Light brown","sizeEn":"1 unit","price":19000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/kem-nhung-32.webp"},{"id":"QT-kem-nhung-15","sku":"kemnhung-21.Be sữa","model":"21. Be sữa","size":"1 phần","modelEn":"21. Milk beige","sizeEn":"1 unit","price":19000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/kem-nhung-41.webp"},{"id":"QT-kem-nhung-16","sku":"kemnhung-22.Vàng","model":"22. Vàng","size":"1 phần","modelEn":"22. Yellow","sizeEn":"1 unit","price":19000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/kem-nhung-29.webp"},{"id":"QT-kem-nhung-17","sku":"kemnhung-23.Vàng nghệ","model":"23. Vàng nghệ","size":"1 phần","modelEn":"23. Turmeric yellow","sizeEn":"1 unit","price":19000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/kem-nhung-27.webp"},{"id":"QT-kem-nhung-18","sku":"kemnhung-24.Cam hướng dương","model":"24. Cam hướng dương","size":"1 phần","modelEn":"24. Sunflower orange","sizeEn":"1 unit","price":19000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/kem-nhung-9.webp"},{"id":"QT-kem-nhung-19","sku":"kemnhung-25.Cam đậm","model":"25. Cam đậm","size":"1 phần","modelEn":"25. Deep orange","sizeEn":"1 unit","price":19000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/kem-nhung-25.webp"},{"id":"QT-kem-nhung-20","sku":"kemnhung-26.Đen","model":"26. Đen","size":"1 phần","modelEn":"26. Black","sizeEn":"1 unit","price":19000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/kem-nhung-13.webp"},{"id":"QT-kem-nhung-21","sku":"kemnhung-27.Xám","model":"27. Xám","size":"1 phần","modelEn":"27. Grey","sizeEn":"1 unit","price":19000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/kem-nhung-8.webp"},{"id":"QT-kem-nhung-22","sku":"kemnhung-28.Trắng","model":"28. Trắng","size":"1 phần","modelEn":"28. White","sizeEn":"1 unit","price":19000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/kem-nhung-19.webp"},{"id":"QT-kem-nhung-23","sku":"kemnhung-29.Xanh trời nhạt","model":"29. Xanh trời nhạt","size":"1 phần","modelEn":"29. Light sky blue","sizeEn":"1 unit","price":19000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/kem-nhung-21.webp"},{"id":"QT-kem-nhung-24","sku":"kemnhung-30.Xanh trời","model":"30. Xanh trời","size":"1 phần","modelEn":"30. Sky blue","sizeEn":"1 unit","price":19000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/kem-nhung-39.webp"},{"id":"QT-kem-nhung-25","sku":"kemnhung-31.Tím","model":"31. Tím","size":"1 phần","modelEn":"31. Purple","sizeEn":"1 unit","price":19000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/kem-nhung-38.webp"},{"id":"QT-kem-nhung-26","sku":"kemnhung-32.Tím nhạt","model":"32. Tím nhạt","size":"1 phần","modelEn":"32. Lavender","sizeEn":"1 unit","price":19000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/kem-nhung-26.webp"},{"id":"QT-kem-nhung-27","sku":"kemnhung-33.Tím hồng","model":"33. Tím hồng","size":"1 phần","modelEn":"33. Pink violet","sizeEn":"1 unit","price":19000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/kem-nhung-11.webp"},{"id":"QT-kem-nhung-28","sku":"kemnhung-34.xanh coban","model":"34. Xanh coban","size":"1 phần","modelEn":"34. Cobalt blue","sizeEn":"1 unit","price":19000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/kem-nhung-30.webp"},{"id":"QT-kem-nhung-29","sku":"kemnhung-35.xanh ngọc","model":"35. Xanh ngọc","size":"1 phần","modelEn":"35. Turquoise","sizeEn":"1 unit","price":19000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/kem-nhung-15.webp"},{"id":"QT-kem-nhung-30","sku":"kemnhung-35. Tím đậm","model":"35. Tím đậm","size":"1 phần","modelEn":"35. Deep purple","sizeEn":"1 unit","price":19000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/kem-nhung-44.webp"},{"id":"QT-kem-nhung-31","sku":"kemnhung-36.vàng nhạt","model":"36. Vàng nhạt","size":"1 phần","modelEn":"36. Pale yellow","sizeEn":"1 unit","price":19000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/kem-nhung-37.webp"},{"id":"QT-kem-nhung-32","sku":"kemnhung-37.Nâu trà sữa","model":"37. Nâu trà sữa","size":"1 phần","modelEn":"37. Milk tea brown","sizeEn":"1 unit","price":19000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/kem-nhung-10.webp"},{"id":"QT-kem-nhung-33","sku":"kemnhung-100 sợi mixngẫunhiên","model":"100 sợi mix ngẫu nhiên","size":"1 phần","modelEn":"Random mix, 100 stems","sizeEn":"1 unit","price":19000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/kem-nhung-14.webp"},{"id":"QT-kem-nhung-34","sku":"kemnhung-100 sợi mix yêu cầu","model":"100 sợi mix theo yêu cầu","size":"1 phần","modelEn":"Custom mix, 100 stems","sizeEn":"1 unit","price":19000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/kem-nhung.webp"},{"id":"QT-kem-nhung-35","sku":"kemnhung-10 keo nến","model":"Keo nến (xác nhận số cây với shop)","size":"1 phần","modelEn":"Glue sticks (confirm pack size with shop)","sizeEn":"1 unit","price":39000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/kem-nhung-24.webp"},{"id":"QT-kem-nhung-36","sku":"kemnhung-Đồ phun keo","model":"Súng bắn keo","size":"1 phần","modelEn":"Glue gun","sizeEn":"1 unit","price":39000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/kem-nhung-31.webp"},{"id":"QT-kem-nhung-37","sku":"kemnhung-30 que kẽm 30cm","model":"30 que kẽm 30cm","size":"1 phần","modelEn":"30 stem wires, 30 cm","sizeEn":"1 unit","price":39000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/kem-nhung-28.webp"},{"id":"QT-kem-nhung-38","sku":"kemnhung-30 que kẽm 40cm","model":"30 que kẽm 40cm","size":"1 phần","modelEn":"30 stem wires, 40 cm","sizeEn":"1 unit","price":39000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/kem-nhung-28.webp"},{"id":"QT-kem-nhung-39","sku":"kemnhung-3 băng cuốn nâu","model":"3 băng cuốn nâu","size":"1 phần","modelEn":"3 brown floral tapes","sizeEn":"1 unit","price":39000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/kem-nhung-45.webp"},{"id":"QT-kem-nhung-40","sku":"kemnhung-3 băng cuốn xanh đậm","model":"3 băng cuốn xanh đậm","size":"1 phần","modelEn":"3 dark green floral tapes","sizeEn":"1 unit","price":39000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/kem-nhung-46.webp"},{"id":"QT-kem-nhung-41","sku":"kemnhung-3 băng cuốn xanh lá","model":"3 băng cuốn xanh lá","size":"1 phần","modelEn":"3 green floral tapes","sizeEn":"1 unit","price":39000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/kem-nhung-47.webp"}]},{"id":"nhuy-hoa","name":"Nhụy hoa thạch cao 1 mm – Bó khoảng 400 sợi","nameEn":"1 mm plaster flower stamens – Approx. 400 strands","category":"Phụ liệu","description":"15.000đ/bó một màu. Chọn 1 trong 13 màu. Mỗi sợi chỉ bông dài khoảng 5 cm, hai đầu nhụy thạch cao đường kính khoảng 1 mm.","descriptionEn":"Choose one of 13 colors per bundle. Each cotton thread is about 5 cm long with a 1 mm plaster tip at each end.","url":"https://quynh-tho-bio.onrender.com/nhuy-hoa-thach-cao-1mm.html","images":["https://quynh-tho-bio.onrender.com/assets/nhuy-hoa.webp","https://quynh-tho-bio.onrender.com/assets/nhuy-hoa-1.webp","https://quynh-tho-bio.onrender.com/assets/nhuy-hoa-2.webp","https://quynh-tho-bio.onrender.com/assets/nhuy-hoa-3.webp","https://quynh-tho-bio.onrender.com/assets/nhuy-hoa-4.webp","https://quynh-tho-bio.onrender.com/assets/nhuy-hoa-5.webp","https://quynh-tho-bio.onrender.com/assets/nhuy-hoa-6.webp","https://quynh-tho-bio.onrender.com/assets/nhuy-hoa-7.webp","https://quynh-tho-bio.onrender.com/assets/nhuy-hoa-8.webp","https://quynh-tho-bio.onrender.com/assets/nhuy-hoa-9.webp","https://quynh-tho-bio.onrender.com/assets/nhuy-hoa-10.webp","https://quynh-tho-bio.onrender.com/assets/nhuy-hoa-11.webp","https://quynh-tho-bio.onrender.com/assets/nhuy-hoa-12.webp","https://quynh-tho-bio.onrender.com/assets/nhuy-hoa-13.webp","https://quynh-tho-bio.onrender.com/assets/nhuy-hoa-14.webp","https://quynh-tho-bio.onrender.com/assets/nhuy-hoa-15.webp","https://quynh-tho-bio.onrender.com/assets/nhuy-hoa-16.webp","https://quynh-tho-bio.onrender.com/assets/nhuy-hoa-17.webp","https://quynh-tho-bio.onrender.com/assets/nhuy-hoa-18.webp","https://quynh-tho-bio.onrender.com/assets/nhuy-hoa-19.webp"],"variants":[{"id":"QT-nhuy-hoa-1","sku":"MIU-NHUY-1MM-400S-TR","model":"Trắng","size":"1 bó","modelEn":"White","sizeEn":"1 bundle","price":15000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/nhuy-hoa-1.webp"},{"id":"QT-nhuy-hoa-2","sku":"MIU-NHUY-1MM-400S-TK","model":"Trắng kem","size":"1 bó","modelEn":"Cream white","sizeEn":"1 bundle","price":15000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/nhuy-hoa-2.webp"},{"id":"QT-nhuy-hoa-3","sku":"MIU-NHUY-1MM-400S-HHQ","model":"Hồng Hàn Quốc","size":"1 bó","modelEn":"Korean pink","sizeEn":"1 bundle","price":15000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/nhuy-hoa-3.webp"},{"id":"QT-nhuy-hoa-4","sku":"MIU-NHUY-1MM-400S-HD","model":"Hồng đậm","size":"1 bó","modelEn":"Deep pink","sizeEn":"1 bundle","price":15000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/nhuy-hoa-4.webp"},{"id":"QT-nhuy-hoa-5","sku":"MIU-NHUY-1MM-400S-TN","model":"Trắng ngà","size":"1 bó","modelEn":"Ivory","sizeEn":"1 bundle","price":15000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/nhuy-hoa-5.webp"},{"id":"QT-nhuy-hoa-6","sku":"MIU-NHUY-1MM-400S-TIM","model":"Tím nhạt","size":"1 bó","modelEn":"Lilac","sizeEn":"1 bundle","price":15000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/nhuy-hoa-6.webp"},{"id":"QT-nhuy-hoa-7","sku":"MIU-NHUY-1MM-400S-V","model":"Vàng","size":"1 bó","modelEn":"Yellow","sizeEn":"1 bundle","price":15000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/nhuy-hoa-7.webp"},{"id":"QT-nhuy-hoa-8","sku":"MIU-NHUY-1MM-400S-DO","model":"Đỏ tươi","size":"1 bó","modelEn":"Bright red","sizeEn":"1 bundle","price":15000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/nhuy-hoa-8.webp"},{"id":"QT-nhuy-hoa-9","sku":"MIU-NHUY-1MM-400S-HN","model":"Hồng nhạt","size":"1 bó","modelEn":"Light pink","sizeEn":"1 bundle","price":15000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/nhuy-hoa-9.webp"},{"id":"QT-nhuy-hoa-10","sku":"MIU-NHUY-1MM-400S-VN","model":"Vàng nhạt","size":"1 bó","modelEn":"Pale yellow","sizeEn":"1 bundle","price":15000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/nhuy-hoa-10.webp"},{"id":"QT-nhuy-hoa-11","sku":"MIU-NHUY-1MM-400S-XLAM","model":"Xanh lam nhạt","size":"1 bó","modelEn":"Light blue","sizeEn":"1 bundle","price":15000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/nhuy-hoa-11.webp"},{"id":"QT-nhuy-hoa-12","sku":"MIU-NHUY-1MM-400S-XLA","model":"Xanh lá nhạt","size":"1 bó","modelEn":"Light green","sizeEn":"1 bundle","price":15000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/nhuy-hoa-12.webp"},{"id":"QT-nhuy-hoa-13","sku":"MIU-NHUY-1MM-400S-CAM","model":"Cam","size":"1 bó","modelEn":"Orange","sizeEn":"1 bundle","price":15000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/nhuy-hoa-13.webp"}]},{"id":"da-lan-huong","name":"Chậu hoa dạ lan hương kẽm nhung handmade 33 bông","nameEn":"Handmade Chenille Hyacinth Flower Pot – 33 Blossoms","category":"Hoa kẽm nhung","description":"Chậu hoa tiên ông handmade gồm 33 bông nhỏ, 5 lá xanh, nhụy vàng và chậu gốm phủ rêu. Có 5 màu, chọn set nguyên liệu DIY hoặc thành phẩm làm sẵn.","descriptionEn":"A decorative ceramic pot with 33 chenille hyacinth blossoms and five green leaves. Five colors, DIY or ready-made.","url":"https://quynh-tho-bio.onrender.com/chau-hoa-da-lan-huong-kem-nhung.html","images":["https://quynh-tho-bio.onrender.com/assets/da-lan-huong.webp","https://quynh-tho-bio.onrender.com/assets/da-lan-huong-1.webp","https://quynh-tho-bio.onrender.com/assets/da-lan-huong-2.webp","https://quynh-tho-bio.onrender.com/assets/da-lan-huong-3.webp","https://quynh-tho-bio.onrender.com/assets/da-lan-huong-4.webp","https://quynh-tho-bio.onrender.com/assets/da-lan-huong-5.webp","https://quynh-tho-bio.onrender.com/assets/da-lan-huong-6.webp","https://quynh-tho-bio.onrender.com/assets/da-lan-huong-7.webp","https://quynh-tho-bio.onrender.com/assets/da-lan-huong-8.webp","https://quynh-tho-bio.onrender.com/assets/da-lan-huong-9.webp","https://quynh-tho-bio.onrender.com/assets/da-lan-huong-10.webp","https://quynh-tho-bio.onrender.com/assets/da-lan-huong-11.webp"],"variants":[{"id":"QT-da-lan-huong-1","sku":"TH-DLH33-Hồng chuyển sắc-Set nguyên liệu","model":"Hồng chuyển sắc","size":"Set nguyên liệu DIY","modelEn":"Pink ombré","sizeEn":"DIY kit","price":89000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/da-lan-huong.webp"},{"id":"QT-da-lan-huong-2","sku":"TH-DLH33-Hồng chuyển sắc-Làm sẵn","model":"Hồng chuyển sắc","size":"Làm sẵn","modelEn":"Pink ombré","sizeEn":"Ready-made","price":119000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/da-lan-huong.webp"},{"id":"QT-da-lan-huong-3","sku":"TH-DLH33-Tím Lavender-Set nguyên liệu","model":"Tím Lavender","size":"Set nguyên liệu DIY","modelEn":"Lavender","sizeEn":"DIY kit","price":89000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/da-lan-huong-1.webp"},{"id":"QT-da-lan-huong-4","sku":"TH-DLH33-Tím Lavender-Làm sẵn","model":"Tím Lavender","size":"Làm sẵn","modelEn":"Lavender","sizeEn":"Ready-made","price":119000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/da-lan-huong-1.webp"},{"id":"QT-da-lan-huong-5","sku":"TH-DLH33-Xanh Baby-Set nguyên liệu","model":"Xanh Baby","size":"Set nguyên liệu DIY","modelEn":"Baby blue","sizeEn":"DIY kit","price":89000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/da-lan-huong-2.webp"},{"id":"QT-da-lan-huong-6","sku":"TH-DLH33-Xanh Baby-Làm sẵn","model":"Xanh Baby","size":"Làm sẵn","modelEn":"Baby blue","sizeEn":"Ready-made","price":119000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/da-lan-huong-2.webp"},{"id":"QT-da-lan-huong-7","sku":"TH-DLH33-Vàng Kem-Set nguyên liệu","model":"Vàng Kem","size":"Set nguyên liệu DIY","modelEn":"Cream yellow","sizeEn":"DIY kit","price":89000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/da-lan-huong-3.webp"},{"id":"QT-da-lan-huong-8","sku":"TH-DLH33-Vàng Kem-Làm sẵn","model":"Vàng Kem","size":"Làm sẵn","modelEn":"Cream yellow","sizeEn":"Ready-made","price":119000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/da-lan-huong-3.webp"},{"id":"QT-da-lan-huong-9","sku":"TH-DLH33-Đỏ Hồng-Set nguyên liệu","model":"Đỏ Hồng","size":"Set nguyên liệu DIY","modelEn":"Red pink","sizeEn":"DIY kit","price":89000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/da-lan-huong-4.webp"},{"id":"QT-da-lan-huong-10","sku":"TH-DLH33-Đỏ Hồng-Làm sẵn","model":"Đỏ Hồng","size":"Làm sẵn","modelEn":"Red pink","sizeEn":"Ready-made","price":119000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/da-lan-huong-4.webp"}]},{"id":"den-hoa-lan","name":"Đèn ngủ hoa lan kẽm nhung handmade – Quà tặng sinh nhật, 8/3, 20/10, 20/11, Valentine","nameEn":"Handmade chenille orchid night lamp – birthday, Women’s Day, Teachers’ Day and Valentine gifts","category":"Hoa kẽm nhung","description":"Đèn trang trí hình hoa lan kẽm nhung với ánh sáng LED, cành lá xanh và đế uốn tròn. Có 4 màu, chọn set nguyên liệu DIY hoặc thành phẩm làm sẵn.","descriptionEn":"Decorative orchid LED lamp. Four colors; DIY kit or finished lamp.","url":"https://quynh-tho-bio.onrender.com/den-ngu-hoa-lan-kem-nhung.html","images":["https://quynh-tho-bio.onrender.com/assets/den-hoa-lan.webp","https://quynh-tho-bio.onrender.com/assets/den-hoa-lan-1.webp","https://quynh-tho-bio.onrender.com/assets/den-hoa-lan-2.webp","https://quynh-tho-bio.onrender.com/assets/den-hoa-lan-3.webp","https://quynh-tho-bio.onrender.com/assets/den-hoa-lan-4.webp","https://quynh-tho-bio.onrender.com/assets/den-hoa-lan-kit.webp"],"variants":[{"id":"QT-den-hoa-lan-1","sku":"DHLAN-V-DIY","model":"Vàng","size":"Set nguyên liệu DIY","modelEn":"Yellow","sizeEn":"DIY kit","price":69000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/den-hoa-lan-1.webp"},{"id":"QT-den-hoa-lan-2","sku":"DHLAN-V-LS","model":"Vàng","size":"Làm sẵn","modelEn":"Yellow","sizeEn":"Ready-made","price":139000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/den-hoa-lan-1.webp"},{"id":"QT-den-hoa-lan-3","sku":"DHLAN-XD-DIY","model":"Xanh dương","size":"Set nguyên liệu DIY","modelEn":"Blue","sizeEn":"DIY kit","price":69000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/den-hoa-lan-2.webp"},{"id":"QT-den-hoa-lan-4","sku":"DHLAN-XD-LS","model":"Xanh dương","size":"Làm sẵn","modelEn":"Blue","sizeEn":"Ready-made","price":139000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/den-hoa-lan-2.webp"},{"id":"QT-den-hoa-lan-5","sku":"DHLAN-H-DIY","model":"Hồng","size":"Set nguyên liệu DIY","modelEn":"Pink","sizeEn":"DIY kit","price":69000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/den-hoa-lan-3.webp"},{"id":"QT-den-hoa-lan-6","sku":"DHLAN-H-LS","model":"Hồng","size":"Làm sẵn","modelEn":"Pink","sizeEn":"Ready-made","price":139000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/den-hoa-lan-3.webp"},{"id":"QT-den-hoa-lan-7","sku":"DHLAN-T-DIY","model":"Tím","size":"Set nguyên liệu DIY","modelEn":"Purple","sizeEn":"DIY kit","price":69000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/den-hoa-lan-4.webp"},{"id":"QT-den-hoa-lan-8","sku":"DHLAN-T-LS","model":"Tím","size":"Làm sẵn","modelEn":"Purple","sizeEn":"Ready-made","price":139000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/den-hoa-lan-4.webp"}]},{"id":"den-huong-duong","name":"Đèn ngủ hoa hướng dương kẽm nhung handmade – Quà tặng sinh nhật, 8/3, 20/10, 20/11, Valentine","nameEn":"Handmade chenille sunflower night lamp – birthday, Women’s Day, Teachers’ Day and Valentine gifts","category":"Hoa kẽm nhung","description":"Đèn bàn cắm điện trang trí hình hoa hướng dương kẽm nhung, thân lá xanh và đế trang trí nấm nhỏ. Có 4 màu, chọn bộ nguyên liệu tự làm hoặc thành phẩm.","descriptionEn":"Plug-in decorative sunflower lamp. Four colors; DIY kit or finished lamp.","url":"https://quynh-tho-bio.onrender.com/den-ngu-hoa-huong-duong-kem-nhung.html","images":["https://quynh-tho-bio.onrender.com/assets/den-huong-duong.webp","https://quynh-tho-bio.onrender.com/assets/den-huong-duong-1.webp","https://quynh-tho-bio.onrender.com/assets/den-huong-duong-2.webp","https://quynh-tho-bio.onrender.com/assets/den-huong-duong-3.webp","https://quynh-tho-bio.onrender.com/assets/den-huong-duong-4.webp","https://quynh-tho-bio.onrender.com/assets/den-huong-duong-5.webp","https://quynh-tho-bio.onrender.com/assets/den-huong-duong-6.webp","https://quynh-tho-bio.onrender.com/assets/den-huong-duong-7.webp","https://quynh-tho-bio.onrender.com/assets/den-huong-duong-kit.webp"],"variants":[{"id":"QT-den-huong-duong-1","sku":"DHHD-CAM-DIY","model":"Cam","size":"Set nguyên liệu DIY","modelEn":"Orange","sizeEn":"DIY kit","price":129000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/den-huong-duong-1.webp"},{"id":"QT-den-huong-duong-2","sku":"DHHD-CAM-LS","model":"Cam","size":"Làm sẵn","modelEn":"Orange","sizeEn":"Ready-made","price":249000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/den-huong-duong-1.webp"},{"id":"QT-den-huong-duong-3","sku":"DHHD-TIM-DIY","model":"Tím","size":"Set nguyên liệu DIY","modelEn":"Purple","sizeEn":"DIY kit","price":129000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/den-huong-duong-2.webp"},{"id":"QT-den-huong-duong-4","sku":"DHHD-TIM-LS","model":"Tím","size":"Làm sẵn","modelEn":"Purple","sizeEn":"Ready-made","price":249000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/den-huong-duong-2.webp"},{"id":"QT-den-huong-duong-5","sku":"DHHD-XD-DIY","model":"Xanh dương","size":"Set nguyên liệu DIY","modelEn":"Blue","sizeEn":"DIY kit","price":129000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/den-huong-duong-3.webp"},{"id":"QT-den-huong-duong-6","sku":"DHHD-XD-LS","model":"Xanh dương","size":"Làm sẵn","modelEn":"Blue","sizeEn":"Ready-made","price":249000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/den-huong-duong-3.webp"},{"id":"QT-den-huong-duong-7","sku":"DHHD-HONG-DIY","model":"Hồng","size":"Set nguyên liệu DIY","modelEn":"Pink","sizeEn":"DIY kit","price":129000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/den-huong-duong-4.webp"},{"id":"QT-den-huong-duong-8","sku":"DHHD-HONG-LS","model":"Hồng","size":"Làm sẵn","modelEn":"Pink","sizeEn":"Ready-made","price":249000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/den-huong-duong-4.webp"}]},{"id":"huong-duong","name":"Hoa hướng dương kẽm nhung handmade bông lớn cầm tay – 20/11, 20/10, 8/3, Valentine, sinh nhật","nameEn":"Handmade large chenille sunflower – Teachers’ Day, Women’s Day, Valentine & birthday","category":"Hoa kẽm nhung","description":"Hoa hướng dương bông lớn làm từ kẽm nhung, cánh xếp nhiều lớp, nhụy xanh cốm viền vàng, thân lá xanh. Mỗi bông làm sẵn kèm nơ voan và một tag lựa chọn. Không bán set nguyên liệu.","descriptionEn":"One ready-made large chenille sunflower with bow and greeting tag. Choose from five colors and six tags.","url":"https://quynh-tho-bio.onrender.com/hoa-huong-duong-kem-nhung-bong-lon.html","images":["https://quynh-tho-bio.onrender.com/assets/huong-duong.webp","https://quynh-tho-bio.onrender.com/assets/huong-duong-1.webp","https://quynh-tho-bio.onrender.com/assets/huong-duong-2.webp","https://quynh-tho-bio.onrender.com/assets/huong-duong-3.webp","https://quynh-tho-bio.onrender.com/assets/huong-duong-4.webp","https://quynh-tho-bio.onrender.com/assets/huong-duong-5.webp","https://quynh-tho-bio.onrender.com/assets/huong-duong-6.webp","https://quynh-tho-bio.onrender.com/assets/huong-duong-7.webp","https://quynh-tho-bio.onrender.com/assets/huong-duong-8.webp","https://quynh-tho-bio.onrender.com/assets/huong-duong-9.webp","https://quynh-tho-bio.onrender.com/assets/huong-duong-10.webp"],"variants":[{"id":"QT-huong-duong-1","sku":"HHD-HP-2011","model":"Hồng Phấn","size":"20/11","modelEn":"Blush pink","sizeEn":"20/11","price":59000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/huong-duong-1.webp"},{"id":"QT-huong-duong-2","sku":"HHD-HP-HBD","model":"Hồng Phấn","size":"Happy Birthday","modelEn":"Blush pink","sizeEn":"Happy Birthday","price":59000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/huong-duong-1.webp"},{"id":"QT-huong-duong-3","sku":"HHD-HP-2010","model":"Hồng Phấn","size":"20/10","modelEn":"Blush pink","sizeEn":"20/10","price":59000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/huong-duong-1.webp"},{"id":"QT-huong-duong-4","sku":"HHD-HP-0803","model":"Hồng Phấn","size":"8/3","modelEn":"Blush pink","sizeEn":"8/3","price":59000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/huong-duong-1.webp"},{"id":"QT-huong-duong-5","sku":"HHD-HP-VAL","model":"Hồng Phấn","size":"Valentine","modelEn":"Blush pink","sizeEn":"Valentine","price":59000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/huong-duong-1.webp"},{"id":"QT-huong-duong-6","sku":"HHD-HP-TY","model":"Hồng Phấn","size":"Thank You","modelEn":"Blush pink","sizeEn":"Thank You","price":59000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/huong-duong-1.webp"},{"id":"QT-huong-duong-7","sku":"HHD-VN-2011","model":"Vàng Nắng","size":"20/11","modelEn":"Sunshine yellow","sizeEn":"20/11","price":59000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/huong-duong-2.webp"},{"id":"QT-huong-duong-8","sku":"HHD-VN-HBD","model":"Vàng Nắng","size":"Happy Birthday","modelEn":"Sunshine yellow","sizeEn":"Happy Birthday","price":59000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/huong-duong-2.webp"},{"id":"QT-huong-duong-9","sku":"HHD-VN-2010","model":"Vàng Nắng","size":"20/10","modelEn":"Sunshine yellow","sizeEn":"20/10","price":59000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/huong-duong-2.webp"},{"id":"QT-huong-duong-10","sku":"HHD-VN-0803","model":"Vàng Nắng","size":"8/3","modelEn":"Sunshine yellow","sizeEn":"8/3","price":59000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/huong-duong-2.webp"},{"id":"QT-huong-duong-11","sku":"HHD-VN-VAL","model":"Vàng Nắng","size":"Valentine","modelEn":"Sunshine yellow","sizeEn":"Valentine","price":59000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/huong-duong-2.webp"},{"id":"QT-huong-duong-12","sku":"HHD-VN-TY","model":"Vàng Nắng","size":"Thank You","modelEn":"Sunshine yellow","sizeEn":"Thank You","price":59000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/huong-duong-2.webp"},{"id":"QT-huong-duong-13","sku":"HHD-CD-2011","model":"Cam Đào","size":"20/11","modelEn":"Peach orange","sizeEn":"20/11","price":59000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/huong-duong-3.webp"},{"id":"QT-huong-duong-14","sku":"HHD-CD-HBD","model":"Cam Đào","size":"Happy Birthday","modelEn":"Peach orange","sizeEn":"Happy Birthday","price":59000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/huong-duong-3.webp"},{"id":"QT-huong-duong-15","sku":"HHD-CD-2010","model":"Cam Đào","size":"20/10","modelEn":"Peach orange","sizeEn":"20/10","price":59000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/huong-duong-3.webp"},{"id":"QT-huong-duong-16","sku":"HHD-CD-0803","model":"Cam Đào","size":"8/3","modelEn":"Peach orange","sizeEn":"8/3","price":59000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/huong-duong-3.webp"},{"id":"QT-huong-duong-17","sku":"HHD-CD-VAL","model":"Cam Đào","size":"Valentine","modelEn":"Peach orange","sizeEn":"Valentine","price":59000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/huong-duong-3.webp"},{"id":"QT-huong-duong-18","sku":"HHD-CD-TY","model":"Cam Đào","size":"Thank You","modelEn":"Peach orange","sizeEn":"Thank You","price":59000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/huong-duong-3.webp"},{"id":"QT-huong-duong-19","sku":"HHD-TL-2011","model":"Tím Lavender","size":"20/11","modelEn":"Lavender","sizeEn":"20/11","price":59000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/huong-duong-4.webp"},{"id":"QT-huong-duong-20","sku":"HHD-TL-HBD","model":"Tím Lavender","size":"Happy Birthday","modelEn":"Lavender","sizeEn":"Happy Birthday","price":59000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/huong-duong-4.webp"},{"id":"QT-huong-duong-21","sku":"HHD-TL-2010","model":"Tím Lavender","size":"20/10","modelEn":"Lavender","sizeEn":"20/10","price":59000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/huong-duong-4.webp"},{"id":"QT-huong-duong-22","sku":"HHD-TL-0803","model":"Tím Lavender","size":"8/3","modelEn":"Lavender","sizeEn":"8/3","price":59000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/huong-duong-4.webp"},{"id":"QT-huong-duong-23","sku":"HHD-TL-VAL","model":"Tím Lavender","size":"Valentine","modelEn":"Lavender","sizeEn":"Valentine","price":59000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/huong-duong-4.webp"},{"id":"QT-huong-duong-24","sku":"HHD-TL-TY","model":"Tím Lavender","size":"Thank You","modelEn":"Lavender","sizeEn":"Thank You","price":59000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/huong-duong-4.webp"},{"id":"QT-huong-duong-25","sku":"HHD-TK-2011","model":"Trắng Kem","size":"20/11","modelEn":"Cream white","sizeEn":"20/11","price":59000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/huong-duong-5.webp"},{"id":"QT-huong-duong-26","sku":"HHD-TK-HBD","model":"Trắng Kem","size":"Happy Birthday","modelEn":"Cream white","sizeEn":"Happy Birthday","price":59000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/huong-duong-5.webp"},{"id":"QT-huong-duong-27","sku":"HHD-TK-2010","model":"Trắng Kem","size":"20/10","modelEn":"Cream white","sizeEn":"20/10","price":59000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/huong-duong-5.webp"},{"id":"QT-huong-duong-28","sku":"HHD-TK-0803","model":"Trắng Kem","size":"8/3","modelEn":"Cream white","sizeEn":"8/3","price":59000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/huong-duong-5.webp"},{"id":"QT-huong-duong-29","sku":"HHD-TK-VAL","model":"Trắng Kem","size":"Valentine","modelEn":"Cream white","sizeEn":"Valentine","price":59000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/huong-duong-5.webp"},{"id":"QT-huong-duong-30","sku":"HHD-TK-TY","model":"Trắng Kem","size":"Thank You","modelEn":"Cream white","sizeEn":"Thank You","price":59000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/huong-duong-5.webp"}]},{"id":"dao-mai","name":"Combo 15 cành hoa đào hoa mai kẽm nhung","nameEn":"15-Stem Chenille Peach and Apricot Blossom Set","category":"Hoa kẽm nhung","description":"Bộ 15 cành hoa kẽm nhung trang trí Tết, gồm bốn màu. Chọn làm sẵn hoặc bộ nguyên liệu DIY để tự làm 15 cành.","descriptionEn":"Lunar New Year blossoms in yellow, white, red or blush pink. Choose 15 finished branches or materials to make them.","url":"https://quynh-tho-bio.onrender.com/combo-15-canh-hoa-dao-hoa-mai-kem-nhung.html","images":["https://quynh-tho-bio.onrender.com/assets/dao-mai.webp","https://quynh-tho-bio.onrender.com/assets/dao-mai-1.webp","https://quynh-tho-bio.onrender.com/assets/dao-mai-2.webp","https://quynh-tho-bio.onrender.com/assets/dao-mai-3.webp","https://quynh-tho-bio.onrender.com/assets/dao-mai-4.webp","https://quynh-tho-bio.onrender.com/assets/dao-mai-5.webp","https://quynh-tho-bio.onrender.com/assets/dao-mai-6.webp","https://quynh-tho-bio.onrender.com/assets/dao-mai-7.webp","https://quynh-tho-bio.onrender.com/assets/dao-mai-8.webp"],"variants":[{"id":"QT-dao-mai-1","sku":"Đào Mai 1-Vàng-Set nguyên liệu","model":"Vàng","size":"Set nguyên liệu DIY","modelEn":"Yellow","sizeEn":"DIY kit","price":99000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/dao-mai.webp"},{"id":"QT-dao-mai-2","sku":"Đào Mai 1-Vàng-Làm sẵn","model":"Vàng","size":"Làm sẵn","modelEn":"Yellow","sizeEn":"Ready-made","price":179000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/dao-mai.webp"},{"id":"QT-dao-mai-3","sku":"Đào Mai 1-Trắng-Set nguyên liệu","model":"Trắng","size":"Set nguyên liệu DIY","modelEn":"White","sizeEn":"DIY kit","price":99000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/dao-mai-1.webp"},{"id":"QT-dao-mai-4","sku":"Đào Mai 1-Trắng-Làm sẵn","model":"Trắng","size":"Làm sẵn","modelEn":"White","sizeEn":"Ready-made","price":179000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/dao-mai-1.webp"},{"id":"QT-dao-mai-5","sku":"Đào Mai 1-Đỏ-Set nguyên liệu","model":"Đỏ","size":"Set nguyên liệu DIY","modelEn":"Red","sizeEn":"DIY kit","price":99000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/dao-mai-2.webp"},{"id":"QT-dao-mai-6","sku":"Đào Mai 1-Đỏ-Làm sẵn","model":"Đỏ","size":"Làm sẵn","modelEn":"Red","sizeEn":"Ready-made","price":179000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/dao-mai-2.webp"},{"id":"QT-dao-mai-7","sku":"Đào Mai 1-Hồng phấn-Set nguyên liệu","model":"Hồng phấn","size":"Set nguyên liệu DIY","modelEn":"Blush pink","sizeEn":"DIY kit","price":99000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/dao-mai-3.webp"},{"id":"QT-dao-mai-8","sku":"Đào Mai 1-Hồng phấn-Làm sẵn","model":"Hồng phấn","size":"Làm sẵn","modelEn":"Blush pink","sizeEn":"Ready-made","price":179000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/dao-mai-3.webp"}]},{"id":"lua","name":"Combo 30 bông lúa kẽm nhung handmade – lúa vàng trang trí Tết","nameEn":"30-Stem Handmade Chenille Rice Stalk Bouquet","category":"Hoa kẽm nhung","description":"Bộ 30 bông lúa vàng bằng kẽm nhung, phối thân lá xanh. Chọn làm sẵn hoặc set DIY, có hoặc không kèm bình nhựa. Cành dài 40 cm, bình nhựa cao 20 cm khi chọn kèm bình. Có kèm phụ kiện Tết.","descriptionEn":"Golden-yellow chenille rice stalks with green stems, finished or DIY, optional plastic vase. 40 cm stems; optional vase 20 cm tall. Lunar New Year decorations included.","url":"https://quynh-tho-bio.onrender.com/combo-30-bong-lua-kem-nhung.html","images":["https://quynh-tho-bio.onrender.com/assets/lua.webp","https://quynh-tho-bio.onrender.com/assets/lua-1.webp","https://quynh-tho-bio.onrender.com/assets/lua-2.webp","https://quynh-tho-bio.onrender.com/assets/lua-3.webp","https://quynh-tho-bio.onrender.com/assets/lua-4.webp","https://quynh-tho-bio.onrender.com/assets/lua-5.webp","https://quynh-tho-bio.onrender.com/assets/lua-6.webp","https://quynh-tho-bio.onrender.com/assets/lua-diy-v2.webp"],"variants":[{"id":"QT-lua-1","sku":"Lúa 1-Set nguyên liệu-Không kèm bình","model":"Không kèm bình","size":"Set nguyên liệu DIY","modelEn":"Without vase","sizeEn":"DIY kit","price":79000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/lua-diy-v2.webp"},{"id":"QT-lua-2","sku":"Lúa 1-Làm sẵn-Không kèm bình","model":"Không kèm bình","size":"Làm sẵn","modelEn":"Without vase","sizeEn":"Ready-made","price":149000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/lua.webp"},{"id":"QT-lua-3","sku":"Lúa 1-Set nguyên liệu-Kèm bình nhựa","model":"Kèm bình nhựa","size":"Set nguyên liệu DIY","modelEn":"With plastic vase","sizeEn":"DIY kit","price":109000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/lua-diy-v2.webp"},{"id":"QT-lua-4","sku":"Lúa 1-Làm sẵn-Kèm bình nhựa","model":"Kèm bình nhựa","size":"Làm sẵn","modelEn":"With plastic vase","sizeEn":"Ready-made","price":179000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/lua.webp"}]},{"id":"vong","name":"Móc khóa vòng hoa Noel mini kẽm nhung – 5 mẫu","nameEn":"Mini Chenille Christmas Wreath Ornament – 5 Designs","category":"Trang trí Noel","description":"Vòng hoa Giáng sinh mini bằng kẽm nhung, dây treo và họa tiết lễ hội. Chọn mẫu yêu thích và hình thức làm sẵn hoặc tự làm. Một phân loại là một mẫu vòng; shop xác nhận quy cách bộ DIY.","descriptionEn":"Choose one of five festive mini wreaths, finished or DIY kit. Images illustrate the finished design.","url":"https://quynh-tho-bio.onrender.com/moc-treo-vong-hoa-noel-mini-kem-nhung.html","images":["https://quynh-tho-bio.onrender.com/assets/vong.webp","https://quynh-tho-bio.onrender.com/assets/vong-1.webp","https://quynh-tho-bio.onrender.com/assets/vong-2.webp","https://quynh-tho-bio.onrender.com/assets/vong-3.webp","https://quynh-tho-bio.onrender.com/assets/vong-4.webp","https://quynh-tho-bio.onrender.com/assets/vong-5.webp"],"variants":[{"id":"QT-vong-1","sku":"Vòng Noel 1-Xanh nơ đỏ-Set nguyên liệu","model":"Xanh nơ đỏ","size":"Set nguyên liệu DIY","modelEn":"Green with red bow","sizeEn":"DIY kit","price":19000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/vong-1.webp"},{"id":"QT-vong-2","sku":"Vòng Noel 1-Xanh nơ đỏ-Làm sẵn","model":"Xanh nơ đỏ","size":"Làm sẵn","modelEn":"Green with red bow","sizeEn":"Ready-made","price":29000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/vong-1.webp"},{"id":"QT-vong-3","sku":"Vòng Noel 1-Đỏ người tuyết-Set nguyên liệu","model":"Đỏ người tuyết","size":"Set nguyên liệu DIY","modelEn":"Red snowman","sizeEn":"DIY kit","price":19000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/vong-2.webp"},{"id":"QT-vong-4","sku":"Vòng Noel 1-Đỏ người tuyết-Làm sẵn","model":"Đỏ người tuyết","size":"Làm sẵn","modelEn":"Red snowman","sizeEn":"Ready-made","price":29000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/vong-2.webp"},{"id":"QT-vong-5","sku":"Vòng Noel 1-Trắng đỏ bông tuyết-Set nguyên liệu","model":"Trắng đỏ bông tuyết","size":"Set nguyên liệu DIY","modelEn":"Red and white snowflakes","sizeEn":"DIY kit","price":19000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/vong-3.webp"},{"id":"QT-vong-6","sku":"Vòng Noel 1-Trắng đỏ bông tuyết-Làm sẵn","model":"Trắng đỏ bông tuyết","size":"Làm sẵn","modelEn":"Red and white snowflakes","sizeEn":"Ready-made","price":29000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/vong-3.webp"},{"id":"QT-vong-7","sku":"Vòng Noel 1-Đỏ ông già Noel-Set nguyên liệu","model":"Đỏ ông già Noel","size":"Set nguyên liệu DIY","modelEn":"Red Santa","sizeEn":"DIY kit","price":19000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/vong-4.webp"},{"id":"QT-vong-8","sku":"Vòng Noel 1-Đỏ ông già Noel-Làm sẵn","model":"Đỏ ông già Noel","size":"Làm sẵn","modelEn":"Red Santa","sizeEn":"Ready-made","price":29000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/vong-4.webp"},{"id":"QT-vong-9","sku":"Vòng Noel 1-Xanh ngôi nhà-Set nguyên liệu","model":"Xanh ngôi nhà","size":"Set nguyên liệu DIY","modelEn":"Green house","sizeEn":"DIY kit","price":19000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/vong-5.webp"},{"id":"QT-vong-10","sku":"Vòng Noel 1-Xanh ngôi nhà-Làm sẵn","model":"Xanh ngôi nhà","size":"Làm sẵn","modelEn":"Green house","sizeEn":"Ready-made","price":29000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/vong-5.webp"}]},{"id":"toc","name":"Combo 12 cành hoa tóc tiên kẽm nhung","nameEn":"12-Stem Chenille Rain Lily Bouquet","category":"Hoa kẽm nhung","description":"Hoa tóc tiên kẽm nhung 12 cành, 6 màu sắc, chọn hoa làm sẵn hoặc bộ nguyên liệu để tự tạo hình. Phù hợp cắm bình, trang trí phòng khách và làm quà tặng. Không kèm bình.","descriptionEn":"Choose from six colors and two formats: finished chenille flowers or a DIY kit to make 12 stems. Vase not included.","url":"https://quynh-tho-bio.onrender.com/combo-12-canh-hoa-toc-tien-kem-nhung.html","images":["https://quynh-tho-bio.onrender.com/assets/toc.webp","https://quynh-tho-bio.onrender.com/assets/toc-1.webp","https://quynh-tho-bio.onrender.com/assets/toc-2.webp","https://quynh-tho-bio.onrender.com/assets/toc-3.webp","https://quynh-tho-bio.onrender.com/assets/toc-4.webp","https://quynh-tho-bio.onrender.com/assets/toc-5.webp","https://quynh-tho-bio.onrender.com/assets/toc-6.webp","https://quynh-tho-bio.onrender.com/assets/toc-7.webp","https://quynh-tho-bio.onrender.com/assets/toc-8.webp"],"variants":[{"id":"QT-toc-1","sku":"Hoa tóc tiên 1-Xanh dương-Set nguyên liệu","model":"Xanh dương","size":"Set nguyên liệu DIY","modelEn":"Blue","sizeEn":"DIY kit","price":120000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/toc-1.webp"},{"id":"QT-toc-2","sku":"Hoa tóc tiên 1-Xanh dương-Làm sẵn","model":"Xanh dương","size":"Làm sẵn","modelEn":"Blue","sizeEn":"Ready-made","price":300000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/toc-1.webp"},{"id":"QT-toc-3","sku":"Hoa tóc tiên 1-Hồng-Set nguyên liệu","model":"Hồng","size":"Set nguyên liệu DIY","modelEn":"Pink","sizeEn":"DIY kit","price":120000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/toc-2.webp"},{"id":"QT-toc-4","sku":"Hoa tóc tiên 1-Hồng-Làm sẵn","model":"Hồng","size":"Làm sẵn","modelEn":"Pink","sizeEn":"Ready-made","price":300000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/toc-2.webp"},{"id":"QT-toc-5","sku":"Hoa tóc tiên 1-Tím-Set nguyên liệu","model":"Tím","size":"Set nguyên liệu DIY","modelEn":"Purple","sizeEn":"DIY kit","price":120000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/toc-3.webp"},{"id":"QT-toc-6","sku":"Hoa tóc tiên 1-Tím-Làm sẵn","model":"Tím","size":"Làm sẵn","modelEn":"Purple","sizeEn":"Ready-made","price":300000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/toc-3.webp"},{"id":"QT-toc-7","sku":"Hoa tóc tiên 1-Trắng kem-Set nguyên liệu","model":"Trắng kem","size":"Set nguyên liệu DIY","modelEn":"Cream white","sizeEn":"DIY kit","price":120000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/toc-4.webp"},{"id":"QT-toc-8","sku":"Hoa tóc tiên 1-Trắng kem-Làm sẵn","model":"Trắng kem","size":"Làm sẵn","modelEn":"Cream white","sizeEn":"Ready-made","price":300000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/toc-4.webp"},{"id":"QT-toc-9","sku":"Hoa tóc tiên 1-Vàng-Set nguyên liệu","model":"Vàng","size":"Set nguyên liệu DIY","modelEn":"Yellow","sizeEn":"DIY kit","price":120000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/toc-5.webp"},{"id":"QT-toc-10","sku":"Hoa tóc tiên 1-Vàng-Làm sẵn","model":"Vàng","size":"Làm sẵn","modelEn":"Yellow","sizeEn":"Ready-made","price":300000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/toc-5.webp"},{"id":"QT-toc-11","sku":"Hoa tóc tiên 1-Đỏ-Set nguyên liệu","model":"Đỏ","size":"Set nguyên liệu DIY","modelEn":"Red","sizeEn":"DIY kit","price":120000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/toc-6.webp"},{"id":"QT-toc-12","sku":"Hoa tóc tiên 1-Đỏ-Làm sẵn","model":"Đỏ","size":"Làm sẵn","modelEn":"Red","sizeEn":"Ready-made","price":300000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/toc-6.webp"}]},{"id":"cam","name":"Bó hoa cẩm tú cầu tai thỏ","nameEn":"Bunny-ear hydrangea bouquet","category":"Hoa kẽm nhung","description":"Bó cẩm tú cầu xanh pastel với đôi tai thỏ mềm, thích hợp làm quà tặng.","descriptionEn":"A pastel blue hydrangea bouquet with soft bunny ears, ideal as a gift.","url":"https://quynh-tho-bio.onrender.com/?san-pham=cam","images":["https://quynh-tho-bio.onrender.com/assets/cam.webp"],"variants":[{"id":"QT-cam-1","sku":"QT-cam-1","model":"Xanh pastel","size":"","modelEn":"Pastel blue","sizeEn":"","price":null,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/cam.webp"}]},{"id":"ly","name":"Hoa ly kẽm nhung handmade 5 cành","nameEn":"Handmade pipe cleaner lilies · 5 stems","category":"Hoa kẽm nhung","description":"Bộ 5 cành hoa ly kẽm nhung cùng màu, tạo hình thủ công với cánh thuôn dài, nụ hoa và lá xanh. Phù hợp cắm bình trang trí nhà, bàn làm việc hoặc làm quà. Không kèm bình cắm.","descriptionEn":"Five handmade pipe cleaner lily stems in one color, with petals, buds and leaves. Vase not included.","url":"https://quynh-tho-bio.onrender.com/hoa-ly-kem-nhung-5-canh.html","images":["https://quynh-tho-bio.onrender.com/assets/ly.webp","https://quynh-tho-bio.onrender.com/assets/ly-1.webp","https://quynh-tho-bio.onrender.com/assets/ly-2.webp","https://quynh-tho-bio.onrender.com/assets/ly-3.webp","https://quynh-tho-bio.onrender.com/assets/ly-4.webp","https://quynh-tho-bio.onrender.com/assets/ly-5.webp","https://quynh-tho-bio.onrender.com/assets/ly-6.webp","https://quynh-tho-bio.onrender.com/assets/ly-7.webp","https://quynh-tho-bio.onrender.com/assets/ly-8.webp","https://quynh-tho-bio.onrender.com/assets/ly-real-02.webp","https://quynh-tho-bio.onrender.com/assets/ly-real-03.webp","https://quynh-tho-bio.onrender.com/assets/ly-real-04.webp"],"variants":[{"id":"QT-ly-1","sku":"HL 5 cành 1-Hồng san hô-Set nguyên liệu","model":"Hồng san hô","size":"Set nguyên liệu DIY","modelEn":"Coral pink","sizeEn":"DIY kit","price":179000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/ly-1.webp"},{"id":"QT-ly-2","sku":"HL 5 cành 1-Hồng san hô-Làm sẵn","model":"Hồng san hô","size":"Làm sẵn","modelEn":"Coral pink","sizeEn":"Ready-made","price":299000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/ly-1.webp"},{"id":"QT-ly-3","sku":"HL 5 cành 1-Trắng kem-Set nguyên liệu","model":"Trắng kem","size":"Set nguyên liệu DIY","modelEn":"Cream white","sizeEn":"DIY kit","price":179000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/ly-2.webp"},{"id":"QT-ly-4","sku":"HL 5 cành 1-Trắng kem-Làm sẵn","model":"Trắng kem","size":"Làm sẵn","modelEn":"Cream white","sizeEn":"Ready-made","price":299000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/ly-2.webp"},{"id":"QT-ly-5","sku":"HL 5 cành 1-Vàng kem-Set nguyên liệu","model":"Vàng kem","size":"Set nguyên liệu DIY","modelEn":"Cream yellow","sizeEn":"DIY kit","price":179000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/ly-3.webp"},{"id":"QT-ly-6","sku":"HL 5 cành 1-Vàng kem-Làm sẵn","model":"Vàng kem","size":"Làm sẵn","modelEn":"Cream yellow","sizeEn":"Ready-made","price":299000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/ly-3.webp"},{"id":"QT-ly-7","sku":"HL 5 cành 1-Cam đào-Set nguyên liệu","model":"Cam đào","size":"Set nguyên liệu DIY","modelEn":"Peach","sizeEn":"DIY kit","price":179000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/ly-4.webp"},{"id":"QT-ly-8","sku":"HL 5 cành 1-Cam đào-Làm sẵn","model":"Cam đào","size":"Làm sẵn","modelEn":"Peach","sizeEn":"Ready-made","price":299000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/ly-4.webp"},{"id":"QT-ly-9","sku":"HL 5 cành 1-Tím pastel-Set nguyên liệu","model":"Tím pastel","size":"Set nguyên liệu DIY","modelEn":"Pastel purple","sizeEn":"DIY kit","price":179000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/ly-5.webp"},{"id":"QT-ly-10","sku":"HL 5 cành 1-Tím pastel-Làm sẵn","model":"Tím pastel","size":"Làm sẵn","modelEn":"Pastel purple","sizeEn":"Ready-made","price":299000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/ly-5.webp"}]},{"id":"moc","name":"Móc khóa cây thông Noel","nameEn":"Christmas tree keychain","category":"Móc khóa","description":"Phụ kiện kẽm nhung treo túi hoặc balô. Chọn bộ nguyên liệu tự làm hoặc mẫu đã hoàn thiện.","descriptionEn":"A pipe cleaner accessory for bags and backpacks. Choose a DIY kit or an assembled keychain.","url":"https://quynh-tho-bio.onrender.com/?san-pham=moc","images":["https://quynh-tho-bio.onrender.com/assets/moc.webp"],"variants":[{"id":"QT-moc-1","sku":"QT-moc-1","model":"Xanh lá","size":"Set nguyên liệu DIY","modelEn":"Green","sizeEn":"DIY kit","price":39000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/moc.webp"},{"id":"QT-moc-2","sku":"QT-moc-2","model":"Xanh lá","size":"Làm sẵn","modelEn":"Green","sizeEn":"Ready-made","price":49000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/moc.webp"},{"id":"QT-moc-3","sku":"QT-moc-3","model":"Xanh dương","size":"Set nguyên liệu DIY","modelEn":"Blue","sizeEn":"DIY kit","price":39000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/moc.webp"},{"id":"QT-moc-4","sku":"QT-moc-4","model":"Xanh dương","size":"Làm sẵn","modelEn":"Blue","sizeEn":"Ready-made","price":49000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/moc.webp"},{"id":"QT-moc-5","sku":"QT-moc-5","model":"Hồng","size":"Set nguyên liệu DIY","modelEn":"Pink","sizeEn":"DIY kit","price":39000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/moc.webp"},{"id":"QT-moc-6","sku":"QT-moc-6","model":"Hồng","size":"Làm sẵn","modelEn":"Pink","sizeEn":"Ready-made","price":49000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/moc.webp"},{"id":"QT-moc-7","sku":"QT-moc-7","model":"Tím","size":"Set nguyên liệu DIY","modelEn":"Purple","sizeEn":"DIY kit","price":39000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/moc.webp"},{"id":"QT-moc-8","sku":"QT-moc-8","model":"Tím","size":"Làm sẵn","modelEn":"Purple","sizeEn":"Ready-made","price":49000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/moc.webp"},{"id":"QT-moc-9","sku":"QT-moc-9","model":"Vàng","size":"Set nguyên liệu DIY","modelEn":"Yellow","sizeEn":"DIY kit","price":39000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/moc.webp"},{"id":"QT-moc-10","sku":"QT-moc-10","model":"Vàng","size":"Làm sẵn","modelEn":"Yellow","sizeEn":"Ready-made","price":49000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/moc.webp"}]},{"id":"huong","name":"Chậu hoa hướng dương kẽm nhung","nameEn":"Potted pipe cleaner sunflowers","category":"Hoa kẽm nhung","description":"Chậu hướng dương vàng để trang trí góc làm việc hoặc làm quà.","descriptionEn":"Yellow sunflowers for a desk, shelf or gift.","url":"https://quynh-tho-bio.onrender.com/?san-pham=huong","images":["https://quynh-tho-bio.onrender.com/assets/huong.webp"],"variants":[{"id":"QT-huong-1","sku":"QT-huong-1","model":"Vàng","size":"","modelEn":"Yellow","sizeEn":"","price":null,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/huong.webp"}]},{"id":"gay","name":"Gậy pháo hoa cây thông Noel kẽm nhung có đèn LED","nameEn":"LED Christmas tree firework wand","category":"Trang trí Noel","description":"Gậy cây thông mini bằng kẽm nhung, có dây đèn LED và hộp pin. Dùng để chụp ảnh Giáng sinh, trang trí hoặc làm quà handmade. Mỗi bộ tương ứng 1 gậy.","descriptionEn":"A miniature pipe cleaner Christmas tree wand with LED lights and a battery holder. For festive photos, decorating or gifting. One wand per set.","url":"https://quynh-tho-bio.onrender.com/gay-phao-hoa-cay-thong-noel-kem-nhung-led.html","images":["https://quynh-tho-bio.onrender.com/assets/gay.webp","https://quynh-tho-bio.onrender.com/assets/gay-1.webp","https://quynh-tho-bio.onrender.com/assets/gay-2.webp","https://quynh-tho-bio.onrender.com/assets/gay-3.webp","https://quynh-tho-bio.onrender.com/assets/gay-4.webp","https://quynh-tho-bio.onrender.com/assets/gay-5.webp","https://quynh-tho-bio.onrender.com/assets/gay-6.webp","https://quynh-tho-bio.onrender.com/assets/gay-7.webp"],"variants":[{"id":"QT-gay-1","sku":"Gậy Noel 1-Xanh lá-Set nguyên liệu","model":"Xanh lá","size":"Set nguyên liệu DIY","modelEn":"Green","sizeEn":"DIY kit","price":39000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/gay-1.webp"},{"id":"QT-gay-2","sku":"Gậy Noel 1-Xanh lá-Làm sẵn","model":"Xanh lá","size":"Làm sẵn","modelEn":"Green","sizeEn":"Ready-made","price":69000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/gay-1.webp"},{"id":"QT-gay-3","sku":"Gậy Noel 1-Hồng pastel-Set nguyên liệu","model":"Hồng pastel","size":"Set nguyên liệu DIY","modelEn":"Pastel pink","sizeEn":"DIY kit","price":39000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/gay-2.webp"},{"id":"QT-gay-4","sku":"Gậy Noel 1-Hồng pastel-Làm sẵn","model":"Hồng pastel","size":"Làm sẵn","modelEn":"Pastel pink","sizeEn":"Ready-made","price":69000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/gay-2.webp"},{"id":"QT-gay-5","sku":"Gậy Noel 1-Xanh dương-Set nguyên liệu","model":"Xanh dương","size":"Set nguyên liệu DIY","modelEn":"Blue","sizeEn":"DIY kit","price":39000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/gay-3.webp"},{"id":"QT-gay-6","sku":"Gậy Noel 1-Xanh dương-Làm sẵn","model":"Xanh dương","size":"Làm sẵn","modelEn":"Blue","sizeEn":"Ready-made","price":69000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/gay-3.webp"},{"id":"QT-gay-7","sku":"Gậy Noel 1-Tím pastel-Set nguyên liệu","model":"Tím pastel","size":"Set nguyên liệu DIY","modelEn":"Pastel purple","sizeEn":"DIY kit","price":39000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/gay-4.webp"},{"id":"QT-gay-8","sku":"Gậy Noel 1-Tím pastel-Làm sẵn","model":"Tím pastel","size":"Làm sẵn","modelEn":"Pastel purple","sizeEn":"Ready-made","price":69000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/gay-4.webp"},{"id":"QT-gay-9","sku":"Gậy Noel 1-Trắng kem-Set nguyên liệu","model":"Trắng kem","size":"Set nguyên liệu DIY","modelEn":"Cream white","sizeEn":"DIY kit","price":39000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/gay-5.webp"},{"id":"QT-gay-10","sku":"Gậy Noel 1-Trắng kem-Làm sẵn","model":"Trắng kem","size":"Làm sẵn","modelEn":"Cream white","sizeEn":"Ready-made","price":69000,"stock":null,"photo":"https://quynh-tho-bio.onrender.com/assets/gay-5.webp"}]}],"policy":{"shipping":25000,"freeFrom":2,"discountFrom":3,"discountPercent":10,"wholesale":17000,"wholesaleFrom":10}},"md":{"products":[{"id":"TT-MOUSEPAD-V1","name":"Lót chuột Tuổi thơ 8X–9X","nameEn":"Vietnamese 8X–9X Childhood Mousepad","description":"Ảnh phối cảnh minh họa. Liên hệ shop xác nhận hàng.","descriptionEn":"Vietnamese retro mousepad, Childhood video games, 20.5 × 24.5 cm. Rounded corners and stitched edges. Illustrative mockup. Ask us to confirm availability.","category":"Lót chuột","url":"https://mini-decor-bio.onrender.com/san-pham/lot-chuot-tuoi-tho-8x-9x-tt01-s/","urlEn":"https://mini-decor-bio.onrender.com/en/products/childhood-mousepad-tt01-s/","images":["https://mini-decor-bio.onrender.com/images/tuoi-tho-01.jpg","https://mini-decor-bio.onrender.com/images/tt01-mousepad.jpg","https://mini-decor-bio.onrender.com/images/tuoi-tho-03.jpg","https://mini-decor-bio.onrender.com/images/tuoi-tho-02.jpg","https://mini-decor-bio.onrender.com/images/tt02-mousepad.jpg","https://mini-decor-bio.onrender.com/images/tt03-mousepad.jpg","https://mini-decor-bio.onrender.com/images/tt04-mousepad.jpg","https://mini-decor-bio.onrender.com/images/tt05-mousepad.jpg","https://mini-decor-bio.onrender.com/images/tt06-mousepad.jpg","https://mini-decor-bio.onrender.com/images/tt07-mousepad.jpg","https://mini-decor-bio.onrender.com/images/tt08-mousepad.jpg","https://mini-decor-bio.onrender.com/images/tt09-mousepad.jpg","https://mini-decor-bio.onrender.com/images/tt10-mousepad.jpg","https://mini-decor-bio.onrender.com/images/tt11-mousepad.jpg","https://mini-decor-bio.onrender.com/images/tt12-mousepad.jpg"],"video":"","variants":[{"id":"MD034","sku":"TT-MOUSEPAD-TT01-S","model":"TT01 Máy chơi game tuổi thơ","modelEn":"TT01 Childhood video games","size":"S","price":69000,"stock":null,"photo":"https://mini-decor-bio.onrender.com/images/tt01-mousepad.jpg","url":"https://mini-decor-bio.onrender.com/san-pham/lot-chuot-tuoi-tho-8x-9x-tt01-s/","urlEn":"https://mini-decor-bio.onrender.com/en/products/childhood-mousepad-tt01-s/"},{"id":"MD035","sku":"TT-MOUSEPAD-TT01-L","model":"TT01 Máy chơi game tuổi thơ","modelEn":"TT01 Childhood video games","size":"L","price":79000,"stock":null,"photo":"https://mini-decor-bio.onrender.com/images/tt01-mousepad.jpg","url":"https://mini-decor-bio.onrender.com/san-pham/lot-chuot-tuoi-tho-8x-9x-tt01-l/","urlEn":"https://mini-decor-bio.onrender.com/en/products/childhood-mousepad-tt01-l/"},{"id":"MD036","sku":"TT-MOUSEPAD-TT02-S","model":"TT02 Tiệm tạp hóa ngày xưa","modelEn":"TT02 Vintage grocery shop","size":"S","price":69000,"stock":null,"photo":"https://mini-decor-bio.onrender.com/images/tt02-mousepad.jpg","url":"https://mini-decor-bio.onrender.com/san-pham/lot-chuot-tuoi-tho-8x-9x-tt02-s/","urlEn":"https://mini-decor-bio.onrender.com/en/products/childhood-mousepad-tt02-s/"},{"id":"MD037","sku":"TT-MOUSEPAD-TT02-L","model":"TT02 Tiệm tạp hóa ngày xưa","modelEn":"TT02 Vintage grocery shop","size":"L","price":79000,"stock":null,"photo":"https://mini-decor-bio.onrender.com/images/tt02-mousepad.jpg","url":"https://mini-decor-bio.onrender.com/san-pham/lot-chuot-tuoi-tho-8x-9x-tt02-l/","urlEn":"https://mini-decor-bio.onrender.com/en/products/childhood-mousepad-tt02-l/"},{"id":"MD038","sku":"TT-MOUSEPAD-TT03-S","model":"TT03 Băng cassette","modelEn":"TT03 Cassette tapes","size":"S","price":69000,"stock":null,"photo":"https://mini-decor-bio.onrender.com/images/tt03-mousepad.jpg","url":"https://mini-decor-bio.onrender.com/san-pham/lot-chuot-tuoi-tho-8x-9x-tt03-s/","urlEn":"https://mini-decor-bio.onrender.com/en/products/childhood-mousepad-tt03-s/"},{"id":"MD039","sku":"TT-MOUSEPAD-TT03-L","model":"TT03 Băng cassette","modelEn":"TT03 Cassette tapes","size":"L","price":79000,"stock":null,"photo":"https://mini-decor-bio.onrender.com/images/tt03-mousepad.jpg","url":"https://mini-decor-bio.onrender.com/san-pham/lot-chuot-tuoi-tho-8x-9x-tt03-l/","urlEn":"https://mini-decor-bio.onrender.com/en/products/childhood-mousepad-tt03-l/"},{"id":"MD040","sku":"TT-MOUSEPAD-TT04-S","model":"TT04 Truyền hình ngày ấy","modelEn":"TT04 Retro television","size":"S","price":69000,"stock":null,"photo":"https://mini-decor-bio.onrender.com/images/tt04-mousepad.jpg","url":"https://mini-decor-bio.onrender.com/san-pham/lot-chuot-tuoi-tho-8x-9x-tt04-s/","urlEn":"https://mini-decor-bio.onrender.com/en/products/childhood-mousepad-tt04-s/"},{"id":"MD041","sku":"TT-MOUSEPAD-TT04-L","model":"TT04 Truyền hình ngày ấy","modelEn":"TT04 Retro television","size":"L","price":79000,"stock":null,"photo":"https://mini-decor-bio.onrender.com/images/tt04-mousepad.jpg","url":"https://mini-decor-bio.onrender.com/san-pham/lot-chuot-tuoi-tho-8x-9x-tt04-l/","urlEn":"https://mini-decor-bio.onrender.com/en/products/childhood-mousepad-tt04-l/"},{"id":"MD042","sku":"TT-MOUSEPAD-TT05-S","model":"TT05 Sân trường tuổi thơ","modelEn":"TT05 Schoolyard memories","size":"S","price":69000,"stock":null,"photo":"https://mini-decor-bio.onrender.com/images/tt05-mousepad.jpg","url":"https://mini-decor-bio.onrender.com/san-pham/lot-chuot-tuoi-tho-8x-9x-tt05-s/","urlEn":"https://mini-decor-bio.onrender.com/en/products/childhood-mousepad-tt05-s/"},{"id":"MD043","sku":"TT-MOUSEPAD-TT05-L","model":"TT05 Sân trường tuổi thơ","modelEn":"TT05 Schoolyard memories","size":"L","price":79000,"stock":null,"photo":"https://mini-decor-bio.onrender.com/images/tt05-mousepad.jpg","url":"https://mini-decor-bio.onrender.com/san-pham/lot-chuot-tuoi-tho-8x-9x-tt05-l/","urlEn":"https://mini-decor-bio.onrender.com/en/products/childhood-mousepad-tt05-l/"},{"id":"MD044","sku":"TT-MOUSEPAD-TT06-S","model":"TT06 Trò chơi dân gian","modelEn":"TT06 Folk games","size":"S","price":69000,"stock":null,"photo":"https://mini-decor-bio.onrender.com/images/tt06-mousepad.jpg","url":"https://mini-decor-bio.onrender.com/san-pham/lot-chuot-tuoi-tho-8x-9x-tt06-s/","urlEn":"https://mini-decor-bio.onrender.com/en/products/childhood-mousepad-tt06-s/"},{"id":"MD045","sku":"TT-MOUSEPAD-TT06-L","model":"TT06 Trò chơi dân gian","modelEn":"TT06 Folk games","size":"L","price":79000,"stock":null,"photo":"https://mini-decor-bio.onrender.com/images/tt06-mousepad.jpg","url":"https://mini-decor-bio.onrender.com/san-pham/lot-chuot-tuoi-tho-8x-9x-tt06-l/","urlEn":"https://mini-decor-bio.onrender.com/en/products/childhood-mousepad-tt06-l/"},{"id":"MD046","sku":"TT-MOUSEPAD-TT07-S","model":"TT07 Kho báu của con trai","modelEn":"TT07 Boys’ treasures","size":"S","price":69000,"stock":null,"photo":"https://mini-decor-bio.onrender.com/images/tt07-mousepad.jpg","url":"https://mini-decor-bio.onrender.com/san-pham/lot-chuot-tuoi-tho-8x-9x-tt07-s/","urlEn":"https://mini-decor-bio.onrender.com/en/products/childhood-mousepad-tt07-s/"},{"id":"MD047","sku":"TT-MOUSEPAD-TT07-L","model":"TT07 Kho báu của con trai","modelEn":"TT07 Boys’ treasures","size":"L","price":79000,"stock":null,"photo":"https://mini-decor-bio.onrender.com/images/tt07-mousepad.jpg","url":"https://mini-decor-bio.onrender.com/san-pham/lot-chuot-tuoi-tho-8x-9x-tt07-l/","urlEn":"https://mini-decor-bio.onrender.com/en/products/childhood-mousepad-tt07-l/"},{"id":"MD048","sku":"TT-MOUSEPAD-TT08-S","model":"TT08 Kho báu của con gái","modelEn":"TT08 Girls’ treasures","size":"S","price":69000,"stock":null,"photo":"https://mini-decor-bio.onrender.com/images/tt08-mousepad.jpg","url":"https://mini-decor-bio.onrender.com/san-pham/lot-chuot-tuoi-tho-8x-9x-tt08-s/","urlEn":"https://mini-decor-bio.onrender.com/en/products/childhood-mousepad-tt08-s/"},{"id":"MD049","sku":"TT-MOUSEPAD-TT08-L","model":"TT08 Kho báu của con gái","modelEn":"TT08 Girls’ treasures","size":"L","price":79000,"stock":null,"photo":"https://mini-decor-bio.onrender.com/images/tt08-mousepad.jpg","url":"https://mini-decor-bio.onrender.com/san-pham/lot-chuot-tuoi-tho-8x-9x-tt08-l/","urlEn":"https://mini-decor-bio.onrender.com/en/products/childhood-mousepad-tt08-l/"},{"id":"MD050","sku":"TT-MOUSEPAD-TT09-S","model":"TT09 Mùa hè làng quê","modelEn":"TT09 Countryside summer","size":"S","price":69000,"stock":null,"photo":"https://mini-decor-bio.onrender.com/images/tt09-mousepad.jpg","url":"https://mini-decor-bio.onrender.com/san-pham/lot-chuot-tuoi-tho-8x-9x-tt09-s/","urlEn":"https://mini-decor-bio.onrender.com/en/products/childhood-mousepad-tt09-s/"},{"id":"MD051","sku":"TT-MOUSEPAD-TT09-L","model":"TT09 Mùa hè làng quê","modelEn":"TT09 Countryside summer","size":"L","price":79000,"stock":null,"photo":"https://mini-decor-bio.onrender.com/images/tt09-mousepad.jpg","url":"https://mini-decor-bio.onrender.com/san-pham/lot-chuot-tuoi-tho-8x-9x-tt09-l/","urlEn":"https://mini-decor-bio.onrender.com/en/products/childhood-mousepad-tt09-l/"},{"id":"MD052","sku":"TT-MOUSEPAD-TT10-S","model":"TT10 Trung thu ngày xưa","modelEn":"TT10 Mid-Autumn memories","size":"S","price":69000,"stock":null,"photo":"https://mini-decor-bio.onrender.com/images/tt10-mousepad.jpg","url":"https://mini-decor-bio.onrender.com/san-pham/lot-chuot-tuoi-tho-8x-9x-tt10-s/","urlEn":"https://mini-decor-bio.onrender.com/en/products/childhood-mousepad-tt10-s/"},{"id":"MD053","sku":"TT-MOUSEPAD-TT10-L","model":"TT10 Trung thu ngày xưa","modelEn":"TT10 Mid-Autumn memories","size":"L","price":79000,"stock":null,"photo":"https://mini-decor-bio.onrender.com/images/tt10-mousepad.jpg","url":"https://mini-decor-bio.onrender.com/san-pham/lot-chuot-tuoi-tho-8x-9x-tt10-l/","urlEn":"https://mini-decor-bio.onrender.com/en/products/childhood-mousepad-tt10-l/"},{"id":"MD054","sku":"TT-MOUSEPAD-TT11-S","model":"TT11 Tết thời thơ ấu","modelEn":"TT11 Childhood Tết","size":"S","price":69000,"stock":null,"photo":"https://mini-decor-bio.onrender.com/images/tt11-mousepad.jpg","url":"https://mini-decor-bio.onrender.com/san-pham/lot-chuot-tuoi-tho-8x-9x-tt11-s/","urlEn":"https://mini-decor-bio.onrender.com/en/products/childhood-mousepad-tt11-s/"},{"id":"MD055","sku":"TT-MOUSEPAD-TT11-L","model":"TT11 Tết thời thơ ấu","modelEn":"TT11 Childhood Tết","size":"L","price":79000,"stock":null,"photo":"https://mini-decor-bio.onrender.com/images/tt11-mousepad.jpg","url":"https://mini-decor-bio.onrender.com/san-pham/lot-chuot-tuoi-tho-8x-9x-tt11-l/","urlEn":"https://mini-decor-bio.onrender.com/en/products/childhood-mousepad-tt11-l/"},{"id":"MD056","sku":"TT-MOUSEPAD-TT12-S","model":"TT12 Cả một trời tuổi thơ","modelEn":"TT12 A childhood of memories","size":"S","price":69000,"stock":null,"photo":"https://mini-decor-bio.onrender.com/images/tt12-mousepad.jpg","url":"https://mini-decor-bio.onrender.com/san-pham/lot-chuot-tuoi-tho-8x-9x-tt12-s/","urlEn":"https://mini-decor-bio.onrender.com/en/products/childhood-mousepad-tt12-s/"},{"id":"MD057","sku":"TT-MOUSEPAD-TT12-L","model":"TT12 Cả một trời tuổi thơ","modelEn":"TT12 A childhood of memories","size":"L","price":79000,"stock":null,"photo":"https://mini-decor-bio.onrender.com/images/tt12-mousepad.jpg","url":"https://mini-decor-bio.onrender.com/san-pham/lot-chuot-tuoi-tho-8x-9x-tt12-l/","urlEn":"https://mini-decor-bio.onrender.com/en/products/childhood-mousepad-tt12-l/"}]},{"id":"GX-MOUSEPAD-V1","name":"Lót chuột hoài cổ – Góc Xưa Studio","nameEn":"Goc Xua Studio – Vietnamese Nostalgic Mousepad","description":"Một lót chuột theo mẫu đã chọn. Ảnh phối cảnh minh họa, liên hệ xác nhận hàng.","category":"Lót chuột","url":"https://mini-decor-bio.onrender.com/san-pham/lot-chuot-goc-xua-gx01-s/","urlEn":"https://mini-decor-bio.onrender.com/en/products/goc-xua-mousepad-gx01-s/","images":["https://mini-decor-bio.onrender.com/images/goc-xua-01.jpg","https://mini-decor-bio.onrender.com/images/gx01-mousepad.jpg","https://mini-decor-bio.onrender.com/images/goc-xua-06.jpg","https://mini-decor-bio.onrender.com/images/goc-xua-09.jpg","https://mini-decor-bio.onrender.com/images/gx02-mousepad.jpg","https://mini-decor-bio.onrender.com/images/gx03-mousepad.jpg","https://mini-decor-bio.onrender.com/images/gx04-mousepad.jpg","https://mini-decor-bio.onrender.com/images/gx05-mousepad.jpg","https://mini-decor-bio.onrender.com/images/gx06-mousepad.jpg","https://mini-decor-bio.onrender.com/images/gx07-mousepad.jpg","https://mini-decor-bio.onrender.com/images/gx08-mousepad.jpg","https://mini-decor-bio.onrender.com/images/gx09-mousepad.jpg","https://mini-decor-bio.onrender.com/images/gx10-mousepad.jpg","https://mini-decor-bio.onrender.com/images/gx11-mousepad.jpg","https://mini-decor-bio.onrender.com/images/gx12-mousepad.jpg"],"video":"","variants":[{"id":"MD010","sku":"GX-MOUSEPAD-GX01-S","model":"GX01 Chăn con công","modelEn":"GX01 Peacock blanket","size":"S","price":59000,"stock":null,"photo":"https://mini-decor-bio.onrender.com/images/gx01-mousepad.jpg","url":"https://mini-decor-bio.onrender.com/san-pham/lot-chuot-goc-xua-gx01-s/","urlEn":"https://mini-decor-bio.onrender.com/en/products/goc-xua-mousepad-gx01-s/"},{"id":"MD011","sku":"GX-MOUSEPAD-GX01-L","model":"GX01 Chăn con công","modelEn":"GX01 Peacock blanket","size":"L","price":69000,"stock":null,"photo":"https://mini-decor-bio.onrender.com/images/gx01-mousepad.jpg","url":"https://mini-decor-bio.onrender.com/san-pham/lot-chuot-goc-xua-gx01-l/","urlEn":"https://mini-decor-bio.onrender.com/en/products/goc-xua-mousepad-gx01-l/"},{"id":"MD012","sku":"GX-MOUSEPAD-GX02-S","model":"GX02 Gạch bông vàng","modelEn":"GX02 Golden encaustic tiles","size":"S","price":59000,"stock":null,"photo":"https://mini-decor-bio.onrender.com/images/gx02-mousepad.jpg","url":"https://mini-decor-bio.onrender.com/san-pham/lot-chuot-goc-xua-gx02-s/","urlEn":"https://mini-decor-bio.onrender.com/en/products/goc-xua-mousepad-gx02-s/"},{"id":"MD013","sku":"GX-MOUSEPAD-GX02-L","model":"GX02 Gạch bông vàng","modelEn":"GX02 Golden encaustic tiles","size":"L","price":69000,"stock":null,"photo":"https://mini-decor-bio.onrender.com/images/gx02-mousepad.jpg","url":"https://mini-decor-bio.onrender.com/san-pham/lot-chuot-goc-xua-gx02-l/","urlEn":"https://mini-decor-bio.onrender.com/en/products/goc-xua-mousepad-gx02-l/"},{"id":"MD014","sku":"GX-MOUSEPAD-GX03-S","model":"GX03 Trống đồng","modelEn":"GX03 Dong Son bronze drum","size":"S","price":59000,"stock":null,"photo":"https://mini-decor-bio.onrender.com/images/gx03-mousepad.jpg","url":"https://mini-decor-bio.onrender.com/san-pham/lot-chuot-goc-xua-gx03-s/","urlEn":"https://mini-decor-bio.onrender.com/en/products/goc-xua-mousepad-gx03-s/"},{"id":"MD015","sku":"GX-MOUSEPAD-GX03-L","model":"GX03 Trống đồng","modelEn":"GX03 Dong Son bronze drum","size":"L","price":69000,"stock":null,"photo":"https://mini-decor-bio.onrender.com/images/gx03-mousepad.jpg","url":"https://mini-decor-bio.onrender.com/san-pham/lot-chuot-goc-xua-gx03-l/","urlEn":"https://mini-decor-bio.onrender.com/en/products/goc-xua-mousepad-gx03-l/"},{"id":"MD016","sku":"GX-MOUSEPAD-GX04-S","model":"GX04 Gốm lam – Rồng","modelEn":"GX04 Blue and white pottery – Dragon","size":"S","price":59000,"stock":null,"photo":"https://mini-decor-bio.onrender.com/images/gx04-mousepad.jpg","url":"https://mini-decor-bio.onrender.com/san-pham/lot-chuot-goc-xua-gx04-s/","urlEn":"https://mini-decor-bio.onrender.com/en/products/goc-xua-mousepad-gx04-s/"},{"id":"MD017","sku":"GX-MOUSEPAD-GX04-L","model":"GX04 Gốm lam – Rồng","modelEn":"GX04 Blue and white pottery – Dragon","size":"L","price":69000,"stock":null,"photo":"https://mini-decor-bio.onrender.com/images/gx04-mousepad.jpg","url":"https://mini-decor-bio.onrender.com/san-pham/lot-chuot-goc-xua-gx04-l/","urlEn":"https://mini-decor-bio.onrender.com/en/products/goc-xua-mousepad-gx04-l/"},{"id":"MD018","sku":"GX-MOUSEPAD-GX05-S","model":"GX05 Gốm lam – Sen","modelEn":"GX05 Blue and white pottery – Lotus","size":"S","price":59000,"stock":null,"photo":"https://mini-decor-bio.onrender.com/images/gx05-mousepad.jpg","url":"https://mini-decor-bio.onrender.com/san-pham/lot-chuot-goc-xua-gx05-s/","urlEn":"https://mini-decor-bio.onrender.com/en/products/goc-xua-mousepad-gx05-s/"},{"id":"MD019","sku":"GX-MOUSEPAD-GX05-L","model":"GX05 Gốm lam – Sen","modelEn":"GX05 Blue and white pottery – Lotus","size":"L","price":69000,"stock":null,"photo":"https://mini-decor-bio.onrender.com/images/gx05-mousepad.jpg","url":"https://mini-decor-bio.onrender.com/san-pham/lot-chuot-goc-xua-gx05-l/","urlEn":"https://mini-decor-bio.onrender.com/en/products/goc-xua-mousepad-gx05-l/"},{"id":"MD020","sku":"GX-MOUSEPAD-GX06-S","model":"GX06 Đám cưới chuột","modelEn":"GX06 Mouse wedding","size":"S","price":59000,"stock":null,"photo":"https://mini-decor-bio.onrender.com/images/gx06-mousepad.jpg","url":"https://mini-decor-bio.onrender.com/san-pham/lot-chuot-goc-xua-gx06-s/","urlEn":"https://mini-decor-bio.onrender.com/en/products/goc-xua-mousepad-gx06-s/"},{"id":"MD021","sku":"GX-MOUSEPAD-GX06-L","model":"GX06 Đám cưới chuột","modelEn":"GX06 Mouse wedding","size":"L","price":69000,"stock":null,"photo":"https://mini-decor-bio.onrender.com/images/gx06-mousepad.jpg","url":"https://mini-decor-bio.onrender.com/san-pham/lot-chuot-goc-xua-gx06-l/","urlEn":"https://mini-decor-bio.onrender.com/en/products/goc-xua-mousepad-gx06-l/"},{"id":"MD022","sku":"GX-MOUSEPAD-GX07-S","model":"GX07 Lợn đàn","modelEn":"GX07 Dong Ho pigs","size":"S","price":59000,"stock":null,"photo":"https://mini-decor-bio.onrender.com/images/gx07-mousepad.jpg","url":"https://mini-decor-bio.onrender.com/san-pham/lot-chuot-goc-xua-gx07-s/","urlEn":"https://mini-decor-bio.onrender.com/en/products/goc-xua-mousepad-gx07-s/"},{"id":"MD023","sku":"GX-MOUSEPAD-GX07-L","model":"GX07 Lợn đàn","modelEn":"GX07 Dong Ho pigs","size":"L","price":69000,"stock":null,"photo":"https://mini-decor-bio.onrender.com/images/gx07-mousepad.jpg","url":"https://mini-decor-bio.onrender.com/san-pham/lot-chuot-goc-xua-gx07-l/","urlEn":"https://mini-decor-bio.onrender.com/en/products/goc-xua-mousepad-gx07-l/"},{"id":"MD024","sku":"GX-MOUSEPAD-GX08-S","model":"GX08 Chiếu hoa","modelEn":"GX08 Floral woven mat","size":"S","price":59000,"stock":null,"photo":"https://mini-decor-bio.onrender.com/images/gx08-mousepad.jpg","url":"https://mini-decor-bio.onrender.com/san-pham/lot-chuot-goc-xua-gx08-s/","urlEn":"https://mini-decor-bio.onrender.com/en/products/goc-xua-mousepad-gx08-s/"},{"id":"MD025","sku":"GX-MOUSEPAD-GX08-L","model":"GX08 Chiếu hoa","modelEn":"GX08 Floral woven mat","size":"L","price":69000,"stock":null,"photo":"https://mini-decor-bio.onrender.com/images/gx08-mousepad.jpg","url":"https://mini-decor-bio.onrender.com/san-pham/lot-chuot-goc-xua-gx08-l/","urlEn":"https://mini-decor-bio.onrender.com/en/products/goc-xua-mousepad-gx08-l/"},{"id":"MD026","sku":"GX-MOUSEPAD-GX09-S","model":"GX09 Thổ cẩm","modelEn":"GX09 Highland brocade","size":"S","price":59000,"stock":null,"photo":"https://mini-decor-bio.onrender.com/images/gx09-mousepad.jpg","url":"https://mini-decor-bio.onrender.com/san-pham/lot-chuot-goc-xua-gx09-s/","urlEn":"https://mini-decor-bio.onrender.com/en/products/goc-xua-mousepad-gx09-s/"},{"id":"MD027","sku":"GX-MOUSEPAD-GX09-L","model":"GX09 Thổ cẩm","modelEn":"GX09 Highland brocade","size":"L","price":69000,"stock":null,"photo":"https://mini-decor-bio.onrender.com/images/gx09-mousepad.jpg","url":"https://mini-decor-bio.onrender.com/san-pham/lot-chuot-goc-xua-gx09-l/","urlEn":"https://mini-decor-bio.onrender.com/en/products/goc-xua-mousepad-gx09-l/"},{"id":"MD028","sku":"GX-MOUSEPAD-GX10-S","model":"GX10 Mây tre đan","modelEn":"GX10 Bamboo and rattan weave","size":"S","price":59000,"stock":null,"photo":"https://mini-decor-bio.onrender.com/images/gx10-mousepad.jpg","url":"https://mini-decor-bio.onrender.com/san-pham/lot-chuot-goc-xua-gx10-s/","urlEn":"https://mini-decor-bio.onrender.com/en/products/goc-xua-mousepad-gx10-s/"},{"id":"MD029","sku":"GX-MOUSEPAD-GX10-L","model":"GX10 Mây tre đan","modelEn":"GX10 Bamboo and rattan weave","size":"L","price":69000,"stock":null,"photo":"https://mini-decor-bio.onrender.com/images/gx10-mousepad.jpg","url":"https://mini-decor-bio.onrender.com/san-pham/lot-chuot-goc-xua-gx10-l/","urlEn":"https://mini-decor-bio.onrender.com/en/products/goc-xua-mousepad-gx10-l/"},{"id":"MD030","sku":"GX-MOUSEPAD-GX11-S","model":"GX11 Vở ô ly","modelEn":"GX11 School exercise book","size":"S","price":59000,"stock":null,"photo":"https://mini-decor-bio.onrender.com/images/gx11-mousepad.jpg","url":"https://mini-decor-bio.onrender.com/san-pham/lot-chuot-goc-xua-gx11-s/","urlEn":"https://mini-decor-bio.onrender.com/en/products/goc-xua-mousepad-gx11-s/"},{"id":"MD031","sku":"GX-MOUSEPAD-GX11-L","model":"GX11 Vở ô ly","modelEn":"GX11 School exercise book","size":"L","price":69000,"stock":null,"photo":"https://mini-decor-bio.onrender.com/images/gx11-mousepad.jpg","url":"https://mini-decor-bio.onrender.com/san-pham/lot-chuot-goc-xua-gx11-l/","urlEn":"https://mini-decor-bio.onrender.com/en/products/goc-xua-mousepad-gx11-l/"},{"id":"MD032","sku":"GX-MOUSEPAD-GX12-S","model":"GX12 Gạch bông xanh","modelEn":"GX12 Vintage blue tiles","size":"S","price":59000,"stock":null,"photo":"https://mini-decor-bio.onrender.com/images/gx12-mousepad.jpg","url":"https://mini-decor-bio.onrender.com/san-pham/lot-chuot-goc-xua-gx12-s/","urlEn":"https://mini-decor-bio.onrender.com/en/products/goc-xua-mousepad-gx12-s/"},{"id":"MD033","sku":"GX-MOUSEPAD-GX12-L","model":"GX12 Gạch bông xanh","modelEn":"GX12 Vintage blue tiles","size":"L","price":69000,"stock":null,"photo":"https://mini-decor-bio.onrender.com/images/gx12-mousepad.jpg","url":"https://mini-decor-bio.onrender.com/san-pham/lot-chuot-goc-xua-gx12-l/","urlEn":"https://mini-decor-bio.onrender.com/en/products/goc-xua-mousepad-gx12-l/"}]},{"id":"MD009","name":"Mặt Phật thiền mini hợp kim có khoen treo","nameEn":"Mini Buddha Alloy Charm with Hanging Loop","description":"Mặt Phật chắp tay bằng hợp kim màu vàng, có khoen treo để phối móc khóa, vòng tay và phụ kiện DIY. Kích thước tham khảo 2,6–2,7 × 1,3 cm. Một charm mỗi chiếc.","category":"Phụ kiện","url":"https://mini-decor-bio.onrender.com/san-pham/mat-phat-thien-mini-hop-kim/","urlEn":"https://mini-decor-bio.onrender.com/en/products/mini-buddha-alloy-charm/","images":["https://mini-decor-bio.onrender.com/images/md009-cover.png","https://mini-decor-bio.onrender.com/images/md009-2.png","https://mini-decor-bio.onrender.com/images/md009-3.png","https://mini-decor-bio.onrender.com/images/md009-4.png","https://mini-decor-bio.onrender.com/images/md009-5.png"],"video":"","variants":[{"id":"MD009","sku":"PTKH-PHATTHIEN-27","model":"Mặt Phật thiền mini","modelEn":"Mini Buddha Charm","size":"","price":39000,"stock":null,"photo":"https://mini-decor-bio.onrender.com/images/md009-cover.png","url":"https://mini-decor-bio.onrender.com/san-pham/mat-phat-thien-mini-hop-kim/","urlEn":"https://mini-decor-bio.onrender.com/en/products/mini-buddha-alloy-charm/"}]},{"id":"MD008","name":"Nam châm tủ lạnh 3D Dragon Ball Z – Đại chiến Saiyan","nameEn":"Dragon Ball Z 3D Fridge Magnet – Saiyan Saga","description":"Nam châm trang trí nổi 3D chủ đề Dragon Ball Z, với Goku, Vegeta, Piccolo và các chiến binh Saiyan. Kích thước tham khảo khoảng 8 × 8 cm theo ảnh đo thực tế.","category":"Nam châm tủ lạnh","url":"https://mini-decor-bio.onrender.com/san-pham/nam-cham-tu-lanh-3d-dragon-ball-z/","urlEn":"https://mini-decor-bio.onrender.com/en/products/dragon-ball-z-3d-fridge-magnet/","images":["https://mini-decor-bio.onrender.com/images/md008-cover.jpg","https://mini-decor-bio.onrender.com/images/md008-02.jpg","https://mini-decor-bio.onrender.com/images/md008-03.jpg","https://mini-decor-bio.onrender.com/images/md008-04.jpg","https://mini-decor-bio.onrender.com/images/md008-05.jpg","https://mini-decor-bio.onrender.com/images/md008-06.jpg"],"video":"https://mini-decor-bio.onrender.com/videos/md008.mp4","variants":[{"id":"MD008","sku":"MIU-NC-DRAGONBALLZ","model":"Dragon Ball Z – Saiyan","modelEn":"Dragon Ball Z – Saiyan Saga","size":"","price":49000,"stock":null,"photo":"https://mini-decor-bio.onrender.com/images/md008-cover.jpg","url":"https://mini-decor-bio.onrender.com/san-pham/nam-cham-tu-lanh-3d-dragon-ball-z/","urlEn":"https://mini-decor-bio.onrender.com/en/products/dragon-ball-z-3d-fridge-magnet/"}]},{"id":"MD007","name":"Nam châm tủ lạnh 3D Thanh Gươm Diệt Quỷ – Tanjiro & Trụ cột","nameEn":"Demon Slayer 3D Fridge Magnet – Tanjiro & Hashira","description":"Nam châm trang trí nổi 3D chủ đề Thanh Gươm Diệt Quỷ, với Tanjiro, Nezuko và các Trụ cột. Kích thước tham khảo khoảng 8 × 8 cm theo ảnh thảm đo thật.","category":"Nam châm tủ lạnh","url":"https://mini-decor-bio.onrender.com/san-pham/nam-cham-tu-lanh-3d-thanh-guom-diet-quy/","urlEn":"https://mini-decor-bio.onrender.com/en/products/demon-slayer-3d-fridge-magnet/","images":["https://mini-decor-bio.onrender.com/images/md007-drive-ai-01.jpg","https://mini-decor-bio.onrender.com/images/md007-drive-ai-02.jpg","https://mini-decor-bio.onrender.com/images/md007-drive-ai-03.jpg","https://mini-decor-bio.onrender.com/images/md007-drive-ai-04.jpg","https://mini-decor-bio.onrender.com/images/md007-drive-ai-05.jpg"],"video":"https://mini-decor-bio.onrender.com/videos/md007.mp4","variants":[{"id":"MD007","sku":"MIU-NC-DEMONSLAYER","model":"Thanh Gươm Diệt Quỷ","modelEn":"Demon Slayer – Tanjiro & Hashira","size":"","price":49000,"stock":null,"photo":"https://mini-decor-bio.onrender.com/images/md007-drive-ai-01.jpg","url":"https://mini-decor-bio.onrender.com/san-pham/nam-cham-tu-lanh-3d-thanh-guom-diet-quy/","urlEn":"https://mini-decor-bio.onrender.com/en/products/demon-slayer-3d-fridge-magnet/"}]},{"id":"MD006","name":"Nam châm tủ lạnh 3D One Piece – Băng Mũ Rơm & Thousand Sunny","nameEn":"One Piece Straw Hat Pirates & Thousand Sunny 3D Fridge Magnet","description":"Nam châm tủ lạnh 3D tái hiện Luffy và băng Mũ Rơm trên tàu Thousand Sunny, với cánh buồm, sóng biển và các nhân vật nổi nhiều lớp. Kích thước tham khảo khoảng 7 × 7 cm.","category":"Nam châm tủ lạnh","url":"https://mini-decor-bio.onrender.com/san-pham/nam-cham-tu-lanh-3d-one-piece-bang-mu-rom/","urlEn":"https://mini-decor-bio.onrender.com/en/products/one-piece-straw-hat-thousand-sunny-3d-fridge-magnet/","images":["https://mini-decor-bio.onrender.com/images/straw-hat-md006-cover.jpg","https://mini-decor-bio.onrender.com/images/straw-hat-md006-1.jpg","https://mini-decor-bio.onrender.com/images/straw-hat-md006-2.jpg","https://mini-decor-bio.onrender.com/images/straw-hat-md006-3.jpg","https://mini-decor-bio.onrender.com/images/straw-hat-md006-4.jpg","https://mini-decor-bio.onrender.com/images/straw-hat-md006-5.jpg"],"video":"","variants":[{"id":"MD006","sku":"MIU-NC-STRAWHAT","model":"One Piece – Băng Mũ Rơm","modelEn":"One Piece – Straw Hat Pirates","size":"","price":29000,"stock":null,"photo":"https://mini-decor-bio.onrender.com/images/straw-hat-md006-cover.jpg","url":"https://mini-decor-bio.onrender.com/san-pham/nam-cham-tu-lanh-3d-one-piece-bang-mu-rom/","urlEn":"https://mini-decor-bio.onrender.com/en/products/one-piece-straw-hat-thousand-sunny-3d-fridge-magnet/"}]},{"id":"MD005","name":"Nam châm tủ lạnh 3D Tom & Jerry","nameEn":"Tom & Jerry 3D Fridge Magnet","description":"Nam châm nhựa nổi 3D tái hiện cảnh Tom đuổi theo Jerry cầm phô mai, cùng chồng sách, đồng hồ và cốc sữa. Kích thước tham khảo khoảng 8 × 8 cm.","category":"Nam châm tủ lạnh","url":"https://mini-decor-bio.onrender.com/san-pham/nam-cham-tu-lanh-3d-tom-jerry/","urlEn":"https://mini-decor-bio.onrender.com/en/products/tom-jerry-3d-fridge-magnet/","images":["https://mini-decor-bio.onrender.com/images/tom-jerry-md005-cover.jpg","https://mini-decor-bio.onrender.com/images/tom-jerry-md005-1.jpg","https://mini-decor-bio.onrender.com/images/tom-jerry-md005-2.jpg","https://mini-decor-bio.onrender.com/images/tom-jerry-md005-3.jpg","https://mini-decor-bio.onrender.com/images/tom-jerry-md005-4.jpg","https://mini-decor-bio.onrender.com/images/tom-jerry-md005-5.jpg"],"video":"","variants":[{"id":"MD005","sku":"MIU-NC-TOMJERRY-8X8","model":"Tom & Jerry","modelEn":"Tom & Jerry","size":"","price":49000,"stock":null,"photo":"https://mini-decor-bio.onrender.com/images/tom-jerry-md005-cover.jpg","url":"https://mini-decor-bio.onrender.com/san-pham/nam-cham-tu-lanh-3d-tom-jerry/","urlEn":"https://mini-decor-bio.onrender.com/en/products/tom-jerry-3d-fridge-magnet/"}]},{"id":"MD004","name":"Nam châm tủ lạnh 3D – Thế giới Pokémon","nameEn":"Pokémon World 3D Fridge Magnet","description":"Nam châm nhựa nổi 3D tái hiện thế giới Pokémon với Pikachu, các Pokémon và nhóm huấn luyện viên. Kích thước khoảng 8 × 8 cm.","category":"Nam châm tủ lạnh","url":"https://mini-decor-bio.onrender.com/san-pham/nam-cham-tu-lanh-3d-the-gioi-pokemon/","urlEn":"https://mini-decor-bio.onrender.com/en/products/pokemon-world-3d-fridge-magnet/","images":["https://mini-decor-bio.onrender.com/images/pokemon-md004-1.jpg","https://mini-decor-bio.onrender.com/images/pokemon-md004-2.jpg","https://mini-decor-bio.onrender.com/images/pokemon-md004-3.jpg","https://mini-decor-bio.onrender.com/images/pokemon-md004-4.jpg","https://mini-decor-bio.onrender.com/images/pokemon-md004-5.jpg","https://mini-decor-bio.onrender.com/images/pokemon-md004-6.jpg"],"video":"","variants":[{"id":"MD004","sku":"MD004","model":"Thế giới Pokémon","modelEn":"Pokémon World","size":"","price":49000,"stock":null,"photo":"https://mini-decor-bio.onrender.com/images/pokemon-md004-1.jpg","url":"https://mini-decor-bio.onrender.com/san-pham/nam-cham-tu-lanh-3d-the-gioi-pokemon/","urlEn":"https://mini-decor-bio.onrender.com/en/products/pokemon-world-3d-fridge-magnet/"}]},{"id":"MD003","name":"Nam châm tủ lạnh 3D Doraemon – Căn phòng Nobita","nameEn":"Doraemon & Nobita's Room 3D Fridge Magnet","description":"Nam châm nhựa nổi 3D tái hiện căn phòng Nobita với Doraemon, bàn học, cửa sổ, kệ sách và bánh rán. Kích thước khoảng 8 × 8 cm.","category":"Nam châm tủ lạnh","url":"https://mini-decor-bio.onrender.com/san-pham/nam-cham-tu-lanh-3d-doraemon-can-phong-nobita/","urlEn":"https://mini-decor-bio.onrender.com/en/products/doraemon-nobita-room-3d-fridge-magnet/","images":["https://mini-decor-bio.onrender.com/images/doraemon-nobita-cover-ai.jpg","https://mini-decor-bio.onrender.com/images/doraemon-nobita-2.jpg","https://mini-decor-bio.onrender.com/images/doraemon-nobita-3.jpg","https://mini-decor-bio.onrender.com/images/doraemon-nobita-4.jpg","https://mini-decor-bio.onrender.com/images/doraemon-nobita-5.jpg","https://mini-decor-bio.onrender.com/images/doraemon-nobita-6.jpg","https://mini-decor-bio.onrender.com/images/doraemon-nobita-7.jpg","https://mini-decor-bio.onrender.com/images/doraemon-nobita-8.jpg"],"video":"","variants":[{"id":"MD003","sku":"MD003","model":"Doraemon – Phòng Nobita","modelEn":"Doraemon – Nobita’s Room","size":"","price":49000,"stock":null,"photo":"https://mini-decor-bio.onrender.com/images/doraemon-nobita-cover-ai.jpg","url":"https://mini-decor-bio.onrender.com/san-pham/nam-cham-tu-lanh-3d-doraemon-can-phong-nobita/","urlEn":"https://mini-decor-bio.onrender.com/en/products/doraemon-nobita-room-3d-fridge-magnet/"}]},{"id":"MD002","name":"Nam châm tủ lạnh 3D One Piece Marineford – Đại chiến đỉnh cao","nameEn":"One Piece Marineford 3D Resin Fridge Magnet","description":"Nam châm resin nổi 3D chủ đề Marineford, tái hiện Đại chiến đỉnh cao với Luffy, Ace, Râu Trắng và Hải quân. Kích thước 8 × 8 cm.","category":"Nam châm tủ lạnh","url":"https://mini-decor-bio.onrender.com/san-pham/nam-cham-tu-lanh-3d-one-piece-marineford/","urlEn":"https://mini-decor-bio.onrender.com/en/products/one-piece-marineford-3d-resin-fridge-magnet/","images":["https://mini-decor-bio.onrender.com/images/marineford-md002-1.jpg","https://mini-decor-bio.onrender.com/images/marineford-md002-2.jpg","https://mini-decor-bio.onrender.com/images/marineford-md002-3.jpg","https://mini-decor-bio.onrender.com/images/marineford-md002-4.jpg","https://mini-decor-bio.onrender.com/images/marineford-md002-5.jpg"],"video":"","variants":[{"id":"MD002","sku":"MD002","model":"One Piece – Marineford","modelEn":"One Piece – Marineford","size":"","price":49000,"stock":null,"photo":"https://mini-decor-bio.onrender.com/images/marineford-md002-1.jpg","url":"https://mini-decor-bio.onrender.com/san-pham/nam-cham-tu-lanh-3d-one-piece-marineford/","urlEn":"https://mini-decor-bio.onrender.com/en/products/one-piece-marineford-3d-resin-fridge-magnet/"}]},{"id":"MD001","name":"Nam châm tủ lạnh 3D – Đại gia đình Conan","nameEn":"Detective Conan & Mori Office 3D Fridge Magnet","description":"Nam châm nhựa nổi 3D, tạo hình nhóm nhân vật Conan trước văn phòng thám tử Mori. Kích thước khoảng 8 × 8 cm.","category":"Nam châm tủ lạnh","url":"https://mini-decor-bio.onrender.com/san-pham/nam-cham-tu-lanh-3d-conan/","urlEn":"https://mini-decor-bio.onrender.com/en/products/detective-conan-mori-office-3d-fridge-magnet/","images":["https://mini-decor-bio.onrender.com/images/conan-md001-1.jpg","https://mini-decor-bio.onrender.com/images/conan-md001-2.jpg","https://mini-decor-bio.onrender.com/images/conan-md001-3.jpg","https://mini-decor-bio.onrender.com/images/conan-md001-4.jpg","https://mini-decor-bio.onrender.com/images/conan-md001-5.jpg","https://mini-decor-bio.onrender.com/images/conan-md001-6.jpg"],"video":"","variants":[{"id":"MD001","sku":"MD001","model":"Đại gia đình Conan","modelEn":"Detective Conan","size":"","price":49000,"stock":null,"photo":"https://mini-decor-bio.onrender.com/images/conan-md001-1.jpg","url":"https://mini-decor-bio.onrender.com/san-pham/nam-cham-tu-lanh-3d-conan/","urlEn":"https://mini-decor-bio.onrender.com/en/products/detective-conan-mori-office-3d-fridge-magnet/"}]}],"policy":{"shipping":20000,"freeFrom":2,"discountFrom":3,"discountPercent":10}}};
+
+const qt=document.currentScript.dataset.shop==='qt';
+const store=qt?'qt':'md';
+const en=document.documentElement.lang==='en';
+const t=(vi,eng)=>en?eng:vi,$id=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&"<>'`]/g,c=>'&#'+c.charCodeAt(0)+';');
+const brand=qt?'Quỳnh Thỏ Handmade':'Mini Decor';
+const phone=qt?'0399865463':'0963898871',intl='84'+phone.slice(1),zalo='https://zalo.me/'+phone,wa='https://wa.me/'+intl;
+const api='https://mini-decor-analytics.onrender.com/store/'+store;
+const unit=p=>en?Math.round(p.price*200/26000):p.price,usd=en;
+const money=n=>n==null?t('Liên hệ','Ask shop'):usd?'$'+(n/100).toFixed(2):n.toLocaleString('vi-VN')+'đ';
+const home=qt?en?'/?lang=en':'/':en?'/en/':'/';
+const file=x=>x?.startsWith('media/'+store+'/')?api+'/media/'+x.split('/').pop():x;
+const cacheKey='shop-catalog-1-'+store,cartKey=qt?'quynh-tho-cart':'minidecor-cart';
+const read=(k,f)=>{try{return JSON.parse(localStorage.getItem(k))??f}catch{return f}};
+const write=(k,x)=>{try{localStorage.setItem(k,JSON.stringify(x))}catch{}};
+const valid=data=>data&&data.shop===store&&Number.isSafeInteger(data.revision)&&data.policy&&Array.isArray(data.products);
+const urlFor=(prod,v)=>new URL((en&&(v?.urlEn||prod.urlEn))||v?.url||prod.url||home+(home.includes('?')?'&':'?')+'sp='+encodeURIComponent(prod.id),location.origin);
+const linkFor=(p)=>{const u=new URL(p.url,location.href);if(qt&&en)u.searchParams.set('lang','en');return u.href};
+const cleanPath=s=>s.replace(/\/(index\.html)?$/,'');
+const normal=s=>String(s||'').normalize('NFD').toLowerCase().replace(/\p{M}/gu,'').replace(/đ/g,'d').trim();
+const initial=seed[store],cached=read(cacheKey);
+let source=valid(cached)?cached:{...initial,shop:store,revision:0,hidden:[]};
+const list=[],byId=id=>list.find(p=>p.id===id);
+const product=id=>source.products.find(p=>p.id===id),first=id=>list.find(p=>p.parent===id)||byId(id);
+const media=p=>p.images.map(file);
+const getName=p=>en&&p.nameEn||p.name;
+const design=p=>p.model||p.id;
+const modelName=p=>en&&p.modelEn||p.model;
+const pad=p=>['TT-MOUSEPAD-V1','GX-MOUSEPAD-V1'].includes(p.parent);
+const dim=p=>!pad(p)?'':p.variantSize==='S'?t('20,5 × 24,5 cm','20.5 × 24.5 cm'):t('25,5 × 30,5 cm','25.5 × 30.5 cm');
+const magnet=p=>!qt&&/^MD00[1-8]$/.test(p.parent)&&!p.modified;
+const family=p=>p.productGroup?list.filter(x=>x.parent===p.parent):magnet(p)?list.filter(magnet):[p];
+const short=p=>p.shortName||p.name;
+const label=p=>p.variantSize?short(p):p.model==='Mặc định'?p.title:short(p);
+function flatten(){
+  list.length=0;
+  for(const p of source.products){
+    for(const v of p.variants){
+      const model=en&&v.modelEn||v.model,size=en&&v.sizeEn||v.size;
+      const title=getName(p),single=p.variants.length===1;
+      const text=[model==='Mặc định'||!model?title:model,size].filter(Boolean).join(' · ');
+      list.push({...v,model:v.model,parent:p.id,title,productGroup:single?null:p.id,modified:p.updated,variantSize:size,
+        shortName:text,name:single&&text===title?title:title+' · '+text,url:urlFor(p,v).href,
+        image:file(v.photo||p.images[0]),images:media(p),video:file(p.video),description:en&&p.descriptionEn||p.description,
+        stem:qt&&p.id==='kem-nhung'&&(/^\d+\. /.test(v.model)||v.model.startsWith('100 sợi mix'))});
+    }
+  }
+}
+flatten();
+function findProduct(href){
+  if(!href||href.startsWith('#'))return;
+  let u;try{u=new URL(href,location.href)}catch{return}
+  if(u.origin!==location.origin)return;
+  const id=u.searchParams.get('sp')||u.searchParams.get('san-pham')||u.searchParams.get('product');
+  if(id)return first(id);
+  if(['/','/en/','/en','/index.html'].includes(u.pathname))return;
+  return list.find(x=>cleanPath(new URL(x.url).pathname)===cleanPath(u.pathname));
+}
+let page=findProduct(location.href);
+const current=()=>byId(window.miniSelectedVariant?.id)||page;
+const max=id=>{
+  const item=byId(id);
+  if(!item)return 0;
+  return Math.min(item.stock??1000,qt?99:limit(window.miniStockById?.get(id)));
+};
+const eventTrack=k=>{if(!qt){if(en)window.MiniDecorCart?.track?.(k);else if(typeof track==='function')track(k)}};
+const publicStock=id=>byId(id)?.stock;
+const legacyLine=x=>list.find(p=>p.parent===x.id&&p.model===x.color&&((product(p.parent)?.variants.filter(v=>v.model===x.color).findIndex(v=>v.id===p.id)??0)===(x.variant||0)));
+const onlyKnown=o=>Object.fromEntries(Object.entries(o||{}).filter(([k,n])=>byId(k)&&Number.isSafeInteger(n)&&n>0));
+let loose={};
+function readCart(){
+  const stored=read(cartKey,qt?[]:{});if(!qt)return onlyKnown({...stored,...loose});
+  const result={...read('qt-extra-lines',{}),...loose};
+  for(const line of Array.isArray(stored)?stored:[]){
+    const p=legacyLine(line);
+    if(!p)continue;
+    result[p.id]=(result[p.id]||0)+line.qty;
+  }
+  return onlyKnown(result);
+}
+function countNow(){
+  const n=Object.values(readCart()).reduce((a,b)=>a+b,0);
+  for(const field of document.querySelectorAll(qt?'#count,[data-qt-count]':'#cartCount,#count,#v20CartCount')){
+    const text=n>99&&field.id!=='count'?'99+':String(n);
+    if(field.textContent!==text)field.textContent=text;
+    if(field.hasAttribute('data-qt-count')||field.id==='v20CartCount')field.hidden=n===0;
+  }
+}
+function writeCart(next){
+  if(!qt){
+    if(en&&window.MiniDecorCart?.replace)window.MiniDecorCart.replace(next);
+    else if(!en&&typeof cart!=='undefined'&&typeof renderCart==='function'){
+      cart={...next};renderCart();
+    }
+    write(cartKey,next);
+  }else{
+    const prev=read(cartKey,[]),lines=[],extra={};
+    for(const [id,n] of Object.entries(next)){
+      const p=byId(id);if(!p)continue;
+      const old=typeof byIdQt==='function'?byIdQt(p.parent):null;
+      if(!old?.colors?.includes(p.model)){extra[id]=n;continue}
+      const variant=product(p.parent).variants.filter(v=>v.model===p.model).findIndex(v=>v.id===p.id);
+      const past=prev.filter(x=>legacyLine(x)?.id===id);
+      if(past.length&&past.reduce((a,b)=>a+b.qty,0)===n)lines.push(...past);
+      else lines.push({id:p.parent,color:p.model,variant,qty:n,...(past[0]?.mix?{mix:past[0].mix}:{})});
+    }
+    write('qt-extra-lines',extra);write(cartKey,lines);
+    if(typeof loadCart==='function'){loadCart();cartCount()}
+  }
+  loose={};countNow();updateDock();
+}
+const policy=()=>source.policy;
+const inTime=p=>(!p.start||Date.now()>=Date.parse(p.start+':00+07:00'))&&(!p.end||Date.now()<Date.parse(p.end+':00+07:00'));
+function quote(rows,deal=null,international=en){
+  const p=policy(),count=rows.reduce((n,x)=>n+x.qty,0);
+  const stems=rows.reduce((n,x)=>n+(x.stem?x.qty:0),0),wholesale=qt&&stems>=p.wholesaleFrom;
+  const subtotal=rows.reduce((n,x)=>n+x.qty*(wholesale&&x.stem?unit({price:Math.round(p.wholesale*(international?.9:1))}):x.price),0);
+  const auto=international?0:Math.max(wholesale?10:0,inTime(p)&&count>=p.discountFrom?p.discountPercent:0);
+  const voucher=!international&&deal?.valid&&(!deal.expiresAt||Date.now()<deal.expiresAt)?deal.percent:0;
+  const rate=Math.max(auto,voucher),discount=Math.round(subtotal*rate/100);
+  const shipping=international?null:count&&!wholesale&&(!inTime(p)||count<p.freeFrom)?p.shipping:0;
+  return {count,subtotal,discount,shipping,rate,total:subtotal-discount+(shipping||0),wholesale,code:voucher>auto?deal.code:''};
+}
+
+
+function limit(stock) {
+  if (stock?.status === 'out_of_stock') return 0;
+  const n=stock?.availableUpTo5;
+  if(stock?.status==='in_stock'&&!stock.preorder&&Number.isInteger(n)&&n>=0&&n<5)return n;
+  return 1000;
+}
+function selection(products, quantities, excluded, unit) {
+  return products.filter(p=>quantities[p.id]>0&&!excluded.has(p.id)).map(p=>({...p,qty:quantities[p.id],price:unit(p)}));
+}
+function validLines(items, max) {
+  return items.length>0 && items.every(p=>Number.isSafeInteger(p.qty)&&p.qty>0&&p.qty<=max(p.id));
+}
+function orderData(items,id,time) {
+  return {id,date:new Date(time+7*3600000).toISOString().slice(0,10),
+    items:items.map(p=>({sku:p.id,qty:p.qty,price:p.price}))};
+}
+
+// Mini Decor: shared, client-only order image. No customer data is uploaded.
+function totals(items,domestic=true){const count=items.reduce((s,p)=>s+p.qty,0),subtotal=items.reduce((s,p)=>s+p.qty*p.price,0),discount=domestic&&count>=3?Math.round(subtotal*.1):0,shipping=domestic?(count===1?20000:0):null;return {count,subtotal,discount,shipping,total:shipping===null?null:subtotal-discount+shipping};}
+const fmt=(n,en)=>n.toLocaleString(en?'en-US':'vi-VN')+(en?' VND':'đ');
+function wrapped(ctx,text,max){let lines=[],line='';for(const word of String(text||'').split(/\s+/)){let next=line?line+' '+word:word;if(ctx.measureText(next).width>max&&line){lines.push(line);line=word}else line=next}if(line)lines.push(line);return lines}
+const pictures=new Map();
+function billPicture(src){
+ if(!src)return Promise.resolve(null);
+ if(pictures.has(src))return pictures.get(src);
+ const pending=new Promise(resolve=>{
+  const image=new Image();
+  const finish=result=>{clearTimeout(timer);image.onload=image.onerror=null;resolve(result)};
+  const timer=setTimeout(()=>finish(null),2200);
+  image.onload=()=>finish(image);
+  image.onerror=()=>finish(null);
+  image.crossOrigin='anonymous';image.src=src;
+ });
+ pictures.set(src,pending);
+ pending.then(image=>{if(!image)pictures.delete(src)});
+ if(pictures.size>32)pictures.delete(pictures.keys().next().value);
+ return pending;
+}
+function prepareBillPictures(items){return Promise.all(items.map(p=>billPicture(p.image)));}
+async function renderBill(items,{en=false,id='',name='',phone='',address='',domestic=!en,quote=null}={}){
+ if(!items.length||items.length>100||items.some(p=>!Number.isSafeInteger(p.qty)||p.qty<1||!Number.isSafeInteger(p.price)||p.price<=0))throw Error('Invalid order');
+ const t=quote||totals(items,domestic),fmt=quote?quote.format:(n=>n.toLocaleString(en?'en-US':'vi-VN')+(en?' VND':'đ')),c=document.createElement('canvas'),ctx=c.getContext('2d'),tr=(v,e)=>en?e:v;const W=720;
+ ctx.font='26px system-ui';const info=[name&&tr('Khách: ','Customer: ')+name,phone&&tr('SĐT: ','Phone: ')+phone,address&&tr('Địa chỉ: ','Address: ')+address].filter(Boolean).flatMap(x=>wrapped(ctx,x,W-64));
+ ctx.font='bold 28px system-ui';const lines=items.map(p=>wrapped(ctx,p.name,518));
+ const heights=lines.map(l=>Math.max(152,94+l.length*34));c.width=W;c.height=Math.max(960,172+info.length*33+heights.reduce((a,b)=>a+b,0)+338);
+ ctx.fillStyle='#fcf8f0';ctx.fillRect(0,0,W,c.height);ctx.fillStyle='#303c2e';ctx.fillRect(0,0,W,100);ctx.fillStyle='#fff';ctx.font='bold 42px system-ui';ctx.fillText(brand.toLocaleUpperCase('vi'),32,48,652);ctx.font='22px system-ui';ctx.fillText(tr('PHIẾU ĐẶT HÀNG • CHỜ XÁC NHẬN','ORDER REQUEST • PENDING CONFIRMATION'),32,80);
+ ctx.fillStyle='#303c2e';ctx.font='22px system-ui';ctx.fillText(tr('Mã đơn: ','Order: ')+(id||tr('Bản tạm tính','Estimate')),32,134);ctx.fillText(new Date().toLocaleString(en?'en-GB':'vi-VN',{timeZone:'Asia/Ho_Chi_Minh'}),32,162);
+ let y=info.length?202:184;ctx.font='24px system-ui';for(const l of info){ctx.fillText(l,32,y,656);y+=33}
+ const photos=await prepareBillPictures(items);
+ for(let i=0;i<items.length;i++){const p=items[i],h=heights[i],im=photos[i];ctx.fillStyle=i%2?'#f0ede4':'#fffdf8';ctx.fillRect(20,y,W-40,h-8);ctx.fillStyle='#e9e6dc';ctx.fillRect(32,y+12,120,120);if(im){const k=Math.min(120/im.width,120/im.height);ctx.drawImage(im,32+(120-im.width*k)/2,y+12+(120-im.height*k)/2,im.width*k,im.height*k)}
+ ctx.fillStyle='#303c2e';ctx.font='bold 28px system-ui';let yy=y+36;for(const l of lines[i]){ctx.fillText(l,168,yy,520);yy+=34}ctx.font='22px system-ui';ctx.fillText((p.sku||p.id)+'  •  '+tr('SL: ','Qty: ')+p.qty+'  ×  '+fmt(p.price,en),168,yy+6,514);ctx.font='bold 25px system-ui';ctx.fillText(tr('Thành tiền: ','Amount: ')+fmt(p.price*p.qty,en),168,yy+40);y+=h}
+ y+=Math.max(12,c.height-y-310);ctx.font='28px system-ui';ctx.fillStyle='#303c2e';
+ const row=(label,value)=>{ctx.textAlign='left';ctx.fillText(label,32,y,404);ctx.textAlign='right';ctx.fillText(value,688,y);ctx.textAlign='left';y+=40};
+ row(tr('Tiền hàng','Merchandise'),fmt(t.subtotal,en));row(t.label||tr('Giảm giá','Discount'),domestic?(t.discount?'−':'')+fmt(t.discount,en):'—');row(tr('Phí ship SPX','Shipping'),domestic?(t.shipping?fmt(t.shipping,en):tr('Miễn phí','Free')):'To be quoted');ctx.fillStyle='#303c2e';ctx.fillRect(20,y-14,680,72);ctx.fillStyle='white';ctx.font='bold 30px system-ui';ctx.textAlign='left';ctx.fillText(tr('TỔNG THANH TOÁN',quote?'EST. SUBTOTAL':'TOTAL PAYMENT'),32,y+31);ctx.textAlign='right';ctx.fillText(t.total===null?'Pending quote':fmt(t.total,en),688,y+31);ctx.textAlign='left';y+=91;
+ ctx.fillStyle='#303c2e';ctx.font='21px system-ui';ctx.fillText('Zalo / WhatsApp: +'+intl,32,y);ctx.fillText(tr('Đơn chưa xác nhận. Ảnh mang tính minh họa.','Order not confirmed. Images are illustrative.'),32,y+31);
+ return new Promise((resolve,reject)=>c.toBlob(b=>b?resolve(b):reject(Error('Image unavailable')),'image/png'));
+}
+
+const btn=(act,label,cls='',extra='')=>`<button type="button" data-action="${act}" class="${cls}" ${extra}>${label}</button>`;
+const icons={
+  bill:'M5 21V3l3 2 4-2 4 2 3-2v18l-3-2-4 2-4-2z M9 9h6 M9 13h4',
+  bag:'M4 7h16l1 14H3z M8 9V6a4 4 0 0 1 8 0v3 M9 14h6 M12 11v6',
+  chat:'M21 11A9 8 0 0 1 9 19l-6 2 2-5a9 8 0 1 1 16-5 M8 11h.1 M12 11h.1 M16 11h.1',
+  zoom:'M16 16l5 5 M18 10a8 8 0 1 1-16 0 8 8 0 1 1 16 0 M6 10h8 M10 6v8',
+  share:'M12 15V2m-5 5 5-5 5 5 M5 10H3v11h18V10h-2',
+  mic:'M9 5a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0z M5 10v1a7 7 0 0 0 14 0v-1 M12 18v4 M8 22h8',
+  del:'M3 6h18 M9 6V3h6v3 M5 6l1 15h12l1-15 M10 10v7 M14 10v7',
+  close:'M6 6l12 12M18 6 6 18'
+};
+const icon=k=>`<svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="${icons[k]}"/></svg>`;
+const named=label=>`aria-label="${esc(label)}" title="${esc(label)}"`;
+const picture=(p,cls='')=>`<img class="${cls}" src="${esc(p.image)}" alt="${esc(short(p))}" loading="lazy">`;
+function makeDialog(cls){
+  const d=document.createElement('dialog');d.className='ms '+cls;document.body.append(d);
+  d.addEventListener('click',e=>{if(e.target===d)d.close()});
+  return d;
+}
+const sheet=makeDialog('ms-sheet'), preview=makeDialog('ms-preview'), zoom=makeDialog('ms-zoom');
+const body=document.body;
+const toast=document.createElement('div');toast.className='ms-toast';toast.setAttribute('role','status');
+let toastTimer;
+function notify(s){
+  const root=[zoom,preview,sheet,detail].find(d=>d.open)||body;
+  root.append(toast);toast.textContent=s;
+  clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.remove(),3200);
+}
+const closeBtn=()=>btn('close',icon('close'),'ms-icon',named(t('Đóng','Close')));
+const head=(title,extra='')=>`<div class="ms-head"><h2>${title}</h2>${extra}${closeBtn()}</div>`;
+function enlarge(p){
+  const photos=[...new Set([p.image,...(p.images||[])])].filter(Boolean);
+  zoom.innerHTML=`<div class="ms-panel">${head(esc(short(p)))}<div class="ms-film">${photos.map(x=>`<img src="${esc(x)}" alt="${esc(short(p))}">`).join('')}</div><div class="ms-nav">${btn('prev','‹','',named(t('Ảnh trước','Previous photo')))}<span>1 / ${photos.length}</span>${btn('next','›','',named(t('Ảnh sau','Next photo')))}</div></div>`;
+  const rail=zoom.querySelector('.ms-film'), counter=zoom.querySelector('.ms-nav span');
+  rail.onscroll=()=>counter.textContent=(Math.round(rail.scrollLeft/rail.clientWidth)+1)+' / '+photos.length;
+  zoom.onclick=e=>{
+    const a=e.target.closest('button')?.dataset.action;
+    if(a==='close')zoom.close();
+    if(a==='prev'||a==='next')rail.scrollBy({left:(a==='next'?1:-1)*rail.clientWidth,behavior:'smooth'});
+  };
+  zoom.showModal();
+}
+let mode='cart', focusItem, values={}, multi=false, coupon=null, timer, checking=false;
+const ignored=new Set(), none=new Set();
+const active=()=>mode==='cart'?ignored:none;
+const items=()=>{
+ const selected=selection(list,values,active(),unit);
+ const {wholesale}=quote(selected);
+ if(wholesale)for(const p of selected)if(p.stem)p.price=unit({price:Math.round(policy().wholesale*(en?.9:1))});
+ return selected;
+};
+const sum=rows=>quote(rows,coupon,en);
+const totalName=t('Tổng thanh toán',usd?'Est. subtotal (USD)':'Subtotal');
+const rateName=q=>q.code?`Voucher ${esc(q.code)} (−${q.rate}%)`:t('Giảm giá','Discount')+(q.rate?' '+q.rate+'%':'');
+const title=()=>mode==='cart'?t('Giỏ hàng','Your cart'):mode==='add'?t('Thêm vào giỏ','Add to cart'):t('Mua ngay','Buy now');
+function stock(p){
+  const n=publicStock(p.id);
+  if(n!=null)return n>0?t('Còn hàng','In stock'):t('Hết hàng','Sold out');
+  const s=window.miniStockById?.get(p.id);
+  return !max(p.id)?t('Hết hàng','Sold out'):s?.status==='preorder'?t('Đặt trước','Preorder'):
+    s?.status==='in_stock'?(max(p.id)<5?t('Còn ','Only ')+max(p.id)+t(' sản phẩm',' left'):t('Còn hàng','In stock')):t('Shop xác nhận tồn kho','Stock to be confirmed');
+}
+function step(p){
+  const k=p.id, v=values[k]||0;
+  return `<div class="ms-step" data-step="${k}">${btn('minus','−','',named(t('Giảm ','Decrease ')+short(p)))}<input type="text" inputmode="numeric" maxlength="4" value="${v}" ${named(t('Số lượng ','Quantity ')+short(p))}>${btn('plus','+','',named(t('Tăng ','Increase ')+short(p)))}</div>`;
+}
+function row(p,selectable){
+  const k=p.id;
+  return `<div class="ms-row" data-item="${k}">${selectable?`<input type="checkbox" data-check="${k}" ${named(t('Chọn ','Select ')+short(p))} ${ignored.has(k)?'':'checked'}>`:''}
+    ${btn('zoom',picture(p),'ms-thumb',named(t('Phóng to ','Zoom ')+short(p)))}
+    <div class="ms-line"><strong>${esc(short(p))}</strong><small>${k} · ${money(unit(p))} · ${stock(p)}</small><div class="ms-between">${step(p)}<b data-line="${k}"></b></div></div>
+    ${btn('remove',icon('del'),'ms-icon',named(t('Xóa ','Remove ')+short(p)))}</div>`;
+}
+function cartRows(){
+  const rows=list.filter(p=>values[p.id]);
+  if(!rows.length)return `<div class="ms-empty">${icon('bag')}<strong>${t('Giỏ hàng đang trống','Your cart is empty')}</strong><a href="${home}">${t('Xem sản phẩm','Shop all')} →</a></div>`;
+  return `<div class="ms-between ms-all"><label><input type="checkbox" data-all> ${t('Chọn tất cả','Select all')} (${rows.length})</label>${btn('close',t('Mua thêm','Shop more'),'ms-text')}</div>${rows.map(p=>row(p,true)).join('')}`;
+}
+function mount(){
+  sheet.innerHTML=`<div class="ms-panel">${head(title(),mode!=='cart'?btn('cart',t('Giỏ hàng','Cart'),'ms-text'):'')}
+   <div class="ms-scroll">
+    <div class="ms-contents"></div>
+    <div class="ms-checkout">
+     <div class="ms-deals"></div>
+     ${en?'':`<form class="ms-code"><input type="text" aria-label="Mã giảm giá" placeholder="Nhập mã giảm giá" maxlength="32" autocapitalize="characters" autocomplete="off"><button type="submit">Áp dụng</button></form><div role="status" class="ms-response"></div>`}
+     <div class="ms-breakdown"></div>
+     ${en?'<div class="ms-destination"><label>Shipping destination</label></div>':''}
+     <details class="ms-details"><summary>${t('Thông tin nhận hàng','Delivery details')} <small>(${t('không bắt buộc','optional')})</small></summary>
+       <input name="name" maxlength="80" autocomplete="name" placeholder="${t('Họ và tên','Your name')}">
+       <input name="phone" maxlength="22" type="tel" autocomplete="tel" placeholder="${t('Số điện thoại','Phone number')}">
+       <input name="address" maxlength="180" autocomplete="street-address" placeholder="${t('Địa chỉ giao hàng','Address and country')}">
+       <small>${t('Thông tin chỉ hiển thị trên bill và nội dung bạn chia sẻ.','Details only appear on the bill and in the message you share.')}</small>
+     </details>
+     <div class="ms-between ms-support">
+       <a data-chat="zalo" href="${zalo}" target="_blank" rel="noopener">Zalo ↗</a>
+       <a data-chat="whatsapp" href="${wa}" target="_blank" rel="noopener">WhatsApp ↗</a>
+       ${btn('copy',t('Sao chép đơn','Copy order'),'ms-text')}</div>
+     <small>${t('Chạm Zalo để sao chép đơn, sau đó dán vào chat và nhấn Gửi.','Tap WhatsApp to prepare your shipping request.')}</small>
+    </div>
+   </div>
+   <div class="ms-foot">
+    <div class="ms-sum" aria-live="polite"></div><div class="ms-warn" role="alert"></div>
+    <div class="ms-actions">${mode==='cart'?'':btn('save',icon('bag')+t('Thêm vào giỏ','Add to cart'),'ms-alt')}
+      ${btn('bill',icon('bill')+t('Tạo ảnh bill','Create bill'),'ms-main')}</div>
+   </div></div>`;
+  if(en){
+    const original=$id('intlCountry');
+    const field=original?original.cloneNode(true):document.createElement('input');
+    field.id='msCountry';field.setAttribute('aria-label','Shipping destination');
+    if(original)field.value=original.value;
+    find('.ms-destination label').append(field);
+    const extra=document.createElement('input');
+    extra.maxLength=80;extra.placeholder='Enter country or territory';
+    extra.hidden=field.value!=='OTHER';field.onchange=()=>{extra.hidden=field.value!=='OTHER'};
+    find('.ms-destination').append(extra);
+  }
+  if(!en){
+    const form=find('.ms-code');form.onsubmit=applyCoupon;
+    form.querySelector('input').oninput=()=>{find('.ms-response').textContent='';refresh()};
+    if(coupon)form.querySelector('input').value=coupon.code;
+  }
+  repaint();
+  if(!sheet.open)sheet.showModal();
+  find('.ms-scroll').scrollTop=0;
+}
+const find=sel=>sheet.querySelector(sel);
+function repaint(){
+  find('.ms-contents').innerHTML=mode==='cart'?cartRows():choices();
+  refresh();
+}
+function refresh(){
+  if(!find('.ms-contents'))return;
+  if(coupon?.expiresAt&&coupon.expiresAt<=Date.now())coupon=null;
+  const rows=items(),q=sum(rows), empty=mode==='cart'&&!Object.keys(values).length;
+  const valid=validLines(rows,max),inquiry=rows.some(p=>byId(p.id).price==null);
+  for(const link of sheet.querySelectorAll('[data-chat]'))link.setAttribute('aria-disabled',String(!valid||checking));
+  find('.ms-foot').hidden=find('.ms-checkout').hidden=empty;
+  const check=find('[data-all]');
+  if(check){
+    check.checked=rows.length===Object.keys(values).length;
+    check.indeterminate=!!rows.length&&!check.checked;
+  }
+  for(const box of sheet.querySelectorAll('[data-step]')){
+    const id=box.dataset.step, n=values[id]||0, field=box.querySelector('input');
+    if(field!==document.activeElement)field.value=n;
+    box.firstElementChild.disabled=n<=(multi&&focusItem?.id===id?0:1);
+    box.lastElementChild.disabled=n>=max(id);
+    box.closest('.ms-row')?.classList.toggle('ms-off',active().has(id));
+  }
+  for(const b of sheet.querySelectorAll('[data-line]'))b.textContent=money((values[b.dataset.line]||0)*unit(byId(b.dataset.line)));
+  for(const b of sheet.querySelectorAll('.ms-models button')){
+    const p=byId(b.dataset.item);
+    const n=list.reduce((a,x)=>a+(design(x)===design(p)?values[x.id]||0:0),0);
+    b.querySelector('i').textContent=n||'';
+  }
+  const warning=!rows.length?t('Chọn sản phẩm để tạo bill.','Select items to create a bill.'):!valid?t('Không đủ hàng. Kiểm tra lại số lượng.','Check quantities. Some items are unavailable.'):'';
+  find('.ms-warn').textContent=warning;
+  find('.ms-sum').innerHTML=`<div>${totalName} <span>(${q.count} ${t('món',q.count===1?'item':'items')})</span><small>${en?'Shipping excluded':q.count&&!q.shipping?'Đã miễn ship SPX':q.count?'Đã gồm '+money(q.shipping)+' phí ship SPX':''}</small></div><strong>${money(q.total)}</strong>`;
+  const line=(k,v)=>`<div class="ms-between"><span>${k}</span><b>${v}</b></div>`;
+  find('.ms-deals').innerHTML=inquiry?'':incentives(rows,q);
+  if(inquiry)find('.ms-sum').innerHTML='<strong>'+t('Liên hệ shop để báo giá','Ask for a quote')+'</strong>';
+  find('.ms-breakdown').innerHTML=line(t('Tiền hàng','Merchandise'),money(q.subtotal))+
+    (en||!q.discount?'':line(rateName(q),'−'+money(q.discount)))+
+    line(t('Phí ship SPX','Shipping'),en?'To be quoted':q.shipping?money(q.shipping):q.count?'Miễn phí':'—');
+  if(!en){
+    const value=find('.ms-code input').value.trim().toUpperCase();
+    const reset=coupon&&coupon.code===value;
+    const button=find('.ms-code button');
+    button.textContent=checking?'Đang kiểm tra…':reset?'Bỏ mã':'Áp dụng';
+    button.disabled=checking;
+    if(reset)find('.ms-response').textContent=q.code?`Đã áp dụng mã giảm ${q.rate}%.`:`Đã giữ ưu đãi ${q.rate}% tốt hơn hoặc bằng mã. Không cộng dồn.`;
+  }
+  for(const b of sheet.querySelectorAll('[data-action="save"],[data-action="bill"],[data-action="copy"]'))b.disabled=!valid||checking;
+  find('.ms-breakdown').hidden=inquiry;
+  find('[data-action="bill"]').hidden=inquiry;
+  if(find('.ms-request'))find('.ms-request').remove();
+  if(inquiry)find('.ms-actions').insertAdjacentHTML('beforeend',btn('request',t('Hỏi giá Zalo','Ask via WhatsApp'),'ms-main ms-request'));
+}
+function start(p,action){
+  if(p&&qt&&p.parent==='kem-nhung'&&!p.modified&&typeof purchaseUI!=='undefined'){
+    detail.close();purchaseUI.choose(byIdQt('kem-nhung'),action==='buy'?'buy':'cart',p.model,0);return;
+  }
+  if(action==='cart'&&qt&&read(cartKey,[]).some(line=>line.mix)&&!Object.keys(read('qt-extra-lines',{})).length&&typeof purchaseUI!=='undefined'){
+    detail.close();purchaseUI.orderReview();return;
+  }
+  mode=action;multi=false;focusItem=p;
+  if(mode==='cart'){
+    values=readCart();
+    for(const key of ignored)if(!values[key])ignored.delete(key);
+    for(const key of Object.keys(values))if(!max(key))ignored.add(key);
+  }else values=max(p.id)?{[p.id]:1}:{};
+  mount();
+}
+function setQty(id,n,redraw=false){
+  const minimum=multi&&focusItem?.id===id?0:1;
+  if(n>max(id))notify(t('Đã đạt giới hạn số lượng khả dụng.','Maximum available quantity reached.'));
+  const next=Math.min(max(id),Math.max(minimum,Math.floor(n)));
+  if(next)values[id]=next;
+  else if(mode!=='cart')delete values[id];
+  if(mode==='cart')writeCart(values);
+  if(redraw)repaint();else refresh();
+}
+function pick(p){
+  const old=values[focusItem.id]||1;
+  focusItem=p;
+  if(!multi)values={};
+  if(!values[p.id]&&max(p.id))values[p.id]=multi?1:Math.min(old,max(p.id));
+  repaint();
+}
+function save(){
+  const fields=[...sheet.querySelectorAll('.ms-details input')].map(x=>x.value);
+  const expanded=find('.ms-details').open;
+  const rows=items(), next=readCart();
+  if(!validLines(rows,max))return refresh();
+  for(const p of rows){
+    next[p.id]=(next[p.id]||0)+p.qty;
+    if(next[p.id]>max(p.id))return notify(short(p)+' · '+t('Vượt tồn kho khi cộng với giỏ.','Exceeds stock with cart.'));
+  }
+  for(const p of rows)ignored.delete(p.id);
+  writeCart(next);eventTrack('add_cart');
+  start(null,'cart');
+  for(const [i,x] of [...sheet.querySelectorAll('.ms-details input')].entries())x.value=fields[i];
+  find('.ms-details').open=expanded;
+  notify(t('Đã thêm vào giỏ','Added to cart'));
+}
+async function applyCoupon(e){
+  e.preventDefault();
+  if(checking)return;
+  const input=find('.ms-code input'), code=input.value.trim().toUpperCase(), reply=find('.ms-response');
+  if(code===coupon?.code){coupon=null;input.value='';reply.textContent='';clearTimeout(timer);return refresh()}
+  if(!/^[A-Z0-9_-]{3,32}$/.test(code)){reply.textContent='Nhập mã từ 3 đến 32 ký tự.';return input.focus()}
+  checking=true;refresh();
+  const controller=new AbortController(), timeout=setTimeout(()=>controller.abort(),10000);
+  try{
+    const r=await fetch(api+'/coupon',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code}),signal:controller.signal});
+    if(!r.ok)throw Error();
+    const data=await r.json();
+    if(!input.isConnected||input.value.trim().toUpperCase()!==code)return;
+    if(!data.valid||data.code!==code||!Number.isInteger(data.percent)||data.percent<1||data.percent>100){
+      reply.textContent='Mã không hợp lệ hoặc đã hết hạn.';return;
+    }
+    coupon=data;input.value=code;clearTimeout(timer);
+    if(coupon.expiresAt)timer=setTimeout(expire,Math.min(2e9,Math.max(1,coupon.expiresAt-Date.now())));
+  }catch{reply.textContent='Chưa kiểm tra được mã. Vui lòng thử lại.'}
+  finally{clearTimeout(timeout);checking=false;refresh()}
+}
+function expire(){
+  if(!coupon?.expiresAt)return;
+  if(coupon.expiresAt>Date.now()){timer=setTimeout(expire,Math.min(2e9,coupon.expiresAt-Date.now()));return}
+  coupon=null;refresh();if(sheet.open)notify('Mã đã hết hạn. Đã cập nhật tổng tiền.');
+}
+
+
+let lastSignature, lastId, billUrl, busy=false;
+function order(){
+  const rows=items(),q=sum(rows);
+  if(!validLines(rows,max)||checking){refresh();return null}
+  const input=find('[name="phone"]'), name=find('[name="name"]').value.trim(), address=find('[name="address"]').value.trim();
+  const field=find('#msCountry');
+  const destination=field?.value==='OTHER'?find('.ms-destination>input').value.trim():field?.value?(field.selectedOptions?.[0].textContent||field.value.trim()):'';
+  const tel=input.value.replace(/[\s().-]/g,'');
+  if(tel&&!(en?/^\+?\d{6,15}$/:/^(?:\+84|0)\d{9}$/).test(tel)){
+    find('details').open=true;input.focus();notify(t('Kiểm tra lại số điện thoại.','Check the phone number.'));return null;
+  }
+  const now=Date.now(), signature=JSON.stringify([rows.map(p=>[p.id,p.qty]),q.total,q.code,name,tel,address,destination,Math.floor((now+25200000)/86400000)]);
+  if(signature!==lastSignature){
+    lastSignature=signature;
+    const tag=Array.from(crypto.getRandomValues(new Uint8Array(4)),n=>n.toString(16).padStart(2,'0')).join('');
+    lastId=((qt?'QT-':'MD-')+now.toString(36)+'-'+tag).toUpperCase();
+  }
+  const id=lastId;
+  const data=orderData(rows,id,now);
+  const legacyOK=!qt&&!en&&typeof OrderCore!=='undefined'&&OrderCore.valid(data)&&OrderCore.calc(data.items).total===q.total;
+  const message=[t('ĐƠN HÀNG '+brand.toUpperCase(),brand+' · ORDER REQUEST'),id,name,tel,address,
+    ...rows.map(p=>`${p.sku} · ${short(p)} × ${p.qty} = ${money(p.price*p.qty)}`),
+    t('Tiền hàng ','Merchandise ')+money(q.subtotal),
+    q.discount&&`${rateName(q)} −${money(q.discount)}`,
+    en?(destination?'Please quote shipping to '+destination+'.':'Please quote international shipping.'):'SPX '+(q.shipping?money(q.shipping):'miễn phí'),
+    totalName+' '+money(q.total),
+    legacyOK&&!q.code?'MDORDER:'+btoa(JSON.stringify(data)):''
+  ].filter(Boolean).join('\n');
+  if(rows.some(p=>byId(p.id).price==null)){
+    return {message:[t('Nhờ shop báo giá','Please quote'),...rows.map(p=>p.title+' · '+short(p)+' × '+p.qty)].join('\n')};
+  }
+  return {rows,q,id,name,phone:tel,address:[address,destination].filter(Boolean).join(', '),message};
+}
+async function copyText(s,success,isOrder=false){
+  try{
+    await navigator.clipboard.writeText(s);
+    if(isOrder)eventTrack('copy_order');
+    notify(success);
+  }catch{
+    const host=preview.open?preview:sheet.open?sheet:null;
+    if(!host)return window.prompt(t('Sao chép nội dung','Copy this text'),s);
+    let area=host.querySelector('textarea');
+    if(!area){area=document.createElement('textarea');area.readOnly=true;host.querySelector('.ms-scroll').prepend(area)}
+    area.value=s;area.focus();area.select();
+    notify(t('Nhấn giữ để sao chép.','Select and copy the text.'));
+  }
+}
+const copyMessage=o=>o&&copyText(o.message,t('Đã sao chép đơn. Dán vào chat với shop nhé!','Order copied. Paste it into chat.'),true);
+function copyImage(blob){
+  return navigator.clipboard.write([new ClipboardItem({'image/png':blob})])
+    .then(()=>notify(t('Đã sao chép ảnh. Mở Zalo và dán vào chat.','Image copied. Paste it into chat.')))
+    .catch(()=>notify(t('Trình duyệt không cho sao chép ảnh. Bạn có thể tải ảnh.','Copy unavailable. Download the image instead.')));
+}
+async function createBill(){
+  if(busy)return;
+  const o=order();if(!o)return;
+  const {q,id,rows}=o, b=find('[data-action="bill"]'), original=b.innerHTML;
+  busy=true;b.disabled=true;b.textContent=t('Đang tạo…','Creating…');
+  try{
+    const blob=await renderBill(rows,{...o,en,quote:{...q,label:rateName(q),format:money}});
+    if(!sheet.open||!b.isConnected||order()?.id!==id)return;
+    const filename=(qt?'Quynh-Tho-':'Mini-Decor-')+id+'.png', file=typeof File==='function'?new File([blob],filename,{type:'image/png'}):null;
+    let canShare=false;
+    try{canShare=!!(file&&navigator.share&&navigator.canShare?.({files:[file]}))}catch{}
+    const canCopy=typeof ClipboardItem!=='undefined'&&navigator.clipboard?.write&&(!ClipboardItem.supports||ClipboardItem.supports('image/png'));
+    billUrl=URL.createObjectURL(blob);
+    const primary=canShare?'share':canCopy?'image':'text';
+    const button=(key,label)=>btn(key,(key==='share'?icon('share'):'')+label,key===primary?'ms-main':'');
+    const tip=canShare?t('Chọn Zalo rồi chọn '+brand+' và nhấn Gửi.','Choose WhatsApp, then select '+brand+' and send.'):
+      canCopy?t('Sao chép ảnh, mở Zalo rồi dán vào chat với shop.','Copy the image and paste it into WhatsApp.'):
+      t('Sao chép đơn để dán vào Zalo hoặc tải ảnh bill.','Copy your order into WhatsApp or download the bill.');
+    preview.innerHTML=`<div class="ms-panel">${head(t('Ảnh bill','Order image'))}
+      <div class="ms-scroll"><img class="ms-bill-img" src="${billUrl}" alt="${esc(id)} · ${money(q.total)}"></div>
+      <div class="ms-foot">
+       <div class="ms-between"><b>${totalName}</b><strong>${money(q.total)}</strong></div>
+       <small>${tip}</small>
+       <div class="ms-share">
+        ${canShare?button('share',t('Chia sẻ ảnh bill','Share bill')):''}
+        ${canCopy?button('image',t('Sao chép ảnh','Copy image')):''}
+        ${button('text',t('Sao chép đơn','Copy order'))}
+        <a href="${billUrl}" download="${filename}">${t('Tải ảnh bill','Download bill')}</a>
+        <a class="ms-chat" href="${en?wa:zalo}" data-via="${en?'whatsapp':'zalo'}" target="_blank" rel="noopener">${t('Mở Zalo','WhatsApp')} ↗</a>
+        <a href="${en?zalo:wa}" data-via="${en?'zalo':'whatsapp'}" target="_blank" rel="noopener">${t('WhatsApp','Zalo')} ↗</a>
+        ${btn('number',en?'+'+intl:phone,'',named(t('Sao chép số shop','Copy shop number')))}
+       </div>
+      </div></div>`;
+    preview.onclick=async e=>{
+      const link=e.target.closest('a[data-via]');
+      if(link){
+        eventTrack(link.dataset.via);
+        if(link.dataset.via==='whatsapp')link.href=wa+'?text='+encodeURIComponent(o.message);
+        return;
+      }
+      switch(e.target.closest('button')?.dataset.action){
+        case 'close':preview.close();break;
+        case 'image':await copyImage(blob);break;
+        case 'number':await copyText(en?'+'+intl:phone,t('Đã sao chép số shop','Shop number copied'));break;
+        case 'text':await copyMessage(o);break;
+        case 'share':
+          try{await navigator.share({files:[file],title:brand})}
+          catch(err){if(err.name!=='AbortError')notify(t('Chưa chia sẻ được. Hãy sao chép hoặc tải ảnh.','Unable to share. Copy or download the image.'))}
+          break;
+      }
+    };
+    preview.showModal();
+  }catch{notify(t('Chưa tạo được ảnh. Vui lòng sao chép đơn hoặc thử lại.','Image unavailable. Copy your order or try again.'))}
+  finally{busy=false;b.innerHTML=original;refresh()}
+}
+preview.addEventListener('close',()=>{
+  const url=billUrl;
+  preview.replaceChildren();preview.onclick=null;setTimeout(()=>URL.revokeObjectURL(url),60000);
+});
+sheet.oninput=e=>{
+  const step=e.target.closest('[data-step]');
+  if(!step)return;
+  const field=e.target;
+  field.value=field.value.replace(/\D/g,'').slice(0,4);
+  if(field.value){
+    setQty(step.dataset.step,Number(field.value));
+    field.value=values[step.dataset.step]||0;
+  }
+};
+sheet.addEventListener('focusout',e=>{
+  const box=e.target.closest('[data-step]');
+  if(box&&e.target.matches('input'))e.target.value=values[box.dataset.step]||0;
+});
+sheet.onchange=e=>{
+  const f=e.target;
+  if(f.hasAttribute('data-multi')){
+    if(!f.checked&&items().length>1){
+      f.checked=true;notify(t('Xóa các mẫu khác trước khi tắt chọn nhiều.','Remove other designs before switching to single mode.'));return;
+    }
+    multi=f.checked;
+    if(!multi)focusItem=byId(items()[0]?.id)||focusItem;
+    repaint();
+  }else if(f.dataset.check){
+    if(f.checked)ignored.delete(f.dataset.check);else ignored.add(f.dataset.check);refresh();
+  }else if(f.hasAttribute('data-all')){
+    ignored.clear();
+    for(const id of Object.keys(values))if(!f.checked||!max(id))ignored.add(id);
+    repaint();
+  }
+};
+sheet.onclick=e=>{
+  const b=e.target.closest('button');
+  const channel=e.target.closest('[data-chat]');
+  if(channel){
+    const o=order();
+    if(!o){e.preventDefault();return}
+    eventTrack(channel.dataset.chat);
+    if(channel.dataset.chat==='zalo')copyMessage(o);
+    else channel.href=wa+'?text='+encodeURIComponent(o.message);
+    return;
+  }
+  if(!b||b.disabled)return;
+  const id=b.closest('[data-step]')?.dataset.step||b.closest('[data-item]')?.dataset.item;
+  const p=byId(id);
+  switch(b.dataset.action){
+    case 'close':sheet.close();break;
+    case 'zoom':enlarge(p);break;
+    case 'details':sheet.close();moreInfo(byId(id)||focusItem);break;
+    case 'request':find('[data-chat="'+(en?'whatsapp':'zalo')+'"]').click();break;
+    case 'pick':pick(p);break;
+    case 'plus':case 'another':setQty(id,(values[id]||0)+1);break;
+    case 'minus':setQty(id,values[id]-1);break;
+    case 'remove':
+      delete values[id];
+      if(mode==='cart'){ignored.delete(id);writeCart(values)}
+      repaint();break;
+    case 'cart':start(null,'cart');break;
+    case 'save':save();break;
+    case 'bill':createBill();break;
+    case 'copy':copyMessage(order());break;
+  }
+};
+
+
+const buy=p=>start(p,'buy');
+function add(p){
+  if(family(p).length>1)return start(p,'add');
+  const next=readCart();
+  if((next[p.id]||0)>=max(p.id))return notify(t('Không thể thêm quá số lượng còn hàng.','Insufficient stock.'));
+  next[p.id]=(next[p.id]||0)+1;ignored.delete(p.id);writeCart(next);eventTrack('add_cart');
+  notify(t('Đã thêm vào giỏ','Added to cart'));
+}
+const showCart=()=>start(null,'cart');
+function cardPrice(p){
+  const prices=(p.productGroup?family(p):[p]).map(unit);
+  const a=Math.min(...prices),b=Math.max(...prices);
+  return (a===b?'':t('Từ ','From '))+money(a);
+}
+function decorate(actions,p){
+  const price=actions.parentElement.querySelector('.v19-product .v19-price');
+  if(price)price.textContent=cardPrice(p);
+  const q=actions.querySelector('.v19-quick'),a=actions.querySelector('.v19-add');
+  q.textContent=t('Mua ngay','Buy now');q.disabled=family(p).every(x=>!max(x.id));
+  a.innerHTML=icon('bag');
+  a.title=t('Thêm vào giỏ','Add to cart');a.setAttribute('aria-label',a.title+' · '+short(p));
+  a.disabled=family(p).every(x=>!max(x.id));
+  q.onclick=()=>buy(p);a.onclick=()=>add(p);
+}
+let dock,offer;
+function updateDock(){
+  if(!dock)return;
+  const p=current();if(!p)return;
+  dock.querySelector('b').textContent=money(unit(p));
+  dock.querySelector('i').textContent=Object.values(readCart()).reduce((a,b)=>a+b,0)||'';
+  dock.querySelector('[data-action="buy"]').disabled=family(p).every(x=>!max(x.id));
+  dock.querySelector('[data-action="add"]').disabled=dock.querySelector('[data-action="buy"]').disabled;
+  const q=quote([{qty:1,price:unit(p)}],null,en);
+  if(en){
+    const price=document.querySelector('.layout .price');
+    if(price)price.textContent=money(unit(p))+' estimated';
+  }
+  offer.querySelector('span').textContent=en?'Shipping quoted separately':`1 món gồm ship ${money(q.total)}`;
+}
+function productTools(){
+  body.classList.add('ms-product');
+  dock=document.createElement('div');dock.className='ms ms-dock';
+  dock.innerHTML=`<div>
+    <a href="${en?wa:zalo}" target="_blank" rel="noopener">${icon('chat')}${t('Zalo','Chat')}</a>
+    ${btn('cart',icon('bag')+`<i></i>`+t('Giỏ','Cart'))}
+    ${btn('add',icon('bag')+t('Thêm vào giỏ','Add to cart'),'ms-alt')}
+    ${btn('buy',t('Mua ngay','Buy now')+'<b></b>','ms-main')}
+  </div>`;
+  body.append(dock);
+  offer=document.createElement('div');offer.className='ms ms-inline';
+  offer.innerHTML=`<div><strong>${t('2 món miễn ship · Từ 3 món giảm 10%','International delivery')}</strong><span></span></div>${btn('share',icon('share'),'ms-icon',named(t('Chia sẻ sản phẩm','Share product')))}`;
+  document.querySelector(en?'.layout .price':'.detail-layout .price-large')?.after(offer);
+  offer.querySelector('button').onclick=async()=>{
+    const p=current(),url=new URL(p.url,location.origin).href;
+    if(navigator.share)try{await navigator.share({title:p.name,url});return}catch(err){if(err.name==='AbortError')return}
+    await copyText(url,t('Đã sao chép liên kết sản phẩm','Product link copied'));
+  };
+  dock.onclick=e=>{
+    if(e.target.closest('a'))eventTrack(en?'whatsapp':'zalo');
+    const a=e.target.closest('button')?.dataset.action;
+    if(a==='cart')showCart();
+    if(a==='add')start(current(),'add');
+    if(a==='buy')buy(current());
+  };
+  window.addEventListener('mini:variant',updateDock);
+  const count=$id(en?'cartCount':'count');
+  if(count)new MutationObserver(updateDock).observe(count,{childList:true,subtree:true,characterData:true});
+  updateDock();
+}
+function searchTools(){
+  const field=$id('search');if(!field)return;
+  const Speech=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(Speech){
+    const mic=document.createElement('button');mic.type='button';mic.className='ms-mic';mic.innerHTML=icon('mic');
+    mic.title=t('Tìm bằng giọng nói','Voice search');mic.setAttribute('aria-label',mic.title);
+    field.after(mic);
+    mic.onclick=()=>{
+      const r=new Speech();r.lang=en?'en-US':'vi-VN';
+      r.onresult=e=>{field.value=e.results[0][0].transcript.trim().replace(/[.!?]$/,'');field.dispatchEvent(new Event('input',{bubbles:true}))};
+      r.onend=()=>{mic.disabled=false};
+      r.onerror=()=>notify(t('Không nghe được. Hãy nhập từ khóa.','Microphone unavailable. Try typing.'));
+      try{r.start();mic.disabled=true;notify(t('Đang nghe…','Listening…'))}catch{mic.disabled=false}
+    };
+  }
+  const hits=document.createElement('div');hits.className='ms ms-hits';hits.hidden=true;
+  const anchor=field.closest('.v13-search-sticky,.sticky')||field.parentNode;
+  anchor.after(hits);
+  const norm=s=>s.normalize('NFD').toLowerCase().replace(/\p{M}/gu,'').replace(/đ/g,'d').replace(/[^a-z0-9]+/g,' ').trim();
+  function match(){
+    const key=norm(field.value), matches=key.length<2?[]:list.filter(p=>{
+      const hay=norm(p.id+' '+short(p)+' '+p.name);
+      return p.productGroup&&key.split(' ').every(x=>hay.includes(x));
+    });
+    hits.hidden=!matches.length||matches.length>12;
+    hits.innerHTML=hits.hidden?'':matches.map(p=>btn('pick',picture(p)+`<span>${esc(short(p))}<b>${money(unit(p))}</b></span>`,'',`data-item="${p.id}"`)).join('');
+  }
+  field.addEventListener('input',match);
+  hits.onclick=e=>{const p=byId(e.target.closest('button')?.dataset.item);if(p)buy(p)};
+}
+function installPhotoSharing(){
+  const saved=()=>{
+    try{
+      const v=JSON.parse(localStorage.getItem('minidecor-favorites')||'[]');
+      return Array.isArray(v)?v.map(byId).filter(Boolean):[];
+    }catch{return []}
+  };
+  const picker=makeDialog('ms-photos'), gallery=makeDialog('ms-photos');
+  let cards=[],pictures=[];
+  const cleanup=()=>{for(const x of pictures)URL.revokeObjectURL(x.src);pictures=[];gallery.replaceChildren()};
+  gallery.addEventListener('close',cleanup);
+  function choosePhotos(first){
+    const selected=saved();
+    if(first&&!selected.includes(first))selected.unshift(first);
+    cards=[...selected,...list.filter(p=>!selected.includes(p))];
+    picker.innerHTML=`<div class="ms-panel">${head(t('Chia sẻ ảnh sản phẩm','Share product photos'))}
+      <div class="ms-scroll">${cards.map(p=>`<label><input type="checkbox" value="${p.id}" ${first?p===first?'checked':'':selected.includes(p)?'checked':''}>${picture(p)}<span>${esc(short(p))}<small>${p.id} · ${money(unit(p))}</small></span></label>`).join('')}</div>
+      <div class="ms-foot">${btn('preview','','ms-main')}</div></div>`;
+    const create=picker.querySelector('[data-action="preview"]');
+    const selection=()=>Array.from(picker.querySelectorAll('input:checked'),x=>byId(x.value));
+    const update=()=>{const n=selection().length;create.disabled=!n;create.textContent=t('Xem trước','Preview')+' ('+n+')'};
+    picker.onchange=update;update();
+    picker.onclick=async e=>{
+      const action=e.target.closest('button')?.dataset.action;
+      if(action==='close')picker.close();
+      if(action!=='preview'||create.disabled)return;
+      const chosen=selection();
+      create.disabled=true;
+      try{
+        cleanup();
+        for(const p of chosen){
+          create.textContent=t('Đang tạo ảnh ','Preparing ')+(pictures.length+1)+' / '+chosen.length;
+          const blob=await photoCard(p);
+          if(!picker.open||!create.isConnected){cleanup();return}
+          pictures.push({p,blob,src:URL.createObjectURL(blob)});
+        }
+        showPhotos();
+      }catch{
+        cleanup();create.textContent=t('Thử tải ảnh lại','Try again');
+      }finally{if(create.textContent.includes('/'))update();else create.disabled=false}
+    };
+    picker.showModal();
+  }
+  function showPhotos(){
+    const files=typeof File==='function'?pictures.map(({p,blob})=>new File([blob],'Mini-Decor-'+p.id+'.jpg',{type:'image/jpeg'})):[];
+    let native=false;
+    try{native=files.length>0&&navigator.share&&navigator.canShare?.({files})}catch{}
+    gallery.innerHTML=`<div class="ms-panel">${head(t('Ảnh sản phẩm','Product photos'))}
+      <div class="ms-scroll">${pictures.map(({p,src})=>`<img src="${src}" alt="${esc(short(p))}"><a class="ms-save" href="${src}" download="Mini-Decor-${p.id}.jpg">${t('Tải ảnh','Download')} ${p.id} ↓</a>`).join('')}</div>
+      <div class="ms-foot">${btn('forward',icon('share')+(native?t('Chia sẻ ảnh','Share photos'):t('Sao chép liên kết sản phẩm','Copy product links')),'ms-main')}</div></div>`;
+    gallery.onclick=async e=>{
+      const b=e.target.closest('button');
+      if(b?.dataset.action==='close')gallery.close();
+      if(b?.dataset.action!=='forward')return;
+      if(native)try{await navigator.share({files,title:brand});return}catch(err){if(err.name==='AbortError')return}
+      const links=pictures.map(({p})=>new URL(p.url,location.origin).href).join('\n');
+      try{await navigator.clipboard.writeText(links);b.textContent=t('Đã sao chép liên kết','Links copied')}catch{
+        const field=document.createElement('textarea');field.readOnly=true;field.value=links;
+        gallery.querySelector('.ms-foot').prepend(field);field.select();
+      }
+    };
+    gallery.showModal();
+  }
+  chooseShared=choosePhotos;
+  if(qt||target)return;
+  if(page){
+    const share=document.createElement('button');share.type='button';share.className='ms-photo-trigger';
+    share.textContent=t('Chia sẻ ảnh mẫu','Share product photos');share.onclick=()=>choosePhotos(current());
+    offer.after(share);
+    return;
+  }
+  const grid=$id(en?'enGrid':'products');
+  if(!grid)return;
+  const bar=document.createElement('div');bar.className='ms ms-saved';bar.hidden=true;grid.before(bar);
+  const refreshSaved=()=>{
+    const favs=saved(), tab=document.querySelector('.v20-nav [aria-current="page"]');
+    const view=tab?.textContent.trim()===t('Yêu thích','Saved');
+    bar.hidden=!view||!favs.length;if(bar.hidden)return;
+    bar.innerHTML=`${btn('photo',icon('share')+t('Gửi ảnh yêu thích','Share saved photos'),'ms-alt')}<div class="ms-hits">${
+      favs.map(p=>btn('buy',picture(p)+`<span>${esc(short(p))}<b>${money(unit(p))}</b></span>`,'',`data-item="${p.id}"`)).join('')}</div>`;
+  };
+  bar.onclick=e=>{
+    const b=e.target.closest('button');
+    if(b?.dataset.action==='photo')choosePhotos();
+    else if(b?.dataset.item)buy(byId(b.dataset.item));
+  };
+  const observer=new MutationObserver(refreshSaved);
+  observer.observe(grid,{childList:true});
+  observer.observe(body,{attributes:true,subtree:true,attributeFilter:['aria-current']});
+  document.addEventListener('click',e=>{if(e.target.closest('.v19-fav'))refreshSaved()});
+  refreshSaved();
+}
+async function photoCard(p){
+  const c=document.createElement('canvas');c.width=960;c.height=1160;
+  const ctx=c.getContext('2d'), im=new Image();im.crossOrigin='anonymous';im.src=p.image;await im.decode();
+  ctx.fillStyle='#fffaf2';ctx.fillRect(0,0,c.width,c.height);
+  const scale=Math.min(960/im.width,960/im.height);
+  ctx.drawImage(im,(960-im.width*scale)/2,(960-im.height*scale)/2,im.width*scale,im.height*scale);
+  ctx.fillStyle='#304a35';ctx.fillRect(0,960,960,200);
+  ctx.fillStyle='white';ctx.font='bold 35px system-ui';ctx.fillText(short(p),32,1016,695);
+  ctx.fillStyle='#ffcfab';ctx.font='bold 36px system-ui';ctx.fillText(p.id+'   ·   '+money(unit(p)),32,1073);
+  ctx.fillStyle='white';ctx.font='27px system-ui';ctx.fillText(brand+'   ·   +'+intl,32,1128);
+  if(typeof qrMatrix==='function'){
+    try{
+      const matrix=qrMatrix(new URL(p.url,location.origin).href);
+      const k=Math.floor(182/(matrix.length+8)),n=(matrix.length+8)*k;
+      const left=938-n,y=960+Math.floor((200-n)/2);
+      ctx.fillRect(left,y,n,n);ctx.fillStyle='#101d15';
+      matrix.forEach((row,i)=>row.forEach((cell,j)=>{if(cell)ctx.fillRect(left+(4+j)*k,y+(4+i)*k,k,k)}));
+    }catch{}
+  }
+  return new Promise((resolve,reject)=>c.toBlob(b=>b?resolve(b):reject(Error('No image')),'image/jpeg',.93));
+}
+
+
+
+const detail=makeDialog('ms-detail');
+const book=()=>read(qt?'qt-favorites':'minidecor-favorites',[]);
+function moreInfo(p){
+  if(!p)return;
+  const top=p.title,photos=[...new Set([p.image,...p.images].filter(Boolean))];
+  const group=family(p),liked=book().includes(qt?p.parent:p.id);
+  const titleText=esc(top),priceText=range(p),discount=p.old>p.price?`<del>${money(unit({price:p.old}))}</del>`:'';
+  const v=policy(),desc=esc(p.description),specs=group.length>1?t(group.length+' phân loại',group.length+' options'):esc(p.sku);
+  const pics=photos.map((url,i)=>`<button type="button" data-index="${i}" aria-pressed="${!i}" aria-label="${t('Ảnh','Photo')} ${i+1}"><img src="${esc(url)}" alt="" loading="lazy"></button>`).join('');
+  detail.innerHTML=`<section class="ms-panel">${head(brand,btn('share',icon('share'),'ms-icon',named(t('Chia sẻ','Share')))+btn('cart',icon('bag'),'ms-icon',named(t('Giỏ hàng','Cart'))))}
+  <div class="ms-scroll">
+    <div class="new-viewer"><button type="button" data-action="zoom" aria-label="${t('Phóng to','Zoom')}"><img alt="${titleText}" src="${esc(photos[0])}"></button><span>1 / ${photos.length}</span>${photos.length>1?btn('prev','‹','',named(t('Trước','Previous')))+btn('next','›','',named(t('Sau','Next'))):''}</div>
+    ${photos.length>1?`<div class="new-strip">${pics}</div>`:''}
+    <div class="ms-between"><strong class="new-price">${esc(priceText)} ${discount}</strong>${btn('fav',liked?'♥':'♡','ms-icon',named(t('Yêu thích','Favorite')))}</div>
+    <h2>${titleText}</h2><small>${specs} · ${stock(p)}</small>
+    ${!en&&inTime(v)?`<div class="ms-benefit">${v.freeFrom} món miễn ship${v.discountPercent?' · Từ '+v.discountFrom+' món giảm '+v.discountPercent+'%':''}</div>`:''}
+    ${group.length>1?btn('buy',t('Chọn mẫu và phân loại','Choose an option'),'new-options'):''}
+    <p>${desc}</p>${p.video?`<video preload="none" controls playsinline src="${esc(p.video)}"></video>`:''}
+    ${btn('sharephoto',t('Chia sẻ ảnh mẫu','Share photos'),'ms-text')}
+  </div>
+  <div class="ms-foot"><div class="ms-actions"><a class="ms-contact" target="_blank" rel="noopener" href="${en?wa:zalo}">${icon('chat')}${en?'Chat':'Zalo'}</a>
+  ${btn('add',icon('bag')+t('Thêm vào giỏ','Add to cart'),'ms-alt')}${btn('buy',p.price==null?t('Hỏi giá','Ask shop'):t('Mua ngay','Buy now'),'ms-main')}</div></div>
+  </section>`;
+  let i=0,x=null,y=null;
+  const viewer=detail.querySelector('.new-viewer'),rail=detail.querySelector('.new-strip');
+  const show=n=>{
+    i=(n+photos.length)%photos.length;
+    viewer.querySelector('img').src=photos[i];viewer.querySelector('span').textContent=`${i+1} / ${photos.length}`;
+    if(rail){
+      for(const [j,b] of Array.from(rail.children).entries())b.setAttribute('aria-pressed',String(j===i));
+      rail.scrollLeft=Math.max(0,rail.children[i].offsetLeft-rail.offsetLeft-rail.clientWidth/2+28);
+    }
+  };
+  viewer.ontouchstart=e=>{x=e.touches[0].clientX;y=e.touches[0].clientY};
+  viewer.ontouchend=e=>{const d=e.changedTouches[0].clientX-x;if(Math.abs(d)>42&&Math.abs(d)>Math.abs(e.changedTouches[0].clientY-y)){show(i+(d<0?1:-1));if(e.cancelable)e.preventDefault()}};
+  detail.onclick=async e=>{
+    const b=e.target.closest('button');if(!b)return;
+    if(b.dataset.index!==undefined)return show(Number(b.dataset.index));
+    const item=byId(p.id)||first(p.parent);
+    if(!item)return detail.close();
+    switch(b.dataset.action){
+      case 'close':detail.close();break;
+      case 'prev':show(i-1);break;
+      case 'next':show(i+1);break;
+      case 'zoom':enlarge({...p,image:photos[i]});break;
+      case 'cart':showCart();break;
+      case 'buy':case 'add':start(item,b.dataset.action);break;
+      case 'sharephoto':if(chooseShared)chooseShared(item);break;
+      case 'share':{
+        const url=linkFor(item);
+        try{if(navigator.share)return await navigator.share({title:top,url})}catch(e){if(e.name==='AbortError')return}
+        await copyText(url,t('Đã sao chép liên kết','Link copied'));break;
+      }
+      case 'fav':{
+        const key=qt?p.parent:p.id,ids=book();
+        if(typeof toggleFavorite==='function'&&(!qt||byIdQt(key)))toggleFavorite(key);
+        else write(qt?'qt-favorites':'minidecor-favorites',ids.includes(key)?ids.filter(x=>x!==key):[...ids,key]);
+        b.textContent=book().includes(key)?'♥':'♡';break;
+      }
+    }
+  };
+  if(!detail.open)detail.showModal();
+  detail.querySelector('.ms-scroll').scrollTop=0;
+  const recent=qt?'qt-recent-products':'minidecor-viewed-v9',key=qt?p.parent:p.id;
+  write(recent,[key,...read(recent,[]).filter(x=>x!==key)].slice(0,18));
+}
+function range(p){
+  const a=list.filter(x=>x.parent===p.parent&&x.price!=null).map(unit);
+  return !a.length?t('Liên hệ','Ask shop'):(new Set(a).size>1?t('Từ ','From '):'')+money(Math.min(...a));
+}
+function choices(){
+  const p=focusItem,group=family(p),models=Array.from(new Set(group.map(design))).map(k=>group.find(x=>design(x)===k&&x.size===p.size)||group.find(x=>design(x)===k));
+  const variants=group.filter(x=>design(x)===design(p));
+  return `<div class="ms-selected" data-item="${p.id}">${btn('zoom',picture(p)+icon('zoom'),'ms-thumb',named(t('Phóng to ảnh','Zoom photo')))}
+    <div><strong>${esc(short(p))}</strong><b>${p.price==null?t('Liên hệ','Ask shop'):money(unit(p))}</b><small>${esc(p.sku)} · ${stock(p)}</small>${btn('details',t('Xem chi tiết','Details'),'ms-text')}</div></div>
+    ${group.length>1?`<div class="ms-between ms-label"><strong>${t('Chọn mẫu','Design')} · ${models.length}</strong><label><input type="checkbox" data-multi ${multi?'checked':''}> ${t('Chọn nhiều','Select multiple')}</label></div>`:''}
+    ${models.length>1?`<div class="ms-models ${pad(p)||magnet(p)?'':'labeled'}">${models.map(x=>`<button type="button" data-action="pick" data-item="${x.id}" aria-pressed="${design(x)===design(p)}" ${named(short(x))}>${picture(x)}<span>${esc(pad(x)?x.model.slice(0,4):magnet(x)?x.id:modelName(x))}</span><i></i></button>`).join('')}</div>`:''}
+    ${variants.length>1?`<div class="ms-sizes">${variants.map(x=>btn('pick',`<strong>${esc(x.variantSize)} · ${x.price==null?t('Hỏi giá','Ask shop'):money(unit(x))}</strong><small>${dim(x)}</small>`,'',`data-item="${x.id}" aria-pressed="${x.id===p.id}"`)).join('')}</div>`:''}
+    <div class="ms-between ms-qty"><strong>${t('Số lượng','Quantity')} ${multi?'· '+esc(label(p)):''}</strong>${step(p)}</div>
+    ${multi?`<div class="ms-mix"><small>${t('Chọn mẫu và quy cách tiếp theo để thêm vào đơn.','Choose the next option to add it.')}</small>${group.filter(x=>values[x.id]&&x!==p).map(x=>row(x,false)).join('')}</div>`:''}`;
+}
+function incentives(rows,q){
+  if(!q.count)return '';
+  if(en)return '<div class="ms-benefit">International shipping is quoted separately. Select your destination to request a quote.</div>';
+  const v=policy(),last=(mode!=='cart'&&rows.find(x=>x.id===focusItem.id))||rows[0];
+  const next=rows.find(x=>x.id===last.id&&x.qty<max(x.id))||rows.find(x=>x.qty<max(x.id));
+  const goal=Math.max(v.freeFrom,v.discountPercent?v.discountFrom:0),canAdd=next&&q.count<goal&&inTime(v);
+  const after=canAdd?sum(rows.map(x=>x===next?{...x,qty:x.qty+1}:x)):null;
+  const saving=q.discount+v.shipping-q.shipping;
+  const offer=q.wholesale?'Giá sỉ kẽm nhung · miễn ship':!inTime(v)?'Giao hàng SPX':q.count<v.freeFrom?`Thêm ${v.freeFrom-q.count} món để miễn ship`:q.count<v.discountFrom&&v.discountPercent?`Thêm ${v.discountFrom-q.count} món để giảm ${v.discountPercent}%`:'Miễn ship'+(q.rate?` và giảm ${q.rate}%`:'');
+  return `<div class="ms-benefit"><div class="ms-between"><strong>${offer}</strong>${saving?`<small>Tiết kiệm ${money(saving)}</small>`:''}</div>
+    <div class="ms-progress" aria-hidden="true"><i style="width:${Math.min(q.count,goal)*100/goal}%"></i></div>
+    ${canAdd?`<div class="ms-between"><span>Thêm 1 · tổng <b>${money(after.total)}</b></span>${btn('another','+ Thêm 1','',`data-item="${next.id}"`)}</div>`:''}</div>`;
+}
+
+
+
+let chooseShared;
+const entryURL=new URL(location.href);
+const target=entryURL.searchParams.get('sp');
+let routed=false,obtained=false,lastFetched=0,fetching;
+function freshLine(p){
+  if(!p)return null;
+  return byId(p.id)||first(p.id)||first(p.parent);
+}
+function ensureLine(p){
+  const x=freshLine(p);
+  if(!x){notify(t('Sản phẩm đã được ẩn.','Product unavailable.'));return null}
+  return x;
+}
+function priceNotice(){
+  const rule=policy(),active=inTime(rule);
+  if(!en){
+    const copy=active?`Mua ${rule.freeFrom} miễn ship${rule.discountPercent?' · Từ '+rule.discountFrom+' món giảm '+rule.discountPercent+'%':''}`:`Phí vận chuyển ${money(rule.shipping)}`;
+    if(!qt){
+      const h=document.querySelector('body>header');
+      if(h&&source.revision)h.textContent=copy;
+      if(offer)offer.querySelector('strong').textContent=copy;
+    }else if(typeof offerPolicy!=='undefined'){
+      offerPolicy={...rule,startAt:rule.start,endAt:rule.end};
+      if(typeof refreshOfferBanner==='function')refreshOfferBanner();
+    }
+  }
+}
+function syncCards(){
+  const replaced=source.products.filter(p=>p.updated),blocked=new Set([...(source.hidden||[]),...replaced.map(p=>p.id)]);
+  for(const a of document.querySelectorAll('a[href]')){
+    const row=findProduct(a.getAttribute('href'));
+    const href=a.getAttribute('href');
+    const candidate=row?.parent||initial.products.find(p=>[p.url,p.urlEn,...p.variants.flatMap(v=>[v.url,v.urlEn])].some(v=>v&&href&&href.length>1&&(v===href||new URL(v).pathname===href)))?.id;
+    const card=a.closest(qt?'article.card,.recent-card,.popular-item':'.v17-wrap,.v19-mini,.v20-arrival,.product');
+    if(card&&candidate)card.classList.toggle('ch-replaced',blocked.has(candidate));
+  }
+  const gridEl=$id(qt?'grid':en?'enGrid':'products');
+  if(!gridEl)return;
+  let custom=$id('ch-managed');
+  if(!custom){custom=document.createElement('section');custom.id='ch-managed';custom.className='ms';gridEl.before(custom)}
+  const cat=custom.querySelector('select')?.value||'',q=normal($id('search')?.value);
+  const rows=replaced.filter(p=>(!cat||p.category===cat)&&(!q||q.split(/\s+/).every(w=>normal([p.id,p.category,p.name,p.nameEn,p.description,...p.variants.flatMap(v=>[v.sku,v.model,v.size])].join(' ')).includes(w))));
+  const categories=[...new Set(replaced.map(p=>p.category))];
+  custom.hidden=!replaced.length;
+  custom.innerHTML=`${categories.length?`<div class="ms-between"><h2>${t('Sản phẩm cập nhật','Latest products')}</h2><select aria-label="${t('Lọc danh mục','Category')}"><option value="">${t('Tất cả','All')}</option>${categories.map(c=>`<option ${cat===c?'selected':''}>${esc(c)}</option>`).join('')}</select></div>`:''}
+  <div class="ch-grid">${rows.map(p=>`<article><button class="ch-open" data-show="${p.id}"><img src="${esc(file(p.images[0]))}" alt="${esc(getName(p))}"><span>${esc(getName(p))}</span><b>${range(first(p.id))}</b></button>
+    <div class="ms-actions">${btn('newAdd',icon('bag'),'ms-alt',`data-newadd="${p.id}" ${named(t('Thêm vào giỏ','Add to cart'))}`)}${btn('newBuy',t('Mua ngay','Buy now'),'ms-main',`data-newbuy="${p.id}"`)}</div></article>`).join('')}</div>`;
+  custom.onchange=syncCards;
+}
+function route(){
+  if(routed)return;
+  if(target&&first(target)){routed=true;moreInfo(first(target));return}
+  const old=initial.products.find(p=>[p.url,p.urlEn,...p.variants.flatMap(v=>[v.url,v.urlEn])].some(x=>x&&new URL(x).pathname!=='/'&&cleanPath(new URL(x).pathname)===cleanPath(location.pathname)));
+  if(!old&&!target)return;
+  if((source.hidden||[]).includes(old?.id)||(obtained&&target&&!first(target))){
+    routed=true;
+    const inactive=makeDialog('ms-detail');
+    inactive.innerHTML=`<div class="ms-panel"><div class="ms-scroll"><h2>${t('Sản phẩm tạm ngừng bán','Product unavailable')}</h2><a href="${home}">${t('Xem sản phẩm khác','Continue shopping')}</a></div></div>`;
+    inactive.addEventListener('cancel',e=>e.preventDefault());
+    inactive.showModal();return;
+  }
+  if(old&&product(old.id)?.updated){routed=true;moreInfo(findProduct(location.href)||first(old.id))}
+}
+function install(sourceData){
+  const prev=source;
+  if(!valid(sourceData)||sourceData.revision<prev.revision)return;
+  source=sourceData;flatten();page=findProduct(location.href);
+  if(sheet.open){
+    if(focusItem&&!byId(focusItem.id))sheet.close();
+    else{
+      focusItem=byId(focusItem?.id);
+      values=onlyKnown(values);repaint();
+      notify(t('Shop vừa cập nhật. Vui lòng kiểm tra lại giá.','Catalog updated. Check your totals.'));
+    }
+  }
+  if(preview.open)preview.close();
+  if(detail.open)detail.close();
+  syncCards();countNow();priceNotice();route();
+}
+async function syncStore(){
+  if(fetching)return fetching;
+  if(Date.now()-lastFetched<8000)return;
+  lastFetched=Date.now();
+  fetching=(async()=>{
+    try{
+      const response=await fetch(api+'/catalog',{cache:'no-store',referrerPolicy:'no-referrer'});
+      if(!response.ok)throw Error('offline');
+      const data=await response.json();if(!valid(data))throw Error('invalid');
+      obtained=true;write(cacheKey,data);
+      if(source.revision!==data.revision)install(data);
+      route();
+    }catch{
+      if(target&&!first(target))notify(t('Chưa tải được sản phẩm. Vui lòng thử lại.','Unable to refresh. Try again.'));
+    }finally{fetching=null}
+  })();
+  return fetching;
+}
+function bridge(){
+  body.classList.add('ms-store',qt?'ch-qt':'ch-md');
+  window.MiniShop={cart:showCart,buy:p=>{const x=ensureLine(p);if(x)buy(x)},add:p=>{const x=ensureLine(p);if(x)add(x)},decorate:(a,p)=>{const x=freshLine(p);if(x)decorate(a,x)}};
+  if(!qt){
+    if(!en&&typeof openCart==='function')window.openCart=showCart;
+    for(const a of document.querySelectorAll('.v19-card-actions[data-sku]')){const p=byId(a.dataset.sku);if(p)decorate(a,p)}
+    if(page&&!target)productTools();else if(!page)searchTools();
+    window.miniStockRequest?.then(()=>{if(sheet.open)repaint();updateDock()}).catch(()=>{});
+  }
+  installPhotoSharing();
+  const all=$id(qt?'grid':en?'enGrid':'products');
+  if(all)new MutationObserver(()=>{if(source.revision>0)syncCards()}).observe(all,{childList:true});
+  $id('search')?.addEventListener('input',()=>{if(source.revision>0)syncCards()});
+  if(source.revision>0)syncCards();
+  countNow();priceNotice();route();
+  document.addEventListener('click',e=>{
+    if(e.ctrlKey||e.metaKey||e.altKey||e.shiftKey||e.button>0)return;
+    const a=e.target.closest('a[href]'),b=e.target.closest('button');
+    const cancel=()=>{e.preventDefault();e.stopImmediatePropagation()};
+    if(a){
+      const href=a.getAttribute('href'),row=findProduct(href);
+      if(row){
+        if(!target&&page&&row.parent===page.parent&&a.closest('.gx-variant-picker'))return;
+        cancel();moreInfo(row);return;
+      }
+      if(href&&href.length>1&&!href.startsWith('#')&&initial.products.some(p=>source.hidden?.includes(p.id)&&[p.url,p.urlEn,...p.variants.flatMap(v=>[v.url,v.urlEn])].includes(a.href))){
+        cancel();notify(t('Sản phẩm đã được ẩn.','Product unavailable.'));
+      }
+    }
+    if(!b)return;
+    const d=b.dataset;
+    if(d.show){cancel();moreInfo(first(d.show));return}
+    const k=d.newadd||d.newbuy||d.buyNow||d.quickAdd;
+    if(k){
+      cancel();const p=first(k);
+      if(!p)return notify(t('Sản phẩm đã được ẩn.','Product unavailable.'));
+      start(p,d.newadd||d.quickAdd?'add':'buy');return;
+    }
+    if(qt&&b.hasAttribute('data-cart')){cancel();showCart();return}
+    if(!qt&&b.matches('#cartTop,#cartBottom,#add,#addProduct,#buyNow,#v6Cart,#v6Buy,#quickFromCart,button[onclick="openCart()"]')){
+      cancel();
+      if(current()&&['buyNow','v6Buy'].includes(b.id))return buy(current());
+      if(current()&&['addProduct','add','v6Cart'].includes(b.id))return start(current(),'add');
+      showCart();
+    }
+  },true);
+  window.addEventListener('storage',e=>{if(e.key===cartKey){countNow();if(sheet.open&&mode==='cart'){values=readCart();repaint()}}});
+  window.addEventListener('pageshow',()=>{countNow();syncStore()});
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncStore()});
+  setInterval(()=>{if(!document.hidden)syncStore()},60000);
+  syncStore();
+}
+
+
+bridge();window.commonStoreMounted=true;
+})(id=>typeof byId==='object'?byId[id]:null);
