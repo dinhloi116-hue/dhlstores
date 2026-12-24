@@ -1,3 +1,4 @@
+const storeCatalog=require('./catalog.cjs');
 const http=require('node:http');const cloud=require('./cloud.cjs');const trafficStore=require('./traffic-v12.cjs');
 const allowed='https://mini-decor-bio.onrender.com';
 const events=new Set(['visit','zalo','whatsapp','copy_order','add_cart']);
@@ -9,6 +10,7 @@ try { checkCoupon=require('./coupons.cjs').loadCoupons(process.env.MD_COUPONS_JS
 catch { console.warn('Voucher configuration unavailable'); }
 const server=http.createServer(async(req,res)=>{
 const url=new URL(req.url,'http://localhost');const origin=req.headers.origin;
+if(await storeCatalog.route(req,res,url))return;
 if(origin===allowed){res.setHeader('Access-Control-Allow-Origin',allowed);res.setHeader('Vary','Origin');}
 res.setHeader('Cache-Control','no-store');
 if(url.pathname==='/api/coupons' && req.method==='POST'){
