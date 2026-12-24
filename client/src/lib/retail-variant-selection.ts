@@ -8,11 +8,12 @@ function optionName(name: string) {
   const label = name.trim();
   if (/^(kích\s*(cỡ|thước)|size)$/i.test(label)) return "Kích cỡ";
   if (/^(màu(?:\s*sắc)?|color|colour)$/i.test(label)) return "Màu sắc";
+  if (/^(kiểu\s+in|print style)$/i.test(label)) return "Kiểu in";
   if (/^(kiểu|style)$/i.test(label)) return "Kiểu";
   if (/^(loại|type)$/i.test(label)) return "Loại";
   return label || "Lựa chọn";
 }
-const order = ['Kiểu', 'Màu sắc', 'Kích cỡ'];
+const order = ['Kiểu', 'Kiểu in', 'Loại', 'Màu sắc', 'Kích cỡ'];
 const sizes = ['XS', 'S', 'M', 'L', 'XL', 'XXL', 'XXXL', '4XL', '5XL'];
 export function buildRetailVariantMatrix<T extends RetailVariant>(variants: T[]): VariantMatrix<T> {
   const rows = variants.map(variant => {
