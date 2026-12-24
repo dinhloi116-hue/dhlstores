@@ -13,6 +13,8 @@ export type ImportedVariant = {
 };
 export type ImportedWholesaleTier = { minQuantity: number; unitPrice: number };
 export type ImportedProduct = {
+  chartHint?: string;
+  sizeChartId?: string;
   sourceRow?: number;
   skuRow?: number;
   sourceKey: string;
@@ -156,7 +158,7 @@ function parseCommonWorkbook(workbook: XLSX.WorkBook) {
   return { sheetName: profileSheet, rowCount: Math.max(...workbook.SheetNames.map(sheet => sheetRows(workbook, sheet).length)), products: [{ sourceKey: slug, slug, sourceRow, skuRow, productSku, name, nameEn: undefined, description, descriptionEn: undefined, image, gallery, tags, specs, specsEn: undefined, supplierUrl: supplierUrl || undefined, price, stock, costPrice, weightGrams, variants: [variant], wholesaleTiers }], errors };
 }
 
-export function parseExcelProducts(buffer: Buffer) {
+export function parseExcelProducts(buffer: Buffer): {sheetName:string;rowCount:number;products:ImportedProduct[];errors:{row:number;message:string}[]} {
   const workbook = XLSX.read(buffer, { type: "buffer", cellDates: false });
   const common = parseCommonWorkbook(workbook);
   if (common) return common;
@@ -185,6 +187,10 @@ export function parseExcelProducts(buffer: Buffer) {
       product = { sourceKey, slug: slugify(alias || name), sourceRow: line, name, nameEn: nameEn || undefined, description: descriptionVi || cleanDescription(row[headers.description]), descriptionEn: descriptionEn || undefined, image: gallery[0] || normalizeImageUrl(row[headers.variantImage]) || "generated:catalog-cover", gallery, tags: text(row[headers.tags]), specs: text(row["Thông số"]), specsEn: text(row["Thông số EN"]) || undefined, price, stock: 0, costPrice: 0, variants: [], wholesaleTiers: [] };
       bySourceKey.set(sourceKey, product); optionNamesByProduct.set(sourceKey, new Map());
     }
+    const hint = text(row["Bảng size"] || row["Size chart"]);
+    if (hint && product.chartHint && hint.toLowerCase()!==product.chartHint.toLowerCase())
+      errors.push({row:line,message:product.name+" có hai bảng size khác nhau."});
+    else if (hint) product.chartHint=hint;
     if (productSku) {
       if (product.productSku && product.productSku !== productSku) {
         errors.push({row: line, message: `${product.name}: SKU sản phẩm ${productSku} khác mã ${product.productSku} ở dòng ${product.skuRow}.`});

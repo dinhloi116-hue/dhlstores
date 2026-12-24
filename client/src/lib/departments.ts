@@ -7,18 +7,8 @@ export const departments = [
   { key: "digital", vi: "File thiết kế", en: "Design files", href: "/products?type=digital" },
   { key: "sale", vi: "Thanh lý", en: "Sale", href: "/product/thanh-ly" },
 ];
-export const kitCategories = new Set(["quan-ao-bong-da", "quan-ao-bong-da-hd", "ao-player-clb", "ao-player-doi-tuyen-quoc-gia", "player-dai-tay-retro"]);
-export function isKit(p: { type: string; categorySlug?: string | null; slug: string }) {
-  // Legacy clipart listing was assigned to the club jersey category.
-  return p.type === "physical" && kitCategories.has(p.categorySlug ?? "") && p.slug !== "kho-clipart-cau-thu-bong-da-huy-hieu-2d";
-}
-
-type Item = { type: string; slug: string; categoryId?: number; categorySlug?: string | null };
-export function isApparel(product: Item) {
-  return product.type === "physical" && product.categorySlug !== "si" &&
-    (isKit(product) || product.categoryId === 11070079 ||
-      ["shop-ao-in", "do-thanh-ly"].includes(product.categorySlug || ""));
-}
+export { isApparel, isKit, kitCategories } from "../../../shared/size-charts";
+import type { Item } from "../../../shared/size-charts";
 
 // Older clearance listings describe the printing in the title, not the variant fields.
 export function soldPrinted(product: Item & {name: string}) {

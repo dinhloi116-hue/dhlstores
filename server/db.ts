@@ -1,3 +1,4 @@
+import { chartLibrary, checkChart, isApparel, legacyChart, titleWithChart, type SizeChart } from "../shared/size-charts";
 import { catalogPriceRange, CATALOG_SKU_SETTING, assertAvailableProductSku, defaultProductSku, hasVariantSkuConflict, normalizeCatalogGallery, readCatalogSkuRegistry, reconcileCatalogSkus, resolveProductSku, type CatalogSkuRegistry } from "../shared/catalog-sku";
 import { orderSavings } from "../shared/store-promotions";
 import { isFootballFont, FONT_USD, orderUnitVnd } from "../shared/fontPrice";
@@ -32,6 +33,8 @@ export async function getDb() {
 }
 
 export interface ProductType {
+  sizeChartId?: string;
+  sizeChart?: SizeChart;
   clearanceSizes?: Record<string, number>;
   retailPriceRange?: { min: number; max: number };
   id: number;
@@ -1615,13 +1618,60 @@ export async function getInventoryMovements() {
   return memoryInventoryMovements.slice(0, 80);
 }
 
+// Store the shared measurements once. A product references its chart by stable ID.
+const chartKey = "kit-size:library";
+const bindingKey = (id:number) => "kit-size:product:"+id;
+function readCharts(value?:string):SizeChart[] {
+  return chartLibrary(value ? JSON.parse(value) : []);
+}
+export async function shirtSettings(ids:number[] = []) {
+  const connection=await getDb();
+  const keys=[chartKey,...ids.map(bindingKey)];
+  const settings = connection ? new Map((await connection.select({k:siteSettings.settingKey,v:siteSettings.settingValue})
+    .from(siteSettings).where(inArray(siteSettings.settingKey,keys))).map(x=>[x.k,x.v])) : memorySiteSettings;
+  return { charts:readCharts(settings.get(chartKey)), assigned:(id:number)=>settings.get(bindingKey(id)) };
+}
+export async function saveSizeChart(chart:SizeChart, userId:number) {
+  const connection=await getDb();
+  if (!connection && process.env.DATABASE_URL) throw new Error("Chưa kết nối được kho bảng size. Hãy thử lại.");
+  function merge(value?:string) {
+    const saved:SizeChart[]=value ? JSON.parse(value) : [];
+    checkChart(chart,chartLibrary(saved));
+    const next=JSON.stringify([...saved.filter(c=>c.id!==chart.id),chart]);
+    if(Buffer.byteLength(next,"utf8")>64000) throw new Error("Kho bảng size đã đầy.");
+    return next;
+  }
+  if(connection) await connection.transaction(async tx=>{
+    await tx.insert(siteSettings).values({settingKey:chartKey,settingValue:"[]"})
+      .onDuplicateKeyUpdate({set:{settingValue:sql`${siteSettings.settingValue}`}});
+    const [row]=await tx.select().from(siteSettings).where(eq(siteSettings.settingKey,chartKey)).for("update");
+    await tx.update(siteSettings).set({settingValue:merge(row.settingValue),updatedByUserId:userId}).where(eq(siteSettings.id,row.id));
+  });
+  else memorySiteSettings.set(chartKey,merge(memorySiteSettings.get(chartKey)));
+  return chart;
+}
+async function withShirtGuides(items:ProductType[], detailed=false) {
+  const clothing=items.filter(isApparel);
+  if (!clothing.length) return items;
+  const settings=await shirtSettings(clothing.map(p=>p.id));
+  return items.map(p=>{
+    if (!isApparel(p)) return p;
+    const id=settings.assigned(p.id);
+    const chart=id ? settings.charts.find(c=>c.id===id) : legacyChart(p,settings.charts);
+    if (!chart) return p;
+    return {...p, sizeChartId:chart.id, sizeChart:detailed ? chart : undefined,
+      name:titleWithChart(p.name,chart), nameEn:p.nameEn ? titleWithChart(p.nameEn,chart,true) : p.nameEn};
+  });
+}
+
 export async function getSiteSettings() {
   const connection = await getDb();
   const rows = connection ? await connection.select().from(siteSettings) : Array.from(memorySiteSettings.entries()).map(([settingKey, settingValue]) => ({ settingKey, settingValue }));
-  return Object.fromEntries(rows.filter(row => row.settingKey !== CATALOG_SKU_SETTING).map(row => [row.settingKey, row.settingValue]));
+  return Object.fromEntries(rows.filter(row => row.settingKey !== CATALOG_SKU_SETTING && !row.settingKey.startsWith("kit-size:")).map(row => [row.settingKey, row.settingValue]));
 }
 
 export async function saveSiteSettings(entries: Record<string, string>, updatedByUserId: number) {
+  if (Object.keys(entries).some(k=>k.startsWith("kit-size:"))) throw new Error("Dùng mục bảng size để cập nhật.");
   if (Object.hasOwn(entries, CATALOG_SKU_SETTING)) throw new Error("Dùng biểu mẫu SKU sản phẩm để cập nhật mã.");
   const connection = await getDb();
   if (connection) {
@@ -1696,6 +1746,8 @@ export type CatalogCategoryInput = {
 };
 
 export type CatalogProductInput = {
+  sizeChartId?: string;
+  initialVariants?: {size:string;stock:number;priceAdjustment:string;attributes:string}[];
   name: string;
   nameEn?: string;
   slug: string;
@@ -1882,7 +1934,18 @@ export async function createProduct(input: CatalogProductInput) {
     if (!row[0]) throw new Error("Không tìm thấy sản phẩm vừa tạo");
     Object.assign(registry, reconcileCatalogSkus([row[0]], registry));
     if (requested) registry[String(row[0].id)] = requested;
-    return toProductType(row[0], undefined, registry);
+    const id = row[0].id;
+    if (input.sizeChartId) await tx.insert(siteSettings).values({settingKey:bindingKey(id),settingValue:input.sizeChartId});
+    if (input.initialVariants?.length) {
+      const taken=await tx.select({id:productVariants.id,sku:productVariants.sku}).from(productVariants);
+      const rows=input.initialVariants.map((variant,sortOrder)=>{
+        const sku=nextVariantSku(registry[String(id)],taken,sortOrder+1);
+        taken.push({id:-1,sku});
+        return {...variant,productId:id,sku,sortOrder,isActive:true};
+      });
+      await tx.insert(productVariants).values(rows);
+    }
+    return {...toProductType(row[0],category[0].slug,registry),sizeChartId:input.sizeChartId};
     });
   }
   const category = memoryCategories.find(item => item.id === input.categoryId);
@@ -1921,8 +1984,11 @@ export async function createProduct(input: CatalogProductInput) {
   Object.assign(registry, reconcileCatalogSkus([product], registry));
   if (requested) registry[String(product.id)] = requested;
   memorySiteSettings.set(CATALOG_SKU_SETTING, JSON.stringify(registry));
+  product.categorySlug=category.slug;
   memoryProducts.push(product);
-  return withMemorySku(product);
+  if(input.sizeChartId) memorySiteSettings.set(bindingKey(product.id),input.sizeChartId);
+  for (const variant of input.initialVariants||[]) await createProductVariant({...variant,productId:product.id,isActive:true});
+  return {...withMemorySku(product),sizeChartId:input.sizeChartId};
 }
 
 export async function updateProduct(productId: number, input: CatalogProductInput) {
@@ -1961,6 +2027,12 @@ export async function updateProduct(productId: number, input: CatalogProductInpu
       featured: input.featured,
       isActive: input.isActive,
     }).where(eq(products.id, productId));
+    if (input.sizeChartId) {
+      await tx.insert(siteSettings).values({settingKey:bindingKey(productId),settingValue:input.sizeChartId})
+        .onDuplicateKeyUpdate({set:{settingValue:input.sizeChartId}});
+    } else if (!isApparel({type:productType,categorySlug:category[0].slug,slug:input.slug,categoryId:input.categoryId})) {
+      await tx.delete(siteSettings).where(eq(siteSettings.settingKey,bindingKey(productId)));
+    }
     // Preserve effective paid links on unrelated edits; when a new URL is supplied,
     // update the private delivery row as well as the legacy fallback in one transaction.
     if (input.fileUrl && productType === "digital") {
@@ -1978,8 +2050,10 @@ export async function updateProduct(productId: number, input: CatalogProductInpu
   registry[String(productId)] = input.sku?.trim() ? assertAvailableProductSku(input.sku, registry, productId) : resolveProductSku(product, registry);
   memorySiteSettings.set(CATALOG_SKU_SETTING, JSON.stringify(registry));
   if (input.fileUrl && memoryDownloadLinks.has(productId)) memoryDownloadLinks.set(productId, input.fileUrl);
+  if(input.sizeChartId) memorySiteSettings.set(bindingKey(product.id),input.sizeChartId);
+  else memorySiteSettings.delete(bindingKey(product.id));
   Object.assign(product, input, {
-    fileUrl: input.fileUrl || product.fileUrl,
+    categorySlug:category.slug, fileUrl: input.fileUrl || product.fileUrl,
     gallery: normalizeCatalogGallery(input.image, input.gallery),
     type: category.type === "physical" ? "physical" : "digital",
     stock: category.type === "physical" ? input.stock : 9999,
@@ -2469,6 +2543,7 @@ export async function getProducts(filter?: {
     const max = filter.maxPrice;
     list = list.filter(p => Number(p.price) <= max);
   }
+  list = await withShirtGuides(list);
   if (filter?.search) {
     const q = filter.search.toLowerCase();
     list = list.filter(p =>
@@ -2516,10 +2591,10 @@ export async function getProductBySlug(slug: string) {
     const product = await connection.select().from(products).where(eq(products.slug, slug)).limit(1);
     if (!product[0] || !product[0].isActive) return undefined;
     const category = await connection.select({ slug: categories.slug }).from(categories).where(eq(categories.id, product[0].categoryId)).limit(1);
-    return toProductType(product[0], category[0]?.slug, await loadProductSkus(connection));
+    return (await withShirtGuides([toProductType(product[0], category[0]?.slug, await loadProductSkus(connection))],true))[0];
   }
   const product = memoryProducts.find(p => p.slug === slug);
-  return product && withMemorySku(product);
+  return product && (await withShirtGuides([withMemorySku(product)],true))[0];
 }
 
 export async function getProductById(id: number) {

@@ -1,3 +1,5 @@
+import { SizeGuide } from "./SizeGuide";
+import type { SizeChart } from "../../../shared/size-charts";
 import type { ApparelChoice, PrintMode, resolveApparel } from "@/lib/retail-variant-selection";
 import React, { useState } from 'react';
 import { Check } from 'lucide-react';
@@ -86,7 +88,8 @@ export function PrintOptions({ mode, onChange, vi, disabled }: {
   </ChoiceRow>;
 }
 
-export function ApparelPicker({ choice, state, onChange, vi }: {
+export function ApparelPicker({ choice, state, onChange, vi, chart }: {
+  chart?: SizeChart;
   choice: ApparelChoice; state: ReturnType<typeof resolveApparel>; onChange: (next: ApparelChoice) => void; vi: boolean;
 }) {
   const { models, finishes, offers, sizeOptions, variant, modelReady } = state;
@@ -110,6 +113,7 @@ export function ApparelPicker({ choice, state, onChange, vi }: {
       {sizeOptions.map(size => <ChoiceButton key={size} active={choice.size === size}
         disabled={!chooseSize} choose={() => onChange({...choice, size: choice.size === size ? undefined : size, offer: undefined})}>{size}</ChoiceButton>)}
     </ChoiceRow>
+    {chart && <SizeGuide chart={chart} size={choice.size} vi={vi} />}
     {offers.length > 1 && <ChoiceRow label={vi ? "Hình thức mua" : "Fulfillment"}>
       {offers.map(offer => <ChoiceButton key={offer} active={choice.offer === offer}
         choose={() => onChange({...choice, offer})}>{offer}</ChoiceButton>)}

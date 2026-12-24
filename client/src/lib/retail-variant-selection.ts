@@ -121,7 +121,7 @@ export function apparelRows<T extends RetailVariant>(variants: T[], printed = fa
 }
 
 export function resolveApparel<T extends RetailVariant>(
-  rows: ReturnType<typeof apparelRows<T>>, choice: ApparelChoice
+  rows: ReturnType<typeof apparelRows<T>>, choice: ApparelChoice, chartSizes?:string[]
 ) {
   const models = unique(rows.map(r => r.model)).map(value => ({
     value, image: rows.find(r => r.model === value && r.variant.image)?.variant.image,
@@ -138,7 +138,7 @@ export function resolveApparel<T extends RetailVariant>(
   const withFinish = finishes.length > 1 && choice.finish ? choices.filter(r => r.finish === choice.finish) : choices;
   const sizes = unique(withFinish.map(r => r.size)).sort((a,b) => sizeRank(a)-sizeRank(b) || a.localeCompare(b,"vi",{numeric:true}));
   const requestSize = sizes.length === 0;
-  const sizeOptions = requestSize ? requestSizes : sizes;
+  const sizeOptions = requestSize ? (chartSizes?.length ? chartSizes : requestSizes) : sizes;
   const bySize = withFinish.filter(r => requestSize || r.size === choice.size);
   const offers = unique(bySize.map(r => r.offer));
   const matches = offers.length > 1 ? bySize.filter(r => r.offer === choice.offer) : bySize;

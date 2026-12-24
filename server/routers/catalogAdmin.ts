@@ -1,3 +1,4 @@
+import { chartForSave, isApparel, kitVariants, legacyChart, sizeWords, keywords } from "../../shared/size-charts";
 import { catalogPriceRange, normalizeProductSku, validProductSku, hasVariantSkuConflict, type VariantSkuIdentity } from "../../shared/catalog-sku";
 import { nanoid } from "nanoid";
 import { z } from "zod";
@@ -18,7 +19,22 @@ const categoryInput = z.object({
   isActive: z.boolean().default(true),
 });
 
+const chartId=z.string().trim().min(1).max(64).regex(/^[a-z0-9-]+$/);
+const chartInput=z.object({
+  id:chartId,label:z.string().trim().min(1).max(48),
+  aliases:z.array(z.string().trim().min(1).max(48)).max(20),
+  columns:z.array(z.string().trim().min(1).max(48)).min(2).max(10),
+  rows:z.array(z.array(z.string().trim().min(1).max(40)).min(2).max(10)).min(1).max(24),
+  note:z.string().trim().max(500),
+});
+const kitInput=z.object({
+  models:z.array(z.string().trim().min(1).max(64)).max(50),
+  sizes:z.array(z.string().trim().min(1).max(40)).min(1).max(24),
+  printPrice:z.number().int().positive().max(999999999),
+  stock:z.number().int().min(0).max(999999),
+});
 const productInput = z.object({
+  sizeChartId:chartId.optional(),
   name: z.string().trim().min(2).max(255),
   nameEn: z.string().trim().max(255).optional(),
   slug: z.string().trim().min(2).max(255).regex(/^[a-z0-9-]+$/, "Slug chỉ gồm chữ thường, số và dấu gạch ngang"),
@@ -44,6 +60,21 @@ const productInput = z.object({
   featured: z.boolean().default(false),
   isActive: z.boolean().default(true),
 });
+
+async function prepareShirt(input:z.infer<typeof productInput>,plan?:z.infer<typeof kitInput>) {
+  const category=(await db.getAdminCategories()).find(c=>c.id===input.categoryId);
+  if (!category || !isApparel({...input,type:category.type,categorySlug:category.slug})) {
+    if (plan) throw new Error("Chỉ tạo mẫu áo trong danh mục quần áo.");
+    return {sizeChartId:undefined};
+  }
+  const {charts}=await db.shirtSettings();
+  const title={...input,categorySlug:category.slug};
+  const choice=input.sizeChartId || legacyChart(title,charts)?.id;
+  const assignment=chartForSave(title,charts,choice);
+  const chart=charts.find(c=>c.id===assignment.sizeChartId)!;
+  const initialVariants=plan ? kitVariants(plan,chart,input.price) : undefined;
+  return {...assignment,initialVariants};
+}
 
 const productVariantInput = z.object({
   productId: z.number().int().positive(),
@@ -74,6 +105,7 @@ function sanitizeFileName(fileName: string) {
 }
 
 const excelImportInput = z.object({
+  chartChoices:z.array(z.object({slug:z.string().trim().max(255),id:chartId})).max(100).optional(),
   fileName: z.string().trim().min(1).max(255),
   base64: z.string().min(1),
 });
@@ -173,10 +205,27 @@ async function prepareExcelImport(input: z.infer<typeof excelImportInput> & { ca
   });
   const isPhysical = (product: ImportedProduct) => {
     if (!category) return false;
-    if (!isPlayerProduct(product.name, product.nameEn)) return category.type === "physical";
+    if (!isApparel({type:category.type,categorySlug:category.slug,categoryId:category.id,slug:product.slug}) ||
+        !isPlayerProduct(product.name, product.nameEn)) return category.type === "physical";
     const target = isNationalTeamPlayerProduct(product.name, product.nameEn) ? NATIONAL_TEAM_PLAYER_CATEGORY : CLUB_PLAYER_CATEGORY;
     return (categories.find(item => item.slug === target.slug)?.type ?? target.type) === "physical";
   };
+  if (category && pending.length) {
+    const {charts}=await db.shirtSettings();
+    for (const item of pending) {
+      if (!isApparel({type:category.type,categorySlug:category.slug,categoryId:category.id,slug:item.slug})) continue;
+      try {
+        const chosen=input.chartChoices?.find(x=>x.slug===item.slug)?.id;
+        const hint=item.chartHint && charts.find(c=>keywords(c).includes(sizeWords(item.chartHint!)))?.id;
+        if (item.chartHint && !hint && !chosen) throw new Error("Chưa có bảng "+item.chartHint+". Hãy chọn hoặc tạo bảng size.");
+        const title={...item,categorySlug:category.slug};
+        const auto=legacyChart(title,charts)?.id;
+        Object.assign(item,chartForSave(title,charts,chosen || hint || auto));
+      } catch(error) {
+        duplicateErrors.push({row:item.sourceRow??1,message:item.name+" · "+(error as Error).message});
+      }
+    }
+  }
   const skuErrors = await preflightExcelSkus(pending, catalog, isPhysical);
   return { parsed, category, pending, duplicates, existingSlugs, isPhysical, errors: [...parsed.errors, ...duplicateErrors, ...skuErrors] };
 }
@@ -188,13 +237,22 @@ export const catalogAdminRouter = router({
     db.updateCategory(input.categoryId, input.data),
   ),
 
-  products: catalogProcedure.query(() => db.getAdminProducts()),
-  createProduct: catalogProcedure.input(productInput).mutation(({ input }) =>
-    db.createProduct({ ...input, price: String(input.price), priceUsd: input.priceUsd === undefined ? undefined : String(input.priceUsd), fileUrl: input.fileUrl || undefined, videoUrl: input.videoUrl || undefined, fileSize: input.fileSize || undefined, specs: input.specs || undefined, supplierUrl: input.supplierUrl || undefined }),
+  sizeCharts: catalogProcedure.query(async ()=>(await db.shirtSettings()).charts),
+  saveSizeChart: adminProcedure.input(chartInput).mutation(({input,ctx})=>{
+    if (input.id==="auto") throw new Error("Mã bảng không hợp lệ.");
+    return db.saveSizeChart(input,ctx.user!.id);
+  }),
+  products: catalogProcedure.query(async () => {
+    const products=await db.getAdminProducts();
+    const settings=await db.shirtSettings(products.filter(p=>p.type==="physical").map(p=>p.id));
+    return products.map(p=>({...p,sizeChartId:settings.assigned(p.id)}));
+  }),
+  createProduct: catalogProcedure.input(productInput.extend({kitPlan:kitInput.optional()})).mutation(async ({ input }) =>
+    db.createProduct({ ...input, ...await prepareShirt(input,input.kitPlan), price: String(input.price), priceUsd: input.priceUsd === undefined ? undefined : String(input.priceUsd), fileUrl: input.fileUrl || undefined, videoUrl: input.videoUrl || undefined, fileSize: input.fileSize || undefined, specs: input.specs || undefined, supplierUrl: input.supplierUrl || undefined }),
   ),
-  updateProduct: catalogProcedure.input(z.object({ productId: z.number().int().positive(), data: productInput })).mutation(({ input }) =>
+  updateProduct: catalogProcedure.input(z.object({ productId: z.number().int().positive(), data: productInput })).mutation(async ({ input }) =>
     db.updateProduct(input.productId, {
-      ...input.data,
+      ...input.data, ...await prepareShirt(input.data),
       price: String(input.data.price),
       priceUsd: input.data.priceUsd === undefined ? undefined : String(input.data.priceUsd),
       fileUrl: input.data.fileUrl || undefined,
@@ -282,7 +340,7 @@ export const catalogAdminRouter = router({
         }));
         const range = catalogPriceRange(price, variantRows.map(v => ({ priceAdjustment: v.price - price })));
         return {
-          name: product.name, slug: product.slug, productSku: product.productSku,
+          name: product.name, slug: product.slug, productSku: product.productSku, sizeChartId:product.sizeChartId,
           price, maxPrice: range?.max ?? price, physical, variantRows,
           image: product.image, imageCount: product.gallery.length,
           hasImage: product.image !== "generated:catalog-cover" && product.gallery.length > 0,
@@ -311,7 +369,7 @@ export const catalogAdminRouter = router({
         throw new Error(`Slug ${imported.slug} đã tồn tại`);
       }
       const basePrice = importBasePrice(imported);
-      const isPlayer = isPlayerProduct(imported.name, imported.nameEn);
+      const isPlayer = imported.sizeChartId==="player" && isPlayerProduct(imported.name, imported.nameEn);
       let targetCategory = category;
       if (isPlayer) {
         const categoryConfig = isNationalTeamPlayerProduct(imported.name, imported.nameEn) ? NATIONAL_TEAM_PLAYER_CATEGORY : CLUB_PLAYER_CATEGORY;
@@ -324,7 +382,7 @@ export const catalogAdminRouter = router({
           playerCategories.set(categoryConfig.slug, targetCategory);
         }
       }
-      const product = await db.createProduct({ name: imported.name, nameEn: imported.nameEn, slug: imported.slug, sku: imported.productSku, description: imported.description.slice(0, 5000), descriptionEn: imported.descriptionEn?.slice(0, 5000), price: String(basePrice), categoryId: targetCategory.id, image: imported.image, gallery: imported.gallery, specs: [imported.tags ? `Tags: ${imported.tags}` : "", imported.specs].filter(Boolean).join("\n"), specsEn: imported.specsEn, supplierUrl: imported.supplierUrl, stock: imported.stock, weightGrams: imported.weightGrams, purchaseLayout: "marketplace", featured: false, isActive: true });
+      const product = await db.createProduct({ sizeChartId:imported.sizeChartId, name: imported.name, nameEn: imported.nameEn, slug: imported.slug, sku: imported.productSku, description: imported.description.slice(0, 5000), descriptionEn: imported.descriptionEn?.slice(0, 5000), price: String(basePrice), categoryId: targetCategory.id, image: imported.image, gallery: imported.gallery, specs: [imported.tags ? `Tags: ${imported.tags}` : "", imported.specs].filter(Boolean).join("\n"), specsEn: imported.specsEn, supplierUrl: imported.supplierUrl, stock: imported.stock, weightGrams: imported.weightGrams, purchaseLayout: "marketplace", featured: false, isActive: true });
       if (!product) throw new Error(`Không thể tạo sản phẩm ${imported.name}`);
       createdProducts += 1;
       existingSlugs.add(imported.slug);
