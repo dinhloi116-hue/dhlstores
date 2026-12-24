@@ -3,5 +3,5 @@ const codes='AD AE AF AG AI AL AM AO AR AS AT AU AW AX AZ BA BB BD BE BF BG BH B
 /* V19 storefront loader; existing pages retain their scripts and data */
 (()=>{const start=()=>{if(document.getElementById('mini-v19-script'))return;const css=document.createElement('link');css.rel='stylesheet';css.href='/v19.css?v=20.1';document.head.append(css);const s=document.createElement('script');s.id='mini-v19-script';s.src='/v19.js?v=22.0';s.onload=()=>{const style=document.createElement('link');style.rel='stylesheet';style.href='/v20.css?v=20.2';document.head.append(style);const next=document.createElement('script');next.src='/v20.js?v=20.2';document.body.append(next)};document.body.append(s);
 const style=document.createElement('link');
-style.rel='stylesheet';style.href='/shopping.css?v=22.0';document.head.append(style);
-const shop=document.createElement('script');shop.type='module';shop.src='/shopping.js?v=22.0';document.body.append(shop)};if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start()})();
+style.rel='stylesheet';style.href='/shopping.css?v=22.1';document.head.append(style);
+const shop=document.createElement('script');shop.type='module';shop.src='/shopping.js?v=22.1';document.body.append(shop)};if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start()})();
