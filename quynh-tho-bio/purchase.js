@@ -77,6 +77,43 @@ const purchaseUI = (() => {
     if(!offerActive())return "Giao hàng qua SPX";
     return "Miễn phí vận chuyển từ "+offerPolicy.freeFrom+" sản phẩm";
   }
+  // Show the next useful benefit and the real total for one extra unit.
+  // No automatic additions and no stacking a weaker offer on a coupon.
+  function nextBenefit(lines,count,stemCount,coupon,needsQuote){
+    if(isEnglish||needsQuote)return "";
+    const goals=[];
+    if(offerActive()&&offerPolicy.shipping&&count<offerPolicy.freeFrom)
+      goals.push({left:offerPolicy.freeFrom-count,goal:offerPolicy.freeFrom,text:"miễn phí ship SPX"});
+    if(offerActive()&&offerPolicy.discountPercent>(coupon?.percent||0)&&count<offerPolicy.discountFrom)
+      goals.push({left:offerPolicy.discountFrom-count,goal:offerPolicy.discountFrom,text:"giảm "+offerPolicy.discountPercent+"%"});
+    if(stemCount>0&&stemCount<10)goals.push({left:10-stemCount,goal:10,wholesale:true,text:"giá sỉ 17.000 ₫/bó"});
+    const goal=goals.sort((a,b)=>a.left-b.left)[0];
+    if(!goal)return "";
+    const i=lines.findIndex(l=>l.qty+goal.left<=99&&(!goal.wholesale||l.id===stemId&&bundles.has(l.color)));
+    let action="";
+    if(i>=0&&goal.left===1){
+      const more=lines.map((l,j)=>({...l,qty:l.qty+Number(i===j)})),n=bundleCount(more);
+      const subtotal=more.reduce((sum,l)=>sum+linePrice(l,n)*l.qty,0);
+      const amount=domesticOffer(subtotal,count+1,coupon,n).total;
+      const l=lines[i],p=byId[l.id];
+      action=`<div><img alt="" src="${photo(p,l)}"><span>${nameOf(p,l)}<strong>Tổng nếu thêm 1 · ${money(amount)}</strong></span><button type="button" data-q="${i}" data-inc="1" aria-label="Thêm một sản phẩm cùng phân loại">Thêm 1</button></div>`;
+    }
+    return `<section class="cart-step"><b>Thêm ${goal.left} ${goal.wholesale?"bó":"sản phẩm"} để được ${goal.text}</b><progress value="${goal.goal-goal.left}" max="${goal.goal}"></progress>${action}</section>`;
+  }
+  function summary(p,lines){
+    if(!p.prices)return "";
+    const groups=formatsFor(p).map((label,i)=>{
+      const values=lines.filter(l=>l.variant===i&&l.price).map(l=>l.price);
+      if(!values.length)return "";
+      const min=Math.min(...values),max=Math.max(...values);
+      return `<div><span>${translate(label)}</span><strong>${money(min)}${min!==max?" – "+money(max):""}</strong></div>`;
+    });
+    if(p.id===stemId){
+      const loose=lines.filter(l=>!bundles.has(l.color)).map(l=>l.price);
+      groups[0]=`<div><span>${t("Bó kẽm nhung","Stem bundle")}</span><strong>${money(lines.find(l=>bundles.has(l.color)).price)}</strong></div><div><span>${t("Phụ kiện bán riêng","Accessories")}</span><strong>${t("Từ ","From ")}${money(Math.min(...loose))}</strong></div>`;
+    }
+    return `<details class="qt-brief"><summary>${t("Xem nhanh giá theo phân loại","Compare option prices")}</summary>${groups.join("")}<p>${p.description}</p></details>`;
+  }
   function purchasePage(p){
     productPage.hidden=false;
     document.querySelector(".hero").hidden=true;
@@ -129,7 +166,7 @@ const purchaseUI = (() => {
             <div class="qt-strip">${strip}</div>
             <div class="qt-price-row"><b class="qt-price">${selectedPrice}</b>${favoriteButton(p)}</div>
             <div class="qt-savings"></div>
-            <h1>${p.name}</h1>${favoriteShareButton(p)}
+            <h1>${p.name}</h1>${favoriteShareButton(p)}<div data-price-brief>${summary(p,lines)}</div>
           </div>
           <div class="qt-services">
             <button data-shipping>${ico('truck')}<span><b data-shipping-note>${promotion(p)}</b><small>${isEnglish?"International delivery":'SPX · '+money(offerPolicy.shipping)+'/đơn'}</small></span>${ico('next')}</button>
@@ -196,6 +233,7 @@ const purchaseUI = (() => {
     };
     const updateLinks=bindContacts(productPage,inquiry);
     document.addEventListener("shop-prices-ready",()=>{
+      find("[data-price-brief]").innerHTML=summary(p,skuLines(p));
       const unit=choice?linePrice({...choice,id:p.id},0):null;
       find(".qt-price").textContent=choice?pretty(unit):priceRange(p);
       if(choice)choice.price=unit;
@@ -227,6 +265,11 @@ const purchaseUI = (() => {
     };
     const start=Number(page.get("photo"))-1;
     showPhoto(start>=0&&start<photos.length?start:0);
+    const requested=/^(\d+)-(\d+)$/.exec(page.get("option")||"");
+    if(requested){
+      const match=lines.find(l=>l.color===p.colors[Number(requested[1])]&&l.variant===Number(requested[2]));
+      if(match)onSelect(p.id,match);
+    }
     let touch;
     viewer.addEventListener("touchstart",e=>{touch=e.touches.length===1?e.touches[0]:null},{passive:true});
     viewer.addEventListener("touchend",e=>{
@@ -545,6 +588,7 @@ const purchaseUI = (() => {
     const currentScroll=d.querySelector(".qt-scroll")?.scrollTop||0;
     d.innerHTML=head+`<div class="qt-scroll">
       <div class="qt-order-list">${rows}</div>
+      ${direct?"":nextBenefit(lines,count,stemCount,coupon,needsQuote)}
       ${stemCount?`<div class="qt-rate">${stemCount>=10?t(stemCount+" bó × 17.000đ · Giảm thêm 10% · Miễn ship SPX",stemCount+" wholesale bundles"):t("Thêm "+(10-stemCount)+" bó kẽm nhung để có giá sỉ",(10-stemCount)+" more bundles for wholesale")}</div>`:""}
       <div class="qt-receipt">
         <div class="qt-row"><span>${needsQuote&&total?t("Mẫu đã có giá","Priced items"):t("Tiền hàng","Subtotal")}</span><b>${subtotal}</b></div>

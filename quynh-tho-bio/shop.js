@@ -318,11 +318,13 @@ function connectShippingQuote(scope, orderDetails) {
 const get = id => document.getElementById(id);
 const grid = get("grid");
 const page = new URLSearchParams(location.search);
-const productKey=bioCatalog.resolve(document.body.dataset.productId ?? page.get("san-pham") ?? page.get("product"));
+const pathId=bioCatalog.main?Object.keys(productSeo).find(id=>productSeo[id].path?.replace(/\.html$/,"")===location.pathname.replace(/\.html$/,"")):null;
+const productKey=bioCatalog.resolve(document.body.dataset.productId ?? pathId ?? page.get("san-pham") ?? page.get("product"));
 const productId=Object.prototype.hasOwnProperty.call(byId,productKey)?productKey:null;
 const productPage = get("product-page");
 const productLink = id => {
-  const u=new URL(productSeo[id]?.path ?? ("/?san-pham=" + encodeURIComponent(id)),location.origin);
+  const path=productSeo[id]?.path;
+  const u=new URL(path ? path : "/?san-pham="+encodeURIComponent(id),location.origin);
   if(isEnglish)u.searchParams.set("lang","en");
   return u.pathname+u.search;
 };
@@ -474,32 +476,37 @@ function render() {
   history.replaceState({query:search.value, category:active, sort:get("sort").value}, "");
   const query = fold(search.value.trim());
   if(get("supply-groups"))get("supply-groups").hidden=active!==5;
-  const shown = products.filter(p => (!priceLimit || (p.prices && Math.min(...p.prices)<=priceLimit)) && (!favoritesOnly || favorites.has(p.id)) && (!active || p.group === active || (active === 4 && p.prices && !p.formats) || (active === 3 && p.id === "moc")) &&
-    fold([p.name, categories[p.group], p.description, ...p.colors, ...(p.formats??[]), ...Object.values(p.variants ?? {}).flat().map(v => v.sku), p.prices && !p.formats ? "set nguyên liệu DIY DIY kit ready-made" : "", ...p.colors.map(translate), translate(categories[p.group])].join(" ")).includes(query));
+  const matches=new Map(discover.results(search.value.trim(),priceLimit).map(hit=>[hit.p.id,hit]));
+  const shown=products.filter(p=>matches.has(p.id)&&(!favoritesOnly||favorites.has(p.id))&&
+    (!active||p.group===active||(active===4&&p.prices&&!p.formats)||(active===3&&p.id==="moc")));
   const sort = get("sort").value;
   const featured = [...products.filter(x=>x.inquiry).map(p=>p.id),"kem-nhung","nhuy-hoa","da-lan-huong","den-hoa-lan","den-huong-duong","huong-duong","dao-mai","lua","vong","toc"];
   const featuredPriority = id => featured.includes(id) ? featured.length-featured.indexOf(id) : 0;
-  if (sort === "featured") shown.sort((a,b) => (viewRank.get(a.id)??Infinity)-(viewRank.get(b.id)??Infinity) || featuredPriority(b.id)-featuredPriority(a.id));
+  if (sort === "featured") shown.sort((a,b) => matches.get(b.id).score-matches.get(a.id).score || (viewRank.get(a.id)??Infinity)-(viewRank.get(b.id)??Infinity) || featuredPriority(b.id)-featuredPriority(a.id));
   else shown.sort((a,b) => {
     if (!a.prices || !b.prices) return Number(Boolean(b.prices)) - Number(Boolean(a.prices));
-    return (a.prices[0] - b.prices[0]) * (sort === "low" ? 1 : -1);
+    return (matches.get(a.id).price - matches.get(b.id).price) * (sort === "low" ? 1 : -1);
   });
   get("results").textContent = shown.length + (isEnglish?" products":" sản phẩm");
-  const card = p => `
+  const card = p => {
+    const href=query?discover.url(p,matches.get(p.id)?.line):productLink(p.id);
+    return `
     <article class="card">
       ${favoriteButton(p)}
       ${featured.includes(p.id) ? `<span class="new-card-label">${isEnglish ? "New" : "Mới"}</span>` : ""}
       ${p.group === 3 || p.id === "moc" ? '<span class="noel-card-label">Quà Noel</span>' : ""}
-      <a class="card-photo" href="${productLink(p.id)}" aria-label="Xem ${p.name}"><img src="${bioCatalog.pic(p.id)}" alt="${p.name}" loading="lazy"></a>
+      <a class="card-photo" href="${href}" aria-label="Xem ${p.name}"><img src="${bioCatalog.pic(p.id)}" alt="${p.name}" loading="lazy"></a>
       <div class="card-body compact-product-card">
-        <h3><a href="${productLink(p.id)}">${p.name}</a></h3>
+        <h3><a href="${href}">${p.name}</a></h3>
         <div class="compact-card-actions">
-          <a class="price" href="${productLink(p.id)}">${p.prices ? (new Set(p.prices).size===1?"":isEnglish?"From ":"Từ ") + money(Math.min(...p.prices)) : p.listedPrice?(isEnglish?"From ":"Từ ")+money(p.listedPrice):translate("Hỏi giá")}</a>
+          <a class="price" href="${href}">${query && matches.get(p.id)?.price ? money(matches.get(p.id).price) : p.prices ? (new Set(p.prices).size===1?"":isEnglish?"From ":"Từ ") + money(Math.min(...p.prices)) : p.listedPrice?(isEnglish?"From ":"Từ ")+money(p.listedPrice):translate("Hỏi giá")}</a>
           ${purchaseUI.quickAdd(p)}
         </div>
       </div>
     </article>`;
+  };
   const newGrid=get("new-product-grid");
+  if(query)get("results").textContent+=isEnglish?" · Prices for matching options":" · Giá theo phân loại phù hợp";
   if(newGrid){const filtered=Boolean(query||priceLimit||active||favoritesOnly);get("new-products").hidden=filtered;newGrid.innerHTML=[...products.filter(x=>x.inquiry).map(p=>p.id),...newProductIds].slice(0,6).map(id=>byId[id]).filter(Boolean).map(card).join("");}
   grid.innerHTML = shown.map(card).join("") || '<p class="empty">Chưa tìm thấy sản phẩm phù hợp. Thử đổi từ khóa hoặc chọn danh mục khác.</p>';
 }
@@ -646,7 +653,10 @@ function mergeStems(previous,lines){
   }
   return merged;
 }
-function showMultiSku(p){purchaseUI.choose(p,"cart")}
+function showMultiSku(p){
+  const match=search.value.trim()?discover.results(search.value,priceLimit).find(h=>h.p===p)?.line:null;
+  purchaseUI.choose(p,"cart",match?.color,match?.variant);
+}
 function riceKitPanel(product){
   const vi=["60 sợi kẽm nhung vàng","30 sợi kẽm nhung xanh","30 que kẽm thép xanh (30 cm)","1 cuộn băng xanh","1 cây keo nến","3 tag trang trí Tết"];
   const en=["60 yellow chenille stems","30 green chenille stems","30 green steel wires (30 cm)","1 roll of green tape","1 glue stick","3 New Year tags"];
@@ -963,6 +973,7 @@ if (productId !== null) {
   renderFlowerCombos();
 }
 renderRecentlyViewed();
+discover.init();
 
 function refreshCatalogView(){
   const sheet=document.querySelector(".qt-sheet[open]");

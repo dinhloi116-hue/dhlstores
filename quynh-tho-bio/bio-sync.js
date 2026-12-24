@@ -3,7 +3,7 @@
 const bioCatalog=(()=>{
   const main=document.documentElement.dataset.store==="web";
   const source="https://quynh-tho-handmade.miudecor0412.chatgpt.site";
-  const key="qt_bio_shop_26",day=86400000;
+  const key="qt_bio_shop_26",interval=5*60*1000;
   const aliases={"rain-lily-12":"toc","noel-wand":"gay","tree-keychain":"moc"};
   const resolve=id=>Object.prototype.hasOwnProperty.call(aliases,id)?aliases[id]:id;
   const read=(k,d=null)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
@@ -27,7 +27,8 @@ const bioCatalog=(()=>{
     }
     return data;
   }
-  let snapshot=main?null:check(read(key)?.data);
+  const cached=read(key);
+  let snapshot=Date.now()-cached?.time<86400000?check(cached.data):null;
   function ranking(){
     const ids=snapshot?.popular;
     return new Map(Array.isArray(ids)?ids.filter(id=>snapshot.products.some(row=>row.id===id)).map((id,i)=>[id,i]):[]);
@@ -59,10 +60,11 @@ const bioCatalog=(()=>{
   }
   function refresh(){
     const now=Date.now(),last=read(key+"-attempt",0);
-    if(last<=now&&now-last<day)return;
+    if(document.hidden||last<=now&&now-last<30000)return;
+    if(snapshot&&now-read(key)?.time<interval)return;
     write(key+"-attempt",now);
     const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),6000);
-    fetch(source+"/api/products.json",{credentials:"omit",referrerPolicy:"no-referrer",cache:"no-store",signal:controller.signal})
+    fetch((main?"":source)+"/api/products.json",{credentials:"omit",referrerPolicy:"no-referrer",cache:"no-store",signal:controller.signal})
       .then(res=>res.ok?res.json():null).then(check).then(data=>{
         if(!data)return;
         snapshot=data;write(key,{data,time:now});
@@ -94,6 +96,16 @@ const bioCatalog=(()=>{
     if(!p||!["shipping","freeFrom","discountFrom","discountPercent"].every(k=>validPrice(p[k]))||p.discountPercent>100||p.freeFrom<1||p.discountFrom<p.freeFrom)return null;
     return {shipping:p.shipping,freeFrom:p.freeFrom,discountFrom:p.discountFrom,discountPercent:p.discountPercent,startAt:p.startAt,endAt:p.endAt};
   }
-  const ready=()=>{if(!main){refresh();setInterval(refresh,3600000)}};
+  const ready=()=>{
+    refresh();
+    setInterval(refresh,60000);
+    document.addEventListener("visibilitychange",refresh);
+    window.addEventListener("online",refresh);
+    window.addEventListener("storage",e=>{
+      if(e.key!==key)return;
+      const data=check(read(key)?.data);
+      if(data){snapshot=data;document.dispatchEvent(new Event("bio-catalog"))}
+    });
+  };
   return {apply,policy,ready,pic,resolve,read,write,known,main,ranking,coupons:(main?"":source)+"/api/coupons"};
 })();
