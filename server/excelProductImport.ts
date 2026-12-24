@@ -223,16 +223,21 @@ export function toOptionGroups(product: ImportedProduct) {
     const name = /^kíchcỡ$/i.test(attribute.name.trim()) ? "Kích cỡ" : attribute.name;
     groups.set(name, Array.from(new Set([...(groups.get(name) || []), attribute.value])));
   }
-  return Array.from(groups.entries()).sort(([a], [b]) => (a === "Kiểu" ? -1 : b === "Kiểu" ? 1 : a === "Kích cỡ" ? -1 : b === "Kích cỡ" ? 1 : 0)).map(([name, values]) => ({ name, values: values.sort((a, b) => orderedOptionValue(name, a) - orderedOptionValue(name, b) || a.localeCompare(b, "vi")) }));
+  const priority = (name: string) => /^(mẫu|design|màu sắc)$/i.test(name) ? 0 :
+    /^(kiểu|kiểu in|print style|style)$/i.test(name) ? 1 : /^(kích cỡ|kích thước|size)$/i.test(name) ? 2 : 3;
+  return Array.from(groups.entries()).sort(([a], [b]) => priority(a) - priority(b)).map(([name, values]) => ({ name, values: values.sort((a, b) => orderedOptionValue(name, a) - orderedOptionValue(name, b) || a.localeCompare(b, "vi")) }));
 }
 
 function orderedOptionValue(name: string, value: string) {
   const normalized = value.trim().toLocaleLowerCase("vi");
   if (/kiểu|style/i.test(name)) return normalized.includes("không") || normalized.includes("no") ? 0 : normalized.includes("có") || normalized.includes("with") ? 1 : 50;
-  if (/size|kích\s*cỡ|kíchcỡ|kích thước/i.test(name)) return ["s", "m", "l", "xl", "xxl"].indexOf(normalized) + 1 || 50;
+  if (/size|kích\s*cỡ|kíchcỡ|kích thước/i.test(name)) return ["xxs","xs","s","m","l","xl","xxl","3xl","4xl","5xl"].indexOf(normalized.replace("2xl","xxl").replace("xxxl","3xl")) + 1 || 50;
   return 50;
 }
 function compareImportedVariants(a: ImportedVariant, b: ImportedVariant) {
+  const design = (v: ImportedVariant) => v.attributes.find(x=>/^(mẫu|design)$/i.test(x.name))?.value || "";
+  const byDesign = design(a).localeCompare(design(b), "vi", {numeric:true});
+  if (byDesign) return byDesign;
   for (const [name, matcher] of [["Kiểu", /kiểu|style/i], ["Kích cỡ", /size|kích\s*cỡ|kíchcỡ|kích thước/i]] as const) {
     const av = a.attributes.find(attribute => matcher.test(attribute.name))?.value || "";
     const bv = b.attributes.find(attribute => matcher.test(attribute.name))?.value || "";

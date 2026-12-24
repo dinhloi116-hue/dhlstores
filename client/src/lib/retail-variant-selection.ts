@@ -63,3 +63,94 @@ export function chooseRetailOption(matrix:VariantMatrix,current:Selection,name:s
   for(const g of matrix.groups){if(g.name===name||!Object.hasOwn(current,g.name)||Object.hasOwn(next,g.name)) continue;const trial={...next,[g.name]:current[g.name]};if(matchingRetailRows(matrix,trial).length)Object.assign(next,trial);}
   return next;
 }
+export type PrintMode = "plain" | "printed";
+export type ApparelChoice = {
+  model?: string;
+  print?: PrintMode;
+  finish?: string;
+  size?: string;
+  offer?: string;
+};
+
+export function printMode(label: string, value: string): PrintMode | undefined {
+  if (/^(mẫu|model|design|size|kích cỡ)$/i.test(label)) return undefined;
+  const text = value.normalize("NFC").toLowerCase().trim();
+  if (/không\s*in|khong\s*in|(?:áo )?trơn|no print|unprinted|^plain$/.test(text)) return "plain";
+  if (/có\s*in|^co in|^in\s|in tên|full tên|full name|^full |^full$|^m10\s*\+|with print|^printed/.test(text)) return "printed";
+  if (/^(kiểu in|hình thức in|in|in ấn|printing|print)$/i.test(label)) {
+    if (/^(không|no)$/.test(text)) return "plain";
+    if (text && text !== NONE) return "printed";
+  }
+}
+
+const unique = (values: string[]) => Array.from(new Set(values.filter(Boolean)));
+const requestSizes = ["S", "M", "L", "XL", "XXL", "3XL"];
+const sizeOrder = ["XXS","XS","S","M","L","XL","2XL","3XL","4XL","5XL"];
+function sizeRank(size: string) {
+  const key = size.toUpperCase().replace(/^X{2,5}L$/, s => (s.length - 1) + "XL");
+  const index = sizeOrder.indexOf(key);
+  return index === -1 ? 99 : index;
+}
+
+/** Adapt legacy imports without changing stored variant IDs, images or prices. */
+export function apparelRows<T extends RetailVariant>(variants: T[], printed = false) {
+  const matrix = buildRetailVariantMatrix(variants);
+  return matrix.rows.map(({ variant, choices }) => {
+    const model: string[] = [];
+    let mode: PrintMode | undefined;
+    let finish = "";
+    let offer = "";
+    const raw = choices["Kích cỡ"] || "";
+    const size = /^(theo order|order|đặt trước|xác nhận khi đặt|—)$/i.test(raw) ? "" : raw;
+    for (const {name, values} of matrix.groups) {
+      const value = choices[name];
+      if (name === "Kích cỡ" || !value || value === NONE) continue;
+      if (/^(hình thức mua|hình thức đặt|giao hàng|fulfillment)$/i.test(name)) {
+        offer = value;
+        continue;
+      }
+      const kind = printMode(name, value);
+      if (kind) {
+        mode = kind;
+        finish = value;
+      } else if (values.length > 1 && !model.includes(value)) model.push(value);
+    }
+    const print: PrintMode = mode || (printed ? "printed" : "plain");
+    return { variant, model: model.join(" · "), print, finish, size, offer };
+  });
+}
+
+export function resolveApparel<T extends RetailVariant>(
+  rows: ReturnType<typeof apparelRows<T>>, choice: ApparelChoice
+) {
+  const models = unique(rows.map(r => r.model)).map(value => ({
+    value, image: rows.find(r => r.model === value && r.variant.image)?.variant.image,
+  }));
+  const needModel = models.length > 1;
+  const modelReady = !needModel || models.some(m => m.value === choice.model);
+  const forModel = needModel && choice.model ? rows.filter(r => r.model === choice.model) : rows;
+  const matching = forModel.filter(r => !choice.print || r.print === choice.print);
+  // A print service without its own SKU is a request only. Its base sizes
+  // remain selectable, but it can never fall back to a different priced SKU.
+  const quote = modelReady && !!choice.print && !matching.length;
+  const choices = quote ? forModel : matching;
+  const finishes = choice.print && !quote ? unique(choices.map(r => r.finish)) : [];
+  const withFinish = finishes.length > 1 && choice.finish ? choices.filter(r => r.finish === choice.finish) : choices;
+  const sizes = unique(withFinish.map(r => r.size)).sort((a,b) => sizeRank(a)-sizeRank(b) || a.localeCompare(b,"vi",{numeric:true}));
+  const requestSize = sizes.length === 0;
+  const sizeOptions = requestSize ? requestSizes : sizes;
+  const bySize = withFinish.filter(r => requestSize || r.size === choice.size);
+  const offers = unique(bySize.map(r => r.offer));
+  const matches = offers.length > 1 ? bySize.filter(r => r.offer === choice.offer) : bySize;
+  const complete = modelReady && !!choice.print && (finishes.length < 2 || finishes.includes(choice.finish || "")) &&
+    sizeOptions.includes(choice.size || "") && (offers.length < 2 || offers.includes(choice.offer || ""));
+  const candidate = complete && matches.length === 1 ? matches[0].variant : undefined;
+  const inquiry = quote || requestSize || (complete && !candidate);
+  const preview = candidate?.image || ((choice.model || choice.print) && modelReady
+    ? withFinish.find(r => r.variant.image)?.variant.image : undefined);
+  return {
+    models: needModel ? models : [], modelReady, finishes, sizeOptions, offers, complete, inquiry, preview,
+    requestSize, quote, candidate, variant: inquiry ? undefined : candidate,
+    prices: withFinish.map(r => r.variant),
+  };
+}

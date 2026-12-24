@@ -12,3 +12,17 @@ export function isKit(p: { type: string; categorySlug?: string | null; slug: str
   // Legacy clipart listing was assigned to the club jersey category.
   return p.type === "physical" && kitCategories.has(p.categorySlug ?? "") && p.slug !== "kho-clipart-cau-thu-bong-da-huy-hieu-2d";
 }
+
+type Item = { type: string; slug: string; categoryId?: number; categorySlug?: string | null };
+export function isApparel(product: Item) {
+  return product.type === "physical" && product.categorySlug !== "si" &&
+    (isKit(product) || product.categoryId === 11070079 ||
+      ["shop-ao-in", "do-thanh-ly"].includes(product.categorySlug || ""));
+}
+
+// Older clearance listings describe the printing in the title, not the variant fields.
+export function soldPrinted(product: Item & {name: string}) {
+  return product.categoryId === 11070079 || product.categorySlug === "shop-ao-in" ||
+    /(?:in sẵn|in tên số|đã in)/i.test(product.name) ||
+    (product.categorySlug === "do-thanh-ly" && /-\d{1,2}(?:-co-patch)?$/.test(product.slug));
+}

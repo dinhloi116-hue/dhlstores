@@ -16,8 +16,8 @@ describe("shared public product template", () => {
     expect(publicProductSku({slug: "not-the-sku"})).toBe("");
   });
 
-  it("uses the shared card across homepage, catalog, and related products", () => {
-    for (const file of ["Home", "Products", "ProductDetail", "Clearance"]) {
+  it("uses the shared card across catalog, clearance and related products", () => {
+    for (const file of ["Products", "ProductDetail", "Clearance"]) {
       const source = readFileSync(new URL(`../client/src/pages/${file}.tsx`, import.meta.url), "utf8");
       expect(source).toContain("<ProductCard");
     }

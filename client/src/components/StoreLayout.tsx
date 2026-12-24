@@ -491,7 +491,7 @@ export default function StoreLayout({ children, hideCart = false }: { children: 
       </Dialog>
 
       {/* Main Content */}
-      {(location === "/" || location.startsWith("/product")) &&
+      {location.startsWith("/product") &&
         <ShopRail active={active} vi={lang==="vi"} />}
       <main key={location} className="dhl-page-enter flex-1">
         {children}
