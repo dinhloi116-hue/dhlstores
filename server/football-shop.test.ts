@@ -56,6 +56,13 @@ describe("Home previews", () => {
   const offer = {...shirt, type: "physical" as const, isActive: true, price: "180000",
     categorySlug: "do-thanh-ly", fileUrl: "private", supplierUrl: "secret"};
   const option = {productId: offer.id, size:"XL", stock:2, priceAdjustment:"-40000", isActive:true};
+  it.each([true,false])("shows a localized starting price for narrow previews (vi=%s)", vi => {
+    const data = buildPreviews([offer], [option, {...option, size:"M", priceAdjustment:"0"}], []);
+    const item = data.groups.sale![0];
+    const html = renderToStaticMarkup(createElement(PreviewCaption,{item,vi})).replace(/\s/g,"");
+    expect(html).toContain(vi ? "Từ140.000₫" : "From$11.20");
+    expect(html).toContain(vi ? "140.000₫–180.000₫" : "$11.20–$14.40");
+  });
   it("uses available sizes only, and replaces the banner once clearance is sold out", () => {
     const data = buildPreviews([offer,{...offer, id:4, image:"/sold.jpg"}],[
       option, {...option, stock:0, priceAdjustment:"-120000"},

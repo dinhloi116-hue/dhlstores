@@ -111,9 +111,14 @@ function PhotoStrip({photos, eager=false}: {photos: string[]; eager?: boolean}) 
 
 export function PreviewCaption({item, vi}: {item: Preview; vi: boolean}) {
   const lang = vi ? "vi" : "en";
+  const range = item.retailPriceRange;
+  const price = catalogPriceLabel(item, lang);
   return <div className="reel-caption">
     <span>{catalogName(item, lang)}</span>
-    <strong>{catalogPriceLabel(item, lang)}</strong>
+    <strong>{range && range.max > range.min ? <>
+      <span className="reel-range">{price}</span>
+      <span className="reel-from">{(vi ? "Từ " : "From ") + formatLocalizedPrice(range.min, lang)}</span>
+    </> : price}</strong>
     {item.reviews && <small>
       <Star fill="currentColor" size={14} aria-hidden="true"/>
       {item.reviews.rating.toFixed(1)} ({item.reviews.count})
@@ -150,7 +155,7 @@ function Banner({section, vi, data}: {section: Department; vi: boolean; data?: H
           : (vi ? "Áo CLB & đội tuyển" : "Club & national teams")}</p>
         <span className="sale-shop">{vi ? "Xem thanh lý" : "Shop sale"} <ArrowRight size={18}/></span>
       </div>}
-      <div className="shop-photos">
+      <div className="shop-photos" data-previewing={!!slide}>
         <PhotoStrip photos={photos} eager={hero}/>
         {slide && <div className="shop-reel" aria-hidden="true">
           <img alt="" src={slide.src}/>
@@ -160,7 +165,10 @@ function Banner({section, vi, data}: {section: Department; vi: boolean; data?: H
       {!hero && <div className="aisle-label">{label}<ArrowRight size={19} aria-hidden="true"/></div>}
     </Link>
     {!!slides.length && <button type="button" className="reel-toggle" aria-label={action+" · "+label} title={action}
-      onClick={() => setMode(mode === "play" ? "pause" : "play")}>
+      onClick={e => {
+        e.currentTarget.focus({preventScroll:true});
+        setMode(mode === "play" ? "pause" : "play");
+      }}>
       {mode === "play" ? <Pause size={14} fill="currentColor"/> : <Play size={13} fill="currentColor"/>}
       <span>{action}</span>
     </button>}

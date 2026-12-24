@@ -186,7 +186,11 @@
 }
 .reel-toggle span { display: none; }
 .reel-toggle:hover, .reel-toggle:focus-visible { background: var(--ink); }
-.reel-toggle:hover span, .reel-toggle:focus-visible span { display: inline; }
+@media (min-width: 768px) {
+  .reel-toggle:hover span, .reel-toggle:focus-visible span { display: inline; }
+}
+.shop-photos[data-previewing="true"] .shop-montage { visibility: hidden; }
+.reel-from { display: none; }
 .shop-reel {
   z-index: 2; position: absolute; inset: 0; display: flex; align-items: center;
   background: #f3f4f6; color: var(--ink); overflow: hidden;
@@ -202,14 +206,13 @@
 .reel-caption strong { color: #b11028; font-size: 1.03em; font-weight: 800; }
 .reel-caption small { display: flex; align-items: center; gap: 5px; }
 .reel-caption svg { color: #c28000; }
-.sale-hero .shop-reel { left: 4%; background: #8b0b20; color: white; }
+.sale-hero .shop-reel { background: #8b0b20; color: white; }
 .sale-hero .reel-caption { font-size: clamp(17px, 1.8vw, 25px); padding: 18px 5% 0; }
 .sale-hero .reel-caption strong, .sale-hero .reel-caption svg { color: #ffdf84; }
 @media (max-width: 940px) {
   .shop-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .shop-tiles .shop-photos { height: 21vw; }
   .sale-copy h1 { font-size: 6.7vw; }
-  .sale-hero .shop-reel { left: 0; }
 }
 @media (max-width: 767px) {
   .sale-hero > a { height: clamp(174px, 33vw, 224px); grid-template-columns: 44% 56%; }
@@ -235,21 +238,25 @@
   .aisle-title h2 { font-size: clamp(16px, 5vw, 24px); gap: 7px; }
   .aisle-title a { font-size: clamp(10px, 2.9vw, 14px); gap: 3px; }
   .shop-tiles { gap: 10px; }
-  .shop-tiles .shop-photos { height: clamp(119px, 33vw, 180px); }
+  .shop-tiles .shop-photos { height: clamp(134px, 37vw, 182px); }
   .shop-tiles .shop-montage > div:nth-child(3) { display: none; }
   .aisle-label { padding-inline: 9px; min-height: 42px; font-size: clamp(12px, 3.55vw, 16px); }
   .aisle-label svg { width: 16px; }
   .reel-toggle { top: 4px; right: 4px; min-width: 32px; height: 32px; padding: 0 8px; }
   .shop-reel { display: block; background: #eff1f3; }
   .shop-reel > img { width: 100%; }
-  .shop-reel > img:not(:only-child) { height: calc(100% - 38px); }
+  .shop-reel > img:not(:only-child) { height: calc(100% - 52px); }
   .shop-reel .reel-caption, .sale-hero .shop-reel .reel-caption {
-    display: grid; grid-template-columns: 1fr auto; gap: 1px 3px; font-size: 11px; padding: 4px 6px;
+    justify-content: center; height: 52px; gap: 2px; font-size: 11px; padding: 2px 6px;
   }
-  .reel-caption > span { grid-column: 1/-1; display: block; white-space: nowrap; text-overflow: ellipsis; }
-  .reel-caption strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .reel-caption small { font-size: 10px; gap: 2px; }
-  .reel-caption svg { width: 10px; }
+  .reel-caption > span { -webkit-line-clamp: 2; overflow-wrap: anywhere; }
+  .reel-range { display: none; }
+  .reel-from { display: inline; }
+  .reel-caption small {
+    position: absolute; top: 4px; left: 4px; padding: 2px 5px; color: white;
+    background: #091932db; border-radius: 3px; font-size: 10px; gap: 2px;
+  }
+  .reel-caption svg { width: 10px; color: #ffdf84; }
 }
 @media (max-width: 359px) {
   .sale-stock::before { display: none; }
