@@ -17,22 +17,29 @@ export function SizeTable({chart, size, vi=true}:{chart:SizeChart;size?:string;v
   const heading=chart.id==="player" ? (vi ? "Cầu thủ · Dáng ôm" : "Player · Slim fit") :
     chart.id==="fan" ? (vi ? "Phiên bản người hâm mộ" : "Fan version") : chart.label;
   const fan=chart.id==="fan";
+  // The Fan chart has sizes across the top. Player and HD have one size per row.
+  const headings=fan ? ["Size",...chart.rows.map(row=>row[0])] : chart.columns;
+  const body=fan ? chart.columns.slice(1).map((label,i)=>[columnName(label,vi),...chart.rows.map(row=>row[i+1])]) : chart.rows;
+  const currentCol=fan && current ? chart.rows.indexOf(current)+1 : -1;
   return <div data-size-chart={chart.id} className="min-w-0 space-y-2">
     <div className="flex flex-wrap items-center justify-between gap-1 text-sm font-bold text-slate-900">
       <span>{heading}</span>
       {current && <span className="font-semibold text-orange-800">Size {current[0]}</span>}
     </div>
     <div className="max-w-full overflow-x-auto rounded border border-slate-200" tabIndex={0} role="region" aria-label={(vi?"Số đo ":"Measurements ")+chart.label}>
-      <table className="w-full border-collapse text-center text-[11px] tabular-nums sm:text-[13px]">
+      <table className="w-full border-collapse text-center text-[11px] leading-snug tabular-nums max-[360px]:text-[10px] sm:text-[13px]">
         <thead className={fan?"bg-zinc-900 text-amber-200":"bg-[#102747] text-white"}>
-          <tr>{chart.columns.map((name,i)=><th key={i} scope="col" className={i===0?"sticky left-0 bg-[#102747] px-2 py-3":"px-1.5 py-3"}>
-            <div className={i===0 ? "min-w-8" : "min-w-[2.9rem]"}>{columnName(name,vi)}</div>
+          <tr>{headings.map((name,i)=><th key={i} scope="col" aria-current={currentCol===i?"true":undefined}
+            className={i===0 ? (fan?"sticky left-0 bg-amber-200 px-1 py-3 text-zinc-950":"sticky left-0 bg-[#102747] px-1 py-3") :
+              currentCol===i?"bg-orange-600 px-0.5 py-3 text-white":"px-0.5 py-3"}>
+            {fan ? name : columnName(name,vi)}
           </th>)}</tr>
         </thead>
-        <tbody>{chart.rows.map((row,i)=><tr key={i} aria-current={row===current ? "true":undefined}
+        <tbody>{body.map((row,i)=><tr key={i} aria-current={row===current ? "true":undefined}
           className={row===current ? "border-y border-orange-300 bg-orange-100 font-bold text-orange-950" : "border-t border-slate-200 bg-white text-slate-800 even:bg-slate-50"}>
-          <th scope="row" className="sticky left-0 bg-inherit px-2 py-3">{row[0]}</th>
-          {row.slice(1).map((v,j)=><td key={j} className="whitespace-nowrap px-1.5 py-3">{v}</td>)}
+          <th scope="row" className={fan?"sticky left-0 w-[19%] bg-amber-50 px-0.5 py-2 text-zinc-950":"sticky left-0 bg-inherit px-1 py-3"}>{row[0]}</th>
+          {row.slice(1).map((v,j)=><td key={j}
+            className={currentCol===j+1?"bg-orange-100 px-0.5 py-3 font-bold text-orange-950":"px-0.5 py-3"}>{v}</td>)}
         </tr>)}</tbody>
       </table>
     </div>
@@ -58,6 +65,6 @@ export function SizeGuide({chart,size,vi}:{chart:SizeChart;size?:string;vi:boole
           chart.rows.length ? chart.rows[0][0]+" – "+chart.rows[chart.rows.length-1][0] : (vi?"Chờ số đo":"Pending")}
       </span>
     </summary>
-    <SizeTable chart={chart} size={size} vi={vi}/>
+    <div className="-mx-2 sm:mx-0"><SizeTable chart={chart} size={size} vi={vi}/></div>
   </details>;
 }

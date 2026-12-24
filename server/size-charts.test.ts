@@ -54,6 +54,14 @@ describe("football size guides",()=>{
     expect(renderToStaticMarkup(createElement(SizeTable,{chart:fan,size:"XS"}))).not.toContain("aria-current=");
     expect(state.sizeOptions).toEqual(["2XL"]);
   });
+  it("puts all Fan sizes across the top and highlights the selected column",()=>{
+    const markup=renderToStaticMarkup(createElement(SizeTable,{chart:fan,size:"3XL"}));
+    const first=markup.split("</thead>")[0];
+    expect(first).toContain('aria-current="true"');
+    expect(first).toContain(">XXXL</th>");
+    expect(markup).toContain(">Chiều cao (cm)</th>");
+    expect(markup).toContain(">195–200</td>");
+  });
   it("creates the full design × print × size matrix and keeps it on chart changes",async()=>{
     const result=await admin.createProduct({...item,sizeChartId:"hd",
       kitPlan:{models:["Đỏ","Xanh"],sizes:["M","L"],printPrice:160000,stock:3}});
