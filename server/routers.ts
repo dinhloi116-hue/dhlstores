@@ -1,5 +1,5 @@
 import { loadPublicMerchant, registrationSchema } from "./store-policies";
-import { digitalTotal } from "../shared/store-promotions";
+import { methodFor, paypalUsd, maxPayPalCents } from "../shared/digital-payment";
 import { COOKIE_NAME } from "@shared/const";
 import { getSessionCookieOptions } from "./_core/cookies";
 import { systemRouter } from "./_core/systemRouter";
@@ -642,55 +642,93 @@ export const appRouter = router({
         return { ...order, qrUrl, paymentFlow: order.hasPhysicalItems ? "manual_techcombank" as const : "sepay_vietinbank" as const };
       }),
 
-    paypalAvailability: publicProcedure.query(() => ({ enabled: isPayPalConfigured(), mode: paypalMode })),
+    paypalAvailability: publicProcedure.query(() => ({
+      enabled: isPayPalConfigured(), mode: isPayPalConfigured() ? paypalMode : "invoice",
+    } as const)),
 
-    paypalCreateOrder: publicProcedure
-      .input(z.object({ acceptedTerms: z.literal(true),
-        item: z.object({ productId: z.number().int().positive(), quantity: z.number().int().positive().max(99), variantId: z.number().int().positive().optional(), attributes: z.string().max(255).optional() }),
-        email: z.string().trim().email().optional(), amountUsd: z.number().positive().max(10_000), returnUrl: z.string().url(), cancelUrl: z.string().url(),
-      }))
-      .mutation(async ({ ctx, input }) => {
-        if (!isPayPalConfigured()) throw new TRPCError({ code: "PRECONDITION_FAILED", message: "PayPal chưa được cấu hình." });
-        const user = await resolveStoreUser(ctx);
-        const product = await db.getProductById(input.item.productId);
-        if (!product || product.type !== "digital") throw new TRPCError({ code: "BAD_REQUEST", message: "PayPal hiện chỉ áp dụng cho file số." });
-        const expectedAmount = digitalTotal(Number(product.priceUsd || 0) * input.item.quantity, input.item.quantity);
-        if (!expectedAmount || expectedAmount > 10_000 || expectedAmount !== Number(input.amountUsd.toFixed(2))) throw new TRPCError({ code: "BAD_REQUEST", message: "Giá PayPal không khớp với giá USD của sản phẩm." });
-        const order = await db.createOrder(user.id, { totalAmount: 0, paypalAmountUsd: expectedAmount, paypalMode, customerEmail: input.email || user.email || undefined, items: [{ ...input.item, price: 0 }], clearCart: false });
-        try {
-          const returnUrl = new URL(input.returnUrl);
-          returnUrl.searchParams.set("paypal_local_order_id", String(order.orderId));
-          const cancelUrl = new URL(input.cancelUrl);
-          cancelUrl.searchParams.set("paypal_cancelled","1");
-          cancelUrl.searchParams.set("paypal_local_order_id", String(order.orderId));
-          const paypal = await createPayPalOrder({ amountUsd: expectedAmount, referenceId: order.orderCode, returnUrl: returnUrl.toString(), cancelUrl: cancelUrl.toString(), description: product.name });
-          return { ...order, ...paypal, paymentFlow: "paypal" as const };
-        } catch (error) {
-          await db.cancelPendingOrderForUser(user.id, order.orderId);
-          const message = error instanceof Error && error.message === "PAYPAL_NOT_CONFIGURED" ? "PayPal chưa được cấu hình." : "Không thể tạo phiên thanh toán PayPal. Vui lòng thử lại.";
-          throw new TRPCError({ code: "BAD_REQUEST", message });
-        }
-      }),
+    paypalCreateOrder: publicProcedure.input(z.object({
+      acceptedTerms: z.literal(true),
+      source: z.discriminatedUnion("kind", [
+        z.object({kind:z.literal("single"),productId:z.number().int().positive(),quantity:z.number().int().min(1).max(99)}),
+        z.object({kind:z.literal("cart"),lines:z.array(z.object({
+          id:z.number().int().positive(),productId:z.number().int().positive(),quantity:z.number().int().min(1).max(99),
+        })).min(1).max(250)}),
+      ]),
+      channel:z.enum(["invoice","live","sandbox"]),
+      reviewedCents:z.number().int().min(1).max(maxPayPalCents),
+      email:z.string().trim().email().max(254).optional(),discountCode:z.string().trim().max(64).optional(),
+    })).mutation(async ({ctx,input})=>{
+      const user=await resolveStoreUser(ctx);
+      const mode=isPayPalConfigured()?paypalMode:"invoice";
+      if(input.channel!==mode) throw new TRPCError({code:"CONFLICT",message:"Hãy tải lại để kiểm tra phương thức thanh toán."});
+      const {source}=input;
+      let items:Array<{productId:number;quantity:number;price:number;attributes?:string}>;
+      if (source.kind==="cart") {
+        const cart=await db.getCartItems(user.id);
+        const snapshot=new Map(source.lines.map(line=>[line.id,line]));
+        if (snapshot.size!==source.lines.length || cart.length!==snapshot.size ||
+          cart.some(row=>row.product?.type!=="digital" || snapshot.get(row.id)?.productId!==row.productId ||
+            snapshot.get(row.id)?.quantity!==row.quantity))
+          throw new TRPCError({code:"CONFLICT",message:"Giỏ hàng đã đổi hoặc có hàng vật lý. Hãy kiểm tra lại."});
+        items=cart.map(row=>({productId:row.productId,quantity:row.quantity,price:0,attributes:row.attributes || undefined}));
+      } else items=[{productId:source.productId,quantity:source.quantity,price:0}];
+      const order=await db.createOrder(user.id,{totalAmount:0,items,clearCart:false,
+        paypal:{mode,reviewedCents:input.reviewedCents,fromCart:source.kind==="cart"},
+        discountCode:source.kind==="cart"?input.discountCode:undefined,customerEmail:input.email || user.email || undefined});
+      const path="/international?order="+order.orderId;
+      if(mode==="invoice") return {orderId:order.orderId,next:path};
+      try {
+        const origin=ctx.req.get("origin");
+        const base=origin==="https://www.dhlstores.com" ? origin : "https://dhlstores.com";
+        const paypal=await createPayPalOrder({
+          amountUsd:input.reviewedCents/100, referenceId:order.orderCode,
+          returnUrl:base+path,cancelUrl:base+path+"&cancel=1",
+          description:"DHL Stores · Digital files · "+order.orderCode,
+        });
+        await db.bindPayPalOrder(order.orderId,mode,paypal.paypalOrderId);
+        return {orderId:order.orderId,next:paypal.approvalUrl};
+      } catch {
+        await db.cancelPendingOrderForUser(user.id,order.orderId);
+        throw new TRPCError({code:"BAD_GATEWAY",message:"PayPal chưa sẵn sàng. Vui lòng thử lại sau."});
+      }
+    }),
 
     paypalCaptureOrder: publicProcedure
-      .input(z.object({ orderId: z.number().int().positive(), paypalOrderId: z.string().min(8).max(80) }))
-      .mutation(async ({ ctx, input }) => {
-        if (!isPayPalConfigured()) throw new TRPCError({ code: "PRECONDITION_FAILED", message: "PayPal chưa được cấu hình." });
-        const user = await resolveStoreUser(ctx);
-        const order = await db.getOrderPaymentForUser(user.id, input.orderId);
-        if (!order) throw new TRPCError({ code: "NOT_FOUND", message: "Không tìm thấy đơn PayPal." });
+      .input(z.object({orderId:z.number().int().positive(),paypalOrderId:z.string().regex(/^[a-zA-Z0-9-]{8,80}$/)}))
+      .mutation(async ({ctx,input})=>{
+        if (!isPayPalConfigured()) throw new TRPCError({code:"PRECONDITION_FAILED",message:"PayPal chưa kết nối."});
+        const user=await resolveStoreUser(ctx);
+        const order=await db.getOrderPaymentForUser(user.id,input.orderId);
+        if (!order || order.hasPhysicalItems) throw new TRPCError({code:"NOT_FOUND"});
+        const legacy=order.paymentMethod==="paypal_"+paypalMode;
+        if (!legacy && ![methodFor(paypalMode,true),methodFor(paypalMode,false)].includes(order.paymentMethod))
+          throw new TRPCError({code:"BAD_REQUEST"});
+        if (order.paymentStatus==="paid") return {success:true as const,orderId:order.id,paymentStatus:"paid" as const};
+        if (order.status!=="pending" || (!legacy && order.paymentReference!==input.paypalOrderId))
+          throw new TRPCError({code:"CONFLICT",message:"Đơn PayPal không khớp."});
         try {
-          if (order.paymentMethod !== `paypal_${paypalMode}` || order.hasPhysicalItems) throw new Error("PAYPAL_ORDER_MISMATCH");
-          if (order.paymentStatus === "paid") return { success: true as const, orderId: order.id, paymentStatus: "paid" as const };
-          if (order.status !== "pending" || order.paymentStatus !== "pending") throw new Error("PAYPAL_ORDER_NOT_PENDING");
-          const capture = await capturePayPalOrder(input.paypalOrderId, order.orderCode, Number(order.totalAmount) / 2);
-          return await db.confirmPayPalPayment({ orderId: input.orderId, paypalOrderId: capture.paypalOrderId, captureId: capture.captureId, amountUsd: capture.amountUsd, mode: paypalMode });
-        } catch (error) {
-          const message = error instanceof Error ? error.message : "PAYPAL_CAPTURE_FAILED";
-          const messages: Record<string, string> = { PAYPAL_PAYMENT_PENDING: "PayPal vẫn đang xử lý; link tải chưa được mở.", PAYPAL_CAPTURE_NOT_COMPLETED: "PayPal chưa xác nhận thanh toán hoàn tất.", PAYPAL_AMOUNT_MISMATCH: "Số tiền PayPal không khớp với đơn hàng." };
-          throw new TRPCError({ code: "BAD_REQUEST", message: messages[message] || "Không thể xác nhận thanh toán PayPal." });
+          const capture=await capturePayPalOrder(input.paypalOrderId,order.orderCode,paypalUsd(order.paymentMethod,order.totalAmount));
+          return await db.confirmPayPalPayment({...capture,orderId:order.id,mode:paypalMode});
+        } catch {
+          throw new TRPCError({code:"BAD_REQUEST",message:"Đang chờ PayPal xác nhận. Vui lòng kiểm tra lại giao dịch trước khi trả tiền lần nữa."});
         }
       }),
+
+    paypalInvoiceLink: ownerProcedure.input(z.object({
+      orderId:z.number().int().positive(),link:z.string().trim().max(1200),
+    })).mutation(({input})=>db.bindPayPalOrder(input.orderId,"invoice",input.link)),
+
+    paypalInvoicePaid: ownerProcedure.input(z.object({
+      orderId:z.number().int().positive(),transactionId:z.string().trim().toUpperCase().regex(/^[A-Z0-9-]{8,64}$/),
+      cents:z.number().int().min(1).max(maxPayPalCents),verified:z.literal(true),
+    })).mutation(async ({ctx,input})=>{
+      try {
+        return await db.confirmPayPalPayment({orderId:input.orderId,paypalOrderId:"invoice",
+          mode:"invoice",confirmedBy:ctx.user!.id,captureId:input.transactionId,amountUsd:input.cents/100});
+      } catch {
+        throw new TRPCError({code:"CONFLICT",message:"Kiểm tra số USD, mã giao dịch đã dùng và trạng thái hóa đơn."});
+      }
+    }),
 
     createAdminOrder: adminProcedure
       .input(z.object({

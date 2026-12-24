@@ -159,7 +159,7 @@ const content: Record<(typeof policies)[number][0], Section[]> = {
     ],
     [
       "PayPal và số dư",
-      "PayPal chỉ xuất hiện cho file số đủ điều kiện. Kiểm tra tổng USD và xác nhận trên PayPal. Quay về cửa hàng để kiểm tra trạng thái.",
+      "PayPal chỉ áp dụng cho đơn gồm toàn bộ sản phẩm số. Kiểm tra tổng USD trước khi thanh toán. Nếu chọn yêu cầu hóa đơn, hãy mở hóa đơn do shop cung cấp trên trang đơn, kiểm tra người nhận và số USD rồi trả tại PayPal. Shop đối soát giao dịch hóa đơn trước khi mở tải. Với thanh toán trực tiếp, quay về cửa hàng để hệ thống xác nhận qua PayPal.",
       "Khi chức năng số dư khả dụng, bạn có thể nạp từ 1.000 đến 20.000.000 đồng mỗi lượt bằng QR. Kiểm tra số tiền, chuyển đúng nội dung và theo dõi lịch sử trong tài khoản. Số dư được ghi nhận theo tiền thực nạp đã khớp, không phải điểm khuyến mại. Yêu cầu rút được đối chiếu theo thông tin nhận tiền đã cung cấp.",
     ],
     [

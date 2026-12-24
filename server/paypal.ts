@@ -22,6 +22,7 @@ async function getAccessToken() {
   const basic = Buffer.from(`${clientId}:${clientSecret}`).toString("base64");
   const response = await fetch(`${PAYPAL_API}/v1/oauth2/token`, {
     method: "POST",
+    signal: AbortSignal.timeout(15000),
     headers: { Authorization: `Basic ${basic}`, "Content-Type": "application/x-www-form-urlencoded" },
     body: "grant_type=client_credentials",
   });
@@ -34,12 +35,13 @@ async function getAccessToken() {
 async function paypalRequest<T>(path: string, init: RequestInit = {}) {
   const token = await getAccessToken();
   const response = await fetch(`${PAYPAL_API}${path}`, {
+    signal: AbortSignal.timeout(20000),
     ...init,
     headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json", ...(init.headers || {}) },
   });
   const body = await response.json().catch(() => ({}));
   if (!response.ok) {
-    console.error(`[PayPal] ${path} failed`, response.status, body);
+    console.error(`[PayPal] ${path} failed`, response.status);
     throw new Error("PAYPAL_REQUEST_FAILED");
   }
   return body as T;
@@ -62,6 +64,11 @@ export async function createPayPalOrder(input: { amountUsd: number; referenceId:
   });
   const approvalUrl = order.links?.find(link => link.rel === "payer-action" || link.rel === "approve")?.href;
   if (!order.id || !approvalUrl) throw new Error("PAYPAL_INVALID_RESPONSE");
+  const target = new URL(approvalUrl);
+  if (target.protocol !== "https:" || target.username || target.password || target.port ||
+      !["www.paypal.com","paypal.com","www.sandbox.paypal.com","sandbox.paypal.com"].includes(target.hostname) ||
+      (target.hostname.includes("sandbox") !== (paypalMode === "sandbox")))
+    throw new Error("PAYPAL_INVALID_RESPONSE");
   return { paypalOrderId: order.id, approvalUrl, status: order.status };
 }
 
@@ -73,12 +80,14 @@ export async function capturePayPalOrder(paypalOrderId: string, referenceId: str
   if (order.id !== paypalOrderId || order.purchase_units?.length !== 1 || unit?.reference_id !== referenceId) throw new Error("PAYPAL_ORDER_MISMATCH");
   if (unit.amount?.currency_code !== "USD" || Number(unit.amount.value) !== expectedUsd) throw new Error("PAYPAL_AMOUNT_MISMATCH");
 
+  if (order.status !== "APPROVED" && order.status !== "COMPLETED") throw new Error("PAYPAL_PAYMENT_PENDING");
   const capture = order.status === "COMPLETED" ? order : await paypalRequest<PayPalCaptureOrder>(`${orderPath}/capture`, {
     method: "POST",
     headers: { "PayPal-Request-Id": `dhl-capture-${paypalOrderId}` },
     body: "{}",
   });
-  const captured = capture.purchase_units?.flatMap(unit => unit.payments?.captures || []).find(item => item.status === "COMPLETED");
+  const payments = capture.purchase_units?.flatMap(unit => unit.payments?.captures || []) || [];
+  const captured = payments.length === 1 && payments[0].status === "COMPLETED" ? payments[0] : undefined;
   if (capture.status !== "COMPLETED" || !captured?.id) throw new Error(capture.status === "PENDING" ? "PAYPAL_PAYMENT_PENDING" : "PAYPAL_CAPTURE_NOT_COMPLETED");
   if (capture.id !== paypalOrderId || captured.amount?.currency_code !== "USD" || Number(captured.amount.value) !== expectedUsd) throw new Error("PAYPAL_AMOUNT_MISMATCH");
   return { paypalOrderId: capture.id, captureId: captured.id, amountUsd: expectedUsd };

@@ -1,3 +1,4 @@
+import { paypalPrice } from "@shared/digital-payment";
 import { useEffect, useId, useState } from "react";
 import {
   policies,
@@ -219,9 +220,8 @@ type StoredOrder = {
 };
 
 export function storedTotal(order: StoredOrder) {
-  // Existing PayPal settlement format, identical to paypalCaptureOrder on the server.
   return order.paymentMethod?.startsWith("paypal_")
-    ? "$" + (Number(order.totalAmount) / 2).toFixed(2) + " USD"
+    ? paypalPrice(order.paymentMethod,order.totalAmount)
     : Number(order.totalAmount).toLocaleString("vi-VN") + " ₫";
 }
 

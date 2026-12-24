@@ -14,6 +14,7 @@ const Products = lazy(() => import("@/pages/Products"));
 const Clearance = lazy(() => import("@/pages/Clearance"));
 const ProductDetail = lazy(() => import("@/pages/ProductDetail"));
 const CompareProducts = lazy(() => import("@/pages/CompareProducts"));
+const International = lazy(() => import("@/pages/International"));
 const Checkout = lazy(() => import("@/pages/Checkout"));
 const Account = lazy(() => import("@/pages/Account"));
 const SavedForLater = lazy(() => import("@/pages/SavedForLater"));
@@ -44,6 +45,7 @@ function Router() {
       <Route path={"/product/:slug"} component={ProductDetail} />
       <Route path={"/compare"} component={CompareProducts} />
       <Route path={"/cart"} component={Checkout} />
+      <Route path={"/international"} component={International} />
       <Route path={"/checkout"} component={Checkout} />
       <Route path={"/tools"} component={ToolsLibrary} />
       <Route path={"/tools/pet-tram"} component={PetTramTool} />

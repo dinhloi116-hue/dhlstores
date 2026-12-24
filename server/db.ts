@@ -1,3 +1,4 @@
+import { centVnd, invoiceUrl, maxPayPalCents, methodFor, paypalUsd, type PaymentChannel } from "../shared/digital-payment";
 import { buildPreviews } from "./home-previews";
 import { chartLibrary, checkChart, isApparel, legacyChart, titleWithChart, type SizeChart } from "../shared/size-charts";
 import { catalogPriceRange, CATALOG_SKU_SETTING, assertAvailableProductSku, defaultProductSku, hasVariantSkuConflict, normalizeCatalogGallery, readCatalogSkuRegistry, reconcileCatalogSkus, resolveProductSku, type CatalogSkuRegistry } from "../shared/catalog-sku";
@@ -2801,8 +2802,7 @@ export async function clearCart(userId: number) {
 export async function createOrder(userId: number, data: {
   reviewedTotal?: number;
   totalAmount: number;
-  paypalAmountUsd?: number;
-  paypalMode?: "live" | "sandbox";
+  paypal?: { mode: PaymentChannel; reviewedCents:number; fromCart:boolean };
   internationalPricing?: boolean;
   items: Array<{ productId: number; quantity: number; price: number; variantId?: number; attributes?: string; fulfillmentMode?: 'in_stock' | 'preorder' }>;
   discountCode?: string;
@@ -2828,7 +2828,9 @@ export async function createOrder(userId: number, data: {
     assertMinimumOrderQuantity(product, quantityByProduct.get(product.id) ?? item.quantity);
     const wholesaleTier = product.type === "physical" ? selectWholesaleTier(await getProductWholesaleTiers(product.id), quantityByProduct.get(product.id) ?? item.quantity) : undefined;
     const baseImmediatePrice = Number(wholesaleTier?.unitPrice ?? product.price) + Number(variant?.priceAdjustment ?? 0);
-    const immediatePrice = orderUnitVnd(product, baseImmediatePrice, data.internationalPricing);
+    if (data.paypal && (product.type !== "digital" || product.categorySlug === "si" || !(baseImmediatePrice > 0)))
+      throw new Error("PayPal chỉ dành cho sản phẩm số.");
+    const immediatePrice = orderUnitVnd(product, baseImmediatePrice, data.paypal ? true : data.internationalPricing);
     const finalPrice = immediatePrice;
     return {
       productId: product.id,
@@ -2871,14 +2873,20 @@ export async function createOrder(userId: number, data: {
   }))).amount;
   const discount = await validateDiscountCode(data.discountCode || "", Math.max(0, productSubtotal - automaticDiscountAmount));
   const totalDiscountAmount = automaticDiscountAmount + discount.amount;
-  const verifiedTotal = data.paypalAmountUsd !== undefined
-    ? Number(data.paypalAmountUsd) * 2
-    : Math.max(0, productSubtotal - totalDiscountAmount) + shipping.fee;
+  let verifiedTotal = Math.max(0, productSubtotal - totalDiscountAmount) + shipping.fee;
+  if (data.paypal) {
+    const cents = Math.round(verifiedTotal / centVnd);
+    if (!hasDigitalItems || hasPhysicalItems || !Number.isSafeInteger(cents) || cents < 1 ||
+        cents > maxPayPalCents || cents !== data.paypal.reviewedCents)
+      throw new Error("Tổng USD đã thay đổi hoặc không hợp lệ. Vui lòng kiểm tra lại đơn.");
+    verifiedTotal = cents * centVnd;
+  }
   // Reject a price/discount change before inserting an order or modifying the cart.
   if (data.reviewedTotal !== undefined && data.reviewedTotal.toFixed(2) !== verifiedTotal.toFixed(2)) {
     throw new Error("Tổng tiền đã thay đổi. Vui lòng tải lại và kiểm tra đơn trước khi xác nhận.");
   }
   const connection = await getDb();
+  if (data.paypal && !connection && process.env.NODE_ENV==="production") throw new Error("PAYPAL_STORAGE_UNAVAILABLE");
   if (connection) {
     return connection.transaction(async transaction => {
       for (const claim of Array.from(inventoryClaims.values())) {
@@ -2893,7 +2901,7 @@ export async function createOrder(userId: number, data: {
         await transaction.insert(inventoryMovements).values({ productId: claim.productId, variantId: claim.variantId, quantityBefore: quantityAfter + claim.quantity, quantityAfter, reason: inventoryReason, performedByUserId: inventoryPerformedByUserId });
       }
       const inserted = await transaction.insert(ordersTable).values({
-        userId, orderCode, totalAmount: verifiedTotal.toFixed(2), status: "pending", paymentStatus: "pending", paymentMethod: data.paypalMode ? `paypal_${data.paypalMode}` : hasPhysicalItems ? "techcombank_manual" : "sepay_vietqr",
+        userId, orderCode, totalAmount: verifiedTotal.toFixed(2), status: "pending", paymentStatus: "pending", paymentMethod: data.paypal ? methodFor(data.paypal.mode,data.paypal.fromCart) : hasPhysicalItems ? "techcombank_manual" : "sepay_vietqr",
         discountCode: discount.code, discountAmount: totalDiscountAmount.toFixed(2),
         customerEmail: data.customerEmail?.trim().toLowerCase() || null,
         shippingName: data.shipping?.name ?? null, shippingPhone: data.shipping?.phone ?? null, shippingAddress: data.shipping?.address ?? null, shippingNote: data.shipping?.note ?? null,
@@ -2901,7 +2909,7 @@ export async function createOrder(userId: number, data: {
       });
       const orderId = Number(inserted[0].insertId);
       await transaction.insert(orderItemsTable).values(verifiedItems.map(item => ({ orderId, productId: item.productId, variantId: item.variantId, variantLabel: item.variantLabel, quantity: item.quantity, price: item.price.toFixed(2), costPrice: item.costPrice.toFixed(2), fulfillmentMode: item.fulfillmentMode, attributes: item.attributes ?? null, weightGrams: item.weightGrams })));
-      if (data.clearCart !== false) await transaction.delete(cartItems).where(eq(cartItems.userId, userId));
+      if (!data.paypal && data.clearCart !== false) await transaction.delete(cartItems).where(eq(cartItems.userId, userId));
       return { success: true, orderId, orderCode, totalAmount: verifiedTotal, shippingFee: shipping.fee, shippingWeightGrams, hasPhysicalItems, hasPreorderItems, preorderDiscountAmount, preorderEstimatedDays: hasPreorderItems ? "7–10 ngày" : null };
     });
   }
@@ -2922,13 +2930,13 @@ export async function createOrder(userId: number, data: {
   }
   const orderId = nextOrderId++;
   memoryOrders.unshift({
-    id: orderId, userId, orderCode, totalAmount: verifiedTotal.toString(), status: "pending", paymentStatus: "pending", paymentMethod: data.paypalMode ? `paypal_${data.paypalMode}` : hasPhysicalItems ? "techcombank_manual" : "sepay_vietqr", discountCode: discount.code, discountAmount: totalDiscountAmount.toFixed(2),
+    id: orderId, userId, orderCode, totalAmount: verifiedTotal.toString(), status: "pending", paymentStatus: "pending", paymentMethod: data.paypal ? methodFor(data.paypal.mode,data.paypal.fromCart) : hasPhysicalItems ? "techcombank_manual" : "sepay_vietqr", discountCode: discount.code, discountAmount: totalDiscountAmount.toFixed(2),
     customerEmail: data.customerEmail?.trim().toLowerCase() || null, confirmationEmailClaimedAt: null, confirmationEmailSentAt: null,
     shippingName: data.shipping?.name ?? null, shippingPhone: data.shipping?.phone ?? null, shippingAddress: data.shipping?.address ?? null, shippingNote: data.shipping?.note ?? null,
     shippingMethod: hasPhysicalItems ? shipping.code : null, shippingFee: shipping.fee.toFixed(2), shippingWeightGrams, hasPhysicalItems, hasPreorderItems, preorderDiscountAmount: preorderDiscountAmount.toFixed(2), preorderEstimatedDays: hasPreorderItems ? "7–10 ngày" : null, trackingStage: "ordered", trackingUrl: null, isDeleted: false, createdAt: new Date(),
   });
   for (const item of verifiedItems) memoryOrderItems.push({ id: nextOrderItemId++, orderId, productId: item.productId, variantId: item.variantId, variantLabel: item.variantLabel, quantity: item.quantity, price: item.price.toString(), costPrice: item.costPrice.toString(), fulfillmentMode: item.fulfillmentMode, attributes: item.attributes, weightGrams: item.weightGrams });
-  if (data.clearCart !== false) await clearCart(userId);
+  if (!data.paypal && data.clearCart !== false) await clearCart(userId);
   return { success: true, orderId, orderCode, totalAmount: verifiedTotal, shippingFee: shipping.fee, shippingWeightGrams, hasPhysicalItems, hasPreorderItems, preorderDiscountAmount, preorderEstimatedDays: hasPreorderItems ? "7–10 ngày" : null };
 }
 
@@ -3247,6 +3255,7 @@ export async function cancelPendingOrderForUser(userId: number, orderId: number)
     const updated = await connection.update(ordersTable).set({ status: "cancelled" }).where(and(
       eq(ordersTable.id, orderId),
       eq(ordersTable.userId, userId),
+      sql`(${ordersTable.paymentMethod} NOT LIKE 'paypal%' OR ${ordersTable.paymentReference} IS NULL)`,
       eq(ordersTable.status, "pending"),
       eq(ordersTable.paymentStatus, "pending"),
     ));
@@ -3254,6 +3263,7 @@ export async function cancelPendingOrderForUser(userId: number, orderId: number)
     return { success: true, cancelled };
   }
   const order = memoryOrders.find(item => item.id === orderId && item.userId === userId && item.status === "pending" && item.paymentStatus === "pending");
+  if (order && order.paymentMethod.startsWith("paypal") && order.paymentReference) return {success:true,cancelled:false};
   if (order) {
     order.status = "cancelled";
   }
@@ -3362,7 +3372,7 @@ export async function confirmSePayPayment(input: {
 
     const pendingOrders = await connection.select().from(ordersTable).where(and(eq(ordersTable.paymentStatus, "pending"), eq(ordersTable.status, "pending"), eq(ordersTable.isDeleted, false)));
     const matchedOrder = pendingOrders.find(order =>
-      !order.hasPhysicalItems &&
+      !order.hasPhysicalItems && order.paymentMethod === "sepay_vietqr" &&
       normalizedContent.includes(order.orderCode.toUpperCase()) && Number(order.totalAmount) === Math.round(input.transferAmount),
     );
     if (!matchedOrder) return { success: false, reason: "No matching pending order" };
@@ -3400,7 +3410,7 @@ export async function confirmSePayPayment(input: {
   }
   const matchedOrder = memoryOrders.find(order =>
     !order.isDeleted &&
-    !order.hasPhysicalItems &&
+    !order.hasPhysicalItems && order.paymentMethod === "sepay_vietqr" &&
     order.paymentStatus === "pending" &&
     order.status === "pending" &&
     normalizedContent.includes(order.orderCode.toUpperCase()) &&
@@ -3421,54 +3431,87 @@ export async function confirmSePayPayment(input: {
   return { success: true };
 }
 
-/** Xác nhận capture PayPal đã COMPLETED; chỉ backend được phép mở quyền tải. */
+// Only a pending digital order can be bound to an approval or invoice. Never replace a live link.
+export async function bindPayPalOrder(orderId: number, channel: PaymentChannel, value: string) {
+  const reference = channel === "invoice" ? invoiceUrl(value) : /^[A-Z0-9-]{8,80}$/i.test(value) ? value : null;
+  if (!reference) throw new Error("Liên kết hóa đơn hoặc mã đơn PayPal không hợp lệ.");
+  const methods = [methodFor(channel,true), methodFor(channel,false)];
+  const connection = await getDb();
+  if (!connection && process.env.NODE_ENV==="production") throw new Error("PAYPAL_STORAGE_UNAVAILABLE");
+  if (connection) {
+    const updated = await connection.update(ordersTable).set({paymentReference:reference}).where(and(
+      eq(ordersTable.id,orderId),eq(ordersTable.hasPhysicalItems,false),eq(ordersTable.isDeleted,false),
+      eq(ordersTable.status,"pending"),eq(ordersTable.paymentStatus,"pending"),
+      inArray(ordersTable.paymentMethod,methods),sql`${ordersTable.paymentReference} IS NULL`));
+    if (updated[0].affectedRows === 1) return {success:true};
+  } else {
+    const order = memoryOrders.find(o=>o.id===orderId && !o.hasPhysicalItems && !o.isDeleted &&
+      o.status==="pending" && o.paymentStatus==="pending" && !o.paymentReference && methods.includes(o.paymentMethod));
+    if (order) { order.paymentReference=reference; return {success:true}; }
+  }
+  throw new Error("Đơn đã được xử lý hoặc đã có hóa đơn.");
+}
+
 export async function confirmPayPalPayment(input: {
-  orderId: number;
-  paypalOrderId: string;
-  captureId: string;
-  amountUsd: number;
-  mode: "live" | "sandbox";
+  orderId:number; paypalOrderId:string; captureId:string; amountUsd:number;
+  mode:PaymentChannel; confirmedBy?:number;
 }) {
   const connection = await getDb();
+  if (!connection && process.env.NODE_ENV==="production") throw new Error("PAYPAL_STORAGE_UNAVAILABLE");
+  function check(order: Pick<OrderType,"hasPhysicalItems"|"paymentMethod"|"paymentReference"|"paymentStatus"|"status"|"totalAmount"> | undefined) {
+    if (!order || order.hasPhysicalItems) throw new Error("PAYPAL_ORDER_NOT_PENDING");
+    const method = order.paymentMethod;
+    const legacy = input.mode !== "invoice" && method==="paypal_"+input.mode;
+    if (!legacy && method!==methodFor(input.mode,true) && method!==methodFor(input.mode,false))
+      throw new Error("PAYPAL_ORDER_MISMATCH");
+    if (paypalUsd(method,order.totalAmount) !== input.amountUsd || !(input.amountUsd>0))
+      throw new Error("PAYPAL_AMOUNT_MISMATCH");
+    if (order.paymentStatus==="paid" && order.paymentReference===input.captureId) return false;
+    if (order.status!=="pending" || order.paymentStatus!=="pending") throw new Error("PAYPAL_ORDER_NOT_PENDING");
+    if (input.mode==="invoice") {
+      if (!input.confirmedBy || !invoiceUrl(order.paymentReference)) throw new Error("PAYPAL_INVOICE_REQUIRED");
+    } else if (!legacy && order.paymentReference !== input.paypalOrderId) throw new Error("PAYPAL_ORDER_MISMATCH");
+    return true;
+  }
   if (connection) {
-    await connection.transaction(async transaction => {
-      const [order] = await transaction.select().from(ordersTable)
-        .where(and(eq(ordersTable.id, input.orderId), eq(ordersTable.isDeleted, false))).for("update");
-      if (!order || order.hasPhysicalItems || order.paymentMethod !== `paypal_${input.mode}`) throw new Error("PAYPAL_ORDER_NOT_PENDING");
-      if (order.paymentStatus === "paid" && order.paymentReference === input.captureId) return;
-      if (order.status !== "pending" || order.paymentStatus !== "pending") throw new Error("PAYPAL_ORDER_NOT_PENDING");
-      if (Number(order.totalAmount) / 2 !== input.amountUsd) throw new Error("PAYPAL_AMOUNT_MISMATCH");
-
-      await transaction.insert(paymentTransactions).values({
-        provider: "paypal", providerTransactionId: input.captureId, orderId: order.id,
-        transferAmount: input.amountUsd.toFixed(2), transferContent: `PayPal order ${input.paypalOrderId}`, gateway: input.mode === "live" ? "PayPal" : "PayPal Sandbox",
+    await connection.transaction(async tx => {
+      const [order] = await tx.select().from(ordersTable)
+        .where(and(eq(ordersTable.id,input.orderId),eq(ordersTable.isDeleted,false))).for("update");
+      if (!check(order)) return;
+      await tx.insert(paymentTransactions).values({
+        provider:"paypal", providerTransactionId:input.captureId, orderId:order.id,
+        transferAmount:input.amountUsd.toFixed(2),
+        transferContent:input.mode==="invoice" ? "PayPal Invoice "+order.paymentReference+" · owner #"+input.confirmedBy : "PayPal order "+input.paypalOrderId,
+        gateway:input.mode==="invoice"?"PayPal Invoice":input.mode==="live"?"PayPal":"PayPal Sandbox",
       });
-      await transaction.update(ordersTable).set({
-        status: "completed", paymentStatus: "paid", paymentReference: input.captureId, paymentConfirmedAt: new Date(),
-      }).where(eq(ordersTable.id, order.id));
+      await tx.update(ordersTable).set({status:"completed",paymentStatus:"paid",paymentReference:input.captureId,
+        paymentConfirmedAt:new Date()}).where(eq(ordersTable.id,order.id));
+      if (order.discountCode) await tx.update(discountCodes).set({usedCount:sql`${discountCodes.usedCount} + 1`}).where(eq(discountCodes.code,order.discountCode));
+      if (order.paymentMethod===methodFor(input.mode,true)) {
+        const lines=await tx.select().from(orderItemsTable).where(eq(orderItemsTable.orderId, order.id));
+        for (const line of lines) await tx.delete(cartItems).where(and(
+          eq(cartItems.userId,order.userId),eq(cartItems.productId,line.productId),eq(cartItems.quantity,line.quantity),
+          lte(cartItems.createdAt,order.createdAt),sql`${cartItems.variantId} IS NULL`,
+          sql`COALESCE(${cartItems.attributes}, '') = ${line.attributes || ""}`));
+      }
     });
-    await safeNotifyOrderPaidEmail(input.orderId);
-    return { success: true as const, orderId: input.orderId, paymentStatus: "paid" as const };
+  } else {
+    const order=memoryOrders.find(o=>o.id===input.orderId && !o.isDeleted);
+    if (check(order) && order) {
+      const key="paypal:"+input.captureId;
+      if (memoryProcessedTransactions.has(key)) throw new Error("PAYPAL_ORDER_MISMATCH");
+      memoryProcessedTransactions.set(key,order.id);
+      order.status="completed";order.paymentStatus="paid";order.paymentReference=input.captureId;order.paymentConfirmedAt=new Date();
+      const discount=memoryDiscountCodes.find(d=>d.code===order.discountCode);
+      if(discount) discount.usedCount++;
+      if(order.paymentMethod===methodFor(input.mode,true)) memoryCart=memoryCart.filter(c=>c.userId!==order.userId ||
+        !memoryOrderItems.some(l=>l.orderId===order.id && l.productId===c.productId && l.quantity===c.quantity && (l.attributes||"")===(c.attributes||"")));
+    }
   }
-  const duplicateKey = `paypal:${input.captureId}`;
-  const duplicateOrderId = memoryProcessedTransactions.get(duplicateKey);
-  if (duplicateOrderId) {
-    if (duplicateOrderId !== input.orderId) throw new Error("PAYPAL_ORDER_MISMATCH");
-    return { success: true as const, orderId: input.orderId, paymentStatus: "paid" as const };
-  }
-  const order = memoryOrders.find(item => item.id === input.orderId && !item.isDeleted && !item.hasPhysicalItems && item.status === "pending" && item.paymentStatus === "pending");
-  if (!order) throw new Error("PAYPAL_ORDER_NOT_PENDING");
-  const expectedUsd = Number(order.totalAmount) / 2;
-  if (Math.abs(expectedUsd - input.amountUsd) > 0.01) throw new Error("PAYPAL_AMOUNT_MISMATCH");
-  memoryProcessedTransactions.set(duplicateKey, order.id);
-  order.status = "completed"; order.paymentStatus = "paid"; order.paymentMethod = `paypal_${input.mode}`; order.paymentReference = input.captureId; order.paymentConfirmedAt = new Date();
-  if (order.discountCode) {
-    const discount = memoryDiscountCodes.find(item => item.code === order.discountCode);
-    if (discount) discount.usedCount += 1;
-  }
-  await safeNotifyOrderPaidEmail(order.id);
-  return { success: true as const, orderId: order.id, paymentStatus: "paid" as const };
+  await safeNotifyOrderPaidEmail(input.orderId);
+  return {success:true as const,orderId:input.orderId,paymentStatus:"paid" as const};
 }
+
 
 /** Chỉ trả về đánh giá đã được chủ shop duyệt để hiển thị công khai. */
 export async function getProductReviews(productId: number): Promise<Array<{
