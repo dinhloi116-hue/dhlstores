@@ -1,6 +1,6 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { FilePaymentMethods } from "../client/src/components/FilePaymentMethods";
+import { FilePaymentMethods, FileReview, FileTransfer } from "../client/src/components/FilePaymentMethods";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
@@ -151,21 +151,46 @@ describe("public SKU inventory presentation", () => {
 
   it("shows each file payment method and keeps physical SKU quantity controls accessible", () => {
     const source = readFileSync(new URL("../client/src/pages/ProductDetail.tsx", import.meta.url), "utf8");
-    const props={vi:true,total:99000,cents:499,ready:true,disabled:false,signedIn:false,adding:false,add:()=>{},select:()=>{}};
-    const html=renderToStaticMarkup(createElement(FilePaymentMethods,{...props,paypal:"invoice"}));
+    const props={vi:true,total:99000,cents:499,ready:true,priced:true,disabled:false,signedIn:false,
+      adding:false,quantity:1,method:"qr" as const,paypal:"invoice" as const,
+      add:()=>{},choose:()=>{},select:()=>{},changeQuantity:()=>{}};
+    const html=renderToStaticMarkup(createElement(FilePaymentMethods,props));
     expect(html).toContain("Thanh toán bằng");
     expect(html).toContain("Thêm vào giỏ");
+    expect(html.match(/type="radio"/g)).toHaveLength(3);
+    expect(html.match(/99[.]000 ₫/g)).toHaveLength(1);
     expect(html).toContain("Chuyển khoản VietQR");
     expect(html).toContain("Hóa đơn PayPal");
-    expect(html).toContain("$4.99 USD");
     expect(html).toContain("Ví DHL Stores");
-    expect(html).toContain("Đăng nhập để dùng số dư ví");
+    expect(html).toContain("Quét mã bằng ứng dụng ngân hàng");
     expect(html).toContain("Link tải hiện ngay khi thanh toán được xác nhận");
     expect(html).not.toContain("Mua ngay");
-    const live=renderToStaticMarkup(createElement(FilePaymentMethods,{...props,paypal:"live",signedIn:true,balance:100000}));
+    expect(html).not.toContain("$4.99 USD");
+    const invoice=renderToStaticMarkup(createElement(FilePaymentMethods,{...props,method:"paypal"}));
+    expect(invoice).toContain("$4.99 USD");
+    expect(invoice).toContain("Shop xác nhận tiền về");
+    expect(invoice).not.toContain("99.000 ₫");
+    expect(invoice).not.toContain("Quét mã");
+    const live=renderToStaticMarkup(createElement(FilePaymentMethods,{...props,method:"paypal",paypal:"live"}));
     expect(live).not.toContain("Hóa đơn PayPal");
     expect(live).toContain("Xác nhận bằng USD trên PayPal");
-    expect(live).toContain("Xác nhận để trừ tiền ví");
+    const guest=renderToStaticMarkup(createElement(FilePaymentMethods,{...props,method:"wallet"}));
+    expect(guest).toContain("Đăng nhập để thanh toán");
+    const low=renderToStaticMarkup(createElement(FilePaymentMethods,{...props,method:"wallet",signedIn:true,balance:10000}));
+    expect(low).toContain("Cần nạp thêm 89.000 ₫");
+    const unavailable=renderToStaticMarkup(createElement(FilePaymentMethods,{...props,method:"paypal",paypal:undefined}));
+    expect(unavailable).toContain("PayPal hiện chưa khả dụng.");
+    expect(unavailable).toMatch(/<button[^>]*disabled=""[^>]*>Tiếp tục với PayPal/);
+    const review=renderToStaticMarkup(createElement(FileReview,{...props,name:"Test",image:"",quantity:2,
+      discount:19800,total:178200,email:"",emailError:"",changeEmail:()=>{}}));
+    expect(review).toContain("Tổng thanh toán");
+    expect(review).toContain("178.200 ₫");
+    expect(review).toContain("Đã giảm 10%");
+    expect(review).toContain("tải lại trong 7 ngày");
+    const transfer=renderToStaticMarkup(createElement(FileTransfer,{vi:true,amount:99000,url:"/qr.png"}));
+    expect(transfer).toContain("99.000 ₫");
+    expect(transfer).toContain("Giữ nguyên số tiền");
+    expect(transfer).not.toContain("<a ");
     expect(source).toContain('product.type==="digital" && <FilePaymentMethods');
     expect(source).toContain('paymentMethod: payFromWallet ? "wallet_balance" : "sepay_vietqr"');
     expect(source).toContain('aria-label={`Số lượng ${formatVariantOptions(variant)}`}');

@@ -60,6 +60,7 @@ type ConsentProps = {
   checked: boolean;
   onChange: (checked: boolean) => void;
   account?: boolean;
+  compact?: boolean;
   disabled?: boolean;
 };
 export function Consent({
@@ -67,11 +68,11 @@ export function Consent({
   checked,
   onChange,
   account,
+  compact,
   disabled,
 }: ConsentProps) {
   const id = useId();
-  return (
-    <div className="space-y-2 rounded-xl border border-slate-200 bg-white p-3 text-sm leading-relaxed text-slate-800">
+  const links = (
       <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-blue-800">
         {policies
           .map(([path, title], i) => ({ path, title, i }))
@@ -93,9 +94,18 @@ export function Consent({
             </a>
           ))}
       </div>
+  );
+  return (
+    <div className={compact ? "space-y-2 text-[13px] leading-5 text-slate-800" : "space-y-2 rounded-xl border border-slate-200 bg-white p-3 text-sm leading-relaxed text-slate-800"}>
+      {compact ? <details>
+        <summary className="cursor-pointer py-1 font-medium text-blue-800 underline underline-offset-2">
+          {vi ? "Xem điều khoản và chính sách" : "Review terms and policies"}
+        </summary>
+        {links}
+      </details> : links}
       <label
         htmlFor={id}
-        className="flex cursor-pointer items-start gap-3 font-semibold"
+        className={compact ? "flex cursor-pointer items-start gap-2.5" : "flex cursor-pointer items-start gap-3 font-semibold"}
       >
         <input
           type="checkbox"
