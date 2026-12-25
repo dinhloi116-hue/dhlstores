@@ -1,3 +1,4 @@
+import { imageSource } from "../shared/catalog-images";
 import { GetObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { ENV } from "./_core/env";
@@ -78,4 +79,22 @@ export async function storageGetSignedUrl(relKey: string): Promise<string> {
     new GetObjectCommand({ Bucket: bucket, Key: key }),
     { expiresIn: 3600 },
   );
+}
+
+/** Read a public listing photo only, bounded before buffering. */
+export async function readCatalogPhoto(source: string): Promise<Buffer> {
+  if (imageSource(source) !== "stored") throw new Error("Invalid catalog photo");
+  const key = source.replace(/^\/(?:manus-storage|storage)\//, "");
+  const client = getR2Client();
+  try {
+    const file = await client.send(new GetObjectCommand({ Bucket: getR2Config().bucket, Key: key }),
+      { abortSignal: AbortSignal.timeout(6000) });
+    if (!file.Body || !file.ContentLength || file.ContentLength > 12 * 1024 * 1024) {
+      if (file.Body && "destroy" in file.Body) file.Body.destroy();
+      throw new Error("Invalid photo size");
+    }
+    return Buffer.from(await file.Body.transformToByteArray());
+  } finally {
+    client.destroy();
+  }
 }

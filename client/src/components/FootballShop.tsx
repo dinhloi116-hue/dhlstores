@@ -1,8 +1,10 @@
+import { CatalogImage } from "@/components/CatalogImage";
 import React, { useEffect, useState } from "react";
 import { ArrowRight, ArrowUpRight, Pause, Play, Star } from "lucide-react";
 import { Link } from "wouter";
 import { departments } from "@/lib/departments";
 import { catalogName } from "@/lib/catalogLocale";
+import { previewPath } from "@shared/catalog-images";
 import { getPublicImageUrl } from "@/lib/image";
 import { formatLocalizedPrice } from "@/lib/pricing";
 import { catalogPriceLabel } from "./ProductCard";
@@ -72,7 +74,13 @@ function useReel(slides: Slide[], active: boolean, playing: boolean) {
     const advance = (next: number, earliest: number) => {
       if (stopped || failures.size === photos.length) return;
       const image = new Image();
+      const preview = previewPath(photos[next], 480);
       image.onerror = () => {
+        if (stopped) return;
+        if (image.getAttribute("src") === preview && preview !== photos[next]) {
+          image.src = photos[next];
+          return;
+        }
         failures.add(next);
         advance((next + 1) % photos.length, earliest);
       };
@@ -84,7 +92,7 @@ function useReel(slides: Slide[], active: boolean, playing: boolean) {
             advance((next + 1) % photos.length, performance.now() + 950);
         }, Math.max(0, earliest - performance.now()));
       };
-      image.src = photos[next];
+      image.src = preview;
     };
     if (index < 0 || index >= photos.length) advance(0, 0);
     else if (playing && photos.length > 1) advance((index+1)%photos.length, performance.now()+950);
@@ -98,7 +106,7 @@ function useReel(slides: Slide[], active: boolean, playing: boolean) {
 function PhotoStrip({photos, eager=false}: {photos: string[]; eager?: boolean}) {
   return <div className="shop-montage" aria-hidden="true">
     {photos.map((src,i) => <div key={src}>
-      <img src={src} alt="" loading={eager ? "eager" : "lazy"} decoding="async"
+      <CatalogImage size={480} src={src} alt="" fetchPriority={eager && i===0 ? "high" : "auto"} loading={eager ? "eager" : "lazy"} decoding="async"
         onError={e => {
           const img = e.currentTarget;
           const fallback = photos[(i+1)%photos.length];
@@ -158,7 +166,7 @@ function Banner({section, vi, data}: {section: Department; vi: boolean; data?: H
       <div className="shop-photos" data-previewing={!!slide}>
         <PhotoStrip photos={photos} eager={hero}/>
         {slide && <div className="shop-reel" aria-hidden="true">
-          <img alt="" src={slide.src}/>
+          <CatalogImage size={480} alt="" src={slide.src} loading="eager"/>
           {slide.item && <PreviewCaption item={slide.item} vi={vi}/>}
         </div>}
       </div>

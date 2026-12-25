@@ -1,3 +1,4 @@
+import { CatalogImage } from "@/components/CatalogImage";
 import React from "react";
 import {getPublicImageUrl,getProductImagePlaceholder,getStoragePreviewFallback} from "@/lib/image";
 const retro = ["/retro-ls/77.jpg","/retro-ls/61.jpg","/retro-ls/7.jpg","/retro-ls/28.jpg","/retro-ls/42.jpg","/retro-ls/52.jpg","/retro-ls/22.jpg","/retro-ls/20.jpg","/retro-ls/72.jpg"];
@@ -10,6 +11,6 @@ export function collectionPhotos(p:{slug:string;name:string;type?:string;gallery
 export function CollectionCover({photos,name}:{photos:string[];name:string}){
  const placeholder=getProductImagePlaceholder(name);
  return <div role="img" aria-label={name} className="relative z-10 grid aspect-square w-full grid-cols-3 grid-rows-3 gap-[2px] overflow-hidden rounded-xl bg-white">
- {photos.map(url=><img key={url} src={url} loading="lazy" decoding="async" alt="" onError={event=>{const image=event.currentTarget; const fallback=getStoragePreviewFallback(url); if(fallback&&image.getAttribute("src")!==fallback)image.src=fallback;else if(image.getAttribute("src")!==placeholder)image.src=placeholder;}} className="block h-full min-h-0 w-full min-w-0 bg-stone-100 object-contain"/>)}
+ {photos.map(url=><CatalogImage size={160} key={url} src={url} loading="lazy" decoding="async" alt="" onError={event=>{const image=event.currentTarget; const fallback=getStoragePreviewFallback(url); if(fallback&&image.getAttribute("src")!==fallback)image.src=fallback;else if(image.getAttribute("src")!==placeholder)image.src=placeholder;}} className="block h-full min-h-0 w-full min-w-0 bg-stone-100 object-contain"/>)}
  </div>
 }

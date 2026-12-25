@@ -1,3 +1,4 @@
+import { CatalogImage } from "@/components/CatalogImage";
 import React from "react";
 import { ArrowRight, Download, Minus, Plus, ShoppingBag } from "lucide-react";
 import { Link } from "wouter";
@@ -36,25 +37,19 @@ export function FileQuantity({vi,quantity,changeQuantity,disabled}:QuantityProps
 
 type Props = QuantityProps & {
   total:number; cents:number; paypal?:PaymentChannel; ready:boolean; priced:boolean;
-  signedIn:boolean; balance?:number; adding:boolean; add:()=>void;
+  adding:boolean; add:()=>void;
   method:FileMethod; choose:(method:FileMethod)=>void; select:(method:FileMethod)=>void;
 };
 
-export function FilePaymentMethods({vi,total,cents,paypal,ready,priced,disabled,signedIn,balance,adding,
+export function FilePaymentMethods({vi,total,cents,paypal,ready,priced,disabled,adding,
   add,method,choose,select,quantity,changeQuantity}:Props) {
   const t=(a:string,b:string)=>vi?a:b;
   const canPayPal=paypalReady(paypal,cents);
   const international=isInternational(method);
-  const low=signedIn && balance!==undefined && balance<total;
   const blocked=disabled || !ready || !priced;
-  const available=international ? canPayPal : method!=="wallet" || !signedIn || balance!==undefined;
-  const walletHint=!signedIn?t("Đăng nhập để thanh toán bằng số dư ví DHL Stores.","Sign in to use your DHL Stores balance."):
-    balance===undefined?t("Chưa lấy được số dư ví.","Balance unavailable."):
-    t("Số dư ví ","Balance ")+vnd(balance)+(low?t(". Cần nạp thêm ",". Top up ")+vnd(total-balance)+".":t(". Kiểm tra đơn trước khi trừ tiền.",". Review before paying."));
-  const hint=method==="wallet"?walletHint:paymentGuide(method,canPayPal?paypal:undefined,vi);
-  const action=method==="wallet"
-    ? !signedIn?t("Đăng nhập","Sign in"):low?t("Nạp thêm vào ví","Top up wallet"):t("Tiếp tục với ví","Continue with wallet")
-    : t("Tiếp tục với ","Continue with ")+(method==="qr"?"VietQR":cardName(method)??"PayPal");
+  const available=!international || canPayPal;
+  const hint=paymentGuide(method,canPayPal?paypal:undefined,vi);
+  const action=t("Tiếp tục với ","Continue with ")+(method==="qr"?"VietQR":cardName(method)??"PayPal");
   const rate=digitalRate(quantity);
   return <section aria-label={t("Thanh toán file số","Digital checkout")} className="min-w-0 bg-white px-3 pb-4 text-left text-slate-950 sm:px-0">
     <div className="flex flex-wrap items-center justify-between gap-2">
@@ -68,7 +63,7 @@ export function FilePaymentMethods({vi,total,cents,paypal,ready,priced,disabled,
     </div>
     <p className="mt-2 text-[13px] leading-5 text-slate-600">{digitalOffer(vi)}</p>
     <div className="mt-4 border-t border-slate-200 pt-4">
-      <PaymentLogos vi={vi} wallet mode={paypal} method={method} choose={choose} hint={hint} disabled={adding}/>
+      <PaymentLogos vi={vi} mode={paypal} method={method} choose={choose} hint={hint} disabled={adding}/>
       <div className="mt-3 grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-2 sm:gap-3">
         <button type="button" disabled={blocked||adding} onClick={add}
           className="inline-flex min-h-12 items-center justify-center gap-1.5 rounded-lg border border-slate-300 px-1 text-[13px] font-semibold transition-colors hover:bg-slate-50 disabled:opacity-50 sm:text-sm">
@@ -109,10 +104,10 @@ export function PaidFiles({files,vi,signedIn,loading,retry}:{
 
 type ReviewProps = QuantityProps & {
   name:string; image:string; method:FileMethod; total:number; discount:number; cents:number;
-  balance?:number; email:string; emailError:string; changeEmail:(email:string)=>void;
+  email:string; emailError:string; changeEmail:(email:string)=>void;
 };
 
-export function FileReview({vi,name,image,method,total,discount,cents,balance,email,emailError,
+export function FileReview({vi,name,image,method,total,discount,cents,email,emailError,
   changeEmail,...quantityProps}:ReviewProps) {
   const t=(a:string,b:string)=>vi?a:b;
   const errorId=React.useId();
@@ -120,7 +115,7 @@ export function FileReview({vi,name,image,method,total,discount,cents,balance,em
   const rate=digitalRate(quantityProps.quantity);
   return <>
     <div className="flex items-center gap-3 border-y border-slate-200 py-4">
-      {image && <img src={image} alt="" className="size-20 shrink-0 rounded-md bg-slate-50 object-contain"/>}
+      {image && <CatalogImage size={160} src={image} alt="" className="size-20 shrink-0 rounded-md bg-slate-50 object-contain"/>}
       <div className="min-w-0 flex-1 space-y-2 text-sm">
         <p className="font-semibold leading-5 text-slate-900">{name}</p>
         <FileQuantity vi={vi} {...quantityProps}/>
@@ -135,7 +130,6 @@ export function FileReview({vi,name,image,method,total,discount,cents,balance,em
         <span>{t("Tổng thanh toán","Total")}</span><strong className="text-2xl tracking-tight tabular-nums">{paypal?usd(cents):vnd(total)}</strong>
       </div>
       <p className="text-xs leading-5 text-slate-600">{t("Đã bao gồm thuế và phí. Không tính phí vận chuyển.","Taxes and fees included. No shipping charge.")}</p>
-      {method==="wallet" && balance!==undefined && <p>{t("Số dư ví ","Wallet balance ")}{vnd(balance)}</p>}
     </div>
     <label className="block text-sm font-medium text-slate-900">
       {t("Gmail nhận bản sao link tải","Gmail for a backup link")} <span className="font-normal text-slate-500">{t("(tùy chọn)","(optional)")}</span>

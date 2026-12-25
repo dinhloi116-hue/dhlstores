@@ -1,3 +1,4 @@
+import { registerCatalogImages } from "../catalog-images";
 import { registerStorePolicies } from "../store-policies";
 import { publishMu0708UclHome } from "../migrations/mu-0708-ucl-home";
 import { publishManCity2627Cup } from "../migrations/man-city-2627-cup";
@@ -190,6 +191,7 @@ async function startServer() {
   app.use(express.json({ limit: "50mb" }));
   app.use(express.urlencoded({ limit: "50mb", extended: true }));
   registerStorageProxy(app);
+  registerCatalogImages(app);
   registerOAuthRoutes(app);
   registerSePayWebhook(app);
   app.post("/api/scheduled/sapo-inventory", handleSapoInventoryHeartbeat);

@@ -151,13 +151,13 @@ describe("public SKU inventory presentation", () => {
 
   it("shows each file payment method and keeps physical SKU quantity controls accessible", () => {
     const source = readFileSync(new URL("../client/src/pages/ProductDetail.tsx", import.meta.url), "utf8");
-    const props={vi:true,total:99000,cents:499,ready:true,priced:true,disabled:false,signedIn:false,
+    const props={vi:true,total:99000,cents:499,ready:true,priced:true,disabled:false,
       adding:false,quantity:1,method:"qr" as const,paypal:"invoice" as const,
       add:()=>{},choose:()=>{},select:()=>{},changeQuantity:()=>{}};
     const html=renderToStaticMarkup(createElement(FilePaymentMethods,props));
     expect(html).toContain("Thanh toán bằng");
     expect(html).toContain("Thêm vào giỏ");
-    expect(html.match(/type="radio"/g)).toHaveLength(7);
+    expect(html.match(/type="radio"/g)).toHaveLength(6);
     expect(html).toMatch(/<input[^>]*aria-label="Chuyển khoản VietQR"[^>]*checked/);
     for (const id of ["paypal","visa","mastercard","discover","diners"]) {
       expect(html).toContain('/payment-marks/'+id+'.svg');
@@ -166,7 +166,7 @@ describe("public SKU inventory presentation", () => {
     expect(html.match(/99[.]000 ₫/g)).toHaveLength(1);
     expect(html).toContain("Chuyển khoản VietQR");
     expect(html).toContain("Hóa đơn PayPal");
-    expect(html).toContain("Ví DHL Stores");
+    expect(html).not.toMatch(/Ví DHL|wallet/i);
     expect(html).toContain("Quét mã bằng ứng dụng ngân hàng");
     expect(html).toContain("Link tải hiện ngay khi thanh toán được xác nhận");
     expect(html).not.toContain("Mua ngay");
@@ -179,7 +179,7 @@ describe("public SKU inventory presentation", () => {
     const live=renderToStaticMarkup(createElement(FilePaymentMethods,{...props,method:"paypal",paypal:"live"}));
     expect(live).not.toContain("Hóa đơn PayPal");
     expect(live).toContain("Xác nhận bằng USD trên PayPal");
-    expect(live.match(/type="radio"/g)).toHaveLength(7);
+    expect(live.match(/type="radio"/g)).toHaveLength(6);
     for (const method of ["visa","mastercard","discover","diners"] as const) {
       const card=renderToStaticMarkup(createElement(FilePaymentMethods,{...props,method,paypal:"live"}));
       expect(card).toContain("Nhập thẻ");
@@ -190,10 +190,6 @@ describe("public SKU inventory presentation", () => {
       expect(byInvoice).toContain("Trên hóa đơn PayPal");
       expect(byInvoice).toContain("Shop xác nhận tiền về");
     }
-    const guest=renderToStaticMarkup(createElement(FilePaymentMethods,{...props,method:"wallet"}));
-    expect(guest).toContain("Đăng nhập để thanh toán");
-    const low=renderToStaticMarkup(createElement(FilePaymentMethods,{...props,method:"wallet",signedIn:true,balance:10000}));
-    expect(low).toContain("Cần nạp thêm 89.000 ₫");
     const unavailable=renderToStaticMarkup(createElement(FilePaymentMethods,{...props,method:"paypal",paypal:undefined}));
     expect(unavailable).toContain("PayPal hiện chưa khả dụng.");
     expect(unavailable).toMatch(/<button[^>]*disabled=""[^>]*>Tiếp tục với PayPal/);
@@ -208,7 +204,8 @@ describe("public SKU inventory presentation", () => {
     expect(transfer).toContain("Giữ nguyên số tiền");
     expect(transfer).not.toContain("<a ");
     expect(source).toContain('product.type==="digital" && <FilePaymentMethods');
-    expect(source).toContain('paymentMethod: payFromWallet ? "wallet_balance" : "sepay_vietqr"');
+    expect(source).toContain('paymentMethod: "sepay_vietqr"');
+    expect(source).not.toContain("wallet_balance");
     expect(source).toContain('aria-label={`Số lượng ${formatVariantOptions(variant)}`}');
     expect(source).toContain('const [variantQuantities, setVariantQuantities]');
     expect(source).toContain('updateVariantQuantity(variant.id');

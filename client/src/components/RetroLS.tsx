@@ -1,3 +1,4 @@
+import { CatalogImage } from "@/components/CatalogImage";
 import { SizeGuide } from "./SizeGuide";
 import type { SizeChart } from "../../../shared/size-charts";
 import { ChoiceButton, ChoiceRow, PrintOptions, RetailQuantity, printLabel } from "./RetailVariantPicker";
@@ -82,8 +83,8 @@ export function RetroLS({vi,price,totalPrice,product,variants}:{variants:RetailV
  <ProductShare slug={retroSlug} vi={vi} name={productName} image={product?.image}/>
  </div>
  <div className="mt-4 grid gap-5 md:grid-cols-[2fr_3fr]">
- <div className="min-w-0 self-start md:sticky md:top-24"><a href={m.pics[pic]} target="_blank" rel="noopener noreferrer"><img className="aspect-square max-h-[38vh] md:max-h-none w-full rounded-2xl bg-slate-50 object-contain" src={hover?hover.pics[0]:m.pics[pic]} alt={preview.name}/></a>
- {m.pics.length>1 && <div className="mt-2 flex gap-2">{m.pics.map((src,i)=><button key={src} onClick={()=>setPic(i)}><img className="size-14 rounded-lg object-cover" src={src} alt={"#"+m.id+" · "+(i+1)}/></button>)}</div>}</div>
+ <div className="min-w-0 self-start md:sticky md:top-24"><a href={m.pics[pic]} target="_blank" rel="noopener noreferrer"><CatalogImage size={hover?480:960} loading="eager" fetchPriority="high" className="aspect-square max-h-[38vh] md:max-h-none w-full rounded-2xl bg-slate-50 object-contain" src={hover?hover.pics[0]:m.pics[pic]} alt={preview.name}/></a>
+ {m.pics.length>1 && <div className="mt-2 flex gap-2">{m.pics.map((src,i)=><button key={src} onClick={()=>setPic(i)}><CatalogImage size={160} className="size-14 rounded-lg object-cover" src={src} alt={"#"+m.id+" · "+(i+1)}/></button>)}</div>}</div>
  <section className="min-w-0 space-y-3">
  <h1 className="text-2xl font-black">{productName}</h1>
  {product && <ProductSku product={product} lang={vi?"vi":"en"} />}
@@ -96,10 +97,10 @@ export function RetroLS({vi,price,totalPrice,product,variants}:{variants:RetailV
  const selected=m.id===x.id;
  const n=rows.filter(r=>r.x.id===x.id).reduce((a,r)=>a+r.n,0);
  return <button key={x.id} aria-pressed={selected} onPointerEnter={e=>{if(e.pointerType==="mouse")setHover(x)}} onPointerLeave={()=>setHover(null)} onPointerCancel={()=>setHover(null)} onFocus={e=>{if(e.currentTarget.matches(":focus-visible"))setHover(x)}} onBlur={()=>setHover(null)} onClick={()=>changeModel(x)} className={"flex w-full min-w-0 items-center gap-2 rounded-md border pr-2 text-left text-[13px] leading-tight sm:w-auto sm:max-w-[22rem] "+(selected?"border-red-600 bg-red-50 ring-1 ring-red-600":"border-slate-200 hover:border-slate-500")}>
- <img loading="lazy" className="size-11 shrink-0 rounded-l-md object-contain" src={x.pics[0]} alt=""/>
+ <CatalogImage size={160} loading="lazy" className="size-11 shrink-0 rounded-l-md object-contain" src={x.pics[0]} alt=""/>
  <span><span className="text-slate-500">#{x.id}</span> {x.name}</span>{n>0&&<b className="ml-auto text-red-700">×{n}</b>}</button>})}
  {!match.length&&<p>{vi?"Không tìm thấy mẫu":"No matches"}</p>}</div>
- <div className="flex items-center gap-2"><img className="size-12 rounded-md object-contain md:hidden" src={m.pics[0]} alt=""/><h2 className="text-sm font-bold">#{m.id} · {m.name}</h2></div>
+ <div className="flex items-center gap-2"><CatalogImage size={160} className="size-12 rounded-md object-contain md:hidden" src={m.pics[0]} alt=""/><h2 className="text-sm font-bold">#{m.id} · {m.name}</h2></div>
  <PrintOptions vi={vi} mode={mode} onChange={next=>{setMode(next);setSize("");setRequestQty(1)}}/>
  <ChoiceRow label="Size">
    {chart.map(([z])=><ChoiceButton key={z} active={size===z} disabled={!mode}

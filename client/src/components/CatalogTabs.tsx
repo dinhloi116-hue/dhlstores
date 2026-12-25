@@ -1,3 +1,4 @@
+import { CatalogImage } from "@/components/CatalogImage";
 import { useState } from "react";
 import { groupedCatalog } from "@/lib/catalogGroups";
 import { filterTeams } from "@/lib/teamFilters";
@@ -27,7 +28,7 @@ export function useCatalogTabs<T extends {slug:string;name:string;categorySlug?:
           const season=filterTeams(group.items,team,result.year).year;
           setChoice({scope,key:group.active,team,season});
         }}>
-        {id==="fr"?<span aria-hidden="true" className="h-5 w-[30px] shrink-0 rounded-sm ring-1 ring-slate-200" style={{background:"linear-gradient(to right,#002654 33.33%,white 33.33% 66.67%,#ed2939 66.67%)"}}/>:id==="as-roma"?<span aria-hidden="true" className="grid size-[30px] place-items-center rounded-full bg-red-950 text-[9px] font-black text-amber-300">ASR</span>:id==="chivas"?<span aria-hidden="true" className="grid size-[30px] place-items-center rounded-full border-2 border-red-700 bg-white text-[11px] font-black text-indigo-950">GDL</span>:id==="bayern"?<span className="grid size-[30px] place-items-center rounded-full bg-red-700 text-xs font-black text-white">FCB</span>:<img src={id==="ac-milan"?"/teams/ac-milan.png":id==="toluca"?"/teams/toluca.svg":`/teams/${id}.webp`} width="30" height="30" className="size-[30px] object-contain" alt=""/>}{vi?local:en}
+        {id==="fr"?<span aria-hidden="true" className="h-5 w-[30px] shrink-0 rounded-sm ring-1 ring-slate-200" style={{background:"linear-gradient(to right,#002654 33.33%,white 33.33% 66.67%,#ed2939 66.67%)"}}/>:id==="as-roma"?<span aria-hidden="true" className="grid size-[30px] place-items-center rounded-full bg-red-950 text-[9px] font-black text-amber-300">ASR</span>:id==="chivas"?<span aria-hidden="true" className="grid size-[30px] place-items-center rounded-full border-2 border-red-700 bg-white text-[11px] font-black text-indigo-950">GDL</span>:id==="bayern"?<span className="grid size-[30px] place-items-center rounded-full bg-red-700 text-xs font-black text-white">FCB</span>:<CatalogImage size={160} src={id==="ac-milan"?"/teams/ac-milan.png":id==="toluca"?"/teams/toluca.svg":`/teams/${id}.webp`} width="30" height="30" className="size-[30px] object-contain" alt=""/>}{vi?local:en}
       </button>)}
     </div>}
     {!!result.seasons.length && <div role="group" aria-label={vi?"Mùa giải":"Season"} className="flex flex-wrap items-center gap-2">

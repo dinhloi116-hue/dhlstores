@@ -158,9 +158,9 @@ const content: Record<(typeof policies)[number][0], Section[]> = {
       "Nếu tài khoản đã bị trừ tiền nhưng đơn chưa cập nhật, không chuyển lại. Hãy gửi mã đơn và mã giao dịch qua kênh hỗ trợ.",
     ],
     [
-      "PayPal và số dư",
+      "PayPal và thẻ quốc tế",
       "PayPal chỉ áp dụng cho đơn gồm toàn bộ sản phẩm số. Kiểm tra tổng USD trước khi thanh toán. Nếu chọn yêu cầu hóa đơn, hãy mở hóa đơn do shop cung cấp trên trang đơn, kiểm tra người nhận và số USD rồi trả tại PayPal. Shop đối soát giao dịch hóa đơn trước khi mở tải. Với thanh toán trực tiếp, quay về cửa hàng để hệ thống xác nhận qua PayPal.",
-      "Khi chức năng số dư khả dụng, bạn có thể nạp từ 1.000 đến 20.000.000 đồng mỗi lượt bằng QR. Kiểm tra số tiền, chuyển đúng nội dung và theo dõi lịch sử trong tài khoản. Số dư được ghi nhận theo tiền thực nạp đã khớp, không phải điểm khuyến mại. Yêu cầu rút được đối chiếu theo thông tin nhận tiền đã cung cấp.",
+      "Các lựa chọn thẻ áp dụng khi PayPal hỗ trợ. Shop đã dừng nạp và thanh toán bằng số dư. Nếu tài khoản còn số dư cũ, bạn vẫn có thể xem lịch sử và yêu cầu rút trong tài khoản.",
     ],
     [
       "Đối soát và hoàn tiền",

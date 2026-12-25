@@ -1,3 +1,4 @@
+import { CatalogImage } from "@/components/CatalogImage";
 import { formatLocalizedPrice } from "@/lib/pricing";
 import { ShopContacts } from "@/components/ShopContacts";
 import { useEffect, useState } from "react";
@@ -107,7 +108,7 @@ export default function NamesetOrder({ variants, base, vi }: {
       {(onlySelected&&count?selected:rows).map(r=>{
         const change = (n:number)=>setCounts(old=>({...old,[r.id]:Math.max(0,Math.min(9999,Math.floor(n)||0))}));
         return <div key={r.id} className={`flex items-center gap-2 p-2 ${r.quantity?"bg-sky-50":""}`}>
-          <button onClick={()=>setPhoto(r)}><img className="size-12 rounded-md object-contain" src={r.image} alt={r.name} loading="lazy"/></button>
+          <button onClick={()=>setPhoto(r)}><CatalogImage size={160} className="size-12 rounded-md object-contain" src={r.image} alt={r.name} loading="lazy"/></button>
           <div className="min-w-0 flex-1 text-sm font-semibold sm:flex sm:justify-between sm:gap-2">
             <span className="break-words">{r.name}</span>
             {r.sku && <span className="block break-all text-xs font-normal text-slate-600" data-variant-sku={r.sku}>

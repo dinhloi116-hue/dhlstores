@@ -1,3 +1,4 @@
+import { CatalogImage } from "@/components/CatalogImage";
 import React, { useEffect, useState, type ReactNode } from "react";
 import { Link } from "wouter";
 import { CollectionCover, collectionPhotos } from "@/components/CollectionCover";
@@ -77,7 +78,7 @@ export function ProductCard({product, lang, price = product.price, priceUsd = pr
     <Link href={`/product/${product.slug}`} className="dhl-hover-card merch-link flex h-full min-w-0 flex-col bg-white focus-visible:outline-offset-4">
       <div className="group/media merch-image relative aspect-square overflow-hidden bg-stone-50">
         {photos.length && !hovered ? <CollectionCover photos={photos} name={name}/> :
-          <img key={activeImage} src={activeImage} alt={name}
+          <CatalogImage size={480} key={activeImage} src={activeImage} alt={name}
             loading={eager ? "eager" : "lazy"} decoding="async"
             onError={event => {
               const fallback = getStoragePreviewFallback(activeImage);

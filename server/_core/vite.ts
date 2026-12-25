@@ -136,7 +136,13 @@ export function serveStatic(app: Express) {
     const search = new URL(req.originalUrl, "https://dhlstores.com").search;
     res.type("html").send(withCatalogMetadata(indexHtml, search));
   });
-  app.use(express.static(distPath));
+  app.use(express.static(distPath, {
+    setHeaders(res, filename) {
+      if (filename.includes("/catalog-images/")) res.setHeader("Cache-Control", "public, max-age=86400, stale-while-revalidate=604800");
+      else if (/\.(?:webp|jpe?g|avif|png|svg)$/i.test(filename)) res.setHeader("Cache-Control", "public, max-age=3600");
+    },
+  }));
+  app.use("/catalog-images", (_req, res) => { res.set("Cache-Control", "no-store").sendStatus(404); });
 
   // Old webviews can request an entry bundle removed by a new deployment.
   app.get(/^\/assets\/index-[\w-]+\.js$/, (_req,res) => {

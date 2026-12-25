@@ -514,7 +514,7 @@ export const appRouter = router({
         return db.cancelPendingOrderForUser(user.id, input.orderId);
       }),
 
-        walletSummary: protectedProcedure.query(async ({ ctx }) => {
+    walletSummary: protectedProcedure.query(async ({ ctx }) => {
       await requireActiveAccount(ctx.user!.id);
       return db.getWalletSummary(ctx.user!.id);
     }),
@@ -530,7 +530,7 @@ export const appRouter = router({
         if (buffer.length === 0 || buffer.length > 5 * 1024 * 1024) throw new TRPCError({ code: "BAD_REQUEST", message: "Mã QR phải là ảnh tối đa 5 MB" });
         const safeName = input.fileName.replace(/[^a-zA-Z0-9._-]/g, "-").slice(-160) || "wallet-withdrawal-qr";
         const stored = await storagePut(`users/${ctx.user!.id}/withdrawal-qr-${Date.now()}-${safeName}`, buffer, input.mimeType);
-        return { url: stored.url };
+        return { url: new URL(stored.url, "https://dhlstores.com").href };
       }),
     createWalletWithdrawal: protectedProcedure
       .input(z.object({ amount: z.number().int().min(10_000).max(20_000_000), bankCode: z.string().trim().min(2).max(32), accountNumber: z.string().trim().regex(/^[0-9]{4,32}$/), accountHolder: z.string().trim().min(3).max(255), qrUrl: z.string().url().startsWith("https://"), note: z.string().trim().max(500).optional() }))
@@ -538,14 +538,6 @@ export const appRouter = router({
         await requireActiveAccount(ctx.user!.id);
         return db.createWalletWithdrawal(ctx.user!.id, input);
       }),
-    createWalletTopup: protectedProcedure
-      .input(z.object({ acceptedTerms: z.literal(true), amount: z.number().int().min(1_000).max(20_000_000) }))
-      .mutation(async ({ ctx, input }) => {
-        await requireActiveAccount(ctx.user!.id);
-        const topup = await db.createWalletTopup(ctx.user!.id, input.amount);
-        return { ...topup, qrUrl: buildSePayQrUrl(topup.topupCode, Number(topup.amount)) };
-      }),
-
     checkout: publicProcedure
       .input(z.object({ acceptedTerms: z.literal(true), reviewedTotal: z.number().finite().nonnegative().optional(),
         totalAmount: z.number(),
@@ -560,7 +552,7 @@ export const appRouter = router({
         })).min(1),
         discountCode: z.string().trim().max(64).optional(),
         email: z.string().trim().email("Email nhận xác nhận không hợp lệ").optional(),
-        paymentMethod: z.enum(["sepay_vietqr", "wallet_balance"]).optional(),
+        paymentMethod: z.literal("sepay_vietqr").optional(),
         shipping: z.object({
           name: z.string().trim().min(2).max(255),
           phone: z.string().trim().min(8).max(64),
@@ -571,18 +563,7 @@ export const appRouter = router({
       .mutation(async ({ ctx, input }) => {
         const user = await resolveStoreUser(ctx);
         const customerEmail = input.email || user.email || undefined;
-        if (input.paymentMethod==="wallet_balance" && !ctx.user) throw new TRPCError({code:"UNAUTHORIZED",message:"Hãy đăng nhập để dùng ví."});
         const order = await db.createOrder(user.id, { ...input, customerEmail, requireDownloads:true });
-        if (input.paymentMethod === "wallet_balance") {
-          const payment = await db.payOrderWithWalletBalance(user.id, order.orderId).catch(async error=>{
-            if (error instanceof Error && error.message==="INSUFFICIENT_BALANCE") {
-              await db.cancelPendingOrderForUser(user.id,order.orderId);
-              throw new TRPCError({code:"BAD_REQUEST",message:"Số dư ví không đủ. Hãy nạp thêm hoặc chọn cách khác."});
-            }
-            throw error;
-          });
-          return { ...order, ...payment, qrUrl: null, paymentFlow: "wallet_balance" as const };
-        }
         const siteSettings = await db.getSiteSettings();
         const qrUrl = order.hasPhysicalItems
           ? buildStoreVietQrUrl({ bankCode: siteSettings?.physical_qr_bank_code || "", accountNumber: siteSettings?.physical_qr_account_number || "", accountHolder: siteSettings?.physical_qr_account_holder || "" }, Number(order.totalAmount))
@@ -596,27 +577,12 @@ export const appRouter = router({
         internationalPricing: z.boolean().optional(),
         email: z.string().trim().email("Email nhận xác nhận không hợp lệ").optional(),
         shipping: z.object({ name: z.string().trim().min(2).max(255), phone: z.string().trim().min(8).max(64), address: z.string().trim().min(5).max(2000), note: z.string().trim().max(2000).optional() }).optional(),
-        paymentMethod: z.enum(["sepay_vietqr", "wallet_balance"]).optional(),
+        paymentMethod: z.literal("sepay_vietqr").optional(),
       }))
       .mutation(async ({ ctx, input }) => {
         const user = await resolveStoreUser(ctx);
         const customerEmail = input.email || user.email || undefined;
-        if (input.paymentMethod==="wallet_balance") {
-          if (!ctx.user) throw new TRPCError({code:"UNAUTHORIZED",message:"Hãy đăng nhập để dùng ví."});
-          if (!input.reviewedTotal || Number(ctx.user.balance)<input.reviewedTotal)
-            throw new TRPCError({code:"BAD_REQUEST",message:"Hãy kiểm tra tổng tiền và số dư ví trước khi thanh toán."});
-        }
         const order = await db.createOrder(user.id, { totalAmount: 0, requireDownloads:true, reviewedTotal: input.reviewedTotal, customerEmail, internationalPricing: input.internationalPricing, items: [{ ...input.item, price: 0 }], shipping: input.shipping, clearCart: false });
-        if (input.paymentMethod === "wallet_balance") {
-          const payment = await db.payOrderWithWalletBalance(user.id, order.orderId).catch(async error=>{
-            if (error instanceof Error && error.message==="INSUFFICIENT_BALANCE") {
-              await db.cancelPendingOrderForUser(user.id,order.orderId);
-              throw new TRPCError({code:"BAD_REQUEST",message:"Số dư ví không đủ. Hãy nạp thêm hoặc chọn cách khác."});
-            }
-            throw error;
-          });
-          return { ...order, ...payment, qrUrl: null, paymentFlow: "wallet_balance" as const };
-        }
         const siteSettings = await db.getSiteSettings();
         const qrUrl = order.hasPhysicalItems
           ? buildStoreVietQrUrl({ bankCode: siteSettings?.physical_qr_bank_code || "", accountNumber: siteSettings?.physical_qr_account_number || "", accountHolder: siteSettings?.physical_qr_account_holder || "" }, Number(order.totalAmount))

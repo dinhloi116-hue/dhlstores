@@ -285,3 +285,24 @@ describe("automatic file release",()=>{
     expect(api).toHaveBeenCalledTimes(2);
   });
 });
+
+describe("Storefront payment choices", () => {
+  it("rejects retired wallet checkout without creating an order", async () => {
+    const customer = guest("d");
+    const uid = await userId("d");
+    const before = (await db.getOrders(uid,false)).map(order => order.id);
+    const common = { acceptedTerms:true, paymentMethod:"wallet_balance" } as const;
+    const item = {productId:1, quantity:1, price:100000};
+    // Old clients may still have the retired option in their cached app.
+    await expect(customer.quickCheckout({...common, item} as any)).rejects.toMatchObject({code:"BAD_REQUEST"});
+    await expect(customer.checkout({...common, items:[item],totalAmount:100000} as any)).rejects.toMatchObject({code:"BAD_REQUEST"});
+    expect((await db.getOrders(uid,false)).map(order => order.id)).toEqual(before);
+  });
+  it("keeps bank checkout for single files and carts", async () => {
+    const customer = guest("e");
+    const common = { acceptedTerms:true, paymentMethod:"sepay_vietqr" } as const;
+    const item = {productId:1, quantity:1, price:100000};
+    expect((await customer.quickCheckout({...common, item})).paymentFlow).toBe("sepay_vietinbank");
+    expect((await customer.checkout({...common, items:[item],totalAmount:100000})).paymentFlow).toBe("sepay_vietinbank");
+  });
+});

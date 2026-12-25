@@ -1,3 +1,4 @@
+import { CatalogImage } from "@/components/CatalogImage";
 import { SizeGuide } from "./SizeGuide";
 import type { SizeChart } from "../../../shared/size-charts";
 import type { ApparelChoice, PrintMode, resolveApparel } from "@/lib/retail-variant-selection";
@@ -25,7 +26,7 @@ export function RetailVariantPicker<T extends RetailVariant>({variants,selectedI
           const images=Array.from(new Set((compatible.length?compatible:matchingRetailRows(matrix,{[group.name]:value})).map(row=>row.variant.image).filter((x):x is string=>Boolean(x))));
           const image=(group.name==='Màu sắc'||group.name==='Kiểu'||group.name==='Kiểu in'||group.name.startsWith('Phiên bản'))&&images.length===1 ? images[0] : undefined;
           return <button type="button" key={value} aria-pressed={active} title={incompatible?(vi?'Đổi lựa chọn; thuộc tính không phù hợp sẽ bỏ chọn':'Change option; incompatible choices will be cleared'):undefined} onClick={()=>commit(chooseRetailOption(matrix,selection,group.name,value))} className={`relative flex min-h-11 min-w-12 max-w-full items-center gap-2 overflow-hidden rounded-sm border bg-white px-3 py-2 text-left text-sm font-medium shadow-none outline-offset-2 transition hover:border-[#0875e1] hover:text-[#0875e1] focus-visible:outline-2 focus-visible:outline-[#0875e1] ${active?'border-[#0875e1] text-[#0875e1] ring-1 ring-[#0875e1]':'border-slate-300 text-slate-800'} ${incompatible?'border-dashed':''}`}>
-            {image&&<img src={getPublicImageUrl(image)} alt="" width={34} height={34} loading="lazy" className="h-8 w-8 shrink-0 rounded-sm object-contain" onError={event=>{const fallback=getStoragePreviewFallback(image)||getPublicImageUrl(coverImage);if(fallback&&event.currentTarget.getAttribute('src')!==fallback)event.currentTarget.src=fallback;else event.currentTarget.hidden=true;}}/>}
+            {image&&<CatalogImage size={160} src={image} alt="" width={34} height={34} loading="lazy" className="h-8 w-8 shrink-0 rounded-sm object-contain" onError={event=>{const fallback=getStoragePreviewFallback(image)||getPublicImageUrl(coverImage);if(fallback&&event.currentTarget.getAttribute('src')!==fallback)event.currentTarget.src=fallback;else event.currentTarget.hidden=true;}}/>}
             <span className="min-w-0 break-words pr-1">{value==='—'?(vi?'Không áp dụng':'Not applicable'):value}</span>
             {active&&<span className="absolute bottom-0 right-0 grid h-4 w-4 place-items-center rounded-tl-sm bg-[#0875e1] text-white" aria-hidden="true"><Check className="h-3 w-3"/></span>}
           </button>;
@@ -63,7 +64,7 @@ export function ChoiceButton({ active, disabled, image, choose, children }: {
 }) {
   return <button type="button" aria-pressed={active} disabled={disabled} onClick={choose}
     className={`relative inline-flex min-h-11 min-w-12 max-w-full items-center justify-center gap-2 overflow-hidden rounded-sm border bg-white py-1.5 pl-3 pr-4 text-left text-sm font-medium outline-offset-2 enabled:hover:border-[#d84222] enabled:hover:text-[#c0391d] disabled:cursor-not-allowed disabled:opacity-50 ${active ? "border-[#d84222] text-[#c0391d]" : "border-slate-300 text-slate-800"}`}>
-    {image && <img alt="" className="size-9 object-contain" src={getPublicImageUrl(image)}
+    {image && <CatalogImage size={160} alt="" className="size-9 object-contain" src={image}
       onError={e => {
         const fallback = getStoragePreviewFallback(image);
         if (fallback && e.currentTarget.getAttribute("src") !== fallback) e.currentTarget.src = fallback;
