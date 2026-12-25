@@ -12,7 +12,7 @@ for(const shop of ['qt','md'])for(const lang of ['vi','en']){
   const ctx={assert,URL,window:{},location:new URL('https://example.org/'),
     document:{addEventListener(){},currentScript:{dataset:{shop}},documentElement:{lang},createElement:node,body:node(),getElementById:()=>null,querySelectorAll:()=>[]},
     localStorage:{getItem:()=>null,setItem(){}},fetch:(url,req)=>{ctx.sent.push(JSON.parse(req.body));return Promise.resolve()},sent:[]};
-  const inject="window.cal={liveThemes,localDay,yearThemes,seasonPlan,source,list,recordInterest,readInterest};";
+  const inject="window.cal={liveThemes,localDay,yearThemes,seasonPlan,source,list,recordInterest,readInterest,skuPanel};";
   vm.runInNewContext(code.replace('bridge();window.commonStoreMounted=true;',inject),ctx);
   const {liveThemes,localDay,yearThemes,seasonPlan,source,list,recordInterest,readInterest}=ctx.window.cal;
   const season=d=>seasonPlan(day(d));
@@ -47,6 +47,10 @@ for(const shop of ['qt','md'])for(const lang of ['vi','en']){
   assert.equal(season('2027-12-26').active.year,2028);
   if(shop==='md'){
     assert.match(now.active.picks[0].model,/^TT11/);
+    const markup=ctx.window.cal.skuPanel(now.active.picks[0]);
+    const choices=Array.from(markup.matchAll(/class="sku-choice" data-item="([^"]+)"/g),m=>m[1]);
+    assert.equal(choices.length,24);
+    assert.deepEqual(choices.slice(0,2),Array.from(list.filter(x=>x.model.startsWith('TT11 ')),x=>x.id));
     assert.match(seasonPlan(day('2027-09-12'),'moon').active.picks[0].model,/^TT10/);
   }
   const p=now.active.picks[0];

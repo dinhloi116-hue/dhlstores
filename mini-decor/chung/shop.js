@@ -1195,6 +1195,8 @@ function setMix(value){
 function skuPanel(p){
   const familyRows=family(p);
   const rows=isBundle(p)?modelSet(p).models.flatMap(m=>familyRows.filter(x=>design(x)===design(m))):familyRows;
+  // Keep both sizes of the chosen mouse-pad design together above the other models.
+  if(pad(p))rows.sort((a,b)=>Number(b.model===p.model)-Number(a.model===p.model));
   const cards=rows.map(x=>{
     const title=customMix(x)?modelLabel(x):short(x);
     const format=dim(x);
