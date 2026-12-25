@@ -44,3 +44,18 @@ export function invoiceUrl(value?: string | null) {
     return url.length <= 128 ? url : null;
   } catch { return null; }
 }
+
+// Files uploaded in the dashboard use the store proxy, while Drive links use HTTPS.
+export function fileDownloadUrl(raw?: string|null) {
+  const value=raw?.trim();
+  if (!value || /[\\\u0000-\u001f]/.test(value)) return null;
+  try {
+    if (/^\/(?:storage|manus-storage)\/.+/i.test(value)) {
+      const url=new URL(value,"https://dhlstores.com");
+      return /^\/(?:storage|manus-storage)\/.+/i.test(url.pathname) ? url.href : null;
+    }
+    if (!/^https:\/\//i.test(value)) return null;
+    const url=new URL(value);
+    return url.protocol==="https:" && !url.username && !url.password ? url.href : null;
+  } catch { return null; }
+}

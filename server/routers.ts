@@ -1,5 +1,6 @@
+import { havePayPalDownloads, settlePayPal, startPayPalRecovery } from "./paypal-reconciliation";
 import { loadPublicMerchant, registrationSchema } from "./store-policies";
-import { methodFor, paypalUsd, maxPayPalCents } from "../shared/digital-payment";
+import { methodFor, maxPayPalCents } from "../shared/digital-payment";
 import { COOKIE_NAME } from "@shared/const";
 import { getSessionCookieOptions } from "./_core/cookies";
 import { systemRouter } from "./_core/systemRouter";
@@ -14,7 +15,7 @@ import { storagePut } from "./storage";
 import { checkSapoProductReadConnection, pullSapoInventoryBySku } from "./sapo";
 import { invokeLLM } from "./_core/llm";
 import { resolveStoreLocale } from "./locale";
-import { capturePayPalOrder, createPayPalOrder, isPayPalConfigured, paypalMode } from "./paypal";
+import { verifyPayPalConnection, createPayPalOrder, isPayPalConfigured, paypalMode } from "./paypal";
 
 const LOCAL_SESSION_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1_000;
 const localUsernameSchema = z.string().trim().min(3, "Tên đăng nhập cần có ít nhất 3 ký tự").max(32, "Tên đăng nhập tối đa 32 ký tự").regex(/^[a-zA-Z0-9_]+$/, "Tên đăng nhập chỉ gồm chữ cái, số và dấu gạch dưới");
@@ -642,6 +643,11 @@ export const appRouter = router({
         return { ...order, qrUrl, paymentFlow: order.hasPhysicalItems ? "manual_techcombank" as const : "sepay_vietinbank" as const };
       }),
 
+    paypalConnection: ownerProcedure.mutation(async ()=>{
+      if (!isPayPalConfigured()) return {configured:false,connected:false,mode:paypalMode};
+      return {configured:true,...await verifyPayPalConnection()};
+    }),
+
     paypalAvailability: publicProcedure.query(() => ({
       enabled: isPayPalConfigured(), mode: isPayPalConfigured() ? paypalMode : "invoice",
     } as const)),
@@ -672,6 +678,8 @@ export const appRouter = router({
           throw new TRPCError({code:"CONFLICT",message:"Giỏ hàng đã đổi hoặc có hàng vật lý. Hãy kiểm tra lại."});
         items=cart.map(row=>({productId:row.productId,quantity:row.quantity,price:0,attributes:row.attributes || undefined}));
       } else items=[{productId:source.productId,quantity:source.quantity,price:0}];
+      if (mode!=="invoice" && !(await havePayPalDownloads(items.map(item=>item.productId))))
+        throw new TRPCError({code:"PRECONDITION_FAILED",message:"PAYPAL_DOWNLOAD_MISSING"});
       const order=await db.createOrder(user.id,{totalAmount:0,items,clearCart:false,
         paypal:{mode,reviewedCents:input.reviewedCents,fromCart:source.kind==="cart"},
         discountCode:source.kind==="cart"?input.discountCode:undefined,customerEmail:input.email || user.email || undefined});
@@ -707,8 +715,7 @@ export const appRouter = router({
         if (order.status!=="pending" || (!legacy && order.paymentReference!==input.paypalOrderId))
           throw new TRPCError({code:"CONFLICT",message:"Đơn PayPal không khớp."});
         try {
-          const capture=await capturePayPalOrder(input.paypalOrderId,order.orderCode,paypalUsd(order.paymentMethod,order.totalAmount));
-          return await db.confirmPayPalPayment({...capture,orderId:order.id,mode:paypalMode});
+          return await settlePayPal(order,input.paypalOrderId,legacy);
         } catch {
           throw new TRPCError({code:"BAD_REQUEST",message:"Đang chờ PayPal xác nhận. Vui lòng kiểm tra lại giao dịch trước khi trả tiền lần nữa."});
         }
@@ -938,3 +945,5 @@ export const appRouter = router({
 });
 
 export type AppRouter = typeof appRouter;
+
+startPayPalRecovery();

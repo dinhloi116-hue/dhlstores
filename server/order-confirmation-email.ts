@@ -1,4 +1,4 @@
-import { paypalPrice } from "../shared/digital-payment";
+import { fileDownloadUrl, paypalPrice } from "../shared/digital-payment";
 import { ENV } from "./_core/env";
 
 export type OrderConfirmationSnapshot = {
@@ -52,7 +52,11 @@ export async function sendOrderConfirmationEmail(snapshot: OrderConfirmationSnap
   const paidAmount = snapshot.paymentMethod.startsWith("paypal_") ? paypalPrice(snapshot.paymentMethod,snapshot.totalAmount) : money(snapshot.totalAmount);
   const itemRows = snapshot.items.map(item => `<tr><td style="padding:10px 0;border-bottom:1px solid #e5e7eb"><strong>${escapeHtml(item.name)}</strong>${item.variantLabel ? `<br><span style="color:#64748b;font-size:12px">${escapeHtml(item.variantLabel)}</span>` : ""}${item.sku ? `<br><span style="color:#64748b;font-size:12px">SKU: ${escapeHtml(item.sku)}</span>` : ""}</td><td style="padding:10px 0;border-bottom:1px solid #e5e7eb;text-align:center">${item.quantity}</td><td style="padding:10px 0;border-bottom:1px solid #e5e7eb;text-align:right">${currency(Number(item.price) * item.quantity)}</td></tr>`).join("");
   const textItems = snapshot.items.map(item => `- ${item.name}${item.variantLabel ? ` (${item.variantLabel})` : ""}${item.sku ? ` · SKU ${item.sku}` : ""} × ${item.quantity}: ${currency(Number(item.price) * item.quantity)}`).join("\n");
-  const validDownloads = (snapshot.downloads || []).filter(download => /^https?:\/\//i.test(download.url));
+  const validDownloads = (snapshot.downloads || []).flatMap(download=>{
+    const url=fileDownloadUrl(download.url);
+    if (url) return [{...download,url}];
+    return !snapshot.paymentMethod.startsWith("paypal_") && /^http:\/\//i.test(download.url) ? [download] : [];
+  });
   const storeLogoUrl = "https://cuahangtoit-9a4r8wsz.manus.space/manus-storage/logodhlstores_c8e433ed.png";
   const downloadHtml = validDownloads.length ? `<div style="margin-top:20px;padding:16px;background:#eff6ff;border-radius:10px"><strong>Link tải tài nguyên digital</strong>${validDownloads.map(download => `<p style="margin:10px 0 0"><a href="${escapeHtml(download.url)}" style="color:#0875e1;font-weight:bold">Tải ${escapeHtml(download.name)}</a></p>`).join("")}<p style="margin:10px 0 0;color:#64748b;font-size:12px">Link tải có hiệu lực trong 7 ngày kể từ lúc thanh toán.</p></div>` : "";
   const expiryHtml = validDownloads.length ? `<div style="margin-top:14px;padding:14px 16px;background:#fff7ed;border:1px solid #fed7aa;border-radius:10px;color:#9a3412"><strong>Quan trọng: link tải hết hạn sau 7 ngày</strong><p style="margin:6px 0 0;font-size:13px">Vui lòng tải và lưu tài nguyên trước thời hạn trên. Sau 7 ngày, hệ thống có thể không mở lại link cũ.</p></div>` : "";

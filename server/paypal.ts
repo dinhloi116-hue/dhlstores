@@ -2,8 +2,8 @@ import { ENV } from "./_core/env";
 
 export const paypalMode = ENV.isProduction ? "live" : "sandbox";
 const PAYPAL_API = ENV.isProduction ? "https://api-m.paypal.com" : "https://api-m.sandbox.paypal.com";
-const clientId = ENV.isProduction ? ENV.paypalLiveClientId : ENV.paypalClientId;
-const clientSecret = ENV.isProduction ? ENV.paypalLiveClientSecret : ENV.paypalClientSecret;
+const clientId = (ENV.isProduction ? ENV.paypalLiveClientId : ENV.paypalClientId).trim();
+const clientSecret = (ENV.isProduction ? ENV.paypalLiveClientSecret : ENV.paypalClientSecret).trim();
 
 type PayPalLink = { href: string; rel: string; method?: string };
 type PayPalOrder = { id: string; status: string; links?: PayPalLink[]; purchase_units?: Array<{ reference_id?: string; amount?: { value?: string; currency_code?: string } }> };
@@ -17,7 +17,26 @@ function requireCredentials() {
   if (!isPayPalConfigured()) throw new Error("PAYPAL_NOT_CONFIGURED");
 }
 
+let authorization:{token:string;until:number}|undefined;
+let refreshing:Promise<string>|undefined;
+
 async function getAccessToken() {
+  if (authorization && authorization.until>Date.now()) return authorization.token;
+  if (!refreshing) refreshing=requestAccessToken().finally(()=>{refreshing=undefined;});
+  return refreshing;
+}
+
+export async function verifyPayPalConnection() {
+  // Owner-only check. No checkout, payment or credentials are returned.
+  try {
+    await requestAccessToken();
+    return {connected:true,mode:paypalMode};
+  } catch {
+    return {connected:false,mode:paypalMode};
+  }
+}
+
+async function requestAccessToken() {
   requireCredentials();
   const basic = Buffer.from(`${clientId}:${clientSecret}`).toString("base64");
   const response = await fetch(`${PAYPAL_API}/v1/oauth2/token`, {
@@ -27,8 +46,10 @@ async function getAccessToken() {
     body: "grant_type=client_credentials",
   });
   if (!response.ok) throw new Error("PAYPAL_AUTH_FAILED");
-  const data = await response.json() as { access_token?: string };
+  const data = await response.json() as { access_token?: string; expires_in?:number };
   if (!data.access_token) throw new Error("PAYPAL_AUTH_FAILED");
+  const lifetime=Math.min(Number(data.expires_in)-60,1800);
+  if (lifetime>0) authorization={token:data.access_token,until:Date.now()+lifetime*1000};
   return data.access_token;
 }
 
@@ -41,7 +62,8 @@ async function paypalRequest<T>(path: string, init: RequestInit = {}) {
   });
   const body = await response.json().catch(() => ({}));
   if (!response.ok) {
-    console.error(`[PayPal] ${path} failed`, response.status);
+    if (response.status===401) authorization=undefined;
+    console.error("[PayPal] Request failed",response.status);
     throw new Error("PAYPAL_REQUEST_FAILED");
   }
   return body as T;
@@ -81,6 +103,9 @@ export async function capturePayPalOrder(paypalOrderId: string, referenceId: str
   if (unit.amount?.currency_code !== "USD" || Number(unit.amount.value) !== expectedUsd) throw new Error("PAYPAL_AMOUNT_MISMATCH");
 
   if (order.status !== "APPROVED" && order.status !== "COMPLETED") throw new Error("PAYPAL_PAYMENT_PENDING");
+  // A pending/declined capture is not an invitation to submit a second charge.
+  const existing = unit.payments?.captures?.length;
+  if (existing && order.status !== "COMPLETED") throw new Error("PAYPAL_CAPTURE_NOT_COMPLETED");
   const capture = order.status === "COMPLETED" ? order : await paypalRequest<PayPalCaptureOrder>(`${orderPath}/capture`, {
     method: "POST",
     headers: { "PayPal-Request-Id": `dhl-capture-${paypalOrderId}` },

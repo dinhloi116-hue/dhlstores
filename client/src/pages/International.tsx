@@ -5,7 +5,7 @@ import { trpc } from "@/lib/trpc";
 import { getClientLanguage } from "@/lib/i18n";
 import StoreLayout from "@/components/StoreLayout";
 import { ShopContacts } from "@/components/ShopContacts";
-import { isInvoice, invoiceUrl, paypalPrice } from "@shared/digital-payment";
+import { fileDownloadUrl, isInvoice, invoiceUrl, paypalPrice } from "@shared/digital-payment";
 
 export default function International() {
   const vi = getClientLanguage()==="vi";
@@ -67,10 +67,12 @@ export default function International() {
               <h1 className="flex items-center gap-2 text-xl font-extrabold text-emerald-700"><CheckCircle2/>{vi?"Đã nhận thanh toán":"Payment confirmed"}</h1>
               {downloads.isLoading ? <p>{vi?"Đang lấy file…":"Getting your files…"}</p> :
                 !downloads.data?.length ? <p>{vi?"Chưa có liên kết tải hoặc đã hết hạn. Gửi mã đơn cho shop để được hỗ trợ.":"Link unavailable or expired. Contact us with your order number."}</p> :
-                downloads.data.map((file,index)=>file.driveUrl && /^https:\/\//i.test(file.driveUrl) ?
-                  <a key={index} href={file.driveUrl} rel="noopener noreferrer" target="_blank" className="flex items-center gap-2 rounded-lg bg-blue-700 p-3 font-bold text-white hover:bg-blue-800">
+                downloads.data.map((file,index)=>{
+                  const url=fileDownloadUrl(file.driveUrl);
+                  return url ?
+                  <a key={index} href={url} rel="noopener noreferrer" target="_blank" className="flex items-center gap-2 rounded-lg bg-blue-700 p-3 font-bold text-white hover:bg-blue-800">
                     <Download className="size-5 shrink-0"/>{vi?"Tải":"Download"} · {file.productName}</a> :
-                  <p key={index}>{file.productName} · {vi?"Liên hệ shop để nhận file":"Contact us for this file"}</p>)}
+                  <p key={index}>{file.productName} · {vi?"Liên hệ shop để nhận file":"Contact us for this file"}</p>;})}
               {downloads.isError && <button className="underline" onClick={()=>void downloads.refetch()}>{vi?"Thử lại":"Retry"}</button>}
             </> : !pending ? <h1 className="text-lg font-bold">{vi?"Đơn đã đóng":"Order closed"}</h1> :
               invoice ? <>
@@ -85,7 +87,7 @@ export default function International() {
               </> : <>
                 <h1 className="text-lg font-bold">{cancelled ? vi?"Đã thoát PayPal":"PayPal checkout cancelled" : vi?"Chờ PayPal xác nhận":"Waiting for PayPal"}</h1>
                 <p>{cancelled ? vi?"Đơn chưa được xác nhận. Giỏ hàng vẫn được giữ.":"Payment has not been confirmed. Your cart is saved." :
-                  vi?"Nếu đã thanh toán, hãy kiểm tra trạng thái hoặc liên hệ shop trước khi trả lại.":"If you paid, refresh or contact us before attempting another payment."}</p>
+                  vi?"Hệ thống sẽ tự kiểm tra thanh toán và hiện nút tải tại đây. Nếu đã trả tiền, bạn không cần trả lại.":"This page checks payment automatically and will show your downloads. If you have paid, do not pay again."}</p>
                 {ready && token && capture.isError && <button className="mr-2 rounded-lg bg-blue-700 px-4 py-3 font-bold text-white" disabled={capture.isPending}
                   onClick={()=>mutate({orderId,paypalOrderId:token})}>{vi?"Xác nhận lại với PayPal":"Retry confirmation"}</button>}
                 {refresh}

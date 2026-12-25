@@ -15,10 +15,15 @@ export function useDigitalPayment(enabled:boolean, vi:boolean) {
   const create = trpc.store.paypalCreateOrder.useMutation({
     onSuccess(result) {
       setLeaving(true);
+      try { localStorage.setItem("dhl-payment",String(result.orderId)); } catch {}
       try { sessionStorage.setItem("dhl-payment",String(result.orderId)); } catch {}
       window.location.assign(result.next);
     },
-    onError() {
+    onError(error) {
+      if (error.message==="PAYPAL_DOWNLOAD_MISSING") {
+        toast.error(vi?"Sản phẩm chưa có đường dẫn tải. Chưa thu tiền. Vui lòng liên hệ shop.":"A download is unavailable. You have not been charged. Contact the shop for help.");
+        return;
+      }
       void mode.refetch();
       toast.error(vi?"Chưa tạo được đơn PayPal. Hãy kiểm tra giá và giỏ hàng rồi thử lại.":"Could not start PayPal. Review your prices and cart, then try again.");
     }
@@ -38,7 +43,8 @@ export function DigitalPayPal({vi,mode,cents,accepted,disabled,pending,onPay}:Pr
   const label=invoice ? (vi?"Yêu cầu hóa đơn PayPal":"Request PayPal invoice")
     : mode==="sandbox"?"PayPal Sandbox":(vi?"Thanh toán qua PayPal":"Pay with PayPal");
   let previous="";
-  try {previous=sessionStorage.getItem("dhl-payment") || "";} catch {}
+  try {previous=localStorage.getItem("dhl-payment") || "";} catch {}
+  if (!previous) try {previous=sessionStorage.getItem("dhl-payment") || "";} catch {}
   return <div className="space-y-2 rounded-xl border border-blue-200 bg-white p-3 text-left text-slate-900">
     <div className="flex flex-wrap items-center justify-between gap-1 text-sm font-extrabold">
       <span className="flex items-center gap-1.5 text-[#142e69]"><Globe2 className="size-4" aria-hidden="true"/>
@@ -47,7 +53,7 @@ export function DigitalPayPal({vi,mode,cents,accepted,disabled,pending,onPay}:Pr
     </div>
     <p className="text-xs leading-relaxed text-slate-600">{invoice ?
       (vi?"Shop sẽ gửi liên kết hóa đơn trên trang đơn hàng. Bạn trả USD tại PayPal. File mở khi shop xác nhận đã nhận tiền.":"The shop will post an invoice link on your order page. Pay in USD on PayPal. Downloads open after the shop verifies payment.") :
-      (vi?"Giá quốc tế tính bằng USD. Trở về cửa hàng sau khi trả tiền để nhận file.":"International prices are in USD. Return to the store after paying to access your files.")}</p>
+      (vi?"Sau khi PayPal xác nhận đã nhận đủ tiền, nút tải file sẽ tự hiện trên trang đơn hàng.":"Your download links will appear on the order page once PayPal confirms payment.")}</p>
     <button type="button" disabled={!accepted||disabled||pending} onClick={()=>onPay(mode)}
       className="flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-[#ffc439] px-2 py-2 text-sm font-extrabold text-[#122e65] hover:bg-[#ffba16] disabled:cursor-not-allowed disabled:saturate-50">
       {pending && <LoaderCircle className="size-4 animate-spin"/>}{label}
