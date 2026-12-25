@@ -391,13 +391,6 @@ function saveCart() {
   try { localStorage.setItem("quynh-tho-cart", JSON.stringify(cart)); } catch {}
   cartCount();
 }
-function renderTetCollection(){
-  const section=document.createElement("section");section.className="tet-collection";
-  const picks=["dao-mai","lua","ly","toc","huong"].map(id=>byId[id]).filter(Boolean);
-  section.innerHTML=`<div class="tet-heading"><div><p class="eyebrow">TẾT 2027 · QUỲNH THỎ HANDMADE</p><h2>${isEnglish?"Lunar New Year flowers":"Hoa xuân đón Tết 2027"}</h2><p>${isEnglish?"Golden rice stalks and handcrafted flowers for your home.":"Lúa vàng tài lộc và hoa kẽm nhung trang trí nhà ngày Tết."}</p></div><a class="tet-shop" href="#catalog">${isEnglish?"Shop all":"Xem tất cả"}</a></div><div class="tet-grid">${picks.map(p=>`<article class="card"><a class="card-photo" href="${productLink(p.id)}"><img decoding="async" src="${(window.shopPhoto||String)(bioCatalog.pic(p.id))}" alt="${p.name}" loading="lazy"></a><div class="card-body"><h3><a href="${productLink(p.id)}">${p.name}</a></h3><span class="price">${p.prices?money(p.prices[0]):translate("Hỏi giá")}</span>${cardInquiry(p)}</div></article>`).join("")}</div><div class="tet-consult"><strong>${isEnglish?"Plan your New Year arrangement":"Tư vấn phối bình hoa Tết"}</strong><div class="visual-consult-actions"><a class="contact-link zalo-link" data-tet-zalo href="https://zalo.me/0399865463">Zalo</a><a class="contact-link whatsapp-link" href="${whatsapp(isEnglish?"Hi, please help me choose a Lunar New Year flower arrangement.":"Chào Thỏ, mình cần tư vấn phối bình hoa Tết 2027.")}">WhatsApp</a></div></div>`;
-  get("catalog").after(section);
-  section.querySelector("[data-tet-zalo]").addEventListener("click",async e=>{e.preventDefault();const msg="Chào Thỏ, mình cần tư vấn phối bình hoa Tết 2027.";try{await navigator.clipboard.writeText(msg);location.href="https://zalo.me/0399865463";}catch{showDialog("Sao chép lời tư vấn",'<textarea id="quick-contact-copy" readonly></textarea><a class="contact-link zalo-link" href="https://zalo.me/0399865463">Mở Zalo</a>');get("quick-contact-copy").value=msg;get("quick-contact-copy").select();}});
-}
 function riceDimensions(){return `<section class="rice-dimensions"><h2>${isEnglish?"Size guide":"Kích thước tham khảo"}</h2><svg viewBox="0 0 320 240" role="img" aria-label="${isEnglish?"Stem length 40 cm, vase height 20 cm":"Cành dài 40 cm, bình cao 20 cm"}"><rect width="320" height="240" rx="12" fill="#fffaf0"/><g stroke="#467c48" stroke-width="4" fill="none"><path d="M90 205 Q83 115 100 35"/><path d="M87 150 Q45 113 42 93"/><path d="M88 172 Q136 132 145 110"/></g><g fill="#c99b39"><ellipse cx="100" cy="35" rx="9" ry="18" transform="rotate(14 100 35)"/><ellipse cx="89" cy="52" rx="8" ry="15" transform="rotate(-28 89 52)"/><ellipse cx="107" cy="58" rx="8" ry="15" transform="rotate(30 107 58)"/></g><path d="M206 120h46l13 85h-72z" fill="#efdcc2" stroke="#a47b52" stroke-width="2"/><g stroke="#7a4337" stroke-width="1.5" fill="none"><path d="M23 35v170M17 35h12M17 205h12M283 120v85M277 120h12M277 205h12"/></g><g fill="#713c30" font-size="14" font-weight="700"><text x="31" y="107">40 cm</text><text x="270" y="110">20 cm</text></g><g fill="#533b2e" font-size="12" text-anchor="middle"><text x="90" y="225">${isEnglish?"Finished stem":"Cành thành phẩm"}</text><text x="230" y="225">${isEnglish?"Plastic vase":"Bình nhựa"}</text></g></svg><p>${isEnglish?"Schematic only; vase shape is illustrative and included only when selected.":"Sơ đồ minh họa tỷ lệ chiều dài; dáng bình chỉ minh họa. Bình chỉ đi kèm khi chọn đúng SKU."}</p></section>`;}
 function renderFlowerCombos() {
   const section=document.createElement("section");
@@ -458,7 +451,7 @@ function render() {
   const sort = get("sort").value;
   const featured = qtBrowse.latest();
   const featuredPriority = id => featured.includes(id) ? featured.length-featured.indexOf(id) : 0;
-  if (sort === "featured") shown.sort((a,b) => matches.get(b.id).score-matches.get(a.id).score || (active ? qtBrowse.order(a)-qtBrowse.order(b) : 0) || (viewRank.get(a.id)??Infinity)-(viewRank.get(b.id)??Infinity) || featuredPriority(b.id)-featuredPriority(a.id));
+  if (sort === "featured") shown.sort((a,b) => (!query&&window.shopSeasonRank?window.shopSeasonRank(a.id)-window.shopSeasonRank(b.id):0) || matches.get(b.id).score-matches.get(a.id).score || (active ? qtBrowse.order(a)-qtBrowse.order(b) : 0) || (viewRank.get(a.id)??Infinity)-(viewRank.get(b.id)??Infinity) || featuredPriority(b.id)-featuredPriority(a.id));
   else shown.sort((a,b) => {
     if (!a.prices || !b.prices) return Number(Boolean(b.prices)) - Number(Boolean(a.prices));
     return (matches.get(a.id).price - matches.get(b.id).price) * (sort === "low" ? 1 : -1);
@@ -990,7 +983,6 @@ if (productId !== null) {
   get("sort").addEventListener("change", render);
   render();
   renderPopular();
-  renderTetCollection();
   renderFlowerCombos();
 }
 renderRecentlyViewed();

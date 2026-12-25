@@ -25,8 +25,8 @@ function phonePage(html) {
   return html
     .replace(/<a class="nav-zalo"[^>]*>Zalo<\/a>/g,'')
     .replace(/<a href="https:\/\/zalo\.me\/0399865463">Nhắn Zalo<\/a>/g,'')
-    .replace(/((?:href|src)="(?:[^"]*\/)?(?:bio-sync|bio|purchase)\.js)(?:\?v=[^"]*)?"/g,'$1?v=pick1"')
-    .replace(/(\/chung\/shop\.(?:js|css))(?:\?v=[^"]*)?"/g,'$1?v=pick1"')
+    .replace(/((?:href|src)="(?:[^"]*\/)?(?:bio-sync|bio|purchase)\.js)(?:\?v=[^"]*)?"/g,'$1?v=season1"')
+    .replace(/(\/chung\/shop\.(?:js|css))(?:\?v=[^"]*)?"/g,'$1?v=season1"')
     .replace('</head>', '<meta name="format-detection" content="telephone=no"><style>'+css+'</style></head>');
 }
 function rewrite(dir) {
