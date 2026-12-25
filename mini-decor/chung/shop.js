@@ -6,6 +6,7 @@ const seed={"qt":{"products":[{"id":"kem-nhung","name":"Kẽm nhung loại 1 lô
 
 const qt=document.currentScript.dataset.shop==='qt';
 const store=qt?'qt':'md';
+const previewURL=window.shopPhoto||((url)=>url);
 const en=document.documentElement.lang==='en';
 const t=(vi,eng)=>en?eng:vi,$id=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&"<>'`]/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -216,7 +217,7 @@ function billPicture(src){
  if(pictures.size>32)pictures.delete(pictures.keys().next().value);
  return pending;
 }
-function prepareBillPictures(items){return Promise.all(items.map(p=>billPicture(p.image)));}
+function prepareBillPictures(items){return Promise.all(items.map(p=>billPicture(previewURL(p.image,160))));}
 async function renderBill(items,{en=false,id='',name='',phone='',address='',domestic=!en,quote=null}={}){
  if(!items.length||items.length>100||items.some(p=>!Number.isSafeInteger(p.qty)||p.qty<1||!Number.isSafeInteger(p.price)||p.price<=0))throw Error('Invalid order');
  const t=quote||totals(items,domestic),fmt=quote?quote.format:(n=>n.toLocaleString(en?'en-US':'vi-VN')+(en?' VND':'đ')),c=document.createElement('canvas'),ctx=c.getContext('2d'),tr=(v,e)=>en?e:v;const W=720;
@@ -249,7 +250,7 @@ const icons={
 };
 const icon=k=>`<svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="${icons[k]}"/></svg>`;
 const named=label=>`aria-label="${esc(label)}" title="${esc(label)}"`;
-const picture=(p,cls='')=>`<img class="${cls}" src="${esc(p.image)}" alt="${esc(short(p))}" loading="lazy">`;
+const picture=(p,cls='')=>`<img class="${cls}" src="${esc(previewURL(p.image,160))}" alt="${esc(short(p))}" loading="lazy" decoding="async">`;
 function makeDialog(cls){
   const d=document.createElement('dialog');d.className='ms '+cls;supportPanel(d);document.body.append(d);
   d.addEventListener('click',e=>{if(e.target===d)d.close()});
@@ -268,7 +269,7 @@ const closeBtn=()=>btn('close',icon('close'),'ms-icon',named(t('Đóng','Close')
 const head=(title,extra='')=>`<div class="ms-head"><h2>${title}</h2>${extra}${closeBtn()}</div>`;
 function enlarge(p){
   const photos=[...new Set([p.image,...(p.images||[])])].filter(Boolean);
-  zoom.innerHTML=`<div class="ms-panel">${head(esc(short(p)))}<div class="ms-film">${photos.map(x=>`<img src="${esc(x)}" alt="${esc(short(p))}">`).join('')}</div><div class="ms-nav">${btn('prev','‹','',named(t('Ảnh trước','Previous photo')))}<span>1 / ${photos.length}</span>${btn('next','›','',named(t('Ảnh sau','Next photo')))}</div></div>`;
+  zoom.innerHTML=`<div class="ms-panel">${head(esc(short(p)))}<div class="ms-film">${photos.map((x,j)=>`<img src="${esc(x)}" alt="${esc(short(p))}" loading="${j?"lazy":"eager"}" decoding="async">`).join('')}</div><div class="ms-nav">${btn('prev','‹','',named(t('Ảnh trước','Previous photo')))}<span>1 / ${photos.length}</span>${btn('next','›','',named(t('Ảnh sau','Next photo')))}</div></div>`;
   const rail=zoom.querySelector('.ms-film'), counter=zoom.querySelector('.ms-nav span');
   rail.onscroll=()=>counter.textContent=(Math.round(rail.scrollLeft/rail.clientWidth)+1)+' / '+photos.length;
   zoom.onclick=e=>{
@@ -916,10 +917,10 @@ function moreInfo(p,preselected=false){
   let item=p,i=0,x=null,y=null;
   const group=family(p),photos=[...new Set([...p.images,p.image,...group.map(x=>x.image)].filter(Boolean))];
   const favKey=x=>qt?x.parent:x.id;
-  const pics=photos.map((url,j)=>`<button type="button" data-index="${j}" aria-pressed="${!j}" aria-label="${t('Ảnh','Photo')} ${j+1}"><img src="${esc(url)}" alt="" loading="lazy"></button>`).join('');
+  const pics=photos.map((url,j)=>`<button type="button" data-index="${j}" aria-pressed="${!j}" aria-label="${t('Ảnh','Photo')} ${j+1}"><img src="${esc(previewURL(url,160))}" alt="" loading="lazy" decoding="async"></button>`).join('');
   detail.innerHTML=`<section class="ms-panel">${head(brand,btn('share',icon('share'),'ms-icon',named(t('Chia sẻ','Share')))+btn('cart',icon('bag'),'ms-icon',named(t('Giỏ hàng','Cart'))))}
   <div class="ms-scroll">
-    <div class="new-viewer"><button type="button" data-action="zoom" aria-label="${t('Phóng to','Zoom')}"><img alt="${esc(p.title)}" src="${esc(photos[0])}"></button><span>1 / ${photos.length}</span>${photos.length>1?btn('prev','‹','',named(t('Trước','Previous')))+btn('next','›','',named(t('Sau','Next'))):''}</div>
+    <div class="new-viewer"><button type="button" data-action="zoom" aria-label="${t('Phóng to','Zoom')}"><img alt="${esc(p.title)}" src="${esc(previewURL(photos[0],800))}"></button><span>1 / ${photos.length}</span>${photos.length>1?btn('prev','‹','',named(t('Trước','Previous')))+btn('next','›','',named(t('Sau','Next'))):''}</div>
     ${photos.length>1?`<div class="new-strip">${pics}</div>`:''}
     <div class="form-summary">
       <div class="ms-between"><strong class="new-price" aria-live="polite"></strong>${btn('fav','♡','ms-icon',named(t('Yêu thích','Favorite')))}</div>
@@ -939,7 +940,7 @@ function moreInfo(p,preselected=false){
   const get=q=>detail.querySelector(q),viewer=get('.new-viewer'),rail=get('.new-strip');
   const show=n=>{
     i=(n+photos.length)%photos.length;
-    viewer.querySelector('img').src=photos[i];viewer.querySelector('span').textContent=`${i+1} / ${photos.length}`;
+    viewer.querySelector('img').src=previewURL(photos[i],800);viewer.querySelector('span').textContent=`${i+1} / ${photos.length}`;
     if(rail){
       for(const [j,b] of Array.from(rail.children).entries())b.setAttribute('aria-pressed',String(j===i));
       rail.scrollLeft=Math.max(0,rail.children[i].offsetLeft-rail.offsetLeft-rail.clientWidth/2+28);
@@ -965,7 +966,7 @@ function moreInfo(p,preselected=false){
     if(!exact)for(const n of inline.querySelectorAll('[aria-pressed]'))n.setAttribute('aria-pressed','false');
     if(exact)show(Math.max(0,photos.indexOf(item.image)));
   };
-  galleries.set(viewer.querySelector('[data-action="zoom"]'),{urls:photos,show,position:()=>i});
+  galleries.set(viewer.querySelector('[data-action="zoom"]'),{urls:photos.map(url=>previewURL(url,800)),show,position:()=>i});
   viewer.ontouchstart=e=>{x=e.touches[0].clientX;y=e.touches[0].clientY};
   viewer.ontouchend=e=>{const d=e.changedTouches[0].clientX-x;if(Math.abs(d)>42&&Math.abs(d)>Math.abs(e.changedTouches[0].clientY-y)){show(i+(d<0?1:-1));if(e.cancelable)e.preventDefault()}};
   detail.onclick=async e=>{
@@ -1233,7 +1234,7 @@ function mountTet(){
     const picks=tetSelection();
     collection.innerHTML=`<section class="ms-panel">${head(title)}
     <div class="ms-scroll">${picks.length?picks.map(p=>{
-      const src=media(product(p.parent))[0]||p.image;
+      const src=previewURL(media(product(p.parent))[0]||p.image);
       return `<button class="tz-item" type="button" data-tet-product="${esc(p.parent)}"><img src="${esc(src)}" alt="" width="80" height="80"><span><strong>${esc(p.title)}</strong><b>${esc(range(p))}</b></span>${arrow}</button>`;
     }).join(''):`<p>${t('Shop đang chuẩn bị các mẫu mới cho dịp Tết.','New items for Tết are coming soon.')}</p>`}</div>
     <div class="ms-foot">${btn('close',t('Tiếp tục xem cửa hàng','Continue shopping'),'ms-alt')}</div></section>`;
@@ -1302,7 +1303,7 @@ function syncHandmade(rows,blocked){
 function miniLink(p){
   const a=document.createElement('a');
   a.href=linkFor(first(p.id));
-  const im=document.createElement('img');im.src=file(p.images[0]);im.alt=getName(p);im.loading='lazy';
+  const im=document.createElement('img');im.loading='lazy';im.decoding='async';im.src=previewURL(file(p.images[0]));im.alt=getName(p);
   a.append(im);return a;
 }
 function miniCard(p){
@@ -1439,7 +1440,7 @@ function installHoldPreview(){
       if(card){dropTrack(card);card.mark?.remove()}
       const cover=img.getAttribute('src');
       if(!cover)return;
-      const urls=[...new Set([img.src,...x.images.map(src=>new URL(src,location.href).href)])];
+      const urls=[...new Set([img.src,...x.images.map(src=>new URL(previewURL(src),location.href).href)])];
       card={images:x.images,count:x.images.length,urls,index:0,cover};cards.set(img,card);
     }
     return {area,img,card,urls:card.urls,index:card.index};

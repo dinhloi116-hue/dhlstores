@@ -1,6 +1,7 @@
 
 'use strict';
 // Read-only bridge. The upstream address and operation allowlist are fixed.
+const previews=require('./previews.cjs');
 const site='https://quan-tri-hai-shop.kh-ng-gian-l-2554.chatgpt.site';
 const {shops:allowed,publicProducts}=require('./shop-hosts.cjs');
 const cache=new Map(),inflight=new Map();
@@ -103,9 +104,14 @@ async function route(req,res,url){
     }
     if(path.startsWith('media/')&&req.method==='GET'){
       if(!/\.(webm|mp4)$/.test(path)){
-        const {mime,bytes}=await readPhoto(k,path);
+        const width=url.searchParams.get('w');
+        const {mime,bytes}=await previews.load(k,path,width,catalog,readPhoto);
         if(!res.destroyed){
-          res.writeHead(200,{'Content-Type':mime,'Content-Length':bytes.length,'Cache-Control':'public,max-age=300'});
+          const tag='"'+require('node:crypto').createHash('sha256').update(bytes).digest('base64url')+'"';
+          res.setHeader('Cache-Control','public,max-age=300');
+          res.setHeader('ETag',tag);
+          if(req.headers['if-none-match']===tag){res.writeHead(304);res.end();return true}
+          res.writeHead(200,{'Content-Type':mime,'Content-Length':bytes.length});
           res.end(bytes);
         }
         return true;
@@ -117,9 +123,10 @@ async function route(req,res,url){
     }
     return json(405,{error:'not allowed'});
   }catch(e){
+    if(e.status===404)return json(404,{error:'not found'});
     if(Date.now()-lastError>30000){lastError=Date.now();console.warn('Store fetch failed',k,path.split('/')[0],/^Catalog unavailable \(\d+\)$/.test(e.message)?e.message:e.name)}
     return json(503,{error:'Không thể cập nhật dữ liệu lúc này.'});
   }
 }
-module.exports={route,catalog};
+module.exports={route,catalog,prepare:()=>previews.prepare(catalog,readPhoto)};
 

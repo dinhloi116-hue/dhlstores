@@ -85,7 +85,7 @@ window.decorBrowse=(()=>{
   function card(p,node){
     if(!isPad(p))return;
     const chosen=exact(p),pic=node.querySelector("img"),title=node.querySelector("strong a")||node.querySelector("strong");
-    const src=chosen?p.image:p.groupImage||p.image,caption=chosen?p.shortName:p.groupTitle;
+    const src=(window.shopPhoto||String)(chosen?p.image:p.groupImage||p.image),caption=chosen?p.shortName:p.groupTitle;
     if(pic&&pic.getAttribute("src")!==src&&!node.querySelector(".ch-slide"))pic.src=src;
     if(pic)pic.alt=caption;
     if(title){title.textContent=caption;title.title=p.name}
@@ -99,7 +99,7 @@ window.decorBrowse=(()=>{
     engMode=mode;
     const cards=list.filter(p=>include(p)).map(p=>{
       const a=make("a","product"),im=make("img"),caption=(exact(p)?p.shortName:p.groupTitle)||p.name;
-      a.setAttribute("href",p.url);a.dataset.name=p.name;im.src=exact(p)?p.image:p.groupImage||p.image;
+      a.setAttribute("href",p.url);a.dataset.name=p.name;im.loading="lazy";im.src=(window.shopPhoto||String)(exact(p)?p.image:p.groupImage||p.image);
       im.loading="lazy";im.alt=caption;a.append(im,make("strong","",caption));return a;
     });
     grid.replaceChildren(...cards);
@@ -126,7 +126,7 @@ window.decorBrowse=(()=>{
       const b=button("category",id,null,key),img=make("img");
       const label=labels[id]||ps[0]?.category||t("Khác","Other");
       const p=ps.find(x=>x.id==="MD003")||ps[0];
-      img.src=id?p?.image||"/icons/mini-decor.svg":"/icons/mini-decor.svg";
+      img.loading="lazy";img.src=(window.shopPhoto||String)(id?p?.image||"/icons/mini-decor.svg":"/icons/mini-decor.svg");
       img.alt="";img.width=52;img.height=52;
       img.onerror=()=>{img.onerror=null;img.src="/icons/mini-decor.svg"};
       const detail=id==="lot-chuot"&&ps.length===2&&ps.every(p=>isPad(p))?
