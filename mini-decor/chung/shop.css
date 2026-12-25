@@ -415,14 +415,34 @@ body.tet27 .tz-gifts .tz-item:last-child{border:0}
 body:has(dialog[open]) #tet27 .tz-blossoms{display:none}
 #tet27.tz-outside .tz-blossoms :is(i,svg){animation-play-state:paused}
 @media(prefers-reduced-motion:reduce){#tet27 .tz-blossoms{display:none}}
-/* Keep the photo controls clear. The counter only appears during preview. */
+/* Keep the photo controls clear. Position the counter inside each photo. */
 .ms-store .ch-past{display:none!important}
-.ms-store :is(.card-photo,.recent-card,.v17-wrap .product a,.v19-mini,.v20-arrival,.tz-item,.new-viewer [data-action="zoom"],.v9-card),
-.ms-store :is(.card,.product,.recent-card,.v19-mini,.v20-arrival,.tz-item,.new-viewer,.v9-card) img{
+.ms-store :is(.card-photo,.recent-card,.recent-grid a,.v9-mini-card,.v17-wrap .product a,.v19-mini,.v20-arrival,.tz-item,.new-viewer [data-action="zoom"],.v9-card),
+.ms-store :is(.card,.product,.recent-card,.recent-grid a,.v9-mini-card,.v19-mini,.v20-arrival,.tz-item,.new-viewer,.v9-card) img{
  -webkit-touch-callout:none;-webkit-user-select:none;user-select:none;
 }
-.ms-store :is(.card,.product,.recent-card,.v19-mini,.v20-arrival,.tz-item,.new-viewer,.v9-card) img{-webkit-user-drag:none}
-.ms-store :is(.v17-wrap,.v19-mini,.v20-arrival,.recent-card,.tz-item,.v9-card){position:relative}
-.ms-store .ch-frame{position:absolute;z-index:2;pointer-events:none;white-space:nowrap;padding:3px 7px;line-height:1.22;font-size:11px;font-weight:600;font-variant-numeric:tabular-nums;color:white;background:rgba(32,23,19,.73);border-radius:12px;box-shadow:0 1px 4px #0001}
+.ms-store :is(.card,.product,.recent-card,.recent-grid a,.v9-mini-card,.v19-mini,.v20-arrival,.tz-item,.new-viewer,.v9-card) img{-webkit-user-drag:none}
+.ms-store :is(.v17-wrap,.v19-mini,.v20-arrival,.recent-card,.recent-grid a,.v9-mini-card,.tz-item,.v9-card){position:relative}
+.ms-store .ch-frame{position:absolute;left:6px;bottom:6px;z-index:2;pointer-events:none;white-space:nowrap;padding:3px 7px;line-height:1.22;font-size:11px;font-weight:600;font-variant-numeric:tabular-nums;color:white;background:rgba(32,23,19,.73);border-radius:12px;box-shadow:0 1px 4px #0001}
 @keyframes ch-picture-in{from{opacity:.76}to{opacity:1}}
 @media (prefers-reduced-motion:no-preference){.ms-store img.ch-flip{animation:ch-picture-in .19s ease-out}}
+/* Let the page handle vertical scrolling and pinch zoom. Only images take horizontal swipes. */
+.ms-store :is(article.card,.product,.recent-grid a,.recent-card,.v19-mini,.v20-arrival,.v9-mini-card,.v9-card) img{
+ touch-action:pan-y pinch-zoom;-webkit-user-drag:none
+}
+.ms-store :is(.card-photo,.product>a:first-child,.card>a:first-child,.recent-grid a,.v9-mini-card){
+ position:relative;-webkit-user-drag:none
+}
+.ms-store .ch-slide{
+ display:block;position:absolute;overflow:hidden;pointer-events:none;z-index:1;
+ margin:0;padding:0;background:#faf7f5;contain:strict;--shift:0px
+}
+.ms-store .ch-slide::before,.ms-store .ch-slide::after{
+ content:"";position:absolute;inset:0;background:center/var(--fit) no-repeat;
+ transform:translate3d(var(--shift),0,0);background-image:var(--from)
+}
+.ms-store .ch-slide::after{background-image:var(--to);transform:translate3d(calc(var(--shift) + var(--side)),0,0)}
+.ms-store .ch-slide.ch-settle::before,.ms-store .ch-slide.ch-settle::after{transition:transform .18s ease-out}
+.ms-store :is(.card-photo,.product,.recent-grid a,.v19-mini,.v20-arrival,.v9-mini-card) img{cursor:pointer}
+.ms-store .ch-drag img{cursor:grabbing}
+.ms-store .card-photo{isolation:isolate}
