@@ -1,7 +1,24 @@
 <!doctype html>
 <html lang="vi" data-store="bio">
 <head>
-<meta charset="utf-8">
+<meta charset="utf-8"><script>
+(function () {
+  // Keep an unfinished cart on its original browser origin.
+  if (location.hostname !== ['quynh-tho-bio','onrender','com'].join('.')) return;
+  try {
+    const pending = ['quynh-tho-cart','qt-extra-lines'].some(function (key) {
+      const data=JSON.parse(localStorage.getItem(key)||'null');
+      return data && Object.keys(data).length>0;
+    });
+    if (pending) return;
+  } catch (_) { return; }
+  const destination = new URL('https://quynh-tho-shop.onrender.com');
+  destination.pathname=location.pathname;
+  destination.search=location.search;
+  destination.hash=location.hash;
+  location.replace(destination.href);
+})();
+</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#fffaf2">
 <meta name="description" content="Khám phá hoa kẽm nhung, móc khóa handmade và set DIY tại Quỳnh Thỏ Handmade.">
