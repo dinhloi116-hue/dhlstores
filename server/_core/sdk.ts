@@ -19,6 +19,7 @@ const isNonEmptyString = (value: unknown): value is string =>
   typeof value === "string" && value.length > 0;
 
 export type SessionPayload = {
+  passwordVersion?: string;
   openId: string;
   appId: string;
   name: string;
@@ -165,13 +166,14 @@ class SDKServer {
    */
   async createSessionToken(
     openId: string,
-    options: { expiresInMs?: number; name?: string } = {}
+    options: { expiresInMs?: number; name?: string; passwordVersion?:string } = {}
   ): Promise<string> {
     return this.signSession(
       {
         openId,
         appId: ENV.appId,
         name: options.name || "",
+        passwordVersion:options.passwordVersion,
       },
       options
     );
@@ -190,6 +192,7 @@ class SDKServer {
       openId: payload.openId,
       appId: payload.appId,
       name: payload.name,
+      passwordVersion:payload.passwordVersion,
     })
       .setProtectedHeader({ alg: "HS256", typ: "JWT" })
       .setExpirationTime(expirationSeconds)
@@ -198,7 +201,7 @@ class SDKServer {
 
   async verifySession(
     cookieValue: string | undefined | null
-  ): Promise<{ openId: string; appId: string; name: string } | null> {
+  ): Promise<SessionPayload | null> {
     if (!cookieValue) {
       console.warn("[Auth] Missing session cookie");
       return null;
@@ -224,6 +227,7 @@ class SDKServer {
         openId,
         appId,
         name,
+        passwordVersion:typeof payload.passwordVersion==="string" ? payload.passwordVersion : undefined,
       };
     } catch (error) {
       console.warn("[Auth] Session verification failed", String(error));
@@ -311,6 +315,8 @@ class SDKServer {
       throw ForbiddenError("User not found");
     }
 
+    if (user.status!=="active" || (user.passwordHash && user.passwordHash.split("$")[3]!==session.passwordVersion))
+      throw ForbiddenError("Please sign in again");
     await db.upsertUser({
       openId: user.openId,
       lastSignedIn: signedInAt,

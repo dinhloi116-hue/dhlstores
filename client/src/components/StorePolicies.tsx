@@ -1,5 +1,5 @@
 import { paypalPrice } from "@shared/digital-payment";
-import { useEffect, useId, useState } from "react";
+import { useId } from "react";
 import {
   policies,
   publicStore,
@@ -8,15 +8,6 @@ import {
   deliveryNotice,
 } from "@shared/policies";
 import { trpc } from "@/lib/trpc";
-import {
-  Dialog,
-  DialogContent,
-  DialogTitle,
-  DialogDescription,
-} from "@/components/ui/dialog";
-import { beginOAuth } from "@/const";
-import { getClientLanguage } from "@/lib/i18n";
-
 export function StorePolicies() {
   const { data } = trpc.store.publicMerchant.useQuery(undefined, {
     staleTime: 30_000,
@@ -158,46 +149,6 @@ export function DeliveryTerms({
           : "Product prices include applicable taxes and fees. Delivery is shown separately."}
       </p>
     </div>
-  );
-}
-
-// Every OAuth entry can result in the creation of a local account on first login.
-export function OAuthReview() {
-  const [open, setOpen] = useState(false);
-  const [accepted, setAccepted] = useState(false);
-  const vi = getClientLanguage() === "vi";
-  useEffect(() => {
-    const review = () => {
-      setAccepted(false);
-      setOpen(true);
-    };
-    window.addEventListener("dhl-review-account", review);
-    return () => window.removeEventListener("dhl-review-account", review);
-  }, []);
-  return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogContent className="max-h-[90dvh] overflow-y-auto">
-        <DialogTitle>
-          {vi ? "Tiếp tục với tài khoản của bạn" : "Continue with your account"}
-        </DialogTitle>
-        <DialogDescription>
-          {vi
-            ? "Lần đầu đăng nhập, DHL Stores sẽ tạo tài khoản để lưu đơn và quyền tải của bạn."
-            : "On your first sign-in we will create a store account to keep your orders and downloads."}
-        </DialogDescription>
-        <Consent account vi={vi} checked={accepted} onChange={setAccepted} />
-        <button
-          type="button"
-          disabled={!accepted}
-          onClick={() => {
-            if (accepted) beginOAuth();
-          }}
-          className="min-h-11 rounded-xl bg-slate-900 px-4 font-bold text-white disabled:opacity-40"
-        >
-          {vi ? "Tiếp tục đăng nhập" : "Continue to sign in"}
-        </button>
-      </DialogContent>
-    </Dialog>
   );
 }
 

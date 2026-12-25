@@ -16,8 +16,9 @@ type AdminProvince = { tentinhmoi: string; phuongxa: Array<{ maphuongxa: number;
 const adminProvinces = vietnamAdminData as AdminProvince[];
 
 export default function Account() {
-  const { user, isAuthenticated, refresh } = useAuth();
+  const { user, isAuthenticated, refresh, loading, logout } = useAuth();
   const [lang, setLang] = useState<Language>(getClientLanguage());
+  const [currentPassword,setCurrentPassword]=useState("");
   const [emailToLink, setEmailToLink] = useState("");
   const [editingAddressId, setEditingAddressId] = useState<number | null>(null);
   const [addressDraft, setAddressDraft] = useState({ recipientName: "", phone: "", address: "", province: "", ward: "", isDefault: false });
@@ -83,6 +84,7 @@ export default function Account() {
     onSuccess: async () => {
       await refresh();
       setEmailToLink("");
+      setCurrentPassword("");
       toast.success(lang === "vi" ? "Đã liên kết email với tài khoản" : "Email linked to your account");
     },
     onError: error => toast.error(error.message),
@@ -156,19 +158,16 @@ export default function Account() {
     return digits ? Number(digits).toLocaleString("vi-VN") : "";
   };
 
+  if (loading && !user) return <StoreLayout><div className="mx-auto py-24 text-center" role="status">{lang==="vi"?"Đang kiểm tra tài khoản…":"Checking your account…"}</div></StoreLayout>;
   if (!isAuthenticated) {
-    return (
-      <StoreLayout>
-        <div className="max-w-7xl mx-auto px-4 py-24 text-center space-y-4">
-          <h2 className="text-2xl font-bold text-slate-800">
-            {lang === 'vi' ? 'Vui lòng đăng nhập để xem thông tin tài khoản' : 'Please sign in to view account'}
-          </h2>
-          <Button onClick={() => startLogin()} className="bg-sky-500 hover:bg-sky-600 text-slate-950 font-bold">
-            {t.login}
-          </Button>
-        </div>
-      </StoreLayout>
-    );
+    return <StoreLayout><section className="mx-auto max-w-md space-y-5 px-5 py-16 text-center">
+      <h1 className="text-2xl font-black text-slate-950">{lang==="vi"?"Tài khoản của bạn":"Your account"}</h1>
+      <p className="text-sm text-slate-600">{lang==="vi"?"Theo dõi đơn hàng, tải file đã mua và lưu địa chỉ nhận hàng.":"Track orders, download purchases and save addresses."}</p>
+      <div className="grid grid-cols-2 gap-2">
+        <Button className="h-11 bg-blue-700 font-bold text-white hover:bg-blue-800" onClick={()=>startLogin()}>{t.login}</Button>
+        <Button className="h-11 border border-blue-700 bg-white font-bold text-blue-700 hover:bg-blue-50" onClick={()=>startLogin("signup")}>{lang==="vi"?"Đăng ký":"Register"}</Button>
+      </div>
+    </section></StoreLayout>;
   }
 
   const formatCurrency = (val: string | number) => {
@@ -260,10 +259,15 @@ export default function Account() {
                 <p className="mt-1 text-xs leading-relaxed text-slate-600">{user?.email ? (user.emailVerified ? (lang === "vi" ? `Email đã xác minh: ${user.email}` : `Verified email: ${user.email}`) : (lang === "vi" ? `Email đã liên kết: ${user.email}. Chưa xác minh.` : `Linked email: ${user.email}. Not verified.`)) : (lang === "vi" ? "Thêm email để liên kết với tài khoản của bạn. Email phải chưa được dùng ở tài khoản DHL Stores khác." : "Add an email to link it with your account. It must not belong to another DHL Stores account.")}</p>
               </div>
             </div>
-            <form onSubmit={event => { event.preventDefault(); linkEmailMutation.mutate({ email: emailToLink || user?.email || "" }); }} className="flex w-full gap-2 sm:w-auto">
+            {user?.loginMethod!=="google" && <form onSubmit={event => { event.preventDefault(); linkEmailMutation.mutate({ current:currentPassword||undefined,email: emailToLink || user?.email || "" }); }} className="flex w-full flex-wrap gap-2 sm:w-auto">
               <input value={emailToLink} onChange={event => setEmailToLink(event.target.value)} type="email" required placeholder={user?.email || "email@example.com"} className="h-10 min-w-0 flex-1 rounded-lg border border-blue-200 bg-white px-3 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100 sm:w-64" />
+              {user?.loginMethod==="local" && <input className="min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm" type="password" placeholder={lang==="vi"?"Mật khẩu hiện tại":"Current password"} aria-label={lang==="vi"?"Mật khẩu hiện tại":"Current password"} value={currentPassword} onChange={e=>setCurrentPassword(e.target.value)} autoComplete="current-password" required/>}
               <Button type="submit" disabled={linkEmailMutation.isPending} className="h-10 bg-blue-600 px-4 text-xs font-black text-white hover:bg-blue-700">{linkEmailMutation.isPending ? "…" : (user?.email ? (lang === "vi" ? "Cập nhật" : "Update") : (lang === "vi" ? "Liên kết email" : "Link email"))}</Button>
-            </form>
+            </form>}
+          </div>
+          <div className="mt-4 flex flex-wrap gap-4 border-t border-blue-100 pt-3 text-sm font-bold">
+            {user?.loginMethod==="local" && <button className="min-h-10 text-blue-700" onClick={()=>startLogin("change")}>{lang==="vi"?"Đổi mật khẩu":"Change password"}</button>}
+            <button className="min-h-10 text-rose-700" onClick={()=>void logout()}>{t.logout}</button>
           </div>
         </section>
 

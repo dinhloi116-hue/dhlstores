@@ -1,4 +1,4 @@
-import { Consent, StorePolicies } from "./StorePolicies";
+import { StorePolicies } from "./StorePolicies";
 import { digitalOffer, orderSavings } from "../../../shared/store-promotions";
 import { shopStorage } from "@/lib/shopStorage";
 import { ShopContacts } from "@/components/ShopContacts";
@@ -29,10 +29,6 @@ export default function StoreLayout({ children, hideCart = false }: { children: 
   const { user, isAuthenticated, logout } = useAuth();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [cartOpen, setCartOpen] = useState(false);
-  const [authDialogOpen, setAuthDialogOpen] = useState(false);
-  const [showLegacyAuth, setShowLegacyAuth] = useState(false);
-  const [authMode, setAuthMode] = useState<'signin' | 'signup'>('signin');
-  const [authForm, setAuthForm] = useState({ name: '', username: '', email: '', password: '', confirmPassword: '' });
   const [accountNavPending, setAccountNavPending] = useState(false);
   const [comparedCount, setComparedCount] = useState(() => getComparedProductIds().length);
   const [imageSearchOpen, setImageSearchOpen] = useState(false);
@@ -47,8 +43,6 @@ export default function StoreLayout({ children, hideCart = false }: { children: 
     retry: 1,
   });
   const siteSettingsQuery = trpc.store.siteSettings.useQuery();
-  const [acceptedAccount, setAcceptedAccount] = useState(false);
-  useEffect(() => setAcceptedAccount(false), [authMode, authDialogOpen, showLegacyAuth]);
   const notificationOrdersQuery = trpc.store.myOrders.useQuery(undefined, { enabled: isAuthenticated, staleTime: 20_000, refetchInterval: isAuthenticated ? 30_000 : false });
   const attentionOrderCount = (notificationOrdersQuery.data || []).filter(order => order.paymentStatus === "pending" || order.status === "processing" || order.status === "shipping").length;
 
@@ -111,9 +105,6 @@ export default function StoreLayout({ children, hideCart = false }: { children: 
 
   const t = translations[lang];
   const navHome = siteSettingsQuery.data?.navHome || t.home;
-  const openCustomerAuth = () => startLogin();
-  const openLegacyAuth = () => { setShowLegacyAuth(true); setAuthDialogOpen(true); };
-
   const handleImageSearchFile = (file: File | undefined) => {
     if (!file) return;
     if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) { toast.error(lang === "vi" ? "Vui lòng chọn ảnh JPG, PNG hoặc WebP" : "Choose a JPG, PNG or WebP image"); return; }
@@ -131,21 +122,6 @@ export default function StoreLayout({ children, hideCart = false }: { children: 
   };
 
   const utils = trpc.useUtils();
-  const handleLocalAuthSuccess = async (result: { user: NonNullable<typeof user> }) => {
-    utils.auth.me.setData(undefined, result.user);
-    await utils.auth.me.invalidate();
-    setAuthDialogOpen(false);
-    setAuthForm({ name: '', username: '', email: '', password: '', confirmPassword: '' });
-    toast.success(lang === 'vi' ? 'Đăng nhập thành công' : 'Signed in successfully');
-  };
-  const localLoginMutation = trpc.auth.login.useMutation({
-    onSuccess: handleLocalAuthSuccess,
-    onError: error => toast.error(error.message),
-  });
-  const localRegisterMutation = trpc.auth.register.useMutation({
-    onSuccess: handleLocalAuthSuccess,
-    onError: error => toast.error(error.message),
-  });
   const cartQuery = trpc.store.cart.useQuery();
   const updateCartMutation = trpc.store.updateCart.useMutation({
     onSuccess: () => {
@@ -213,20 +189,6 @@ export default function StoreLayout({ children, hideCart = false }: { children: 
   const userInitial = displayUserName.slice(0, 1).toUpperCase();
 
   const logoPath = dhlSportsLogo;
-  const submitLocalAuth = (event: React.FormEvent) => {
-    event.preventDefault();
-    if (authMode === 'signup') {
-      if (authForm.password !== authForm.confirmPassword) {
-        toast.error(lang === 'vi' ? 'Xác nhận mật khẩu chưa khớp' : 'Password confirmation does not match');
-        return;
-      }
-      if (!acceptedAccount) return;
-      localRegisterMutation.mutate({ acceptedTerms: true, username: authForm.username, password: authForm.password, email: authForm.email, name: authForm.name || undefined });
-      return;
-    }
-    localLoginMutation.mutate({ username: authForm.username, password: authForm.password });
-  };
-
   return (
     <div data-front={location === "/"} className="shop-v3 min-h-screen flex flex-col bg-white pb-16 text-slate-900 font-sans selection:bg-sky-400 selection:text-slate-950 md:pb-0">
       <aside data-digital-deal aria-label={lang === "vi" ? "Ưu đãi file số" : "Digital deals"} className="club-info">
@@ -400,10 +362,10 @@ export default function StoreLayout({ children, hideCart = false }: { children: 
               </div>
             ) : (
               <Button
-                onClick={() => { setShowLegacyAuth(false); setAuthDialogOpen(true); }}
+                onClick={()=>startLogin()}
                 className="hidden lg:inline-flex bg-transparent hover:underline text-slate-950 shadow-none px-1"
               >
-                {t.login}
+                {lang==="vi"?"Đăng nhập / Đăng ký":"Sign in / Register"}
               </Button>
             )}
 
@@ -425,7 +387,7 @@ export default function StoreLayout({ children, hideCart = false }: { children: 
             </button>
             <Link href="/orders" className="block py-3 text-sm font-semibold">{lang === "vi" ? "Tra đơn hàng" : "Track order"}</Link>
             <a href="https://zalo.me/0963898871" className="block py-2 text-sm font-semibold" target="_blank" rel="noopener noreferrer">Zalo 0963 898 871</a>
-            {!isAuthenticated && <button type="button" className="py-2 text-sm font-semibold" onClick={() => { setMobileMenuOpen(false); setAuthDialogOpen(true); }}>{t.login}</button>}
+            {!isAuthenticated && <button type="button" className="py-2 text-sm font-semibold" onClick={() => { setMobileMenuOpen(false); startLogin(); }}>{lang==="vi"?"Đăng nhập / Đăng ký":"Sign in / Register"}</button>}
             {user?.role === "owner" && <Link href="/admin" className="block py-3 text-sm font-semibold">{t.admin}</Link>}
             {isAuthenticated && <Link href="/account" onClick={() => setMobileMenuOpen(false)} className="mt-3 block border-t border-slate-100 pt-3 text-sm font-semibold text-sky-600">{t.account}</Link>}
           </div>
@@ -447,48 +409,6 @@ export default function StoreLayout({ children, hideCart = false }: { children: 
             {!imageSearchMutation.isPending && imageSearchPreview && !imageSearchResults.length && !imageSearchMutation.error && <p className="rounded-xl bg-slate-50 px-4 py-3 text-xs text-slate-600">{lang === "vi" ? "Chưa có kết quả phù hợp. Hãy thử ảnh rõ hơn hoặc chụp gần sản phẩm." : "No close matches yet. Try a clearer or closer image."}</p>}
             {imageSearchResults.length > 0 && <div className="grid gap-3 sm:grid-cols-2">{imageSearchResults.map(match => match.product ? <Link key={match.productId} href={`/product/${match.product.slug}`} onClick={() => setImageSearchOpen(false)} className="flex gap-3 rounded-xl border border-slate-200 bg-white p-3 transition hover:border-cyan-400 hover:bg-cyan-50/40"><div className="h-16 w-16 shrink-0 overflow-hidden rounded-lg bg-slate-100">{match.product.image ? <img src={match.product.image} alt={match.product.name} className="h-full w-full object-cover" /> : <div className="grid h-full place-items-center text-[10px] font-bold text-slate-400">DHL</div>}</div><div className="min-w-0"><p className="line-clamp-2 text-sm font-black text-slate-900">{match.product.name}</p><p className="mt-1 text-[11px] font-semibold text-cyan-700">{Math.round(match.confidence * 100)}% · {match.reason}</p></div></Link> : null)}</div>}
           </div>
-        </DialogContent>
-      </Dialog>
-
-      <Dialog open={authDialogOpen} onOpenChange={open => { setAuthDialogOpen(open); if (!open) setShowLegacyAuth(false); }}>
-        <DialogContent className="max-w-md bg-white border-slate-200 p-0 overflow-hidden">
-          <div className="bg-gradient-to-r from-[#0b1f5e] to-[#0759b8] px-7 py-6 text-white">
-            <p className="text-[11px] uppercase tracking-[0.18em] font-bold text-sky-300">DHL Stores Account</p>
-            <DialogHeader className="mt-2">
-              <DialogTitle className="text-xl font-black text-white">{authMode === 'signin' ? (lang === 'vi' ? 'Đăng nhập DHL Stores' : 'Sign in to DHL Stores') : (lang === 'vi' ? 'Tạo tài khoản DHL Stores' : 'Create your DHL Stores account')}</DialogTitle>
-              <DialogDescription className="text-sm text-slate-200">{lang === 'vi' ? 'Tài khoản giúp bảo vệ đơn hàng và chỉ mở quyền tải file sau thanh toán.' : 'Your account protects orders and unlocks downloads only after payment.'}</DialogDescription>
-            </DialogHeader>
-          </div>
-          {showLegacyAuth ? <form onSubmit={submitLocalAuth} className="p-7 space-y-5">
-            <div className="grid grid-cols-2 rounded-xl bg-slate-100 p-1 gap-1">
-              <button type="button" onClick={() => setAuthMode('signin')} className={`rounded-lg px-3 py-2.5 text-xs font-black transition-colors ${authMode === 'signin' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}>{lang === 'vi' ? 'ĐĂNG NHẬP' : 'SIGN IN'}</button>
-              <button type="button" onClick={() => setAuthMode('signup')} className={`rounded-lg px-3 py-2.5 text-xs font-black transition-colors ${authMode === 'signup' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}>{lang === 'vi' ? 'TẠO TÀI KHOẢN' : 'CREATE ACCOUNT'}</button>
-            </div>
-            <div className="space-y-3">
-              {authMode === 'signup' && <input value={authForm.name} onChange={event => setAuthForm(value => ({ ...value, name: event.target.value }))} placeholder={lang === 'vi' ? 'Tên hiển thị (tùy chọn)' : 'Display name (optional)'} autoComplete="name" className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100" />}
-              {authMode === 'signup' && <input value={authForm.email} onChange={event => setAuthForm(value => ({ ...value, email: event.target.value }))} type="email" placeholder={lang === 'vi' ? 'Email để xác minh tài khoản' : 'Email for account verification'} autoComplete="email" required maxLength={320} className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100" />}
-              <input value={authForm.username} onChange={event => setAuthForm(value => ({ ...value, username: event.target.value }))} placeholder={lang === 'vi' ? 'Tên đăng nhập' : 'Username'} autoComplete="username" required minLength={3} maxLength={32} className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100" />
-              <input value={authForm.password} onChange={event => setAuthForm(value => ({ ...value, password: event.target.value }))} type="password" placeholder={lang === 'vi' ? 'Mật khẩu tối thiểu 10 ký tự' : 'Password, at least 10 characters'} autoComplete={authMode === 'signin' ? 'current-password' : 'new-password'} required minLength={10} maxLength={128} className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100" />
-              {authMode === 'signup' && <input value={authForm.confirmPassword} onChange={event => setAuthForm(value => ({ ...value, confirmPassword: event.target.value }))} type="password" placeholder={lang === 'vi' ? 'Nhập lại mật khẩu' : 'Confirm password'} autoComplete="new-password" required minLength={10} maxLength={128} className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100" />}
-            </div>
-            <p className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs leading-relaxed text-slate-600">{lang === 'vi' ? 'Tên đăng nhập chỉ dùng chữ cái, số và dấu gạch dưới. Mật khẩu được băm an toàn; sau khi tạo tài khoản, bạn có thể liên kết email trong mục Tài khoản.' : 'Usernames use letters, numbers and underscores. Passwords are stored only as secure hashes; you can link an email later from Account.'}</p>
-            {authMode === "signup" && <Consent account vi={lang === "vi"} checked={acceptedAccount} onChange={setAcceptedAccount}/>}
-            <Button type="submit" disabled={(authMode === "signup" && !acceptedAccount) || localLoginMutation.isPending || localRegisterMutation.isPending} className="w-full bg-rose-500 hover:bg-rose-600 text-white font-black py-5">
-              {localLoginMutation.isPending || localRegisterMutation.isPending ? (lang === 'vi' ? 'ĐANG XỬ LÝ...' : 'PLEASE WAIT...') : authMode === 'signin' ? (lang === 'vi' ? 'ĐĂNG NHẬP' : 'SIGN IN') : (lang === 'vi' ? 'TẠO TÀI KHOẢN' : 'CREATE ACCOUNT')}
-            </Button>
-            <button type="button" onClick={() => startLogin()} className="w-full text-center text-xs font-bold text-slate-500 underline-offset-4 hover:text-blue-700 hover:underline">{lang === 'vi' ? 'Hoặc tiếp tục với tài khoản Manus' : 'Or continue with your Manus account'}</button>
-          </form> : <div className="space-y-5 p-7">
-            <div className="rounded-2xl border border-cyan-200 bg-cyan-50 p-4 text-sm leading-relaxed text-cyan-950">
-              <p className="font-black">{lang === 'vi' ? 'Đăng nhập bằng Google / Gmail' : 'Sign in with Google / Gmail'}</p>
-              <p className="mt-1 text-xs">{lang === 'vi' ? 'Bạn sẽ được chuyển tới cổng xác thực an toàn. Chọn Continue with Google để dùng Gmail của mình.' : 'You will be redirected to a secure sign-in portal. Choose Continue with Google to use your Gmail account.'}</p>
-            </div>
-            <Button type="button" onClick={openCustomerAuth} className="w-full bg-slate-950 py-5 font-black text-white hover:bg-slate-800">
-              {lang === 'vi' ? 'TIẾP TỤC VỚI GOOGLE' : 'CONTINUE WITH GOOGLE'}
-            </Button>
-            <button type="button" onClick={openLegacyAuth} className="w-full text-center text-xs font-bold text-slate-500 underline-offset-4 hover:text-blue-700 hover:underline">
-              {lang === 'vi' ? 'Đăng nhập tài khoản cũ / quản trị' : 'Sign in with a legacy / admin account'}
-            </button>
-          </div>}
         </DialogContent>
       </Dialog>
 

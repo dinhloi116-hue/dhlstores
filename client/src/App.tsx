@@ -1,4 +1,4 @@
-import { OAuthReview } from "@/components/StorePolicies";
+import AccountDialog from "@/components/AccountDialog";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import Home from "@/pages/Home";
@@ -72,7 +72,7 @@ function App() {
         <TooltipProvider>
           <Toaster position="top-right" richColors />
           <Router />
-          <OAuthReview />
+          <AccountDialog />
         </TooltipProvider>
       </ThemeProvider>
     </ErrorBoundary>

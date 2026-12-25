@@ -1,3 +1,4 @@
+import { customerAuth, publicUser } from "./customer-auth";
 import { havePayPalDownloads, settlePayPal, startPayPalRecovery } from "./paypal-reconciliation";
 import { loadPublicMerchant, registrationSchema } from "./store-policies";
 import { methodFor, maxPayPalCents } from "../shared/digital-payment";
@@ -10,17 +11,14 @@ import * as db from "./db";
 import { TRPCError } from "@trpc/server";
 import { buildSePayQrUrl, buildStoreVietQrUrl } from "./sepay";
 import { catalogAdminRouter } from "./routers/catalogAdmin";
-import { sdk } from "./_core/sdk";
 import { storagePut } from "./storage";
 import { checkSapoProductReadConnection, pullSapoInventoryBySku } from "./sapo";
 import { invokeLLM } from "./_core/llm";
 import { resolveStoreLocale } from "./locale";
 import { verifyPayPalConnection, createPayPalOrder, isPayPalConfigured, paypalMode } from "./paypal";
 
-const LOCAL_SESSION_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1_000;
 const localUsernameSchema = z.string().trim().min(3, "Tên đăng nhập cần có ít nhất 3 ký tự").max(32, "Tên đăng nhập tối đa 32 ký tự").regex(/^[a-zA-Z0-9_]+$/, "Tên đăng nhập chỉ gồm chữ cái, số và dấu gạch dưới");
 const localPasswordSchema = z.string().min(10, "Mật khẩu cần có ít nhất 10 ký tự").max(128, "Mật khẩu quá dài");
-const localEmailSchema = z.string().trim().toLowerCase().email("Email không hợp lệ").max(320, "Email quá dài");
 const shippingAddressInputSchema = z.object({ recipientName: z.string().trim().min(2, "Vui lòng nhập họ tên người nhận").max(255), phone: z.string().trim().min(8, "Số điện thoại chưa hợp lệ").max(64), address: z.string().trim().min(5, "Vui lòng nhập địa chỉ cụ thể").max(2000), isDefault: z.boolean().optional() });
 const visitorKeySchema = z.string().trim().regex(/^[a-zA-Z0-9_-]{16,96}$/, "Phiên truy cập không hợp lệ");
 const supportMessageSchema = z.string().trim().min(1, "Vui lòng nhập nội dung").max(2000, "Tin nhắn tối đa 2.000 ký tự");
@@ -44,11 +42,6 @@ async function storeSupportImage(visitorKey: string, image?: z.infer<typeof supp
   return { imageUrl: stored.url, imageKey: stored.key };
 }
 
-function publicUser(user: NonNullable<Awaited<ReturnType<typeof db.getUserByOpenId>>>) {
-  const { passwordHash: _passwordHash, ...safeUser } = user;
-  return safeUser;
-}
-
 // Catalog and order summaries never carry paid-delivery URLs. Payment-authorized
 // download procedures still resolve the unchanged server-side links.
 function withoutDownloadUrl<T extends { fileUrl?: unknown }>(product: T): T {
@@ -56,12 +49,6 @@ function withoutDownloadUrl<T extends { fileUrl?: unknown }>(product: T): T {
 }
 function hideWholesalePrices<T extends db.ProductType>(product: T): T {
   return product.categorySlug === "si" ? { ...product, price: "0", priceUsd: undefined } : product;
-}
-
-async function createLocalAuthSession(ctx: { req: Parameters<typeof getSessionCookieOptions>[0]; res: { cookie: (name: string, value: string, options: Record<string, unknown>) => void } }, user: NonNullable<Awaited<ReturnType<typeof db.getUserByOpenId>>>) {
-  const token = await sdk.createSessionToken(user.openId, { expiresInMs: LOCAL_SESSION_MAX_AGE_MS, name: user.name || user.username || "DHL Stores" });
-  ctx.res.cookie(COOKIE_NAME, token, { ...getSessionCookieOptions(ctx.req), maxAge: LOCAL_SESSION_MAX_AGE_MS });
-  return publicUser(user);
 }
 
 async function resolveStoreUser(ctx: { user: NonNullable<import("./_core/context").TrpcContext["user"]> | null; guestToken: string }) {
@@ -82,35 +69,7 @@ export const appRouter = router({
   system: systemRouter,
   auth: router({
     me: publicProcedure.query(opts => opts.ctx.user ? publicUser(opts.ctx.user) : null),
-    register: publicProcedure
-      .input(z.object({ acceptedTerms: z.literal(true), username: localUsernameSchema, password: localPasswordSchema, email: localEmailSchema, name: z.string().trim().min(2).max(120).optional() }))
-      .mutation(async ({ ctx, input }) => {
-        const username = input.username.toLowerCase();
-        try {
-          const user = await db.createLocalUser({ username, passwordHash: db.hashLocalPassword(input.password), email: input.email, name: input.name });
-          return { user: await createLocalAuthSession(ctx, user) };
-        } catch (error) {
-          if (error instanceof Error && error.message === "USERNAME_TAKEN") {
-            throw new TRPCError({ code: "CONFLICT", message: "Tên đăng nhập này đã được sử dụng" });
-          }
-          if (error instanceof Error && error.message === "EMAIL_TAKEN") {
-            throw new TRPCError({ code: "CONFLICT", message: "Email này đã được sử dụng cho một tài khoản khác" });
-          }
-          throw error;
-        }
-      }),
-    login: publicProcedure
-      .input(z.object({ username: localUsernameSchema, password: localPasswordSchema }))
-      .mutation(async ({ ctx, input }) => {
-        const user = await db.getUserByUsername(input.username.toLowerCase());
-        if (!user || !db.verifyLocalPassword(input.password, user.passwordHash)) {
-          throw new TRPCError({ code: "UNAUTHORIZED", message: "Tên đăng nhập hoặc mật khẩu không đúng" });
-        }
-        if (user.status !== "active") {
-          throw new TRPCError({ code: "FORBIDDEN", message: "Tài khoản của bạn đã bị khóa. Vui lòng liên hệ DHL Stores để được hỗ trợ." });
-        }
-        return { user: await createLocalAuthSession(ctx, user) };
-      }),
+    ...customerAuth,
     uploadAvatar: protectedProcedure
       .input(z.object({ fileName: z.string().trim().min(1).max(255), mimeType: z.enum(["image/jpeg", "image/png", "image/webp", "image/gif"]), base64: z.string().min(1) }))
       .mutation(async ({ ctx, input }) => {
@@ -123,9 +82,12 @@ export const appRouter = router({
         return { avatarUrl: stored.url };
       }),
     linkEmail: protectedProcedure
-      .input(z.object({ email: z.string().trim().toLowerCase().email("Email không hợp lệ") }))
+      .input(z.object({ current:z.string().max(128).optional(), email: z.string().trim().toLowerCase().email("Email không hợp lệ") }))
       .mutation(async ({ ctx, input }) => {
         await requireActiveAccount(ctx.user!.id);
+        if(ctx.user.loginMethod==="google") throw new TRPCError({code:"BAD_REQUEST",message:"Email do Google quản lý."});
+        if(ctx.user.passwordHash && !db.verifyLocalPassword(input.current||"",ctx.user.passwordHash))
+          throw new TRPCError({code:"BAD_REQUEST",message:"Hãy xác nhận mật khẩu hiện tại."});
         try {
           return await db.linkEmailToUser(ctx.user!.id, input.email);
         } catch (error) {

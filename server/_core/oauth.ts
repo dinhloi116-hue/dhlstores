@@ -4,6 +4,8 @@ import type { Express, Request, Response } from "express";
 import * as db from "../db";
 import { getSessionCookieOptions } from "./cookies";
 import { sdk } from "./sdk";
+import { mergeGuestCart } from "../customer-auth";
+import { GUEST_COOKIE_NAME } from "./context";
 
 function getQueryParam(req: Request, key: string): string | undefined {
   const value = req.query[key];
@@ -48,6 +50,13 @@ export function registerOAuthRoutes(app: Express) {
         lastSignedIn: new Date(),
       });
 
+      const account=await db.getUserByOpenId(userInfo.openId);
+      if (!account || account.status!=="active" || account.passwordHash) {
+        res.redirect(302,"/account?auth=failed");
+        return;
+      }
+      const guest=parseCookieHeader(req.headers.cookie||"")[GUEST_COOKIE_NAME];
+      if (guest && account.role==="user") await mergeGuestCart(guest,account.id).catch(()=>{});
       const sessionToken = await sdk.createSessionToken(userInfo.openId, {
         name: userInfo.name || "",
         expiresInMs: ONE_YEAR_MS,
@@ -56,20 +65,9 @@ export function registerOAuthRoutes(app: Express) {
       const cookieOptions = getSessionCookieOptions(req);
       res.cookie(COOKIE_NAME, sessionToken, { ...cookieOptions, maxAge: ONE_YEAR_MS });
 
-      res.redirect(302, "/");
-    } catch (error) {
-      const oauthError = error as {
-        message?: string;
-        stack?: string;
-        response?: { status?: number; data?: unknown };
-      };
-      console.error("[OAuth] Callback failed", {
-        message: oauthError?.message ?? String(error),
-        status: oauthError?.response?.status,
-        responseData: oauthError?.response?.data,
-        stack: oauthError?.stack,
-      });
-      res.status(500).json({ error: "OAuth callback failed" });
+      res.redirect(302,"/account?auth=return");
+    } catch {
+      res.redirect(302,"/account?auth=failed");
     }
   });
 }
