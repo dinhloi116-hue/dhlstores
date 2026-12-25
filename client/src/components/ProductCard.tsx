@@ -97,7 +97,7 @@ export function ProductCard({product, lang, price = product.price, priceUsd = pr
         {supplemental}
       </div>
     </Link>
-    {share && <div className="merch-share"><ProductShare compact slug={product.slug} image={product.image} name={name} vi={lang === "vi"} /></div>}
+    {share && <div className="merch-share"><ProductShare compact slug={product.slug} image={product.image} gallery={gallery} name={name} vi={lang === "vi"} /></div>}
     {actions && <div className="merch-actions">{actions}</div>}
   </article>;
 }

@@ -13,7 +13,7 @@ import { Consent, DeliveryTerms } from "@/components/StorePolicies";
 import { getStorePromotion, orderSavings } from "@shared/store-promotions";
 import { orderUnitVnd, VND_PER_USD } from "@shared/fontPrice";
 import { ProductShare } from "@/components/ProductShare";
-import { productShareImage, retroSlug } from "../../../shared/product-share";
+import { sharePreview, shareSize, retroSlug } from "../../../shared/product-share";
 import { RetroLS } from "@/components/RetroLS";
 
 import { ShopContacts } from "@/components/ShopContacts";
@@ -177,7 +177,8 @@ export default function ProductDetail() {
   useEffect(() => {
     if (!product) return;
     const canonicalUrl = germanyListing ? germanyLegendsUrl : `${window.location.origin}/product/${product.slug}`;
-    const imageUrl = productShareImage(product.slug, product.image) || product.gallery?.[0] || product.image;
+    const share = sharePreview(product.slug, product.image, product.gallery);
+    const imageUrl = share.original ? share.image : "";
     const description = fontPage?.meta ?? germanyListing?.meta ?? (productDescription.slice(0, 160).trim() || `${productName} — DHL Stores`);
     document.title = fontPage?.title ?? germanyListing?.title ?? `${productName} | DHL Stores`;
     const setMeta = (name: string, content: string, property = false) => {
@@ -190,13 +191,17 @@ export default function ProductDetail() {
     setMeta("og:type", "product", true);
     setMeta("og:title", fontPage?.title ?? germanyListing?.title ?? productName, true);
     setMeta("og:description", description, true);
-    setMeta("og:url", canonicalUrl, true);
+    setMeta("og:url", new URLSearchParams(window.location.search).get("share")===share.rev ? share.url : canonicalUrl, true);
     setMeta("og:image", imageUrl, true);
     setMeta("og:image:alt", productName, true);
     setMeta("twitter:image:alt", productName);
-    if (product.slug !== retroSlug) {
-      for (const key of ["width","height","type"]) document.head.querySelector(`meta[property="og:image:${key}"]`)?.remove();
-    }
+    setMeta("og:image:secure_url", imageUrl, true);
+    setMeta("og:image:type", "image/jpeg", true);
+    setMeta("og:image:width", String(shareSize), true);
+    setMeta("og:image:height", String(shareSize), true);
+    let imageLink = document.head.querySelector<HTMLLinkElement>('link[rel="image_src"]');
+    if (!imageLink) { imageLink=document.createElement("link"); imageLink.rel="image_src"; document.head.appendChild(imageLink); }
+    imageLink.href=imageUrl;
     setMeta("twitter:card", "summary_large_image");
     setMeta("twitter:title", fontPage?.title ?? germanyListing?.title ?? productName);
     setMeta("twitter:description", description);
@@ -204,7 +209,7 @@ export default function ProductDetail() {
     let canonical = document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]');
     if (!canonical) { canonical = document.createElement("link"); canonical.rel = "canonical"; document.head.appendChild(canonical); }
     canonical.href = canonicalUrl;
-    const jsonLd = { "@context": "https://schema.org", "@type": "Product", name: productName, sku: publicProductSku(product) || undefined, alternateName: lang === "vi" ? product.nameEn : product.name, inLanguage: lang === "en" ? "en" : "vi", description, disambiguatingDescription: lang === "vi" ? product.descriptionEn : product.description, image: product.gallery?.length ? product.gallery : [product.image], url: canonicalUrl, brand: { "@type": "Brand", name: "DHL Stores" }, additionalProperty: sizeGuideRows.map(row => ({ "@type": "PropertyValue", name: `Size ${row.size}`, value: `${row.length} / ${row.height} / ${row.weight}` })), offers: { "@type": "Offer", url: canonicalUrl, priceCurrency: lang === "en" ? "USD" : "VND", price: lang === "en" ? localizedPriceUsd(Number(product.price), lang, product.priceUsd) : product.price, availability: product.orderOnly ? "https://schema.org/PreOrder" : "https://schema.org/InStock" } };
+    const jsonLd = { "@context": "https://schema.org", "@type": "Product", name: productName, sku: publicProductSku(product) || undefined, alternateName: lang === "vi" ? product.nameEn : product.name, inLanguage: lang === "en" ? "en" : "vi", description, disambiguatingDescription: lang === "vi" ? product.descriptionEn : product.description, image: [imageUrl,...(product.gallery||[])].filter(Boolean), url: canonicalUrl, brand: { "@type": "Brand", name: "DHL Stores" }, additionalProperty: sizeGuideRows.map(row => ({ "@type": "PropertyValue", name: `Size ${row.size}`, value: `${row.length} / ${row.height} / ${row.weight}` })), offers: { "@type": "Offer", url: canonicalUrl, priceCurrency: lang === "en" ? "USD" : "VND", price: lang === "en" ? localizedPriceUsd(Number(product.price), lang, product.priceUsd) : product.price, availability: product.orderOnly ? "https://schema.org/PreOrder" : "https://schema.org/InStock" } };
     let schema = document.getElementById("dhl-product-jsonld") as HTMLScriptElement | null;
     if (!schema) { schema = document.createElement("script"); schema.id = "dhl-product-jsonld"; schema.type = "application/ld+json"; document.head.appendChild(schema); }
     schema.textContent = JSON.stringify(youtubeVideo ? { ...jsonLd, subjectOf: { "@type": "VideoObject", name: `${productName} — ${lang === "en" ? "product video" : "video giới thiệu"}`, description, thumbnailUrl: youtubeVideo.thumbnailUrl, embedUrl: youtubeVideo.embedUrl, contentUrl: youtubeVideo.watchUrl, uploadDate: new Date(product.createdAt).toISOString() } } : jsonLd);
@@ -348,7 +353,7 @@ export default function ProductDetail() {
     apparel.candidate?.sku && (apparel.inquiry ? (lang === "vi" ? "SKU tham khảo " : "Reference SKU ") : "SKU ") + apparel.candidate.sku,
     apparel.inquiry && (lang === "vi" ? "Nhờ shop xác nhận giá và tình trạng áo." : "Please confirm price and availability."),
   ].filter(Boolean).join(" · ");
-  const contactText = [orderMessage, shirtOptions || (selectedVariant && !isOrderOnly ? selectedProductOptions : ""), "https://dhlstores.com/product/" + product?.slug].filter(Boolean).join("\n");
+  const contactText = [orderMessage, shirtOptions || (selectedVariant && !isOrderOnly ? selectedProductOptions : ""), product ? sharePreview(product.slug, product.image, product.gallery).url : ""].filter(Boolean).join("\n");
   const isHdFootballProduct = !clothing && product?.type === "physical" && optionGroups.some(group => /kiểu|style/i.test(group.name)) && optionGroups.some(group => /kích\s*cỡ|kích\s*thước|size/i.test(group.name));
   const isFanRetroProduct = product?.type === "physical" && /\bretro\b/i.test(`${product?.slug || ""} ${product?.name || ""} ${product?.nameEn || ""}`);
   const isWholesale = product?.categorySlug === "si";
@@ -802,7 +807,7 @@ export default function ProductDetail() {
         </Link>
         <div className="photo-tools">
           {product.type === "digital" && samplePreviewDownloadUrl && <Tooltip><TooltipTrigger asChild><a href={samplePreviewDownloadUrl} download={`${product.slug}-preview.png`} className="inline-flex shrink-0 items-center gap-1 rounded-md border border-sky-200 bg-sky-50 px-2 py-1 text-[10px] font-black text-sky-700 transition hover:border-sky-300 hover:bg-sky-100" aria-label={lang === "vi" ? "Tải ảnh mẫu có watermark" : "Download watermarked sample image"}><Download className="h-3 w-3" />{lang === "vi" ? "Tải ảnh mẫu" : "Download sample"}</a></TooltipTrigger><TooltipContent side="top" className="max-w-[250px] text-center">{lang === "vi" ? "Ảnh tải xuống là preview có watermark. File chất lượng cao sẽ được mở sau khi thanh toán." : "This download is a watermarked preview. High-quality files unlock after payment."}</TooltipContent></Tooltip>}
-          <ProductShare slug={product.slug} image={product.image} name={productName} vi={lang === "vi"}/>
+          <ProductShare slug={product.slug} image={product.image} gallery={product.gallery} name={productName} vi={lang === "vi"}/>
         </div>
         </div>
 

@@ -1,5 +1,6 @@
-import { germanyLegendsCover, germanyLegendsListing, germanyLegendsSlug, germanyLegendsUrl } from "../../shared/germany-legends-listing";
-import { getProductBySlug } from "../db";
+import { currentPatchSlug, oldPatchSlug } from "../../shared/product-share";
+import { findListing } from "../public-listing";
+import { registerProductPreviews } from "../product-preview";
 import { withProductSearchMetadata, withCatalogMetadata } from "./sitemap";
 import express, { type Express } from "express";
 import fs from "fs";
@@ -50,50 +51,6 @@ export async function setupVite(app: Express, server: Server) {
   });
 }
 
-function withGermanyLegendsMetadata(html: string, price: string) {
-  const { title, meta } = germanyLegendsListing.vi;
-  const escape = (text: string) => text.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
-  const tags = {
-    description: meta,
-    "og:type": "product",
-    "og:url": germanyLegendsUrl,
-    "og:title": title,
-    "og:description": meta,
-    "og:locale": "vi_VN",
-    "og:locale:alternate": "en_US",
-    "og:image": germanyLegendsCover,
-    "twitter:title": title,
-    "twitter:description": meta,
-    "twitter:image": germanyLegendsCover,
-  };
-  for (const [key, value] of Object.entries(tags)) {
-    const attribute = key.startsWith("og:") ? "property" : "name";
-    html = html.replace(new RegExp(`<meta ${attribute}="${key}" content="[^"]*"\\s*/?>`),
-      `<meta ${attribute}="${key}" content="${escape(value)}" />`);
-  }
-  const schema = {
-    "@context": "https://schema.org",
-    "@type": "Product",
-    name: "Bộ tên số Đức Huyền thoại 2026–2027 – 8 mẫu SVG, PDF, EPS, PNG",
-    description: meta,
-    url: germanyLegendsUrl,
-    image: [germanyLegendsCover],
-    brand: { "@type": "Brand", name: "DHL SPORTS" },
-    offers: {
-      "@type": "Offer",
-      url: germanyLegendsUrl,
-      priceCurrency: "VND",
-      price,
-      availability: "https://schema.org/InStock",
-    },
-  };
-  return html
-    .replace('<html lang="en"', '<html lang="vi"')
-    .replace(/<title>[^<]*<\/title>/, `<title>${escape(title)}</title>`)
-    .replace(/<link rel="canonical" href="[^"]*"\s*\/?>/, `<link rel="canonical" href="${germanyLegendsUrl}" />`)
-    .replace("</head>", `<script id="dhl-product-jsonld" type="application/ld+json">${JSON.stringify(schema).replaceAll("<", "\\u003c")}</script></head>`);
-}
-
 export function serveStatic(app: Express) {
   const distPath =
     process.env.NODE_ENV === "development"
@@ -111,26 +68,18 @@ export function serveStatic(app: Express) {
     if ((!path.extname(req.path) || req.path.endsWith(".html"))) res.set("Cache-Control","no-store");
     next();
   });
-  app.get([`/product/${germanyLegendsSlug}`, `/products/${germanyLegendsSlug}`], async (_req, res, next) => {
-    try {
-      const product = await getProductBySlug(germanyLegendsSlug);
-      if (!product) { next(); return; }
-      res.type("html").send(withGermanyLegendsMetadata(indexHtml, product.price));
-    } catch (error) {
-      next(error);
-    }
-  });
+  registerProductPreviews(app,distPath,findListing);
   app.get(["/product/:slug", "/products/:slug"], async (req, res, next) => {
     try {
-      const product = await getProductBySlug(req.params.slug);
-      if (!product || product.isActive === false) { next(); return; }
+      if(req.params.slug===oldPatchSlug) return res.redirect(301,"/product/"+currentPatchSlug);
+      const product = await findListing(req.params.slug);
+      if (!product) { next(); return; }
       const description = product.description.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().slice(0, 180);
       res.type("html").send(withProductSearchMetadata(indexHtml, {
         slug: product.slug, title: product.name, description, image: product.image,
+        gallery: product.gallery, price:product.price, share:req.query.share,
       }));
-    } catch (error) {
-      next(error);
-    }
+    } catch (error) { next(error); }
   });
   app.get("/products/", (req,res) => {
     const search = new URL(req.originalUrl, "https://dhlstores.com").search;
