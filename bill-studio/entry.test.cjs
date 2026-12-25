@@ -605,3 +605,131 @@ test('long header fields wrap above products and empty customer or shop fields l
   assert.equal(lookup('BILL ĐƠN HÀNG').x,lookup('Ngày').x);
   assert.ok(lookup('Đã cọc').x>lookup('Ngày').x);
 });
+
+const directoryFixtures=[
+  {id:'one',name:'Đỗ Minh Anh',phone:'0900 111 222',note:'NỘI BỘ'},
+  {id:'two',name:'Hà My',phone:'+84 900 333 444',note:''},
+  {id:'three',name:'Hà My',phone:'0900 333 888',note:''},
+];
+async function seedDirectory(w){
+  await w.eval("saveExtras({...extras,customers:"+JSON.stringify(directoryFixtures)+"})");
+}
+test('address book and checkout find Vietnamese names and phone fragments without silently linking a contact',async t=>{
+  const {w,id,input,d,line}=await openApp(t);
+  await seedDirectory(w);
+  input(line().price,'60k');
+  id('customer').focus();
+  assert.equal(id('entryMatches').children.length,3);
+  for(const word of ['do minh','111222','+84 900 111 222','anh 222']){
+    input(id('customer'),word);
+    assert.equal(id('entryMatches').children.length,1,word);
+    assert.equal(id('customerRef').value,'');
+    assert.match(id('entryMatches').textContent,/Đỗ Minh Anh/);
+    assert.doesNotMatch(id('entryMatches').textContent,/NỘI BỘ/);
+  }
+  id('entryMatches').firstChild.click();
+  assert.equal(id('customerRef').value,'one');
+  assert.equal(id('chosenBuyer').hidden,false);
+  id('pickCustomer').click();
+  assert.equal(id('customerDialog').open,true);
+  assert.equal(id('advancedWorkspace').hidden,true);
+  input(id('customerSearch'),'ha my');
+  assert.equal(d.querySelectorAll('.buyer-select').length,2);
+  input(id('customerSearch'),'0900333444');
+  assert.equal(d.querySelectorAll('.buyer-select').length,1);
+  d.querySelector('.buyer-select').click();
+  assert.equal(id('customerRef').value,'two');
+  assert.equal(id('customerDialog').open,false);
+  assert.ok(id('customerPanel').contains(id('customerBook')));
+  id('unselectBuyer').click();
+  assert.equal(id('customerRef').value,'');assert.equal(id('customer').value,'');
+  assert.equal(id('grand').textContent,'60.000 đ');
+});
+test('paste, save and link a customer in checkout, reload the draft and keep private notes off the receipt',async t=>{
+  const db=new IDBFactory(),{w,id,input,line}=await openApp(t,db);
+  input(line().name,'Mẫu áo');input(line().price,'90k');
+  const paste=new w.Event('paste',{bubbles:true,cancelable:true});
+  Object.defineProperty(paste,'clipboardData',{value:{getData:()=>'Minh Anh\n0900 222 333',items:[]}});
+  id('customer').dispatchEvent(paste);
+  assert.equal(paste.defaultPrevented,true);
+  assert.equal(id('customer').value,'Minh Anh · 0900 222 333');
+  id('saveCustomerFromBill').click();
+  assert.equal(id('cName').value,'Minh Anh');assert.equal(id('cPhone').value,'0900 222 333');
+  input(id('cNote'),'Chỉ giao buổi chiều');
+  await id('customerSave').onclick();
+  assert.ok(id('customerRef').value);assert.equal(id('customerDialog').open,false);
+  const {w:again,id:next}=await openApp(t,db);
+  assert.equal(next('customerRef').value,id('customerRef').value);
+  assert.equal(next('chosenBuyer').hidden,false);
+  assert.equal(again.eval('extras.customers[0].note'),'Chỉ giao buổi chiều');
+  const {calls}=traceBill(again);await again.makeBill();
+  assert.ok(calls.some(c=>c.value==='Minh Anh'));
+  assert.ok(calls.some(c=>c.value==='0900 222 333'));
+  assert.ok(!calls.some(c=>/giao buổi chiều/.test(c.value)));
+  next('saveCustomerFromBill').click();
+  next('cName').value='Minh Anh mới';
+  await next('customerOnly').onclick();
+  assert.equal(next('customer').value,'Minh Anh · 0900 222 333');
+  assert.equal(again.eval('extras.customers[0].name'),'Minh Anh mới');
+  assert.equal(again.eval('extras.customers.length'),1);
+});
+test('duplicate numbers suggest existing customers, while cancelling and saving only leave the order unchanged',async t=>{
+  const {w,id,d,input}=await openApp(t);
+  await seedDirectory(w);
+  input(id('customer'),'Mua tại quầy');
+  id('saveCustomerFromBill').click();
+  input(id('cPhone'),'+84 900 111 222');
+  assert.ok(id('customerSave').disabled&&id('customerOnly').disabled);
+  assert.match(id('bookDuplicate').textContent,/Đỗ Minh Anh/);
+  await id('customerSave').onclick();assert.equal(w.eval('extras.customers.length'),3);
+  id('customerClear').click();id('bookClose').click();
+  assert.equal(id('customer').value,'Mua tại quầy');
+  id('pickCustomer').click();id('bookAdd').click();
+  input(id('cName'),'Khách mới');
+  await id('customerOnly').onclick();
+  assert.equal(w.eval('extras.customers.length'),4);
+  assert.equal(id('customer').value,'Mua tại quầy');
+  id('bookAdd').click();input(id('cName'),'Tên khác');input(id('cPhone'),'0900333444');
+  d.querySelector('#bookDuplicate button').click();
+  assert.equal(id('customerRef').value,'two');
+  assert.equal(w.eval('extras.customers.length'),4);
+});
+test('customer profiles separate same-name buyers and keep old bills intact on delete',async t=>{
+  const {w,id,d,input,line}=await openApp(t);
+  await seedDirectory(w);
+  input(id('customer'),'Hà My');
+  input(line().name,'Mẫu 1');input(line().price,'120k');
+  const previous=w.snapshot();
+  await w.saveCurrent();
+  const next=w.newDraft();next.fields.customer='Hà My · 0900 333 888';next.fields.customerRef='three';
+  Object.assign(next.rows[0],{name:'Mẫu 2',price:80000,qty:1});
+  await w.persist(next);w.applyDraft(next);
+  id('pickCustomer').click();input(id('customerSearch'),'3888');
+  await d.querySelector('.buyer-profile').onclick();
+  assert.equal(id('customerHistory').children.length,1);
+  assert.match(id('historyInfo').textContent,/80\.000 đ/);
+  assert.doesNotMatch(id('historyInfo').textContent,/120\.000/);
+  w.confirm=()=>false;await id('bookRemove').onclick();
+  assert.equal(w.eval('extras.customers.length'),3);
+  w.confirm=()=>true;await id('bookRemove').onclick();
+  assert.equal(w.eval('extras.customers.length'),2);
+  assert.equal(id('customer').value,next.fields.customer);
+  assert.equal((await w.getRecord('bill:'+previous.id)).fields.customer,'Hà My');
+});
+test('the management tab retains the address book and debt controls, and bills sort recently used contacts first',async t=>{
+  const {w,id,d,input,line}=await openApp(t);
+  await seedDirectory(w);
+  input(line().name,'Đơn mẫu');input(line().price,'36k');
+  id('pickCustomer').click();input(id('customerSearch'),'3888');
+  d.querySelector('.buyer-select').click();
+  await w.saveCurrent();
+  const next=w.newDraft();await w.persist(next);w.applyDraft(next);
+  id('v220ToolsToggle').click();id('tools-tab-customers').click();
+  assert.ok(id('tools-customers').contains(id('v21DebtList')));
+  assert.ok(id('tools-customers').contains(id('customerList')));
+  for(let i=0;i<50&&!d.querySelector('.buyer-select').textContent.includes('888');i++)await new Promise(r=>setTimeout(r,10));
+  assert.match(d.querySelector('.buyer-select').textContent,/888/);
+  id('bookSort').value='alpha';id('bookSort').onchange();
+  assert.match(d.querySelector('.buyer-select').textContent,/Đỗ Minh Anh/);
+  assert.equal(id('customer').value,'');
+});

@@ -1,4 +1,4 @@
-/* Bill Studio 2.5 — fast entry. Reuse the draft, history and pricing engine. */
+/* Bill Studio 2.7 — fast entry. Reuse the draft, history and pricing engine. */
 (() => {
   'use strict';
   const pricing = window.BillV216;
@@ -18,8 +18,6 @@
   info.querySelector('.heading').remove();
   info.querySelector('.fields').prepend($('customer').closest('.field'));
   const [shopFields,paymentFields] = info.querySelectorAll(':scope > .fields');
-  $('pickCustomer').textContent = 'Danh bạ';
-  $('saveCustomerFromBill').textContent = 'Lưu khách';
   $('v220OrderMeta').querySelector('summary').textContent = 'Mã đơn & tên bill';
   const payment = info.querySelector('.v217-payment');
 
@@ -81,6 +79,10 @@
       export:'M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5',
       print:'M3 12s3-7 9-7 9 7 9 7-3 7-9 7-9-7-9-7Zm12 0a3 3 0 1 1-6 0 3 3 0 1 1 6 0Z',
       plus:'M12 4v16M4 12h16', list:'M9 6h12M9 12h12M9 18h12M3 6h1M3 12h1M3 18h1',
+      search:'M18 10a8 8 0 1 1-16 0 8 8 0 1 1 16 0ZM16 16l6 6',
+      people:'M14 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM3 21v-2a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v2M17 5a3.5 3.5 0 0 1 0 7m2 3q3 1 3 5',
+      back:'M20 12H4m7-7-7 7 7 7',next:'M9 5l7 7-7 7',close:'M6 6l12 12M18 6 6 18',
+      pen:'M4 16 17 3l4 4L8 20l-5 1 1-5Zm10-10 4 4',
       sliders:'M3 7h5m4 0h9M3 17h9m4 0h5M8 5h4v4H8zM12 15h4v4h-4z'
     };
     const span = el('span',undefined,'glyph');
@@ -501,10 +503,27 @@
   loadRule();
   if(bandMode)auto.checked=false;
   // Move existing controls, so the same totals feed the preview, PNG, payment ledger and inventory.
-  const customerField = $('customer').closest('.field');
-  const contact = el('div',undefined,'customer-line');
-  contact.append(customerField,$('pickCustomer'));
-  const account = fold('Cửa hàng, ngày & mã đơn',shopFields,$('v220OrderMeta'),$('saveCustomerFromBill'));
+  const customerField=$('customer').closest('.field');
+  const contact=el('div',undefined,'customer-line');
+  const contactBar=el('div',undefined,'contact-bar');
+  const buyer=$('customer'),buyerRef=$('customerRef'),pick=$('pickCustomer'),saveBuyer=$('saveCustomerFromBill');
+  const clearBuyer=action('',()=>{setBuyer(null);buyer.focus()});
+  clearBuyer.id='clearBuyer';
+  clearBuyer.className='contact-btn';
+  clearBuyer.setAttribute('aria-label','Bỏ khách khỏi bill');
+  clearBuyer.title='Bỏ khách khỏi bill';
+  label(clearBuyer,'close');
+  const findBuyer=el('div',undefined,'book-search');
+  findBuyer.append(icon('search'),buyer,clearBuyer);
+  label(pick,'people','Danh bạ');
+  pick.className=saveBuyer.className='contact-btn';
+  contactBar.append(customerField.querySelector('label'),pick,saveBuyer);
+  customerField.append(findBuyer);
+  contact.append(contactBar,customerField);
+  const chosenBuyer=el('div',undefined,'chosen-buyer');
+  chosenBuyer.id='chosenBuyer';chosenBuyer.hidden=true;
+  contact.append(chosenBuyer);
+  const account = fold('Cửa hàng, ngày & mã đơn',shopFields,$('v220OrderMeta'));
   const settle = el('div',undefined,'settle');
   const heading=el('h2','Thanh toán');
   const jump = el('button','Thanh toán ↓','btn');
@@ -531,7 +550,7 @@
   info.replaceChildren(heading,contact,account,$('customerRef'));
   summary.replaceChildren(receipt,settle,notePanel,checkActions,advancedCost,stockFold);
   checkout.id='checkout';
-  $('customer').placeholder='Tên hoặc số điện thoại';
+  buyer.placeholder='Nhập tên hoặc số điện thoại';
   $('customer').autocomplete='off';
   $('note').rows=2;
   const mobileHome=el('button','Sản phẩm ↑','btn');
@@ -744,6 +763,7 @@
     }
   }
   function refresh() {
+    syncBuyer();
     const frozen = !!$('stockCommit').value, book = priceMode.value !== 'manual';
     if (frozen || book) auto.checked = false;
     let rule, warning = '', count = 0, failed = 0;
@@ -850,15 +870,16 @@
   ].filter(Boolean);
   async function loadSales() {
     const epoch=++historyEpoch, current=activeId;
-    historyBill=current;saleIndex=new Map();
+    historyBill=current;saleIndex=new Map();recentCustomers=new Map();
     const catalogCopy=catalog.filter(m=>m.id!==current).sort((a,b)=>b.updated.localeCompare(a.updated));
-    const index=new Map();
+    const index=new Map(),recency=new Map();
     try {
       for(let i=0;i<catalogCopy.length;i+=6) {
         const batch=await Promise.all(catalogCopy.slice(i,i+6).map(m=>getRecord('bill:'+m.id)));
         if(current!==activeId||epoch!==historyEpoch)return;
         for(const d of batch) {
           const f=d?.fields;
+          if(f?.customerRef&&!recency.has(f.customerRef)&&d.rows.some(r=>r.name||r.image||r.price||r.qty!==1))recency.set(f.customerRef,recency.size);
           if(!f||(!f.stockCommit&&!['paid','sent'].includes(f.orderStatus)))continue;
           for(const r of d.rows){
             if(!r.price||!r.qty||r.comboId)continue;
@@ -871,7 +892,8 @@
         }
       }
       for(const list of index.values())list.sort((a,b)=>b.date.localeCompare(a.date));
-      saleIndex=index;
+      saleIndex=index;recentCustomers=recency;
+      if(bookPage==='list')renderDirectory();
       if(catalogCopy.length)refresh();
     }catch{ /* A bill being removed must not interrupt checkout. */ }
   }
@@ -1289,19 +1311,353 @@
   function searchable(text) {
     return norm(text).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d');
   }
+  // The draft stores only its printed label and the contact ID. Notes stay in the address book.
+  const book=$('customerBook'),bookDialog=$('customerDialog'),bookHome=$('customerPanel');
+  const searchBook=$('customerSearch'),bookList=$('customerList');
+  document.body.append(bookDialog);
+  const debtPanel=bookHome.querySelector('.v21-panel');
+  if(debtPanel)bookHome.append(debtPanel);
+  for(const [id,key] of [['bookBack','back'],['bookClose','close'],['bookAdd','plus'],['bookEdit','pen']]){
+    const btn=$(id);label(btn,key,btn.textContent);
+  }
+  searchBook.before(icon('search'));
+  buyer.setAttribute('aria-controls','entryMatches');
+  buyer.enterKeyHint='next';
+  let currentBuyer='',returnBuyer='',bookPage='list',bookLimit=40,bookEpoch=0,bookSaving=false;
+  let buyerSignature='',recentCustomers=new Map();
+  const byId=id=>id&&extras.customers.find(c=>c.id===id);
+  const digits=s=>String(s||'').replace(/\D/g,'');
+  function splitBuyer(raw){
+    const value=raw.trim();
+    const found=value.match(/(?:^|[\s·|,;:/–—-])((?:\+?84|0)(?:[\s().-]*\d){8,10})(?=$|[\s·|,;:/–—-])/);
+    if(!found)return {name:value,phone:''};
+    const phone=found[1].trim();
+    return {name:value.replace(phone,'').replace(/^[\s·|,;:/–—-]+|[\s·|,;:/–—-]+$/g,'').trim(),phone};
+  }
+  function findBuyers(value,sort='recent'){
+    const q=searchable(value).replace(/\s+/g,' '),number=/^[+()\d\s.-]+$/.test(q)&&digits(q);
+    const terms=q.split(/[\s·,|]+/).filter(Boolean);
+    const ranked=[];
+    for(const c of extras.customers){
+      const name=searchable(c.name),tel=phoneKey(c.phone),label=searchable(customerLabel(c));
+      let rank=0;
+      if(number){
+        const needle=phoneKey(q);
+        const raw=digits(c.phone);
+        if(tel===needle)rank=0;
+        else if(tel.endsWith(needle))rank=1;
+        else if(tel.includes(needle)||raw.includes(number)||('84'+tel.slice(1)).includes(number)&&tel.startsWith('0'))rank=2;
+        else if(name.includes(q))rank=3;
+        else continue;
+      }else if(q){
+        if(label===q||name===q)rank=0;
+        else if(name.startsWith(q))rank=1;
+        else if(terms.every(t=>label.includes(t)||(/^\d+$/.test(t)&&tel.includes(phoneKey(t)))))rank=2;
+        else continue;
+      }
+      ranked.push({c,rank,recent:sort==='recent'?(recentCustomers.get(c.id)??Infinity):Infinity});
+    }
+    ranked.sort((a,b)=>a.rank-b.rank||a.recent-b.recent||nameCollator.compare(a.c.name,b.c.name));
+    return ranked.map(x=>x.c);
+  }
+  function identity(c){
+    const box=el('span',undefined,'buyer-person');
+    const words=c.name.trim().split(/\s+/);
+    const initials=(words.length>1?[words[0],words.at(-1)]:[words[0]]).map(s=>[...s][0]).join('').toLocaleUpperCase('vi');
+    const face=el('span',initials,'buyer-avatar');
+    face.dataset.tone=String([...c.name].reduce((a,b)=>a+b.codePointAt(0),0)%5);
+    face.setAttribute('aria-hidden','true');
+    const body=el('span',undefined,'buyer-text');
+    body.append(el('strong',c.name),el('small',c.phone||'Chưa có số điện thoại'));
+    box.append(face,body);return box;
+  }
+  function syncBuyer(){
+    const c=byId(buyerRef.value),raw=buyer.value.trim();
+    const sig=JSON.stringify([activeId,raw,c?.id,c?.name,c?.phone]);
+    if(sig===buyerSignature)return;
+    if(bookPage==='list'&&bookHome.closest('#tools-customers:not([hidden])')&&!$('advancedWorkspace').hidden)renderDirectory();
+    buyerSignature=sig;
+    const linked=!!c&&raw===customerLabel(c).trim();
+    customerField.hidden=linked;chosenBuyer.hidden=!linked;
+    clearBuyer.hidden=!raw;
+    label(saveBuyer,c?'pen':'plus',c?'Sửa':raw?'Lưu khách':'Thêm');
+    chosenBuyer.replaceChildren();
+    if(!linked)return;
+    const detail=action('',()=>openBook('detail',c));
+    detail.className='buyer-details';
+    detail.title='Xem hồ sơ và lịch sử mua hàng';
+    detail.append(identity(c),icon('next'));
+    const change=action('Đổi',()=>openBook('list'));
+    change.className='contact-btn';
+    const remove=action('',()=>{setBuyer(null);buyer.focus()});
+    remove.className='contact-btn';remove.id='unselectBuyer';
+    remove.setAttribute('aria-label','Bỏ khách khỏi bill');remove.title='Bỏ khách khỏi bill';
+    label(remove,'close');
+    chosenBuyer.append(detail,change,remove);
+  }
+  function setBuyer(c){
+    if(!ready||busy)return;
+    hideMatches();
+    buyer.value=c?customerLabel(c):'';
+    buyerRef.value=c?.id||'';
+    update();
+    if(bookDialog.open)bookDialog.close();
+    if(c)toast('Đã chọn '+c.name);
+  }
+  function renderDirectory(){
+    const q=searchBook.value.trim(),sorted=findBuyers(q,$('bookSort').value);
+    setText($('bookCount'),sorted.length+(q?' kết quả':' khách hàng'));
+    bookList.replaceChildren();
+    for(const c of sorted.slice(0,bookLimit)){
+      const row=el('div',undefined,'book-row'),select=action('',()=>setBuyer(c));
+      select.className='buyer-select';
+      select.setAttribute('aria-label','Chọn '+customerLabel(c));
+      select.append(identity(c));
+      const selected=buyerRef.value===c.id&&buyer.value===customerLabel(c);
+      select.append(el('span',selected?'Đã chọn':'Chọn','buyer-use'));
+      row.classList.toggle('is-chosen',selected);
+      const detail=action('Hồ sơ',()=>openDetail(c));
+      detail.className='contact-btn buyer-profile';
+      detail.setAttribute('aria-label','Hồ sơ và lịch sử của '+c.name);
+      detail.append(icon('next'));
+      row.append(select,detail);bookList.append(row);
+    }
+    if(sorted.length>bookLimit){
+      const more=action('Xem thêm khách',()=>{bookLimit+=40;renderDirectory()});
+      more.className='contact-btn book-more';bookList.append(more);
+    }
+    if(!sorted.length){
+      const empty=el('div',undefined,'book-empty');
+      empty.append(icon('people'),el('strong',q?'Chưa tìm thấy khách':'Danh bạ còn trống'),
+        el('span',q?'Thử vài số cuối điện thoại hoặc thêm khách mới.':'Lưu khách để lần sau chỉ cần chọn tên khi lên đơn.'));
+      bookList.append(empty);
+    }
+  }
+  function bookView(view,title){
+    ++bookEpoch;
+    bookPage=view;
+    $('bookTitle').textContent=title;
+    $('bookDirectory').hidden=view!=='list';
+    $('bookForm').hidden=view!=='form';
+    $('bookDetail').hidden=view!=='detail';
+    $('bookBack').hidden=view==='list';
+    bookDialog.scrollTop=0;
+  }
+  function goDirectory(){
+    bookView('list','Danh bạ');
+    currentBuyer=returnBuyer='';
+    renderDirectory();searchBook.focus();
+  }
+  function openBook(view,c){
+    if(!ready||busy)return;
+    hideMatches();
+    if(!bookDialog.open){
+      searchBook.value='';bookLimit=40;currentBuyer=returnBuyer='';
+      bookDialog.append(book);bookDialog.showModal();
+    }
+    if(view==='form')editBuyer(c,c?'':buyer.value);
+    else if(view==='detail')openDetail(c);
+    else goDirectory();
+  }
+  function editBuyer(c,raw=''){
+    returnBuyer=bookPage==='detail'?currentBuyer:'';
+    currentBuyer=c?.id||'';
+    bookView('form',c?'Sửa khách hàng':'Thêm khách hàng');
+    const seed=c||splitBuyer(raw);
+    $('cName').value=seed.name;$('cPhone').value=seed.phone;$('cNote').value=seed.note||'';
+    $('bookError').textContent='';
+    duplicateBuyer();
+    const field=!seed.name||c||seed.phone?$('cName'):$('cPhone');
+    field.focus();if(c)field.select();
+  }
+  function duplicateBuyer(){
+    const name=norm($('cName').value),phone=phoneKey($('cPhone').value);
+    const dup=$('bookDuplicate');
+    dup.replaceChildren();dup.hidden=true;
+    const same=extras.customers.filter(c=>c.id!==currentBuyer&&(phone?phone===phoneKey(c.phone):name&&norm(c.name)===name));
+    const old=byId(currentBuyer);
+    const blocked=!!(same.length&&phone&&(!old||phoneKey(old.phone)!==phone));
+    $('customerSave').disabled=$('customerOnly').disabled=blocked;
+    if(!same.length)return false;
+    dup.hidden=false;
+    dup.append(el('strong',phone?'Số điện thoại đã có trong danh bạ':'Đã có khách trùng tên'));
+    for(const c of same.slice(0,4)){
+      const choose=action('Chọn '+customerLabel(c),()=>setBuyer(c));
+      choose.className='contact-btn';dup.append(choose);
+    }
+    if(!phone)dup.append(el('small','Nếu là người khác, hãy thêm số điện thoại để dễ phân biệt.'));
+    return blocked;
+  }
+  async function storeBuyer(choose){
+    if(!ready||busy||bookSaving)return;
+    const name=$('cName').value.trim(),phone=$('cPhone').value.trim(),note=$('cNote').value.trim();
+    const fail=msg=>{$('bookError').textContent=msg};
+    if(!name){fail('Nhập tên khách trước khi lưu.');$('cName').focus();return}
+    if(phone&&(!digits(phone)||!/^\+?[\d ().-]+$/.test(phone))){
+      fail('Kiểm tra lại số điện thoại.');$('cPhone').focus();return;
+    }
+    if(duplicateBuyer())return;
+    if(currentBuyer&&!byId(currentBuyer)){fail('Hồ sơ đã thay đổi. Hãy mở lại danh bạ.');return}
+    const c={id:currentBuyer||uid(),name,phone,note};
+    const draftId=activeId;
+    bookSaving=true;book.inert=true;
+    let saved=false;
+    try{
+      await guarded(async()=>{
+        const customers=extras.customers.filter(x=>x.id!==c.id);
+        await saveExtras({...extras,customers:[...customers,c]});
+        saved=true;
+      });
+      if(!saved){fail('Chưa lưu được. Hãy thử lại.');return}
+      book.inert=false;
+      const use=choose&&draftId===activeId,inline=!bookDialog.open;
+      if(use)setBuyer(c);
+      if(!use||inline){
+        searchBook.value='';goDirectory();
+        if(!use)toast('Đã lưu khách vào danh bạ');
+      }
+      if(use)await saveCurrent().catch(()=>toast('Đã lưu khách, chưa lưu được bill.'));
+    }finally{book.inert=false;bookSaving=false}
+  }
+
+  function sameBuyer(d,c){
+    const f=d.fields||{};
+    if(f.customerRef)return f.customerRef===c.id;
+    const label=norm(f.customer);
+    if(!label)return false;
+    const split=splitBuyer(label);
+    const number=phoneKey(split.phone);
+    if(number)return phoneKey(c.phone)===number&&extras.customers.filter(x=>phoneKey(x.phone)===number).length===1;
+    if(label!==norm(c.name)&&label!==norm(customerLabel(c)))return false;
+    return extras.customers.filter(x=>norm(x.name)===label||norm(customerLabel(x))===label).length===1;
+  }
+  async function openDetail(c){
+    currentBuyer=c.id;returnBuyer='';
+    bookView('detail','Hồ sơ khách hàng');
+    const run=bookEpoch,info=$('historyInfo'),root=$('customerHistory');
+    $('bookIdentity').replaceChildren(identity(c));
+    $('bookNote').hidden=!c.note;$('bookNote').textContent=c.note?'Ghi chú nội bộ · '+c.note:'';
+    $('bookUse').onclick=()=>setBuyer(c);
+    $('bookEdit').onclick=()=>editBuyer(c);
+    $('bookRemove').onclick=async()=>{
+      if(busy||bookSaving||!confirm('Xóa '+c.name+' khỏi danh bạ? Các bill cũ vẫn được giữ.'))return;
+      bookSaving=true;book.inert=true;
+      try{
+        await guarded(()=>saveExtras({...extras,customers:extras.customers.filter(x=>x.id!==c.id)}));
+        if(!byId(c.id))goDirectory();
+        else info.textContent='Không xóa được hồ sơ. Hãy thử lại.';
+      }finally{bookSaving=false;book.inert=false}
+    };
+    root.replaceChildren();info.textContent='Đang tìm bill…';
+    $('bookUse').focus({preventScroll:true});
+    const records=[];
+    function collect(d){
+      if(!d||!sameBuyer(d,c)||!d.rows.some(r=>r.name||r.image||r.price||r.qty!==1))return;
+      const f=d.fields,total=recordTotal(d);
+      records.push({id:d.id,code:f.code||d.title||'Bill chưa đặt tên',date:f.date||'',
+        updated:d.updated,total,status:statusLabel(f.orderStatus)});
+    }
+    try{
+      collect(snapshot());
+      const other=catalog.filter(m=>m.id!==activeId);
+      for(let i=0;i<other.length;i+=6){
+        const batch=await Promise.all(other.slice(i,i+6).map(m=>getRecord('bill:'+m.id)));
+        if(run!==bookEpoch)return;
+        batch.forEach(collect);
+      }
+    }catch{if(run===bookEpoch)info.textContent='Chưa đọc được lịch sử mua hàng.';return}
+    if(run!==bookEpoch)return;
+    records.sort((a,b)=>b.updated.localeCompare(a.updated));
+    info.textContent=records.length?records.length+' bill · Tổng giá trị '+money(records.reduce((s,d)=>s+d.total,0)):'Chưa có bill cho khách này.';
+    for(const record of records){
+      const row=action('',()=>{
+        if(busy||bookSaving)return;
+        if(bookDialog.open)bookDialog.close();
+        $('savedBills').value=record.id;$('savedBills').onchange();
+        if(record.id!==activeId)$('openBill').click();
+      });
+      row.className='buyer-history';
+      const desc=el('span',undefined,'buyer-text');
+      desc.append(el('strong',record.code),el('small',[record.date.split('-').reverse().join('/'),record.status,record.id===activeId?'Đang mở':''].filter(Boolean).join(' · ')));
+      row.append(desc,el('strong',money(record.total)),icon('next'));root.append(row);
+    }
+  }
+  function renderCustomerUI(){
+    syncBuyer();
+    if(bookPage==='list')renderDirectory();
+    else if(!bookSaving&&currentBuyer&&!byId(currentBuyer))goDirectory();
+  }
+  window.BillEntry.renderCustomers=renderCustomerUI;
+  $('tools-tab-customers').addEventListener('click',()=>{if(bookPage==='list')renderDirectory()});
+  pick.onclick=()=>openBook('list');
+  saveBuyer.onclick=()=>openBook('form',byId(buyerRef.value)||null);
+  $('bookAdd').onclick=()=>editBuyer(null,searchBook.value);
+  $('bookClose').onclick=()=>bookDialog.close();
+  bookDialog.addEventListener('cancel',e=>{if(bookSaving)e.preventDefault()});
+  bookDialog.addEventListener('close',()=>{
+    if(bookDialog.open)return;
+    bookHome.insertBefore(book,debtPanel);
+    searchBook.value='';bookLimit=40;currentBuyer=returnBuyer='';
+    bookView('list','Danh bạ');renderDirectory();
+  });
+  $('bookBack').onclick=$('customerClear').onclick=()=>{
+    const last=byId(returnBuyer);
+    if(last)openDetail(last);else goDirectory();
+  };
+  $('customerSave').onclick=()=>storeBuyer(true);
+  $('customerOnly').onclick=()=>storeBuyer(false);
+  for(const f of [$('cName'),$('cPhone')]){
+    f.oninput=()=>{$('bookError').textContent='';duplicateBuyer()};
+    f.onkeydown=e=>{
+      if(e.key!=='Enter'||e.isComposing)return;
+      e.preventDefault();
+      if(f===$('cName'))$('cPhone').focus();else storeBuyer(true);
+    };
+  }
+  // Preserve a newline between a pasted name and phone before a single-line input drops it.
+  for(const input of [buyer,$('cName')])input.addEventListener('paste',e=>{
+    if(e.defaultPrevented||input.selectionStart!==0||input.selectionEnd!==input.value.length)return;
+    const raw=e.clipboardData?.getData('text/plain')?.trim();
+    if(!raw||raw.split(/\r?\n/).length>2)return;
+    const c=splitBuyer(raw.replace(/[\t\r\n]+/g,' '));
+    if(!c.phone||!c.name||input!==buyer&&$('cPhone').value)return;
+    e.preventDefault();
+    if(input===buyer)input.value=customerLabel(c);
+    else{input.value=c.name;$('cPhone').value=c.phone}
+    input.dispatchEvent(new Event('input',{bubbles:true}));
+  });
+  $('bookSort').onchange=searchBook.oninput=()=>{
+    bookLimit=40;bookList.scrollTop=0;renderDirectory();
+  };
+  book.addEventListener('keydown',e=>{
+    if(e.isComposing||e.altKey||e.ctrlKey||e.metaKey||bookPage!=='list')return;
+    const choices=[...bookList.querySelectorAll('.buyer-select')];
+    if(!choices.length)return;
+    const i=choices.indexOf(e.target);
+    if(e.target!==searchBook&&i<0)return;
+    if(e.key==='Enter'&&e.target===searchBook&&searchBook.value.trim()&&choices.length===1){
+      e.preventDefault();choices[0].click();return;
+    }
+    if(!['ArrowDown','ArrowUp'].includes(e.key))return;
+    e.preventDefault();
+    const target=e.key==='ArrowDown'?choices[(i+1)%choices.length]:i<0?choices.at(-1):choices[i-1];
+    (target||searchBook).focus();
+  });
+  renderCustomerUI();
+
   function showMatches(field) {
     hideMatches();
     const customer = field === $('customer'), r = customer ? null : locate(field);
-    if (!editable() || (!customer && (!r || r.comboId || r.productId))) return;
-    const query = searchable(field.value);
-    if (!query) return;
-    const matches = [];
-    for (const item of (customer ? extras.customers : extras.products)) {
-      const key = customer ? customerLabel(item) : [item.name,item.sku,codeOf(item)].join(' ');
-      if (!searchable(key).includes(query)) continue;
+    if (customer ? !ready||busy||customerField.hidden : !editable()||!r||r.comboId||r.productId) return;
+    const query=searchable(field.value);
+    if(!query&&!customer)return;
+    const matches=customer?findBuyers(field.value).slice(0,6):[];
+    if(!customer)for(const item of extras.products){
+      if(!searchable([item.name,item.sku,codeOf(item)].join(' ')).includes(query))continue;
       matches.push(item);
-      if (matches.length === 6) break;
+      if(matches.length===6)break;
     }
+    list.classList.toggle('buyer-matches',customer);
     if (!matches.length) return;
     owner = field;
     field.setAttribute('aria-expanded','true');
@@ -1312,17 +1668,16 @@
       option.setAttribute('role','option');
       option.id = 'entryMatch-' + list.children.length;
       option.tabIndex = -1;
-      option.append(el('strong',customer ? customerLabel(item) : item.name || item.sku || 'Sản phẩm'));
+      option.append(customer?identity(item):el('strong',item.name || item.sku || 'Sản phẩm'));
+      if(customer)option.append(icon('next'));
       if (!customer) option.append(el('small',[item.sku,money(item.price)].filter(Boolean).join(' · ')));
       option.onmousedown = event => event.preventDefault();
       option.onclick = () => {
-        if (!editable() || owner !== field || !field.isConnected) return;
+        if ((customer?!ready||busy:!editable()) || owner !== field || !field.isConnected) return;
         hideMatches();
         if (customer) {
-          field.value = customerLabel(item);
-          $('customerRef').value = item.id;
-          update();
-          focusNextLine();
+          setBuyer(item);
+          if(!rows.some(r=>r.image||r.name||r.price||r.cost!=null))focusNextLine();
         } else {
           if (!rows.includes(r) || r.comboId) return;
           r.name = item.name || item.sku || '';
@@ -1356,6 +1711,7 @@
     selectInput(tr?.querySelector('.bill-name-cell input'));
   }
   const lookup = '#customer,.bill-name-cell input';
+  buyer.addEventListener('compositionend',()=>showMatches(buyer));
   document.addEventListener('input',e => {
     if (e.target.matches(lookup) && !e.isComposing) showMatches(e.target);
   });
@@ -1366,9 +1722,11 @@
       e.target.setAttribute('aria-autocomplete','list');
       e.target.setAttribute('role','combobox');
       e.target.setAttribute('aria-expanded','false');
+      if(e.target===buyer)showMatches(buyer);
     }
     if (e.target.matches('#rows input:not([type=checkbox])')) e.target.enterKeyHint = 'next';
   });
+  buyer.addEventListener('click',()=>{if(owner!==buyer)showMatches(buyer)});
   document.addEventListener('pointerdown',e => {
     if (owner && owner !== e.target && !list.contains(e.target)) hideMatches();
   },true);
@@ -1387,6 +1745,7 @@
   document.addEventListener('keydown', event => {
     const field = event.target;
     if (event.isComposing || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
+    if(field===buyer&&owner!==buyer&&event.key==='ArrowDown')showMatches(field);
     if (field === owner) {
       const options = list.children;
       if (event.key === 'Escape') { event.preventDefault(); hideMatches(); return }
