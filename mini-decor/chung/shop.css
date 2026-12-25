@@ -372,3 +372,59 @@ body.tet27 .tz-gifts .tz-item:last-child{border:0}
 #tet27.tz-small .tz-fold{top:50%;transform:translateY(-50%) rotate(180deg);right:10px}
 @media(max-width:369px){#tet27.tz-small .tz-copy{padding-left:10px}#tet27.tz-small .tz-go{padding:6px 9px}#tet27.tz-small .tz-go svg{display:none}}
 
+
+/* Only the decorative layer moves. Clip it inside the Tết art, behind both buttons. */
+#tet27 .tz-blossoms,#tet27 .tz-blossoms *{pointer-events:none!important;user-select:none}
+#tet27 .tz-blossoms{
+ position:absolute;inset:7px;z-index:0;contain:strict;overflow:hidden;border-radius:12px;
+ --drift:12px;
+}
+#tet27 .tz-blossoms>svg{position:absolute;width:0;height:0}
+#tet27 .tz-blossoms i{
+ position:absolute;top:0;left:var(--lane);height:100%;width:var(--size);margin-left:calc(var(--size) / -2);
+ animation:tz-descent var(--fall) linear var(--phase) infinite both
+}
+#tet27 .tz-blossoms i svg{
+ display:block;width:100%;height:auto;overflow:visible;transform-origin:center;
+ animation:tz-flutter var(--wave,5.6s) ease-in-out var(--phase) infinite alternate both
+}
+#tet27 .tz-blossoms .tz-dao{color:#ffacbf}
+#tet27 .tz-blossoms .tz-mai{color:#ffdb54}
+#tet27 .tz-blossoms i:nth-of-type(1){--lane:4%;--size:18px;--fall:11s;--phase:-4.3s;--wave:4.7s}
+#tet27 .tz-blossoms i:nth-of-type(2){--lane:43%;--size:19px;--fall:10s;--phase:-7.6s}
+#tet27 .tz-blossoms i:nth-of-type(3){--lane:96%;--size:13px;--fall:8.8s;--phase:-4.7s;--wave:3.7s}
+#tet27 .tz-blossoms i:nth-of-type(4){--lane:55%;--size:21px;--fall:12s;--phase:-3.4s;--wave:6.1s}
+#tet27 .tz-blossoms i:nth-of-type(5){--lane:49%;--size:12px;--fall:8.4s;--phase:-7s;--wave:4.2s}
+#tet27 .tz-blossoms i:nth-of-type(6){--lane:7%;--size:14px;--fall:13s;--phase:-11.5s}
+#tet27 .tz-blossoms i:nth-of-type(7){--lane:59%;--size:15px;--fall:9.7s;--phase:-5.2s;--wave:4.5s}
+#tet27 .tz-blossoms i:nth-of-type(8){--lane:92%;--size:15px;--fall:10.7s;--phase:-9.7s}
+@keyframes tz-descent{
+ 0%{transform:translate3d(0,-14%,0);opacity:0}
+ 15%,72%{opacity:.88}
+ 100%{transform:translate3d(0,103%,0);opacity:0}
+}
+@keyframes tz-flutter{
+ 0%{transform:translateX(calc(-1 * var(--drift))) rotate(-40deg) scaleY(.78)}
+ 43%{transform:translateX(calc(.45 * var(--drift))) rotate(12deg) scaleY(1)}
+ 72%{transform:translateX(var(--drift)) rotate(49deg) scaleY(.76)}
+ 100%{transform:translateX(calc(.3 * var(--drift))) rotate(103deg) scaleY(.96)}
+}
+@media(max-width:950px){
+ #tet27 .tz-blossoms{--drift:7px}
+ #tet27 .tz-blossoms i:nth-of-type(2){--lane:49%}
+ #tet27 .tz-blossoms i:nth-of-type(5){--lane:53%}
+ #tet27 .tz-blossoms i:nth-of-type(6),#tet27 .tz-blossoms i:nth-of-type(8){display:none}
+}
+@media(max-width:680px){
+ #tet27 .tz-blossoms{inset:5px;--drift:5px}
+ #tet27 .tz-blossoms i:nth-of-type(1){--lane:2%;--size:11px;--drift:2px}
+ #tet27 .tz-blossoms i:nth-of-type(2){--lane:52%;--size:15px}
+ #tet27 .tz-blossoms i:nth-of-type(3){--lane:97%;--size:11px}
+ #tet27 .tz-blossoms i:nth-of-type(4){--lane:57%;--size:16px}
+ #tet27 .tz-blossoms i:nth-of-type(5){--lane:93%;--size:10px}
+ #tet27 .tz-blossoms i:nth-of-type(7){display:none}
+}
+#tet27.tz-small .tz-blossoms,body.ch-mask #tet27 .tz-blossoms{display:none}
+body:has(dialog[open]) #tet27 .tz-blossoms{display:none}
+#tet27.tz-outside .tz-blossoms :is(i,svg){animation-play-state:paused}
+@media(prefers-reduced-motion:reduce){#tet27 .tz-blossoms{display:none}}

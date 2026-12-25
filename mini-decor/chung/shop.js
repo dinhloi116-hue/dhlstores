@@ -975,6 +975,22 @@ function tetSelection(){
 function tetSeason(now){
   return now>=Date.parse('2026-12-24T00:00:00+07:00')&&now<Date.parse('2027-03-01T00:00:00+07:00');
 }
+function tetBlossoms(){
+  // A small fixed set of flowers. Each path stays inside the banner.
+  const petals=[0,72,144,216,288].map(a=>`<g transform="rotate(${a})">
+    <path fill="currentColor" d="M0 1C-3-1-7-6-5-10Q-3-13 0-11Q3-13 5-10C7-6 3-1 0 1Z"/>
+    <path fill="#fff" opacity=".42" d="M-4-9Q-3-12 0-10Q-2-10-4-6Z"/>
+    <path d="M0 0V-5" stroke="#b54517" stroke-width=".85"/><circle cy="-5" r="1" fill="#fffbcd"/>
+  </g>`).join('');
+  const pieces=['dao','mai','mai','dao','dao','mai','mai','dao'];
+  return `<div class="tz-blossoms" aria-hidden="true">
+    <svg width="0" height="0" focusable="false"><defs>
+      <g id="tz-bloom">${petals}<circle r="3" fill="#e0732e"/><circle r="1.8" fill="#fff2aa"/></g>
+      <g id="tz-petal"><path fill="currentColor" d="M-9 7Q-11-7 4-10Q11-9 9-3Q8 6-9 7Z"/><path d="M-7 6Q-2-4 6-8" stroke="#fff" opacity=".55" fill="none"/></g>
+    </defs></svg>
+    ${pieces.map((kind,i)=>`<i class="tz-${kind}"><svg focusable="false" viewBox="-13 -13 26 26"><use href="#tz-${[2,4,7].includes(i)?'petal':'bloom'}"/></svg></i>`).join('')}
+  </div>`;
+}
 function mountTet(){
   if(!tetSeason(Date.now()))return;
   const root=document.querySelector(qt?'main.shell':'main.wrap');
@@ -996,6 +1012,7 @@ function mountTet(){
   panel.innerHTML=`<div class="tz-frame" aria-hidden="true"></div>
     <div class="tz-stars" aria-hidden="true">${star+star+star+flower+flower}</div>
     <img class="tz-scene" src="${esc(art)}" width="900" height="600" alt="" decoding="async" fetchpriority="high">
+    ${tetBlossoms()}
     <div class="tz-copy"><div class="tz-year">${flower}<span>${label}</span><i></i>2027</div>
       <h2>${name}</h2>
       <p>${qt?t('Tự tay làm hoa, đón xuân vào nhà.','Flowers made by hand, with love.'):t('Quà xinh cho góc nhỏ của bạn.','Little gifts for your favorite corners.')}</p>
@@ -1012,6 +1029,10 @@ function mountTet(){
   fold(read(collapseKey,false)===true);
   toggle.onclick=()=>{const compact=!panel.classList.contains('tz-small');fold(compact);write(collapseKey,compact)};
   if(qt)anchor.before(panel);else anchor.after(panel);
+  if('IntersectionObserver' in window){
+    const watchBanner=new IntersectionObserver(([entry])=>panel.classList.toggle('tz-outside',!entry.isIntersecting));
+    watchBanner.observe(panel);
+  }
   let collection;
   function openGifts(){
     if(!collection){
