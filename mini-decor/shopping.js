@@ -1,5 +1,5 @@
-import {quote, limit, selection, validLines, orderData} from '/shop-core.js?v=22.0';
-import {renderBill} from '/bill.js?v=22.1';
+import {quote, limit, selection, validLines, orderData} from '/shop-core.js?v=ship50';
+import {renderBill} from '/bill.js?v=ship50';
 
 const en=document.documentElement.lang==='en';
 const list=en?(typeof EN_PRODUCTS!=='undefined'?EN_PRODUCTS:[]):(typeof PRODUCTS!=='undefined'?PRODUCTS:[]);
@@ -121,12 +121,12 @@ function incentives(rows,q){
   if(en)return `<div class="ms-benefit">International shipping is quoted separately. Send your destination to get the final price.</div>`;
   const last=(mode!=='cart'&&rows.find(x=>x.id===focusItem.id))||rows[0];
   const next=rows.find(x=>x.id===last.id&&x.qty<max(x.id))||rows.find(x=>x.qty<max(x.id));
-  const canAdd=next&&q.count<3;
+  const canAdd=next&&(q.shipping>0||q.count<3);
   const after=canAdd?sum(rows.map(x=>x===next?{...x,qty:x.qty+1}:x)):null;
-  const saving=q.discount+(q.count>=2?20000:0);
-  const offer=q.count===1?'Thêm 1 món để miễn ship':q.count===2?(q.rate>=10?'Đã miễn ship · đang dùng ưu đãi tốt nhất':'Thêm 1 món để giảm 10%'):`Miễn ship và giảm ${q.rate}%`;
+  const saving=q.discount+(q.count&&!q.shipping?20000:0);
+  const offer=q.shipping?'Miễn ship khi tiền hàng trên 50.000đ':q.rate?`Miễn ship và giảm ${q.rate}%`:'Đã miễn ship · Từ 3 món giảm 10%';
   return `<div class="ms-benefit"><div class="ms-between"><strong>${offer}</strong>${saving?`<small>Tiết kiệm ${money(saving)}</small>`:''}</div>
-  <div class="ms-progress" aria-hidden="true"><i style="width:${Math.min(q.count,3)*100/3}%"></i></div>
+  <div class="ms-progress" aria-hidden="true"><i style="width:${q.shipping?Math.min(q.subtotal/50001,1)*100:Math.min(q.count,3)*100/3}%"></i></div>
   ${canAdd?`<div class="ms-between"><span>Thêm 1 ${next.id} · tổng <b>${money(after.total)}</b></span>${btn('another','+ Thêm 1','',`data-item="${next.id}"`)}</div>`:''}</div>`;
 }
 function mount(){
@@ -208,7 +208,7 @@ function refresh(){
   }
   const warning=!rows.length?t('Chọn sản phẩm để tạo bill.','Select items to create a bill.'):!valid?t('Không đủ hàng. Kiểm tra lại số lượng.','Check quantities. Some items are unavailable.'):'';
   find('.ms-warn').textContent=warning;
-  find('.ms-sum').innerHTML=`<div>${totalName} <span>(${q.count} ${t('món',q.count===1?'item':'items')})</span><small>${en?'Shipping excluded':q.count>=2?'Đã miễn ship SPX':q.count?'Đã gồm 20.000đ phí ship SPX':''}</small></div><strong>${money(q.total)}</strong>`;
+  find('.ms-sum').innerHTML=`<div>${totalName} <span>(${q.count} ${t('món',q.count===1?'item':'items')})</span><small>${en?'Shipping excluded':q.count&&!q.shipping?'Đã miễn ship SPX':q.count?'Đã gồm 20.000đ phí ship SPX':''}</small></div><strong>${money(q.total)}</strong>`;
   const line=(k,v)=>`<div class="ms-between"><span>${k}</span><b>${v}</b></div>`;
   find('.ms-deals').innerHTML=incentives(rows,q);
   find('.ms-breakdown').innerHTML=line(t('Tiền hàng','Merchandise'),money(q.subtotal))+
@@ -502,7 +502,7 @@ function updateDock(){
     const price=document.querySelector('.layout .price');
     if(price)price.textContent=money(unit(p))+' estimated';
   }
-  offer.querySelector('span').textContent=en?'Shipping quoted separately':`1 món gồm ship ${money(q.total)}`;
+  offer.querySelector('span').textContent=en?'Shipping quoted separately':`1 món · ${q.shipping?'Gồm phí ship':'Miễn ship'} · ${money(q.total)}`;
 }
 function productTools(){
   body.classList.add('ms-product');
@@ -515,7 +515,7 @@ function productTools(){
   </div>`;
   body.append(dock);
   offer=document.createElement('div');offer.className='ms ms-inline';
-  offer.innerHTML=`<div><strong>${t('2 món miễn ship · Từ 3 món giảm 10%','International delivery')}</strong><span></span></div>${btn('share',icon('share'),'ms-icon',named(t('Chia sẻ sản phẩm','Share product')))}`;
+  offer.innerHTML=`<div><strong>${t('Miễn ship trên 50.000đ · Từ 3 món giảm 10%','International delivery')}</strong><span></span></div>${btn('share',icon('share'),'ms-icon',named(t('Chia sẻ sản phẩm','Share product')))}`;
   document.querySelector(en?'.layout .price':'.detail-layout .price-large')?.after(offer);
   offer.querySelector('button').onclick=async()=>{
     const p=current(),url=new URL(p.url,location.origin).href;

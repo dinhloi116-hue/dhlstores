@@ -1,5 +1,5 @@
 // Mini Decor: shared, client-only order image. No customer data is uploaded.
-export function totals(items,domestic=true){const count=items.reduce((s,p)=>s+p.qty,0),subtotal=items.reduce((s,p)=>s+p.qty*p.price,0),discount=domestic&&count>=3?Math.round(subtotal*.1):0,shipping=domestic?(count===1?20000:0):null;return {count,subtotal,discount,shipping,total:shipping===null?null:subtotal-discount+shipping};}
+export function totals(items,domestic=true){const count=items.reduce((s,p)=>s+p.qty,0),subtotal=items.reduce((s,p)=>s+p.qty*p.price,0),discount=domestic&&count>=3?Math.round(subtotal*.1):0,shipping=domestic?(count&&subtotal<=50000?20000:0):null;return {count,subtotal,discount,shipping,total:shipping===null?null:subtotal-discount+shipping};}
 const fmt=(n,en)=>n.toLocaleString(en?'en-US':'vi-VN')+(en?' VND':'đ');
 function wrapped(ctx,text,max){let lines=[],line='';for(const word of String(text||'').split(/\s+/)){let next=line?line+' '+word:word;if(ctx.measureText(next).width>max&&line){lines.push(line);line=word}else line=next}if(line)lines.push(line);return lines}
 const pictures=new Map();

@@ -12,7 +12,7 @@ export function quote(items, coupon=null, international=false, now=Date.now()) {
   const offered=!international&&coupon?.valid&&(!coupon.expiresAt||now<coupon.expiresAt)?coupon.percent:0;
   const rate=Math.max(regular,offered);
   const discount=Math.round(subtotal*rate/100);
-  const shipping=international?null:count===1?20000:0;
+  const shipping=international?null:count&&subtotal<=50000?20000:0;
   return {count,subtotal,shipping,rate,discount,total:subtotal-discount+(shipping||0),code:offered>regular?coupon.code:''};
 }
 export function selection(products, quantities, excluded, unit) {
@@ -23,5 +23,5 @@ export function validLines(items, max) {
 }
 export function orderData(items,id,time) {
   return {id,date:new Date(time+7*3600000).toISOString().slice(0,10),
-    items:items.map(p=>({sku:p.id,qty:p.qty,price:p.price}))};
+    items:items.map(p=>({sku:p.id,qty:p.qty,price:p.price,shippingVersion:2}))};
 }
