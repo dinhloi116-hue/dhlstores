@@ -17,10 +17,12 @@ window.decorBrowse=(()=>{
   const slug=s=>fold(s).replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
   const categoryOf=p=>{
     const name=fold(p.category||viById.get(p.id)?.category);
-    if(isPad(p)||byGroup.has(p.parent)||/lot chuot|mouse ?pad/.test(name))return "lot-chuot";
-    if(/nam cham|magnet/.test(name))return "nam-cham";
-    if(/phu kien|accessor|charm/.test(name))return "phu-kien";
-    return slug(name)||"khac";
+    // A longer name is its own category, not a substring match on a legacy label.
+    const key=slug(name);
+    if(isPad(p)||byGroup.has(p.parent)||/^(?:lot-chuot|mouse-?pads?)$/.test(key))return "lot-chuot";
+    if(/^(?:nam-cham(?:-tu-lanh)?|(?:fridge-)?magnets?)$/.test(key))return "nam-cham";
+    if(/^(?:phu-kien(?:-treo)?|accessories|charms?)$/.test(key))return "phu-kien";
+    return key||"khac";
   };
   // Fix the legacy display category without altering the SKU or any checkout data.
   for(const p of PRODUCTS)if(isPad(p))p.category="Lót chuột";
@@ -32,11 +34,13 @@ window.decorBrowse=(()=>{
     const el=document.createElement(tag);if(cls)el.className=cls;
     if(value!=null)el.textContent=value;return el;
   };
+  let publicFeed;
+  function acceptCatalog(data){if(data?.shop==="md"&&Array.isArray(data.products))publicFeed=data}
   function activeGroups(){
     let rows=PRODUCTS.filter(p=>!p.productGroup||p.groupRepresentative);
     // Mirror new categories and hidden products when the shared store receives an admin update.
     try{
-      const data=JSON.parse(localStorage.getItem("shop-catalog-1-md"));
+      const data=publicFeed||JSON.parse(localStorage.getItem("shop-catalog-1-md"));
       if(data?.shop==="md"&&data.revision>0&&Array.isArray(data.products)){
         const hidden=new Set(data.hidden||[]);
         rows=data.products.filter(p=>!hidden.has(p.id)&&p.variants?.length).map(p=>{
@@ -188,5 +192,5 @@ window.decorBrowse=(()=>{
     draw();handlers.render();
     document.addEventListener("shop:catalog",()=>{draw();handlers.render()});
   }
-  return {include,matches,exact,score,card,prepareEnglish,refresh,reset,mount};
+  return {include,matches,exact,score,card,prepareEnglish,refresh,reset,mount,acceptCatalog};
 })();

@@ -1359,6 +1359,7 @@ function syncDecor(grid,rows,blocked){
   }
 }
 function syncCards(){
+  if(!qt)window.decorBrowse?.acceptCatalog?.(source);
   const grid=$id(qt?'grid':en?'enGrid':'products');
   if(!grid||!source.revision)return;
   const rows=edits(),blocked=new Set([...(source.hidden||[]),...rows.map(p=>p.id)]);
