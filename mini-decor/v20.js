@@ -25,14 +25,14 @@ const countNode=$(en?"cartCount":"count");if(countNode)new MutationObserver(sync
 function rerender(){if(en)search?.dispatchEvent(new Event("input",{bubbles:true}));else if(typeof renderProducts==="function")renderProducts()}
 function setFav(on){if(en)enFav=on;else if(typeof favOnly!=="undefined"){favOnly=on;if(typeof updateFavFilter==="function")updateFavFilter()}}
 function paintPrice(){for(const [b,id] of priceButtons)b.setAttribute("aria-pressed",String(id===price));if(filterStatus)filterStatus.textContent=price==="all"?"":t("Đang lọc: ","Filter: ")+C.bands.find(x=>x[0]===price)[en?2:1]}
-function reset(){setFav(false);price="all";paintPrice();if(search)search.value="";if(!en&&typeof category!=="undefined")category="Tất cả"}
+function reset(skipBrowse=false){if(!skipBrowse)window.decorBrowse?.reset();setFav(false);price="all";paintPrice();if(search)search.value="";if(!en&&typeof category!=="undefined")category="Tất cả"}
 function scrollCatalog(){catalog?.scrollIntoView({block:"start",behavior:"smooth"})}
-function showFav(){if(!home){location.href=homeUrl+"?view=favorites";return}reset();setFav(true);rerender();mark("heart");scrollCatalog()}
+function showFav(){if(!home){location.href=homeUrl+"?view=favorites";return}reset(true);setFav(true);window.decorBrowse?.reset(true);rerender();mark("heart");scrollCatalog()}
 navButtons.home.onclick=()=>{if(!home){location.href=homeUrl;return}reset();rerender();mark("home");window.scrollTo({top:0,behavior:"smooth"})};
 navButtons.collection.onclick=()=>{if(!home){location.href=homeUrl+"#v20Collections";return}reset();rerender();mark("collection");document.querySelector(".md-family")?.scrollIntoView({block:"start",behavior:"smooth"})};
 navButtons.heart.onclick=showFav;navButtons.cart.onclick=()=>window.MiniDecorV19.openCart();navButtons.video.onclick=()=>openVideos(current?.id);navButtons.video.disabled=!videos.length;
 if(home){
-window.miniFilterV20=p=>C.match(p,price)&&(!enFav||favorites().includes(p.id));
+window.miniFilterV20=p=>(!window.decorBrowse||window.decorBrowse.matches(p))&&C.match(p,price)&&(!enFav||favorites().includes(p.id));
 const quick=mk("section","v20-pricebar"),row=mk("div","v20-chips");filterStatus=mk("span","v20-filter-status");filterStatus.setAttribute("role","status");for(const band of C.bands){const b=btn(band[en?2:1],"v20-chip");b.onclick=()=>{price=band[0];paintPrice();rerender();mark("collection");scrollCatalog()};priceButtons.push([b,band[0]]);row.append(b)}quick.append(mk("strong","",t("Lọc nhanh theo giá","Quick price filters")),row,filterStatus);(document.querySelector(en?".catalog-head":".catalog-head-v12")||grid).before(quick);paintPrice();
 const family=document.querySelector(".md-family");if(family){family.id="v20Collections";const h=family.querySelector("h2");if(h)h.textContent=t("Bộ sưu tập nổi bật","Featured collections");family.addEventListener("click",e=>{const a=e.target.closest("[data-md-filter]");if(!a)return;reset();mark("collection");if(a.tagName==="BUTTON"){rerender()}},true)}
 if(!en)$("favFilter")?.addEventListener("click",()=>mark(typeof favOnly!=="undefined"&&favOnly?"heart":"collection"));
@@ -71,6 +71,7 @@ function simpleHome(){
  const contact=main.querySelector(en?".contactbar":".contact-priority");if(contact&&sticky)sticky.before(contact);
 }
 simpleHome();
+window.decorBrowse?.mount({clear:()=>{reset(true);if(!en&&typeof imageScores!=="undefined"&&imageScores)$("clearImage")?.click()},render:()=>{rerender();if(!en)window.MiniV17Selection?.refresh()}});
 if(new URLSearchParams(location.search).get("view")==="favorites")showFav();else if(location.hash==="#v20Collections"){mark("collection");family?.scrollIntoView()}else if(location.hash==="#catalog"||location.hash==="#enGrid")mark("collection");
 }
 function openVideos(id){
