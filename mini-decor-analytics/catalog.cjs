@@ -93,7 +93,13 @@ async function route(req,res,url){
     res.writeHead(204,{'Access-Control-Allow-Methods':'GET,POST,OPTIONS','Access-Control-Allow-Headers':'Content-Type'});res.end();return true;
   }
   try{
-    if(path==='catalog'&&req.method==='GET')return json(200,await catalog(k));
+    if(path==='catalog'&&req.method==='GET'){
+      const data=await catalog(k);
+      if(data.revision>0&&url.searchParams.get('since')===String(data.revision)){
+        res.writeHead(204,{'Cache-Control':'no-store'});res.end();return true;
+      }
+      return json(200,data);
+    }
     if(path==='coupon'&&req.method==='POST'&&origin===allowed[k]){
       let raw='';for await(const c of req){raw+=c;if(raw.length>512)return json(400,{valid:false})}
       let code;

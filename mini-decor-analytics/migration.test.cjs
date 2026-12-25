@@ -29,6 +29,12 @@ server.listen(0,'127.0.0.1',async()=>{
    const cat=await request(url+'catalog',{headers:{origin}});
    assert.equal(cat.headers.get('access-control-allow-origin'),origin);
    assert.equal((await cat.json()).products[0].images[1],origin+'/images/ex.jpg');
+   const same=await request(url+'catalog?since=1',{headers:{origin}});
+   assert.equal(same.status,204);assert.equal(await same.text(),'');
+   assert.equal(same.headers.get('access-control-allow-origin'),origin);
+   assert.equal(same.headers.get('cache-control'),'no-store');
+   const changed=await request(url+'catalog?since=2',{headers:{origin}});
+   assert.equal(changed.status,200);assert.equal((await changed.json()).revision,1);
    for(const [from,status] of [[origin,200],[other,405]]){
      const c=await request(url+'coupon',{method:'POST',headers:{origin:from,'content-type':'application/json'},body:JSON.stringify({code:'TEST123'})});
      assert.equal(c.status,status);if(status===200)assert.equal((await c.json()).percent,12);

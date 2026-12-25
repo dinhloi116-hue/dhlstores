@@ -60,10 +60,11 @@ window.decorBrowse=(()=>{
     return [...groups].filter(([id,ps])=>!id||ps.length);
   }
   const padMode=()=>ready&&key==="lot-chuot";
-  const exact=p=>isPad(p)&&(padMode()||saved);
+  let model="",typed="";
+  const exact=p=>isPad(p)&&(padMode()||saved||!!model);
   function include(p,fav=false){
     if(!ready)return !p.productGroup||p.groupRepresentative;
-    if(isPad(p)&&(saved||fav))return true;
+    if(isPad(p)&&(saved||fav||model))return true;
     if(padMode()&&isPad(p))return p.variantSize===size&&(!sub||byGroup.get(p.productGroup)===sub);
     return !p.productGroup||p.groupRepresentative;
   }
@@ -76,6 +77,21 @@ window.decorBrowse=(()=>{
     return true;
   }
   function score(p,q,other){
+    const query=fold(q).replace(/[^a-z0-9]+/g," ").trim();
+    const group=/\b(?:nam cham|magnets?)\b/.test(query)?"nam-cham":
+      /\b(?:lot chuot|mouse ?pads?)\b/.test(query)?"lot-chuot":
+      /\b(?:phu kien treo|charms?)\b/.test(query)?"phu-kien":"";
+    if(group){
+      if(categoryOf(p)!==group)return 0;
+      q=query.replace(/\b(?:nam cham(?: tu lanh)?|(?:fridge )?magnets?|lot chuot|mouse ?pads?|phu kien treo|charms?)\b/g," ").trim();
+    }
+    if(model){
+      if(!isPad(p)||!fold(p.shortName).startsWith(model))return 0;
+      q=fold(q).replace(/\b(?:tt|gx)[ -]?\d{2}\b/," ");
+      const wanted=q.match(/\b(?:size +)?([sl])\b/);
+      if(wanted&&p.variantSize!==wanted[1].toUpperCase())return 0;
+      q=q.replace(/\b(?:size +)?[sl]\b/," ").trim();
+    }
     if(!exact(p))return MiniV17.score(p,q,other);
     const code=fold(q).match(/\b(?:tt|gx)\d{2}\b/);
     if(code&&!fold(p.shortName).startsWith(code[0]))return 0;
@@ -94,7 +110,7 @@ window.decorBrowse=(()=>{
   }
   function prepareEnglish(grid){
     if(!ready)return;
-    const mode=(saved?"saved":key+":"+sub+":"+size);
+    const mode=model?"model":(saved?"saved":key+":"+sub+":"+size);
     if(mode===engMode)return;
     engMode=mode;
     const cards=list.filter(p=>include(p)).map(p=>{
@@ -168,7 +184,7 @@ window.decorBrowse=(()=>{
   function refresh(){if(ready)handlers.render()}
   function reset(favorites=false){
     if(!ready)return;
-    saved=favorites;key=sub="";size="S";draw();url();
+    model=typed="";saved=favorites;key=sub="";size="S";draw();url();
   }
   function mount(args){
     if(ready)return;
@@ -180,11 +196,26 @@ window.decorBrowse=(()=>{
     if(key!=="lot-chuot"&&key!=="nam-cham")sub="";
     size=params.get("size")==="L"?"L":"S";
     if(!en&&typeof favOnly!=="undefined"){saved=favOnly&&!key;if(key)handlers.clear()}
+    const field=document.getElementById("search");
+    function searchAll(){
+      const q=fold(field.value).trim();
+      if(typed===q)return;
+      const start=!typed;
+      typed=q;
+      model=(q.match(/\b(?:tt|gx)[ -]?\d{2}\b/)?.[0]||"").replace(/[ -]/,"");
+      if(q&&(start||key||saved)){
+        // Clear the previous browse context before the page's input handler filters the cards.
+        handlers.clear(true);
+        if(key||saved||sub){key=sub="";saved=false;size="S";draw();url()}
+      }
+    }
+    field?.addEventListener("input",searchAll,true);
+    if(field?.value)searchAll();
     host.addEventListener("click",e=>{
       const b=e.target.closest("button[data-kind]");if(!b)return;
       const {kind,value}=b.dataset;
       if(kind==="category"){
-        handlers.clear();saved=false;key=value;sub="";size="S";
+        model=typed="";handlers.clear();saved=false;key=value;sub="";size="S";
       }else if(kind==="series")sub=value;
       else if(kind==="size")size=value;
       draw({kind,value});url();handlers.render();

@@ -25,7 +25,7 @@ const countNode=$(en?"cartCount":"count");if(countNode)new MutationObserver(sync
 function rerender(){if(en)search?.dispatchEvent(new Event("input",{bubbles:true}));else if(typeof renderProducts==="function")renderProducts()}
 function setFav(on){if(en)enFav=on;else if(typeof favOnly!=="undefined"){favOnly=on;if(typeof updateFavFilter==="function")updateFavFilter()}}
 function paintPrice(){for(const [b,id] of priceButtons)b.setAttribute("aria-pressed",String(id===price));if(filterStatus)filterStatus.textContent=price==="all"?"":t("Đang lọc: ","Filter: ")+C.bands.find(x=>x[0]===price)[en?2:1]}
-function reset(skipBrowse=false){if(!skipBrowse)window.decorBrowse?.reset();setFav(false);price="all";paintPrice();if(search)search.value="";if(!en&&typeof category!=="undefined")category="Tất cả"}
+function reset(skipBrowse=false,keepSearch=false){if(!skipBrowse)window.decorBrowse?.reset();setFav(false);price="all";paintPrice();if(search&&!keepSearch)search.value="";if(!en&&typeof category!=="undefined")category="Tất cả"}
 function scrollCatalog(){catalog?.scrollIntoView({block:"start",behavior:"smooth"})}
 function showFav(){if(!home){location.href=homeUrl+"?view=favorites";return}reset(true);setFav(true);window.decorBrowse?.reset(true);rerender();mark("heart");scrollCatalog()}
 navButtons.home.onclick=()=>{if(!home){location.href=homeUrl;return}reset();rerender();mark("home");window.scrollTo({top:0,behavior:"smooth"})};
@@ -71,7 +71,7 @@ function simpleHome(){
  const contact=main.querySelector(en?".contactbar":".contact-priority");if(contact&&sticky)sticky.before(contact);
 }
 simpleHome();
-window.decorBrowse?.mount({clear:()=>{reset(true);if(!en&&typeof imageScores!=="undefined"&&imageScores)$("clearImage")?.click()},render:()=>{rerender();if(!en)window.MiniV17Selection?.refresh()}});
+window.decorBrowse?.mount({clear:keepSearch=>{reset(true,keepSearch);if(!en&&typeof imageScores!=="undefined"&&imageScores)$("clearImage")?.click()},render:()=>{rerender();if(!en)window.MiniV17Selection?.refresh()}});
 if(new URLSearchParams(location.search).get("view")==="favorites")showFav();else if(location.hash==="#v20Collections"){mark("collection");family?.scrollIntoView()}else if(location.hash==="#catalog"||location.hash==="#enGrid")mark("collection");
 }
 function openVideos(id){

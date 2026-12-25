@@ -336,6 +336,7 @@ function mount(){
    </div>
    <div class="ms-foot">
     ${mode==='cart'?'':'<div class="form-quantity ms-between"></div>'}
+    <div class="ms-extra-saving" hidden></div>
     <div class="ms-sum" aria-live="polite"></div><div class="ms-warn" role="alert"></div>
     <div class="ms-actions">${mode==='cart'?'':(mode==='buy'?btn('review',t('Xem đơn','Review'),'ms-alt'):'')+btn('save',t('Thêm vào giỏ','Add to cart'),'ms-alt',mode==='buy'?'hidden':'')}
       ${btn('bill',icon('bill')+t('Tạo ảnh bill','Create bill'),'ms-main')}</div>
@@ -413,7 +414,11 @@ function refresh(){
   find('.ms-sum').innerHTML=`<div>${totalName} <span>(${q.count} ${t('món',q.count===1?'item':'items')})</span><small>${en?'Shipping excluded':q.count&&!q.shipping?'Đã miễn ship SPX':q.count?'Đã gồm '+money(q.shipping)+' phí ship SPX':''}</small></div><strong>${money(q.total)}</strong>`;
   if(mode!=='cart')updatePicker(q);
   const line=(k,v)=>`<div class="ms-between"><span>${k}</span><b>${v}</b></div>`;
-  find('.ms-deals').innerHTML=inquiry||mode==='add'?'':incentives(rows,q);
+  const suggestion=find('.ms-extra-saving');
+  suggestion.hidden=true;
+  suggestion.replaceChildren();
+  const offerHere=mode==='buy'&&!reviewing&&!multi&&valid&&rows.length===1&&rows[0].id===focusItem.id;
+  find('.ms-deals').innerHTML=inquiry||mode==='add'?'':incentives(rows,q,offerHere?suggestion:null);
   if(inquiry)find('.ms-sum').innerHTML='<strong>'+t('Liên hệ shop để báo giá','Ask for a quote')+'</strong>';
   find('.ms-breakdown').innerHTML=line(t('Tiền hàng','Merchandise'),money(q.subtotal))+
     (en||!q.discount?'':line(rateName(q),'−'+money(q.discount)))+
@@ -763,6 +768,55 @@ function productTools(){
   if(count)new MutationObserver(updateDock).observe(count,{childList:true,subtree:true,characterData:true});
   updateDock();
 }
+function catalogSearch(){
+  const field=$id('search'),grid=$id(qt?'grid':en?'enGrid':'products');
+  if(!field||!grid||!grid.isConnected||(qt&&!handmadeUI()))return;
+  const catalog=(qt?$id('catalog'):document.querySelector(en?'.catalog-head':'.catalog-head-v12'))||grid;
+  field.enterKeyHint='search';
+  body.classList.add('ms-search-ready');
+  const bar=document.createElement('div'),title=document.createElement('strong'),clear=document.createElement('button');
+  bar.className='ms-search-summary';bar.hidden=true;
+  clear.type='button';clear.textContent=t('Xóa tìm kiếm','Clear search');
+  bar.append(title,clear);
+  if(qt)catalog.prepend(bar);else catalog.before(bar);
+  const align=node=>requestAnimationFrame(()=>{
+    if(!node?.isConnected||!node.getClientRects().length)return;
+    const head=document.querySelector(qt?'header':en?'.sticky':'.v13-search-sticky');
+    const inset=head?Math.ceil(head.getBoundingClientRect().height)+8:8;
+    window.scrollBy({top:node.getBoundingClientRect().top-inset,behavior:'instant'});
+  });
+  let previous='';
+  function sync(jump=false){
+    const q=field.value.trim(),changed=q!==previous;
+    previous=q;
+    body.classList.toggle('ms-searching',!!q);
+    bar.hidden=!q;
+    title.textContent=q?t('Tìm “','Results for “')+q+'”':'';
+    if(!q){const strip=document.querySelector('.ms-hits');if(strip)strip.hidden=true}
+    if(jump&&changed)align(q?bar:qt?catalog:$id('v20Collections')||catalog);
+  }
+  field.addEventListener('input',()=>sync(true));
+  field.addEventListener('keydown',e=>{
+    if(e.key!=='Enter'||e.isComposing)return;
+    if(!qt)e.preventDefault();
+    field.blur();
+    align(field.value.trim()?bar:catalog);
+  });
+  clear.onclick=()=>{
+    field.value='';field.dispatchEvent(new Event('input',{bubbles:true}));
+    field.blur();
+  };
+  document.addEventListener('click',e=>{
+    const button=e.target.closest('button,a');
+    if(!button)return;
+    requestAnimationFrame(()=>{
+      if(field.value.trim()!==previous)sync();
+      if(button.matches('[data-category],#qt-type button,[data-price-limit],#favorites-toggle'))align($id('catalog'));
+      if(button.matches('button[data-kind]'))align($id('v20Collections'));
+    });
+  },true);
+  sync();
+}
 function searchTools(){
   const field=$id('search');if(!field)return;
   const Speech=window.SpeechRecognition||window.webkitSpeechRecognition;
@@ -787,7 +841,7 @@ function searchTools(){
       const hay=norm(p.id+' '+short(p)+' '+p.name);
       return p.productGroup&&key.split(' ').every(x=>hay.includes(x));
     });
-    hits.hidden=!matches.length||matches.length>12;
+    hits.hidden=!matches.length||matches.length>12||!!(window.decorBrowse&&/\b(?:tt|gx) ?\d{2}\b/.test(key));
     hits.innerHTML=hits.hidden?'':matches.map(p=>btn('pick',picture(p)+`<span>${esc(short(p))}<b>${money(unit(p))}</b></span>`,'',`data-item="${p.id}"`)).join('');
   }
   field.addEventListener('input',match);
@@ -1126,13 +1180,17 @@ function updatePicker(q){
   find('.ms-sum').innerHTML=`<div class="ms-between"><span>${key}</span><strong>${money(q.total)}</strong></div><small>${note}</small>`;
 }
 
-function incentives(rows,q){
+function incentives(rows,q,suggestion){
   if(!q.count)return '';
   if(en)return '<div class="ms-benefit">International shipping is quoted separately. Select your destination to request a quote.</div>';
   const v=policy(),last=(mode!=='cart'&&rows.find(x=>x.id===focusItem.id))||rows[0];
   const next=rows.find(x=>x.id===last.id&&x.qty<max(x.id))||rows.find(x=>x.qty<max(x.id));
   const goal=Math.max(v.freeFrom,v.discountPercent?v.discountFrom:0),canAdd=next&&q.count<goal&&inTime(v);
   const after=canAdd?sum(rows.map(x=>x===next?{...x,qty:x.qty+1}:x)):null;
+  if(suggestion&&after&&after.total<q.total){
+    suggestion.innerHTML=`<div><strong>${after.count} món cùng mẫu · ${money(after.total)}</strong><small>Trả ít hơn ${money(q.total-after.total)}${!after.shipping&&q.shipping?' nhờ miễn ship':''}</small></div>${btn('another','+ Thêm 1','',`data-item="${next.id}"`)}`;
+    suggestion.hidden=false;
+  }
   const saving=q.discount+v.shipping-q.shipping;
   const offer=q.wholesale?'Giá sỉ kẽm nhung · miễn ship':!inTime(v)?'Giao hàng SPX':q.count<v.freeFrom?`Thêm ${v.freeFrom-q.count} món để miễn ship`:q.count<v.discountFrom&&v.discountPercent?`Thêm ${v.discountFrom-q.count} món để giảm ${v.discountPercent}%`:'Miễn ship'+(q.rate?` và giảm ${q.rate}%`:'');
   return `<div class="ms-benefit"><div class="ms-between"><strong>${offer}</strong>${saving?`<small>Tiết kiệm ${money(saving)}</small>`:''}</div>
@@ -1285,7 +1343,7 @@ function syncHandmade(rows,blocked){
       if(v.price!=null)prices.push(v.price);
     }
     const row={id:p.id,name:esc(getName(p)),description:[p.category,p.description,p.descriptionEn,p.name,p.nameEn].filter(Boolean).join(' '),
-      group,colors,variants,formats:[''],prices:prices.length?prices:null,
+      group,colors,variants,liveOptions:p.variants.map(({id,sku,price})=>({id,sku,price})),formats:[''],prices:prices.length?prices:null,
       photos:[{file:p.id,label:colors[0]}],fromAdmin:true,inquiry:true};
     Object.defineProperty(index,p.id,{value:row,writable:true,enumerable:true,configurable:true});
     qtBase.own.add(p.id);
@@ -1722,7 +1780,10 @@ async function syncStore(){
   lastFetched=Date.now();
   fetching=(async()=>{
     try{
-      const response=await fetch(api+'/catalog',{cache:'no-store',referrerPolicy:'no-referrer'});
+      // Always refresh on the first visit. Later checks only need a body when the admin revision changes.
+      const since=obtained&&source.revision>0?source.revision:null;
+      const response=await fetch(api+'/catalog'+(since?'?since='+since:''),{cache:'no-store',referrerPolicy:'no-referrer'});
+      if(response.status===204&&since){route();return}
       if(!response.ok)throw Error('offline');
       const data=await response.json();if(!valid(data))throw Error('invalid');
       obtained=true;write(cacheKey,data);
@@ -1744,6 +1805,7 @@ function bridge(){
     if(page&&!target)productTools();else if(!page)searchTools();
     window.miniStockRequest?.then(()=>{if(sheet.open)repaint();updateDock()}).catch(()=>{});
   }
+  catalogSearch();
   installPhotoSharing();
   watchCards();
   installHoldPreview();
