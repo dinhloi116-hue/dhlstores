@@ -486,7 +486,11 @@ function render() {
   };
   const newGrid=get("new-product-grid");
   if(query)get("results").textContent+=isEnglish?" · Prices for matching options":" · Giá theo phân loại phù hợp";
-  if(newGrid){const filtered=Boolean(query||priceLimit||active||favoritesOnly);get("new-products").hidden=filtered;newGrid.innerHTML=featured.map(id=>byId[id]).filter(Boolean).map(card).join("");}
+  if(newGrid){
+    const filtered=Boolean(query||priceLimit||active||favoritesOnly);
+    get("new-products").hidden=filtered;
+    if(!filtered)newGrid.innerHTML=featured.map(id=>byId[id]).filter(Boolean).map(card).join("");
+  }
   grid.innerHTML = shown.map(card).join("") || '<p class="empty">Chưa tìm thấy sản phẩm phù hợp. Thử đổi từ khóa hoặc chọn danh mục khác.</p>';
 }
 function showDialog(title, body) {
@@ -903,6 +907,10 @@ document.addEventListener("click", event => {
   if(control.dataset.quickAdd && byId[control.dataset.quickAdd]) showMultiSku(byId[control.dataset.quickAdd]);
   if ("close" in control.dataset) modal.close();
   if (control.dataset.category !== undefined) {
+    search.value="";
+    favoritesOnly=false;
+    get("favorites-toggle").setAttribute("aria-pressed","false");
+    qtBrowse.reset();
     active = Number(control.dataset.category);
     get("categories").querySelector('[aria-pressed="true"]')?.setAttribute("aria-pressed","false");
     control.setAttribute("aria-pressed","true");
@@ -959,9 +967,22 @@ if (productId !== null) {
     for (const chip of get("categories").querySelectorAll("[data-category]")) chip.setAttribute("aria-pressed",chip.dataset.category === "0");
     render();
   });
-  search.addEventListener("input", render);
+  search.addEventListener("input", () => {
+    if(search.value.trim()){
+      active=0;
+      favoritesOnly=false;
+      favoritesToggle.setAttribute("aria-pressed","false");
+      qtBrowse.reset();
+      if(priceLimit){
+        priceLimit=0;
+        filter.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",String(x.dataset.priceLimit==="0")));
+      }
+    }
+    render();
+  },true);
   get("search-form").addEventListener("submit", event => {
     event.preventDefault();
+    search.blur();
     get("catalog").scrollIntoView();
   });
   get("sort").addEventListener("change", render);

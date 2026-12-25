@@ -86,7 +86,8 @@ const qtBrowse=(()=>{
   // Use the shared shop's stable option id for the selected price, including direct buy.
   function selection(p,line){
     if(!line||!p.fromAdmin)return null;
-    const v=cache?.get(p.id)?.[p.colors.indexOf(line.color)];
+    const index=p.colors.indexOf(line.color);
+    const v=p.liveOptions?.[index]||cache?.get(p.id)?.[index];
     return v&&v.sku===line.sku&&v.price===line.price&&/^[a-z0-9_-]+$/i.test(v.id)?v.id:null;
   }
   function latest(){
@@ -219,6 +220,7 @@ const discover = (() => {
     const hide=()=>{pop.hidden=true;search.setAttribute("aria-expanded","false")};
     const show=()=>{
       const q=search.value.trim();
+      if(q&&get("grid")&&document.body.classList.contains("ms-search-ready")){hide();return}
       const examples=isEnglish?["DIY under $10","Sunflower","Christmas"]:["Hoa dưới 100k","Đèn làm sẵn","Kẽm nhung hồng"];
       const hits=q?results(q,priceLimit).filter(({p})=>(!favoritesOnly||favorites.has(p.id))&&(!active||p.group===active)).slice(0,4):[];
       pop.innerHTML=q&&hits.length?hits.map(x=>link(x)).join(""):`<div class="find-hints"><b>${q?t("Thử từ khóa khác","Try another search"):t("Gợi ý tìm kiếm","Try searching for")}</b>${examples.map(v=>`<button type="button">${v}</button>`).join("")}</div>`;
