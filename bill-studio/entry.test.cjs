@@ -513,7 +513,7 @@ test('single photo export distributes customer fields, preserves image ratio and
   const m=['Khách mẫu','0900 000 000','25/12/2026','Chờ thanh toán'].map(value=>calls.find(x=>x.value===value));
   assert.ok(m.every((item,i)=>item&&item.y===m[0].y&&(!i||item.x>m[i-1].x)));
   assert.equal(photos.length,1);
-  assert.equal(photos[0].width/photos[0].height,3/4);
+  assert.ok(Math.abs(photos[0].width/photos[0].height-3/4)<1e-10);
   assert.ok(photos[0].height>500);
   assert.ok(photos[0].x+photos[0].width<calls.find(x=>x.value==='ĐƠN GIÁ').x);
   assert.ok(calls.some(x=>x.value==='165.000 đ'));
@@ -559,4 +559,49 @@ test('multiple rows adapt to mixed photographs, discounts, paid amounts, long na
   assert.ok(sheet.height<=16000);assert.equal(photos.length,100);
   assert.ok(photos.every(p=>p.y+p.height<sheet.height&&p.width/p.height===.75));
   assert.ok(!calls.some(c=>c.value==='SẢN PHẨM'));
+});
+
+test('compact two-line header keeps multi-product bills in one PNG with the original row heights and amounts',async t=>{
+  const {w}=await openApp(t);
+  const {calls,photos}=traceBill(w),d=w.snapshot();
+  Object.assign(d.fields,{shop:'ĐHL SPORTS',code:'DH25122600012345',customer:'Minh Anh · 0900 000 000',date:'2026-12-25',orderStatus:'waiting'});
+  for(const count of [5,12,30]){
+    calls.length=photos.length=0;
+    d.rows=Array.from({length:count},(_,i)=>({id:i+1,image:'portrait',name:'',qty:2,price:33000,cost:12345}));
+    w.applyDraft(d);
+    const out=await w.makeBill();
+    const rowHeight=count===5?242:208;
+    assert.equal(out.type,'image/png');
+    assert.equal(out.width,1200);
+    assert.equal(out.height,154+68+rowHeight*count+88+164+54);
+    const item=s=>calls.find(c=>c.value===s);
+    const brand=['ĐHL SPORTS','BILL ĐƠN HÀNG','Mã đơn  DH25122600012345'].map(item);
+    assert.ok(brand.every(c=>c&&Math.abs(c.y-brand[0].y)<8));
+    const info=['Minh Anh','0900 000 000','25/12/2026','Chờ thanh toán'].map(item);
+    assert.ok(info.every((c,i)=>c&&c.y===info[0].y&&(!i||c.x>info[i-1].x)));
+    assert.ok(info[0].y>brand[0].y&&info[0].y<item('ẢNH SẢN PHẨM').y);
+    assert.equal(photos.length,count);
+    assert.ok(photos.every((p,i)=>p.height===rowHeight-28&&p.width/p.height===.75&&p.y===photos[0].y+i*rowHeight));
+    assert.equal(calls.filter(c=>c.value==='66.000').length,count);
+    assert.equal(calls.filter(c=>c.value==='TỔNG THANH TOÁN').length,1);
+    assert.ok(item((count*66000).toLocaleString('vi-VN')+' đ'));
+    assert.ok(!item('12.345'));
+  }
+});
+test('long header fields wrap above products and empty customer or shop fields leave no dangling labels',async t=>{
+  const {w}=await openApp(t);
+  const {calls}=traceBill(w),d=w.snapshot();
+  Object.assign(d.fields,{shop:'Cửa hàng ĐHL SPORTS '.repeat(3),code:'DH'+'7'.repeat(60),customer:'Đội bóng '.repeat(8)+'· 0900 000 000',date:'2026-12-25',orderStatus:'deposit',paidAmount:'50000'});
+  d.rows=[1,2].map(id=>({id,name:'Mẫu '+id,qty:1,price:50000,image:'wide'}));
+  w.applyDraft(d);await w.makeBill();
+  const lookup=s=>calls.find(c=>c.value===s);
+  assert.ok(lookup('0900 000 000').y>lookup('25/12/2026').y);
+  assert.ok(lookup('0900 000 000').y<lookup('SẢN PHẨM').y);
+  assert.equal(calls.filter(c=>/7{2}/.test(c.value)).map(c=>c.value).join('').replace(/[^7]/g,'').length,60);
+  calls.length=0;
+  Object.assign(d.fields,{shop:'',customer:'',code:''});
+  w.applyDraft(d);await w.makeBill();
+  assert.ok(!calls.some(c=>/Khách|Mã đơn|^·$/.test(c.value)));
+  assert.equal(lookup('BILL ĐƠN HÀNG').x,lookup('Ngày').x);
+  assert.ok(lookup('Đã cọc').x>lookup('Ngày').x);
 });
