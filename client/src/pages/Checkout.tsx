@@ -1,3 +1,4 @@
+import { PaidFiles } from "@/components/FilePaymentMethods";
 import { DigitalPayPal, useDigitalPayment } from "@/components/DigitalPayPal";
 import { digitalBase, centVnd } from "@shared/digital-payment";
 import { Consent, DeliveryTerms } from "@/components/StorePolicies";
@@ -50,8 +51,6 @@ export default function Checkout() {
   const [emailError, setEmailError] = useState("");
   const [pendingPayment, setPendingPayment] = useState<PendingPayment | null>(null);
   const [paymentExpired, setPaymentExpired] = useState(false);
-  const [downloadDeadline, setDownloadDeadline] = useState<number | null>(null);
-  const [downloadSeconds, setDownloadSeconds] = useState(0);
   const [shipping, setShipping] = useState({ email: user?.email || "", name: "", phone: "", address: "", note: "" });
   const [selectedAddressId, setSelectedAddressId] = useState<number | null>(null);
   const [discountCode, setDiscountCode] = useState("");
@@ -105,23 +104,9 @@ export default function Checkout() {
     enabled: Boolean(paymentInput),
     refetchInterval: query => query.state.data?.paymentStatus === "paid" ? false : 3500,
   });
-  useEffect(() => {
-    const paid = Boolean(pendingPayment && !pendingPayment.hasPhysicalItems && (pendingPayment.paymentStatus === "paid" || paymentQuery.data?.paymentStatus === "paid"));
-    if (!paid) { setDownloadDeadline(null); setDownloadSeconds(0); return; }
-    setDownloadDeadline(current => current || Date.now() + 10 * 60 * 1_000);
-  }, [pendingPayment?.orderId, pendingPayment?.hasPhysicalItems, pendingPayment?.paymentStatus, paymentQuery.data?.paymentStatus]);
-
-  useEffect(() => {
-    if (!downloadDeadline) return;
-    const update = () => setDownloadSeconds(Math.max(0, Math.ceil((downloadDeadline - Date.now()) / 1_000)));
-    update();
-    const timer = window.setInterval(update, 1_000);
-    return () => window.clearInterval(timer);
-  }, [downloadDeadline]);
-
-  const downloadWindowOpen = Boolean(downloadDeadline && downloadSeconds > 0);
   const instantDownloadsQuery = trpc.store.instantDownloads.useQuery(paymentInput!, {
-    enabled: Boolean(paymentInput) && paymentQuery.data?.paymentStatus === "paid" && !pendingPayment?.hasPhysicalItems && downloadWindowOpen,
+    enabled: !!paymentInput && (pendingPayment?.paymentStatus==="paid" || paymentQuery.data?.paymentStatus==="paid"),
+    refetchOnWindowFocus:true,staleTime:0,
   });
   const cancelPendingOrder = trpc.store.cancelPendingOrder.useMutation({
     onSuccess: result => {
@@ -187,8 +172,6 @@ export default function Checkout() {
       const discountRatio = checkoutTotal > 0 ? Number(order.totalAmount) / checkoutTotal : 1;
       setPendingPayment({ ...order, displayUsdAmount: checkoutTotalUsd * discountRatio });
       setPaymentExpired(false);
-      setDownloadDeadline(null);
-      setDownloadSeconds(0);
       utils.store.cart.invalidate();
 	      toast.info(lang === "vi" ? "Đơn hàng đã được tạo. Hãy quét mã QR để thanh toán." : "Order created. Scan the QR code to pay.");
     },
@@ -223,7 +206,9 @@ export default function Checkout() {
                   <h2 className="font-black text-xl text-slate-900">{pendingPayment.hasPhysicalItems ? (pendingPayment.hasPreorderItems ? (lang === "vi" ? "Đơn Order đang được xử lý" : "Your pre-order is being processed") : (lang === "vi" ? "Đơn hàng đang được xử lý" : "Your order is being processed")) : (lang === "vi" ? "File của bạn đã được mở khóa" : "Your files have been unlocked")}</h2>
                   <p className="text-sm text-slate-500 mt-2">{pendingPayment.hasPhysicalItems ? (pendingPayment.hasPreorderItems ? (lang === "vi" ? `Cửa hàng sẽ xử lý Order trước. Thời gian dự kiến: ${pendingPayment.preorderEstimatedDays || "7–10 ngày"}.` : "The store will process your pre-order in 7–10 days.") : (lang === "vi" ? "Cửa hàng sẽ đóng gói và cập nhật trạng thái giao hàng cho đơn của bạn." : "The store will pack your order and update delivery status.")) : (lang === "vi" ? "Mã QR đã được đóng. Bấm Tải ngay bên dưới để nhận tài nguyên của bạn." : "The QR code is now closed. Use Download now below to receive your resources.")}</p>
                 </div>
-                {pendingPayment.hasPhysicalItems ? <Link href="/account"><Button className="bg-emerald-600 hover:bg-emerald-700 text-white font-black">{lang === "vi" ? "Đi tới Tài khoản" : "Go to account"}</Button></Link> : !downloadWindowOpen ? <div className="space-y-3 rounded-xl border border-rose-300 bg-rose-50 p-4"><p className="text-sm font-black text-rose-800">Link tải của phiên này đã hết thời gian.</p><p className="text-xs leading-relaxed text-rose-700">Bạn phải tải trong 10 phút sau khi thanh toán thành công. Nếu rời trang, link sẽ không được khôi phục trong phiên mua này.</p><div className="mt-2 flex flex-wrap gap-2"><a href="https://zalo.me/0963898871" target="_blank" rel="noreferrer" className="rounded-lg bg-blue-600 px-3 py-2 text-xs font-black text-white">Liên hệ Zalo</a><a href="https://wa.me/84963898871" target="_blank" rel="noreferrer" className="rounded-lg bg-emerald-600 px-3 py-2 text-xs font-black text-white">WhatsApp</a></div></div> : instantDownloadsQuery.isLoading ? <p className="text-sm text-slate-500">Đang chuẩn bị liên kết tải…</p> : instantDownloadsQuery.data?.length ? <div className="flex flex-col items-center gap-3"><div className="w-full rounded-xl border border-amber-300 bg-amber-50 p-3 text-left"><p className="text-sm font-black text-amber-900">Hãy tải ngay — link còn {Math.floor(downloadSeconds / 60)}:{String(downloadSeconds % 60).padStart(2, "0")}</p><p className="mt-1 text-xs leading-relaxed text-amber-800">Rời trang web sẽ làm mất link tải của phiên này và link sẽ không tự khôi phục.</p><div className="mt-2 flex flex-wrap gap-2"><a href="https://zalo.me/0963898871" target="_blank" rel="noreferrer" className="rounded-lg bg-blue-600 px-3 py-2 text-xs font-black text-white">Liên hệ Zalo</a><a href="https://wa.me/84963898871" target="_blank" rel="noreferrer" className="rounded-lg bg-emerald-600 px-3 py-2 text-xs font-black text-white">WhatsApp</a></div></div>{instantDownloadsQuery.data.map(download => <a key={`${download.orderId}-${download.productId}`} href={download.driveUrl || "#"} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-3 text-sm font-black text-white shadow-sm transition-colors hover:bg-blue-500"><Download className="h-4 w-4" />Tải ngay: {download.productName}</a>)}</div> : <p className="text-sm text-slate-500">Đang chuẩn bị liên kết tải…</p>}
+                {pendingPayment.hasPhysicalItems && <Link href="/account"><Button className="bg-emerald-600 text-white">{lang==="vi"?"Đi tới Tài khoản":"Go to account"}</Button></Link>}
+                {(!pendingPayment.hasPhysicalItems||!!instantDownloadsQuery.data?.length)&&<PaidFiles vi={lang==="vi"} signedIn={isAuthenticated}
+                  files={instantDownloadsQuery.data} loading={instantDownloadsQuery.isLoading} retry={()=>void instantDownloadsQuery.refetch()}/>}
               </div>
             ) : isExpired ? (
               <div className="space-y-5 p-8 text-center"><QrCode className="mx-auto h-16 w-16 text-rose-500" /><div><h2 className="text-xl font-black text-slate-900">Mã thanh toán đã hết hạn</h2><p className="mt-2 text-sm text-slate-500">Mã QR tự hủy sau 10 phút. Hãy quay lại giỏ để tạo mã QR mới.</p></div><Button onClick={() => { setPendingPayment(null); setPaymentExpired(false); }} className="bg-sky-500 font-black text-slate-950 hover:bg-sky-400">Tạo đơn mới</Button></div>

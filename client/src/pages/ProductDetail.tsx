@@ -1,3 +1,4 @@
+import { FilePaymentMethods, PaidFiles, type FileMethod, usd, vnd } from "@/components/FilePaymentMethods";
 import { DigitalPayPal, useDigitalPayment } from "@/components/DigitalPayPal";
 import { digitalBase, centVnd } from "@shared/digital-payment";
 import { isApparel, soldPrinted } from "@/lib/departments";
@@ -245,8 +246,8 @@ export default function ProductDetail() {
   const [emailError, setEmailError] = useState("");
   const [inlinePayment, setInlinePayment] = useState<InlinePayment | null>(null);
   const [inlinePaymentExpired, setInlinePaymentExpired] = useState(false);
-  const [inlineDownloadDeadline, setInlineDownloadDeadline] = useState<number | null>(null);
-  const [inlineDownloadSeconds, setInlineDownloadSeconds] = useState(0);
+  const [fileMethod,setFileMethod]=useState<FileMethod>("qr");
+  const balance=user ? Number(user.balance) : undefined;
   const [paypalCaptureStarted, setPaypalCaptureStarted] = useState(false);
   const [inlineShipping, setInlineShipping] = useState({ email: "", name: "", phone: "", address: "", note: "" });
   useEffect(() => {
@@ -325,7 +326,7 @@ export default function ProductDetail() {
   const optionGroups = Array.from(new Set(sortedVariants.flatMap(variant => getVariantOptions(variant)).map(option => normalizeOptionName(option.name)))).map(name => ({ name, values: Array.from(new Set(sortedVariants.flatMap(variant => getVariantOptions(variant)).filter(option => normalizeOptionName(option.name) === name).map(option => option.value))) }));
   const selectedOptionValues = new Map(getVariantOptions(selectedVariant || {}).map(option => [normalizeOptionName(option.name), option.value]));
   const selectedProductOptions = selectedVariant ? formatVariantOptions(selectedVariant) : (lang === "vi" ? "Chưa chọn kích thước/màu sắc" : "Size/color not selected");
-  const isOrderOnly = product?.slug === "nameset-bvb-dortmund-2026-2027-san-khach-vang" || product?.slug === "nameset-psg-2026-2027-c1-san-khach-2-vang-vien-do-xanh";
+  const isOrderOnly = product?.type==="physical" && (product.slug === "nameset-bvb-dortmund-2026-2027-san-khach-vang" || product.slug === "nameset-psg-2026-2027-c1-san-khach-2-vang-vien-do-xanh");
   const orderMessage = lang === "vi" ? `Xin chào shop, tôi quan tâm đến ${productName}` : `Hi, I am interested in ${productName}`;
   const shirtOptions = apparel && [
     choice.model && (lang === "vi" ? "Mẫu " : "Design ") + choice.model,
@@ -391,22 +392,17 @@ export default function ProductDetail() {
   };
   const inlinePaymentInput = useMemo(() => inlinePayment ? { orderId: inlinePayment.orderId } : undefined, [inlinePayment]);
   const inlinePaymentStatus = trpc.store.paymentStatus.useQuery(inlinePaymentInput!, { enabled: Boolean(inlinePaymentInput), refetchInterval: query => query.state.data?.paymentStatus === "paid" ? false : 3500 });
-  useEffect(() => {
-    const paid = Boolean(inlinePayment && !inlinePayment.hasPhysicalItems && (inlinePayment.paymentStatus === "paid" || inlinePaymentStatus.data?.paymentStatus === "paid"));
-    if (!paid) { setInlineDownloadDeadline(null); setInlineDownloadSeconds(0); return; }
-    setInlineDownloadDeadline(current => current || Date.now() + 10 * 60 * 1_000);
-  }, [inlinePayment?.orderId, inlinePayment?.hasPhysicalItems, inlinePayment?.paymentStatus, inlinePaymentStatus.data?.paymentStatus]);
-
-  useEffect(() => {
-    if (!inlineDownloadDeadline) return;
-    const update = () => setInlineDownloadSeconds(Math.max(0, Math.ceil((inlineDownloadDeadline - Date.now()) / 1_000)));
-    update();
-    const timer = window.setInterval(update, 1_000);
-    return () => window.clearInterval(timer);
-  }, [inlineDownloadDeadline]);
-
-  const inlineDownloadWindowOpen = Boolean(inlineDownloadDeadline && inlineDownloadSeconds > 0);
-  const inlineDownloads = trpc.store.instantDownloads.useQuery(inlinePaymentInput!, { enabled: Boolean(inlinePaymentInput) && inlinePaymentStatus.data?.paymentStatus === "paid" && !inlinePayment?.hasPhysicalItems && inlineDownloadWindowOpen });
+  const filePaid=!!inlinePayment && !inlinePayment.hasPhysicalItems &&
+    (inlinePayment.paymentStatus==="paid" || inlinePaymentStatus.data?.paymentStatus==="paid");
+  const inlineDownloads = trpc.store.instantDownloads.useQuery(inlinePaymentInput!,{
+    enabled:filePaid,refetchOnWindowFocus:true,staleTime:0,
+  });
+  useEffect(()=>{
+    if (filePaid && isAuthenticated) {
+      void utils.store.downloads.invalidate();
+      void utils.store.myOrders.invalidate();
+    }
+  },[filePaid,inlinePayment?.orderId,isAuthenticated]);
 
   useEffect(() => {
     setPrimaryImageFailed(false);
@@ -511,7 +507,11 @@ export default function ProductDetail() {
     onSuccess: order => {
       setInlinePayment(order);
       setInlinePaymentExpired(false);
-	      toast.success(order.hasPhysicalItems ? "Mã QR thanh toán đã sẵn sàng trên trang sản phẩm." : "Mã QR thanh toán đã sẵn sàng. Hệ thống sẽ tự mở quyền tải sau khi giao dịch được xác nhận.");
+      if (order.paymentFlow==="wallet_balance") {
+        void utils.auth.me.invalidate();
+        void utils.store.walletSummary.invalidate();
+        toast.success(lang==="vi"?"Đã thanh toán bằng ví.":"Wallet payment confirmed.");
+      } else toast.success(lang==="vi"?"Mã QR thanh toán đã sẵn sàng.":"Your payment QR is ready.");
     },
     onError: error => { setAcceptedOrder(false); toast.error(error.message || "Không thể tạo đơn thanh toán"); },
   });
@@ -532,6 +532,7 @@ export default function ProductDetail() {
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     if(params.get("payment")==="paypal" && product?.type==="digital" && !params.has("token")) {
+      setFileMethod("paypal");
       setPaymentDialogOpen(true);
       window.history.replaceState(window.history.state,"",window.location.pathname);
       return;
@@ -641,7 +642,11 @@ export default function ProductDetail() {
     window.setTimeout(() => setBuyNowLoading(false), 450);
   };
 
+  const payFromWallet=product.type==="digital" && fileMethod==="wallet";
+  const payWithPayPal=product.type==="digital" && fileMethod==="paypal";
+  const walletReady=isAuthenticated && balance!==undefined && balance>=directTotal;
   const createInlinePayment = () => {
+    if (payWithPayPal || (payFromWallet&&!walletReady)) return;
     if (!acceptedOrder || quickCheckoutMutation.isPending || paypalCreateOrderMutation.isPending) return;
     if (product.type === "digital" && inlineShipping.email.trim() && inlineShipping.email.trim()!==user?.email && !isValidGmail(inlineShipping.email)) return toast.error(lang === "vi" ? "Nếu nhập email, vui lòng dùng Gmail hợp lệ để nhận bản sao link tải." : "If you enter an email, use a valid Gmail address for a backup download link."); if (product.type === "physical" && (!inlineShipping.name || !inlineShipping.phone || !inlineShipping.address)) return toast.error("Vui lòng điền đủ thông tin nhận hàng trước khi thanh toán.");
     quickCheckoutMutation.mutate({
@@ -649,7 +654,7 @@ export default function ProductDetail() {
       item: { productId: product.id, quantity: directPurchaseQuantity, variantId: selectedVariantId || undefined, fulfillmentMode: product.type === "physical" ? fulfillmentMode : undefined },
       email: inlineShipping.email.trim() || undefined,
       shipping: product.type === "physical" ? { name: inlineShipping.name, phone: inlineShipping.phone, address: inlineShipping.address, note: inlineShipping.note } : undefined,
-      paymentMethod: "sepay_vietqr",
+      paymentMethod: payFromWallet ? "wallet_balance" : "sepay_vietqr",
       internationalPricing: lang === "en",
     });
   };
@@ -877,11 +882,20 @@ export default function ProductDetail() {
 
 
 
-            {!isOrderOnly && <div id="product-purchase-actions" className={`${clothing ? "sm:shadow-none sm:px-0" : ""} z-20 flex items-stretch gap-2 rounded-xl bg-white/95 p-2 pt-3 shadow-[0_-8px_18px_rgba(15,23,42,0.08)] backdrop-blur-sm sm:flex-row sm:gap-4 fixed inset-x-0 bottom-16 rounded-none border-t border-slate-200 px-3 pb-[calc(env(safe-area-inset-bottom)+0.5rem)] sm:static sm:bottom-auto sm:rounded-xl sm:border-0 sm:p-2`}>
+            {!isOrderOnly && product.type==="digital" && <FilePaymentMethods key={product.id} vi={lang==="vi"} total={directTotal} cents={directCents}
+              paypal={paypalCreateOrderMutation.mode} ready={product.downloadReady} signedIn={isAuthenticated} balance={balance}
+              adding={adding} add={handleAddToCart} disabled={adding||buyNowLoading||variantLookupPending||!hasSellablePrice||directPurchaseQuantity>99}
+              select={method=>{
+                if(method==="wallet" && !isAuthenticated) {startLogin();return;}
+                if(method==="wallet" && !walletReady) {setLocation("/account#wallet");return;}
+                setFileMethod(method);
+                handleBuyNow();
+              }}/>}
+            {!isOrderOnly && product.type==="physical" && <div id="product-purchase-actions" className={`${clothing ? "sm:shadow-none sm:px-0" : ""} z-20 flex items-stretch gap-2 rounded-xl bg-white/95 p-2 pt-3 shadow-[0_-8px_18px_rgba(15,23,42,0.08)] backdrop-blur-sm sm:flex-row sm:gap-4 fixed inset-x-0 bottom-16 rounded-none border-t border-slate-200 px-3 pb-[calc(env(safe-area-inset-bottom)+0.5rem)] sm:static sm:bottom-auto sm:rounded-xl sm:border-0 sm:p-2`}>
               {contactOnly ? <ShopContacts message={contactText} /> : <>
                 {product.type === "physical" && <button type="button" onClick={() => window.dispatchEvent(new CustomEvent("dhlstores-open-product-chat", { detail: { productName: catalogName(product, lang), productSlug: product.slug } }))} className="flex min-h-12 w-12 shrink-0 flex-col items-center justify-center gap-0.5 rounded-xl border border-slate-200 bg-white px-1 text-[10px] font-black text-slate-700 sm:hidden"><MessageCircle className="h-4 w-4 text-cyan-600" />{lang === "vi" ? "Chat" : "Chat"}</button>}
                 <Button onClick={handleAddToCart} disabled={adding || variantLookupPending || !hasSellablePrice || (product.type === "physical" && !useRetailPicker && (variants.length > 0 && selectedSkuTotal < minimumOrderQuantity))} variant="outline" className={`flex-1 font-bold py-3.5 text-sm ${clothing ? 'rounded-sm border-[#d84222] bg-[#fff4ef] text-[#c0391d] hover:bg-[#ffebe1]' : product.type === 'physical' ? 'border-[#0875e1] text-[#0875e1] hover:bg-sky-50' : 'border-sky-500 text-sky-700 hover:bg-sky-50'}`}><ShoppingBag className="w-4 h-4 mr-2" />{adding ? (lang === "vi" ? "Đang thêm…" : "Adding…") : lang==="vi"?"Thêm vào giỏ":"Add to cart"}</Button>
-                <Button onClick={handleBuyNow} disabled={adding || buyNowLoading || variantLookupPending || !hasSellablePrice || (product.type === "physical" && !useRetailPicker && (requiresVariant && selectedSkuTotal < minimumOrderQuantity))} className={clothing ? "min-w-0 flex-1 whitespace-normal rounded-sm bg-[#d84222] px-2 py-3.5 text-sm font-bold text-white hover:bg-[#bf3418]" : "min-w-0 max-w-full flex-1 whitespace-normal break-words px-2 text-center font-bold leading-tight py-3.5 rounded-xl shadow-md text-sm bg-gradient-to-r from-[#0875e1] via-[#0875e1] to-[#0759b8] text-white shadow-[0_8px_20px_rgba(7,89,184,0.35)] ring-2 ring-sky-200 hover:from-[#0759b8] hover:to-[#06458f]"}>{buyNowLoading ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Zap className="w-4 h-4 mr-2" />}{buyNowLoading ? (lang === "vi" ? "Đang mở thanh toán…" : "Opening checkout…") : product.type === "physical" ? (lang === 'vi' ? 'Mua ngay' : 'Buy now') : (lang === 'vi' ? 'Mua ngay' : 'Buy now')}</Button>
+                <Button onClick={handleBuyNow} disabled={adding || buyNowLoading || variantLookupPending || !hasSellablePrice || (product.type === "physical" && !useRetailPicker && (requiresVariant && selectedSkuTotal < minimumOrderQuantity))} className={clothing ? "min-w-0 flex-1 whitespace-normal rounded-sm bg-[#d84222] px-2 py-3.5 text-sm font-bold text-white hover:bg-[#bf3418]" : "min-w-0 max-w-full flex-1 whitespace-normal break-words px-2 text-center font-bold leading-tight py-3.5 rounded-xl shadow-md text-sm bg-gradient-to-r from-[#0875e1] via-[#0875e1] to-[#0759b8] text-white shadow-[0_8px_20px_rgba(7,89,184,0.35)] ring-2 ring-sky-200 hover:from-[#0759b8] hover:to-[#06458f]"}>{buyNowLoading ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Zap className="w-4 h-4 mr-2" />}{buyNowLoading ? (lang === "vi" ? "Đang mở thanh toán…" : "Opening checkout…") : (lang === 'vi' ? 'Mua ngay' : 'Buy now')}</Button>
               </>}
             </div>}
 
@@ -1009,14 +1023,19 @@ export default function ProductDetail() {
       {hoveredPreview && hoveredVariant?.image && <div className="pointer-events-none fixed z-[90] hidden w-44 rounded-xl border border-slate-200 bg-white p-2 shadow-2xl md:block" style={{ left: hoveredPreview.x, top: hoveredPreview.y }}><img src={hoveredVariant.image} alt={formatVariantOptions(hoveredVariant)} className="aspect-square w-full rounded-lg object-contain" /><p className="mt-1.5 truncate px-0.5 text-[10px] font-bold text-slate-700">{formatVariantOptions(hoveredVariant)}</p></div>}
       <Dialog open={previewVariantId !== null} onOpenChange={open => { if (!open) setPreviewVariantId(null); }}><DialogContent className="max-w-sm border-slate-200 bg-white"><DialogHeader><DialogTitle className="text-left text-base font-black text-slate-900">Ảnh SKU</DialogTitle><DialogDescription className="text-left text-xs text-slate-500">{previewVariant ? formatVariantOptions(previewVariant) : ""}</DialogDescription></DialogHeader>{previewVariant?.image && <img src={previewVariant.image} alt={formatVariantOptions(previewVariant)} className="aspect-square w-full rounded-xl border border-slate-200 bg-slate-50 object-contain" />}</DialogContent></Dialog>
       <Dialog open={paymentDialogOpen} onOpenChange={open => {
+        if(!open && (quickCheckoutMutation.isPending||paypalCreateOrderMutation.isPending))return;
         if (!open && inlinePayment && inlinePayment.paymentStatus !== "paid" && inlinePaymentStatus.data?.paymentStatus !== "paid") cancelInlineOrder.mutate({ orderId: inlinePayment.orderId });
         setPaymentDialogOpen(open);
         if (!open) setInlinePayment(null);
       }}>
         <DialogContent className="max-h-[92dvh] max-w-4xl overflow-y-auto border-slate-200 bg-white">
           <DialogHeader>
-            <DialogTitle className="text-left text-lg font-black text-slate-900">{lang === "vi" ? "Thanh toán ngay tại trang sản phẩm" : "Checkout on product page"}</DialogTitle>
-	            <DialogDescription className="text-left text-xs text-slate-500">{lang === "vi" ? "Kiểm tra mẫu, số lượng và tổng tiền trước khi chọn cách thanh toán." : "Pay by bank-transfer QR to complete your order. You can enter the quantity directly here."}</DialogDescription>
+            <DialogTitle className="text-left text-lg font-black text-slate-900">
+              {filePaid?(lang==="vi"?"File đã mua":"Your download"):payWithPayPal?"PayPal":payFromWallet?(lang==="vi"?"Ví DHL Stores":"DHL Stores wallet"):(lang==="vi"?"Chuyển khoản VietQR":"VietQR bank transfer")}
+            </DialogTitle>
+            <DialogDescription className="text-left text-sm text-slate-600">
+              {inlinePayment?inlinePayment.orderCode:lang==="vi"?"Kiểm tra sản phẩm, số lượng và tổng tiền trước khi xác nhận.":"Check the item, quantity and total before confirming."}
+            </DialogDescription>
           </DialogHeader>
           {!inlinePayment && <div className="flex items-center gap-3 rounded-xl bg-slate-50 p-3">
             <img src={getPublicImageUrl(selectedVariant?.image||product.image)} alt="" className="size-14 rounded-lg object-cover"/>
@@ -1024,7 +1043,7 @@ export default function ProductDetail() {
             <button type="button" className="shrink-0 text-sm font-bold text-blue-800 underline" onClick={()=>setPaymentDialogOpen(false)}>{lang==="vi"?"Đổi mẫu":"Change"}</button>
           </div>}
           {lang==="en" && product.type==="physical" && !inlinePayment && <p className="text-sm">Vietnam delivery only at checkout. For international shipping, request a quote below.</p>}
-          <ShopContacts message={contactText} />
+          {(inlinePayment || product.type==="physical") && <ShopContacts message={contactText} />}
           {!inlinePayment ? <div className="space-y-4">
 
             <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-4"><label className="text-xs font-black uppercase tracking-wide text-amber-900">{product.type === "digital" ? (lang === "vi" ? "Email nhận bản sao link tải (tùy chọn)" : "Backup download email (optional)") : isAuthenticated ? (lang==="vi"?"Email xác nhận (tùy chọn)":"Confirmation email (optional)") : (lang === "vi" ? "Email nhận xác nhận thanh toán" : "Email for payment confirmation")}<input required={product.type === "physical" && !isAuthenticated} type="email" value={inlineShipping.email} onChange={event => { const nextEmail = event.target.value; setEmailError(nextEmail && product.type === "digital" && nextEmail.trim()!==user?.email && !isValidGmail(nextEmail) ? (lang === "vi" ? "Email tùy chọn phải là Gmail hợp lệ nếu muốn nhận bản sao link tải." : "Optional email must be valid Gmail for a backup download link.") : ""); setInlineShipping(current => ({ ...current, email: nextEmail })); }} className={`mt-2 h-11 w-full rounded-lg bg-white px-3 text-sm font-normal outline-none transition-colors focus:ring-2 focus:ring-amber-300 ${emailError ? "border-2 border-rose-500" : "border border-amber-200"}`} placeholder="tenban@gmail.com" />{emailError && <span role="alert" className="mt-2 block rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-bold leading-relaxed text-rose-700">{emailError}</span>}<span className="mt-1 block text-[11px] font-normal text-amber-800">{product.type === "digital" ? (lang === "vi" ? "Không cần email: link tải sẽ hiện ngay sau khi thanh toán. Email Gmail chỉ dùng để nhận bản sao." : "Email is optional: the download link appears after payment; Gmail is only for a backup copy.") : (lang === "vi" ? "Chỉ gửi sau khi thanh toán thành công." : "Sent only after payment succeeds.")}</span></label></div>
@@ -1057,25 +1076,32 @@ export default function ProductDetail() {
                   </span>)}
                 </div>
               </div>
-              <div className="flex justify-between"><span>{lang==="vi"?"Tạm tính":"Subtotal"}</span><span>{directSubtotal.toLocaleString("vi-VN")} ₫</span></div>
-              <div className="flex justify-between"><span>{lang==="vi"?"Giảm tự động":"Discount"}</span><span>−{directDiscount.toLocaleString("vi-VN")} ₫</span></div>
-              <div className="flex justify-between"><span>{lang==="vi"?"Phí giao hàng":"Delivery"}</span><span>{estimatedSpxFee.toLocaleString("vi-VN")} ₫</span></div>
-              <div className="flex justify-between"><span>{lang==="vi"?"Thuế và phí thu thêm":"Extra tax and fees"}</span><span>0 ₫</span></div>
+              {!payWithPayPal && <>
+                <div className="flex justify-between"><span>{lang==="vi"?"Tạm tính":"Subtotal"}</span><span>{vnd(directSubtotal)}</span></div>
+                <div className="flex justify-between"><span>{lang==="vi"?"Giảm tự động":"Discount"}</span><span>−{vnd(directDiscount)}</span></div>
+                {product.type==="physical"&&<div className="flex justify-between"><span>{lang==="vi"?"Phí giao hàng":"Delivery"}</span><span>{vnd(estimatedSpxFee)}</span></div>}
+              </>}
+              <div className="flex justify-between"><span>{lang==="vi"?"Thuế và phí thu thêm":"Extra tax and fees"}</span><span>{payWithPayPal?usd(0):vnd(0)}</span></div>
               <DeliveryTerms vi={lang==="vi"} physical={product.type==="physical"} digital={product.type==="digital"}/>
-              <h4 className="font-bold">{lang === "vi" ? "Phương thức thanh toán" : "Payment method"}</h4>
-              <p>{product.type==="digital" ? (lang==="vi"?"QR chuyển khoản qua SePay":"Bank-transfer QR via SePay") : (lang==="vi"?"QR chuyển khoản, cửa hàng xác nhận":"Bank transfer confirmed by the store")}</p>
-              <p className="font-bold" aria-live="polite">{lang==="vi"?"Tổng chuyển khoản QR":"Bank QR total"} · {directTotal.toLocaleString("vi-VN")} ₫</p>
+              <p className="font-bold" aria-live="polite">{lang==="vi"?"Tổng thanh toán":"Total"} · {payWithPayPal?usd(directCents):vnd(directTotal)}</p>
+              {payFromWallet && <p>{lang==="vi"?"Số dư hiện tại":"Current balance"} · {vnd(balance??0)}</p>}
+              {!payFromWallet&&!payWithPayPal&&<p>{product.type==="digital"?(lang==="vi"?"Quét mã VietQR qua SePay và giữ nguyên nội dung chuyển khoản. Khi nhận đủ tiền, link tải sẽ hiện tại đây.":"Scan the QR without editing the reference. Your link appears here once confirmed."):(lang==="vi"?"QR chuyển khoản, cửa hàng xác nhận":"Bank transfer confirmed by the store")}</p>}
             </div>
             <Consent vi={lang==="vi"} checked={acceptedOrder} onChange={setAcceptedOrder} disabled={quickCheckoutMutation.isPending||paypalCreateOrderMutation.isPending||wholesaleTiersQuery.isLoading}/>
-            {product.type==="digital" && <DigitalPayPal vi={lang==="vi"} mode={paypalCreateOrderMutation.mode}
+            {payWithPayPal && <DigitalPayPal vi={lang==="vi"} mode={paypalCreateOrderMutation.mode}
               cents={directCents} pending={paypalCreateOrderMutation.isPending} accepted={acceptedOrder}
               disabled={quickCheckoutMutation.isPending||!!emailError||wholesaleTiersQuery.isLoading}
               onPay={channel=>paypalCreateOrderMutation.mutate({
                 acceptedTerms:true,source:{kind:"single",productId:product.id,quantity:directPurchaseQuantity},
                 email:inlineShipping.email.trim()||undefined,channel,reviewedCents:directCents,
               })}/>}
-            <Button onClick={createInlinePayment} disabled={!acceptedOrder || !!emailError || directPurchaseQuantity>99 || wholesaleTiersQuery.isLoading || quickCheckoutMutation.isPending || paypalCreateOrderMutation.isPending || directPurchaseQuantity < minimumOrderQuantity} className="w-full bg-sky-500 py-5 font-black text-slate-950 hover:bg-sky-600"><QrCode className="mr-2 h-4 w-4" />{quickCheckoutMutation.isPending ? lang === "vi" ? "ĐANG XỬ LÝ…" : "PROCESSING…" : lang === "vi" ? "HIỆN QR THANH TOÁN" : "SHOW PAYMENT QR"}</Button>
-	          </div> : (inlinePayment.paymentStatus === "paid" || inlinePaymentStatus.data?.paymentStatus === "paid") ? <div className="space-y-4 py-4 text-center"><CheckCircle2 className="mx-auto h-14 w-14 text-emerald-500" /><p className="font-black text-slate-900">{lang==="en"?"Payment confirmed":inlinePayment.hasPhysicalItems ? "Thanh toán đã được chủ cửa hàng xác nhận." : "Thanh toán đã được hệ thống xác nhận thành công."}</p>{inlinePayment.hasPhysicalItems ? <p className="text-sm text-slate-600">Đơn hàng đang được xử lý{inlinePayment.hasPreorderItems ? `, dự kiến ${inlinePayment.preorderEstimatedDays || "7–10 ngày"}` : ""}.</p> : !inlineDownloadWindowOpen ? <div className="space-y-2 rounded-xl border border-rose-300 bg-rose-50 p-4"><p className="font-black text-rose-800">{lang==="vi"?"Link tải của phiên này đã hết thời gian.":"This download session has expired."}</p><p className="text-xs leading-relaxed text-rose-700">Hãy tải trong 10 phút sau khi thanh toán. Nếu đóng/rời trang, link sẽ không được khôi phục.</p></div> : inlineDownloads.data?.length ? <div className="space-y-2"><div className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-left"><p className="text-sm font-black text-amber-900">{lang==="vi"?"Hãy tải ngay — còn":"Download now · time left"} {Math.floor(inlineDownloadSeconds / 60)}:{String(inlineDownloadSeconds % 60).padStart(2, "0")}</p><p className="mt-1 text-xs text-amber-800">{lang==="vi"?"Rời trang web sẽ làm mất link tải của phiên này.":"Download before leaving this page."}</p></div>{inlineDownloads.data.map(download => <a key={`${download.orderId}-${download.productId}`} href={download.driveUrl || "#"} target="_blank" rel="noreferrer" className="block rounded-xl bg-blue-600 px-4 py-3 text-sm font-black text-white">{lang==="vi"?"Tải ngay":"Download"} · {download.productName}</a>)}</div> : <p className="text-sm text-slate-600">Đang chuẩn bị liên kết tải tệp.</p>}</div> : inlinePaymentExpired ? <div className="space-y-3 py-4 text-center"><QrCode className="mx-auto h-12 w-12 text-rose-500" /><p className="font-black text-slate-900">Mã QR đã hết hạn sau 10 phút.</p><Button onClick={() => { setInlinePayment(null); setInlinePaymentExpired(false); }} className="bg-sky-500 font-black text-slate-950">Tạo QR mới</Button></div> : <div className="grid gap-6 sm:grid-cols-[minmax(0,1fr)_360px] sm:items-center"><div className="space-y-3"><div><p className="text-[10px] font-black uppercase tracking-wide text-slate-500">Số tiền cần chuyển</p><p className="mt-1 text-2xl font-black text-slate-900">{formatCurrency(inlinePayment.totalAmount, product.type === "digital" && product.priceUsd ? (directCents / 100) : undefined)}</p></div>{inlinePayment.hasPhysicalItems ? <div className="rounded-xl border border-cyan-200 bg-cyan-50 p-3 text-xs leading-relaxed text-cyan-900"><p className="font-black">Không cần nội dung chuyển khoản.</p><p className="mt-1">Sau khi bạn chuyển tiền, cửa hàng sẽ kiểm tra giao dịch và xác nhận đơn trực tiếp.</p></div> : <div className="rounded-xl border border-blue-200 bg-blue-50 p-3 text-xs leading-relaxed text-blue-900"><p className="font-black">Mã QR đã kèm nội dung đối soát.</p><p className="mt-1">Hãy chuyển đúng số tiền và giữ nguyên nội dung chuyển khoản. Hệ thống sẽ tự xác nhận để mở nút tải ngay.</p></div>}<p className="text-[11px] text-slate-500">QR giữ chỗ trong 10 phút. Đơn: <span className="font-black text-slate-700">{inlinePayment.orderCode}</span></p></div><div className="mx-auto w-full max-w-[360px] rounded-2xl border border-slate-200 bg-slate-50 p-4 text-center">{inlinePayment.qrUrl ? <img src={inlinePayment.qrUrl} alt="Mã QR thanh toán DHL Stores" className="w-full rounded-xl bg-white" /> : <QrCode className="mx-auto h-16 w-16 text-slate-400" />}<p className="mt-2 text-xs font-bold text-slate-500">Quét bằng ứng dụng ngân hàng</p></div></div>}
+            {payFromWallet&&!walletReady ? <Link className="block text-center font-bold text-blue-700" href="/account#wallet">{lang==="vi"?"Không đủ số dư · Nạp ví":"Insufficient funds · Top up"}</Link>
+              : !payWithPayPal && <Button onClick={createInlinePayment} disabled={!acceptedOrder || !!emailError || directPurchaseQuantity>99 || wholesaleTiersQuery.isLoading || quickCheckoutMutation.isPending || paypalCreateOrderMutation.isPending || directPurchaseQuantity < minimumOrderQuantity} className="min-h-12 w-full bg-blue-700 font-bold text-white hover:bg-blue-800">
+                {quickCheckoutMutation.isPending ? (lang==="vi"?"Đang xử lý…":"Processing…") : payFromWallet?
+                  (lang==="vi"?"Xác nhận trừ ví ":"Confirm wallet payment ")+vnd(directTotal):
+                  <><QrCode className="mr-2 size-4"/>{lang==="vi"?"Hiện QR thanh toán":"Show payment QR"}</>}
+              </Button>}
+          </div> : (inlinePayment.paymentStatus === "paid" || inlinePaymentStatus.data?.paymentStatus === "paid") ? <div className="space-y-4 py-4 text-center"><CheckCircle2 className="mx-auto h-14 w-14 text-emerald-500" /><p className="font-black text-slate-900">{lang==="en"?"Payment confirmed":inlinePayment.hasPhysicalItems ? "Thanh toán đã được chủ cửa hàng xác nhận." : "Thanh toán đã được hệ thống xác nhận thành công."}</p>{inlinePayment.hasPhysicalItems ? <p className="text-sm text-slate-600">Đơn hàng đang được xử lý{inlinePayment.hasPreorderItems ? `, dự kiến ${inlinePayment.preorderEstimatedDays || "7–10 ngày"}` : ""}.</p> : <PaidFiles vi={lang==="vi"} signedIn={isAuthenticated} files={inlineDownloads.data} loading={inlineDownloads.isLoading} retry={()=>void inlineDownloads.refetch()}/>}</div> : inlinePaymentExpired ? <div className="space-y-3 py-4 text-center"><QrCode className="mx-auto h-12 w-12 text-rose-500" /><p className="font-black text-slate-900">Mã QR đã hết hạn sau 10 phút.</p><Button onClick={() => { setInlinePayment(null); setInlinePaymentExpired(false); }} className="bg-sky-500 font-black text-slate-950">Tạo QR mới</Button></div> : <div className="grid gap-6 sm:grid-cols-[minmax(0,1fr)_360px] sm:items-center"><div className="space-y-3"><div><p className="text-[10px] font-black uppercase tracking-wide text-slate-500">Số tiền cần chuyển</p><p className="mt-1 text-2xl font-black text-slate-900">{vnd(inlinePayment.totalAmount)}</p></div>{inlinePayment.hasPhysicalItems ? <div className="rounded-xl border border-cyan-200 bg-cyan-50 p-3 text-xs leading-relaxed text-cyan-900"><p className="font-black">Không cần nội dung chuyển khoản.</p><p className="mt-1">Sau khi bạn chuyển tiền, cửa hàng sẽ kiểm tra giao dịch và xác nhận đơn trực tiếp.</p></div> : <div className="rounded-xl border border-blue-200 bg-blue-50 p-3 text-xs leading-relaxed text-blue-900"><p className="font-black">Mã QR đã kèm nội dung đối soát.</p><p className="mt-1">Hãy chuyển đúng số tiền và giữ nguyên nội dung chuyển khoản. Hệ thống sẽ tự xác nhận để mở nút tải ngay.</p></div>}<p className="text-[11px] text-slate-500">QR giữ chỗ trong 10 phút. Đơn: <span className="font-black text-slate-700">{inlinePayment.orderCode}</span></p></div><div className="mx-auto w-full max-w-[360px] rounded-2xl border border-slate-200 bg-slate-50 p-4 text-center">{inlinePayment.qrUrl ? <img src={inlinePayment.qrUrl} alt="Mã QR thanh toán DHL Stores" className="w-full rounded-xl bg-white" /> : <QrCode className="mx-auto h-16 w-16 text-slate-400" />}<p className="mt-2 text-xs font-bold text-slate-500">Quét bằng ứng dụng ngân hàng</p></div></div>}
         </DialogContent>
       </Dialog>
       {cartFly && <img src={cartFly.image} alt="" aria-hidden="true" className="pointer-events-none fixed z-[100] h-16 w-16 rounded-xl border-2 border-sky-400 bg-white object-cover shadow-2xl transition-[transform,opacity] duration-700 ease-[cubic-bezier(0.23,1,0.32,1)]" style={{ left: cartFly.startX - 32, top: cartFly.startY - 32, transform: cartFly.active ? `translate(${cartFly.endX - cartFly.startX}px, ${cartFly.endY - cartFly.startY}px) scale(0.22) rotate(12deg)` : "translate(0, 0) scale(1)", opacity: cartFly.active ? 0.25 : 1 }} />}

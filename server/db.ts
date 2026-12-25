@@ -1,4 +1,4 @@
-import { centVnd, invoiceUrl, maxPayPalCents, methodFor, paypalUsd, type PaymentChannel } from "../shared/digital-payment";
+import { fileDownloadUrl, centVnd, invoiceUrl, maxPayPalCents, methodFor, paypalUsd, type PaymentChannel } from "../shared/digital-payment";
 import { buildPreviews } from "./home-previews";
 import { chartLibrary, checkChart, isApparel, legacyChart, titleWithChart, type SizeChart } from "../shared/size-charts";
 import { catalogPriceRange, CATALOG_SKU_SETTING, assertAvailableProductSku, defaultProductSku, hasVariantSkuConflict, normalizeCatalogGallery, readCatalogSkuRegistry, reconcileCatalogSkus, resolveProductSku, type CatalogSkuRegistry } from "../shared/catalog-sku";
@@ -2552,7 +2552,7 @@ export async function getProducts(filter?: {
       list=list.filter(p=>!sale.has(p.id)||p.clearanceSizes);
     }
   } else {
-    list = memoryProducts.map(withMemorySku);
+    list = memoryProducts.filter(product=>product.isActive!==false).map(withMemorySku);
   }
   if (filter?.categoryId) {
     list = list.filter(p => p.categoryId === filter.categoryId);
@@ -2622,7 +2622,7 @@ export async function getProductBySlug(slug: string) {
     return (await withShirtGuides([toProductType(product[0], category[0]?.slug, await loadProductSkus(connection))],true))[0];
   }
   const product = memoryProducts.find(p => p.slug === slug);
-  return product && (await withShirtGuides([withMemorySku(product)],true))[0];
+  return product && product.isActive!==false ? (await withShirtGuides([withMemorySku(product)],true))[0] : undefined;
 }
 
 export async function getProductById(id: number) {
@@ -2800,6 +2800,7 @@ export async function clearCart(userId: number) {
 }
 
 export async function createOrder(userId: number, data: {
+  requireDownloads?:boolean;
   reviewedTotal?: number;
   totalAmount: number;
   paypal?: { mode: PaymentChannel; reviewedCents:number; fromCart:boolean };
@@ -2818,9 +2819,11 @@ export async function createOrder(userId: number, data: {
   const quantityByProduct = new Map<number, number>();
   data.items.forEach(item => quantityByProduct.set(item.productId, (quantityByProduct.get(item.productId) ?? 0) + item.quantity));
   if (data.items.some(i=>!Number.isSafeInteger(i.quantity) || i.quantity < 1)) throw new Error("Số lượng không hợp lệ");
+  const files = new Map<number,string|undefined>();
   const verifiedItems = await Promise.all(data.items.map(async item => {
     const product = await getProductById(item.productId);
     if (!product || product.isActive === false) throw new Error("Một sản phẩm trong giỏ hiện không khả dụng");
+    if (data.requireDownloads && product.type==="digital") files.set(product.id,product.fileUrl);
     const variants = product.type === "physical" ? await getProductVariants(product.id) : [];
     const variant = item.variantId ? variants.find(candidate => candidate.id === item.variantId) : undefined;
     if (product.type === "physical" && variants.length > 0 && !variant) throw new Error("Hãy chọn biến thể hợp lệ cho hàng vật lý");
@@ -2847,6 +2850,14 @@ export async function createOrder(userId: number, data: {
       costPrice: Number(variant?.costPrice ?? 0),
     };
   }));
+  if (files.size) {
+    const connection=await getDb();
+    const overrides=connection ? await connection.select().from(productDownloadLinks)
+      .where(inArray(productDownloadLinks.productId,Array.from(files.keys()))) : await listDownloadLinks();
+    for (const override of overrides) if (files.has(override.productId)) files.set(override.productId,override.driveUrl);
+    if (Array.from(files.values()).some(url=>!fileDownloadUrl(url)))
+      throw new Error("Sản phẩm chưa có link tải hợp lệ. Chưa thu tiền. Vui lòng liên hệ shop.");
+  }
   // Storefront luôn full kho và không đụng tồn Sapo. Đơn do admin tạo vẫn phải ghi nhận
   // khấu trừ tồn thực để bảng inventory/Sapo tiếp tục chính xác.
   const inventoryClaims = new Map<string, { productId: number; variantId: number | null; quantity: number; availableStock: number }>();

@@ -67,7 +67,7 @@ export const catalogProcedure = t.procedure.use(
   t.middleware(async ({ ctx, next }) => {
     if (isOwnerIdentity(ctx.user)) return next({ ctx: { ...ctx, user: ctx.user! } });
 
-    const token = ctx.req.get("x-dhl-catalog-token");
+    const token = ctx.req.get?.("x-dhl-catalog-token");
     const digest = process.env.DHL_CATALOG_TOKEN_SHA256;
     const ownerUsername = process.env.DHL_CATALOG_OWNER_USERNAME;
     if (!token || !/^[a-f0-9]{64}$/.test(token) || !digest ||

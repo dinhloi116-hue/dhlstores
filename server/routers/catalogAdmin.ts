@@ -1,3 +1,5 @@
+import { copyDriveGallery, driveInput, driveItemId, drivePreview } from "../drive-listing";
+import { fileDownloadUrl } from "../../shared/digital-payment";
 import { chartForSave, isApparel, kitVariants, legacyChart, sizeWords, keywords } from "../../shared/size-charts";
 import { catalogPriceRange, normalizeProductSku, validProductSku, hasVariantSkuConflict, type VariantSkuIdentity } from "../../shared/catalog-sku";
 import { nanoid } from "nanoid";
@@ -60,6 +62,26 @@ const productInput = z.object({
   featured: z.boolean().default(false),
   isActive: z.boolean().default(true),
 });
+
+async function validateFile(input:z.infer<typeof productInput>,previousId?:number,fromDrive=false) {
+  const category=(await db.getAdminCategories()).find(c=>c.id===input.categoryId);
+  if(fromDrive && (category?.type!=="digital"||category.isActive===false)) throw new Error("Hãy chọn danh mục sản phẩm số đang hoạt động.");
+  if(!category || category.type==="physical") return;
+  const url=input.fileUrl?.trim();
+  const catalog=fromDrive || (previousId && !url) ? await db.getAdminProducts():[];
+  const effective=url || catalog.find(p=>p.id===previousId)?.fileUrl;
+  if (input.isActive && !fileDownloadUrl(effective))
+    throw new Error("Thêm link tải hợp lệ trước khi đăng bán hoặc bỏ chọn Hiển thị công khai để lưu nháp.");
+  if (!effective) return;
+  const id=driveItemId(effective,"file");
+  if(fromDrive && (!id || !input.sku || !validProductSku(input.sku) || input.price<=0 || !input.name || !input.gallery.length))
+    throw new Error("Kiểm tra SKU, tên, giá, ảnh và link tệp Drive trước khi tạo sản phẩm.");
+  const visible=[input.image,...input.gallery,input.name,input.nameEn,input.slug,input.sku,input.description,input.descriptionEn,input.specs,input.specsEn,input.videoUrl];
+  if(visible.some(value=>value && (value.includes(effective) || (id && value.includes(id)))))
+    throw new Error("Không được đưa link tải vào ảnh hoặc nội dung công khai.");
+  if(fromDrive && catalog.some(p=>p.slug===input.slug||p.sku===input.sku||(p.fileUrl && driveItemId(p.fileUrl,"file")===id)))
+    throw new Error("Đã có sản phẩm dùng SKU, slug hoặc file này. Hãy mở sản phẩm cũ để sửa.");
+}
 
 async function prepareShirt(input:z.infer<typeof productInput>,plan?:z.infer<typeof kitInput>) {
   const category=(await db.getAdminCategories()).find(c=>c.id===input.categoryId);
@@ -247,11 +269,26 @@ export const catalogAdminRouter = router({
     const settings=await db.shirtSettings(products.filter(p=>p.type==="physical").map(p=>p.id));
     return products.map(p=>({...p,sizeChartId:settings.assigned(p.id)}));
   }),
-  createProduct: catalogProcedure.input(productInput.extend({kitPlan:kitInput.optional()})).mutation(async ({ input }) =>
-    db.createProduct({ ...input, ...await prepareShirt(input,input.kitPlan), price: String(input.price), priceUsd: input.priceUsd === undefined ? undefined : String(input.priceUsd), fileUrl: input.fileUrl || undefined, videoUrl: input.videoUrl || undefined, fileSize: input.fileSize || undefined, specs: input.specs || undefined, supplierUrl: input.supplierUrl || undefined }),
-  ),
-  updateProduct: catalogProcedure.input(z.object({ productId: z.number().int().positive(), data: productInput })).mutation(async ({ input }) =>
-    db.updateProduct(input.productId, {
+  previewDrive: catalogProcedure.input(driveInput).mutation(async ({input})=>{
+    const result=await drivePreview(input,await db.getAdminCategories());
+    const id=driveItemId(result.fileUrl,"file");
+    const existing=(await db.getAdminProducts()).find(p=>p.slug===result.slug || (result.sku && p.sku===result.sku) ||
+      (id && p.fileUrl && driveItemId(p.fileUrl,"file")===id));
+    return {...result,existingId:existing?.id,existingName:existing?.name};
+  }),
+  createProduct: catalogProcedure.input(productInput.extend({kitPlan:kitInput.optional(),fromDrive:z.boolean().optional()})).mutation(async ({ input }) =>{
+    const {fromDrive,...data}=input;
+    if (fromDrive && !await db.getDb() && process.env.NODE_ENV==="production") throw new Error("Chưa kết nối được kho sản phẩm.");
+    await validateFile(data,undefined,fromDrive);
+    const shirt=await prepareShirt(data,data.kitPlan);
+    const [image,...gallery]=fromDrive ? await copyDriveGallery([input.image,...input.gallery]) : [input.image,...input.gallery];
+    return db.createProduct({ ...data, ...shirt,image,gallery,price:String(input.price),
+      priceUsd:input.priceUsd===undefined?undefined:String(input.priceUsd),fileUrl:input.fileUrl||undefined,
+      videoUrl:input.videoUrl||undefined,fileSize:input.fileSize||undefined,specs:input.specs||undefined,supplierUrl:input.supplierUrl||undefined });
+  }),
+  updateProduct: catalogProcedure.input(z.object({ productId: z.number().int().positive(), data: productInput })).mutation(async ({ input }) => {
+    await validateFile(input.data,input.productId);
+    return db.updateProduct(input.productId, {
       ...input.data, ...await prepareShirt(input.data),
       price: String(input.data.price),
       priceUsd: input.data.priceUsd === undefined ? undefined : String(input.data.priceUsd),
@@ -261,8 +298,8 @@ export const catalogAdminRouter = router({
       specs: input.data.specs || undefined,
       supplierUrl: input.data.supplierUrl || undefined,
       orderOnly: input.data.orderOnly,
-    }),
-  ),
+    });
+  }),
   deleteProduct: adminProcedure.input(z.object({ productId: z.number().int().positive() })).mutation(({ input }) =>
     db.deleteProduct(input.productId),
   ),

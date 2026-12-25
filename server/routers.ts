@@ -332,7 +332,8 @@ export const appRouter = router({
         if (!product) {
           throw new TRPCError({ code: "NOT_FOUND", message: "Không tìm thấy tài nguyên" });
         }
-        const storefrontProduct = { ...withoutDownloadUrl(product), stock: db.STOREFRONT_STOCK };
+        const downloadReady=product.type!=="digital" || await havePayPalDownloads([product.id]);
+        const storefrontProduct = { ...withoutDownloadUrl(product), stock: db.STOREFRONT_STOCK, downloadReady };
         return ctx.user ? storefrontProduct : hideWholesalePrices(storefrontProduct);
       }),
 
@@ -570,9 +571,16 @@ export const appRouter = router({
       .mutation(async ({ ctx, input }) => {
         const user = await resolveStoreUser(ctx);
         const customerEmail = input.email || user.email || undefined;
-        const order = await db.createOrder(user.id, { ...input, customerEmail });
+        if (input.paymentMethod==="wallet_balance" && !ctx.user) throw new TRPCError({code:"UNAUTHORIZED",message:"Hãy đăng nhập để dùng ví."});
+        const order = await db.createOrder(user.id, { ...input, customerEmail, requireDownloads:true });
         if (input.paymentMethod === "wallet_balance") {
-          const payment = await db.payOrderWithWalletBalance(user.id, order.orderId);
+          const payment = await db.payOrderWithWalletBalance(user.id, order.orderId).catch(async error=>{
+            if (error instanceof Error && error.message==="INSUFFICIENT_BALANCE") {
+              await db.cancelPendingOrderForUser(user.id,order.orderId);
+              throw new TRPCError({code:"BAD_REQUEST",message:"Số dư ví không đủ. Hãy nạp thêm hoặc chọn cách khác."});
+            }
+            throw error;
+          });
           return { ...order, ...payment, qrUrl: null, paymentFlow: "wallet_balance" as const };
         }
         const siteSettings = await db.getSiteSettings();
@@ -593,9 +601,20 @@ export const appRouter = router({
       .mutation(async ({ ctx, input }) => {
         const user = await resolveStoreUser(ctx);
         const customerEmail = input.email || user.email || undefined;
-        const order = await db.createOrder(user.id, { totalAmount: 0, reviewedTotal: input.reviewedTotal, customerEmail, internationalPricing: input.internationalPricing, items: [{ ...input.item, price: 0 }], shipping: input.shipping, clearCart: false });
+        if (input.paymentMethod==="wallet_balance") {
+          if (!ctx.user) throw new TRPCError({code:"UNAUTHORIZED",message:"Hãy đăng nhập để dùng ví."});
+          if (!input.reviewedTotal || Number(ctx.user.balance)<input.reviewedTotal)
+            throw new TRPCError({code:"BAD_REQUEST",message:"Hãy kiểm tra tổng tiền và số dư ví trước khi thanh toán."});
+        }
+        const order = await db.createOrder(user.id, { totalAmount: 0, requireDownloads:true, reviewedTotal: input.reviewedTotal, customerEmail, internationalPricing: input.internationalPricing, items: [{ ...input.item, price: 0 }], shipping: input.shipping, clearCart: false });
         if (input.paymentMethod === "wallet_balance") {
-          const payment = await db.payOrderWithWalletBalance(user.id, order.orderId);
+          const payment = await db.payOrderWithWalletBalance(user.id, order.orderId).catch(async error=>{
+            if (error instanceof Error && error.message==="INSUFFICIENT_BALANCE") {
+              await db.cancelPendingOrderForUser(user.id,order.orderId);
+              throw new TRPCError({code:"BAD_REQUEST",message:"Số dư ví không đủ. Hãy nạp thêm hoặc chọn cách khác."});
+            }
+            throw error;
+          });
           return { ...order, ...payment, qrUrl: null, paymentFlow: "wallet_balance" as const };
         }
         const siteSettings = await db.getSiteSettings();
@@ -640,7 +659,7 @@ export const appRouter = router({
           throw new TRPCError({code:"CONFLICT",message:"Giỏ hàng đã đổi hoặc có hàng vật lý. Hãy kiểm tra lại."});
         items=cart.map(row=>({productId:row.productId,quantity:row.quantity,price:0,attributes:row.attributes || undefined}));
       } else items=[{productId:source.productId,quantity:source.quantity,price:0}];
-      if (mode!=="invoice" && !(await havePayPalDownloads(items.map(item=>item.productId))))
+      if(!(await havePayPalDownloads(items.map(item=>item.productId))))
         throw new TRPCError({code:"PRECONDITION_FAILED",message:"PAYPAL_DOWNLOAD_MISSING"});
       const order=await db.createOrder(user.id,{totalAmount:0,items,clearCart:false,
         paypal:{mode,reviewedCents:input.reviewedCents,fromCart:source.kind==="cart"},
