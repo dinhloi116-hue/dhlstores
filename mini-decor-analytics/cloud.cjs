@@ -46,7 +46,7 @@ function availability(s){const counts=salesSummary(s.orders);return catalog.map(
 function lookup(s,id,phone){const o=s.orders.find(o=>o.id===id);const norm=p=>String(p).replace(/^\+84/,'0');if(!o||!equal(norm(o.phone),norm(phone)))return null;return {id:o.id,status:o.status,tracking:o.tracking||'',date:o.date,total:OrderCore.calc(o.items).total}}
 async function handle(req,res,url){if(!url.pathname.startsWith('/v7/'))return false;if(url.pathname==='/v7/status'){let ready=false;if(configured())try{await read();ready=true}catch{}send(res,200,{ready,configured:configured()});return true}
  if(!configured()){send(res,503,{error:'Chưa kết nối cơ sở dữ liệu tập trung.'});return true}
- const origin=req.headers.origin;if(origin!=='https://mini-decor-bio.onrender.com'){send(res,403,{error:'Forbidden'});return true}
+ const origin=req.headers.origin;if(origin!==require('./shop-hosts.cjs').shops.md){send(res,403,{error:'Forbidden'});return true}
  const ip=req.socket.remoteAddress||'unknown';const forwarded=(req.headers['x-forwarded-for']||'').split(',').pop().trim();const bucket=forwarded||ip;
  try{if(url.pathname==='/v7/login'&&req.method==='POST'){if(!allow('login:'+bucket,8,15*60000)||!allow('login:global',80,15*60000)){send(res,429,{error:'Thử lại sau.'});return true}const b=await body(req);if(typeof b.password!=='string'||b.password.length>256||!equal(b.password,env.MINI_ADMIN_PASSWORD)){send(res,401,{error:'Mật khẩu không đúng.'});return true}await read();send(res,200,{token:issue()});return true}
  if(url.pathname==='/v7/stock'&&req.method==='GET'){const r=await read();send(res,200,{products:availability(r.data)});return true}

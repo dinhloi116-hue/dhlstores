@@ -42,6 +42,18 @@ const unit=p=>en?Math.round(p.price*200/26000):p.price,usd=en;
 const money=n=>n==null?t('Liên hệ','Ask shop'):usd?'$'+(n/100).toFixed(2):n.toLocaleString('vi-VN')+'đ';
 const home=qt?en?'/?lang=en':'/':en?'/en/':'/';
 const file=x=>x?.startsWith('media/'+store+'/')?api+'/media/'+x.split('/').pop():x;
+// Retry only this shop's published photo when a mobile connection drops.
+const retryImages=new WeakMap();
+document.addEventListener('error',event=>{
+  const img=event.target;
+  if(img?.tagName!=='IMG'||!img.src.startsWith(api+'/media/'))return;
+  const src=img.src,prior=retryImages.get(img),count=prior?.src===src?prior.count:0;
+  if(count>=2)return;
+  retryImages.set(img,{src,count:count+1});
+  setTimeout(()=>{
+    if(img.isConnected&&img.src===src&&!img.naturalWidth&&img.complete)img.src=src;
+  },count?3000:850);
+},true);
 const cacheKey='shop-catalog-1-'+store,cartKey=qt?'quynh-tho-cart':'minidecor-cart';
 const volatile=new Map();
 const read=(k,f)=>{if(volatile.has(k))return volatile.get(k);try{return JSON.parse(localStorage.getItem(k))??f}catch{return f}};
@@ -1702,6 +1714,7 @@ function install(sourceData){
   syncCards();countNow();priceNotice();updateDock();route();
   if(document.dispatchEvent)document.dispatchEvent(new Event('shop:catalog'));
 }
+let initialRetries=0;
 async function syncStore(){
   if(fetching)return fetching;
   if(Date.now()-lastFetched<8000)return;
@@ -1715,6 +1728,7 @@ async function syncStore(){
       if(source.revision!==data.revision)install(data);
       route();
     }catch{
+      if(!obtained && !document.hidden && initialRetries++ < 3)setTimeout(()=>syncStore(),10500);
       if(target&&!first(target))notify(t('Chưa tải được sản phẩm. Vui lòng thử lại.','Unable to refresh. Try again.'));
     }finally{fetching=null}
   })();
