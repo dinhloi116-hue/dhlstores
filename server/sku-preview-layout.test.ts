@@ -123,7 +123,10 @@ describe("public SKU inventory presentation", () => {
     expect(source.indexOf('id="sku-inventory-panel"')).toBeLessThan(source.indexOf('id="product-purchase-actions"'));
     expect(source.indexOf('id="product-purchase-actions"')).toBeLessThan(source.indexOf('{productSpecs && !isHdFootballProduct'));
     expect(source).not.toContain('max-h-72 overflow-y-auto');
-    expect(source).toContain('lg:col-span-5');
+    const styles = readFileSync(new URL("../client/src/components/FootballShop.css", import.meta.url), "utf8");
+    expect(source).toMatch(/className="product-layout"[\s\S]*?className="product-media"[\s\S]*?className="product-config"/);
+    expect(styles).toMatch(/\.product-layout\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*4\d%\)\s+minmax\(0,\s*1fr\)/);
+    expect(styles).toMatch(/\.product-layout\s*\{[^}]*flex-direction:\s*column/);
   });
 
   it("keeps the mobile product page focused on gallery, purchase details and one bottom action bar", () => {

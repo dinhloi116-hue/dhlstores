@@ -86,10 +86,10 @@ function TeamStrip({children,active,vi}:{children:ReactNode;active:string;vi:boo
 
 type ToolbarProps = {
   vi:boolean; busy:boolean; count:number; title:string; selected:string[];
-  reset:()=>void; children:ReactNode; quickTeams:ReactNode;
+  reset:()=>void; children:ReactNode; quickTeams:ReactNode; quickSizes?:ReactNode;
   sort?:{value:string; change:(value:string)=>void};
 };
-export function CatalogToolbar({vi,busy,count,title,selected,reset,children,quickTeams,sort}:ToolbarProps) {
+export function CatalogToolbar({vi,busy,count,title,selected,reset,children,quickTeams,quickSizes,sort}:ToolbarProps) {
   const [open,setOpen]=useState(false);
   const clear=vi?"Xóa bộ lọc":"Clear filters";
   const filters=vi?"Bộ lọc":"Filters";
@@ -114,6 +114,7 @@ export function CatalogToolbar({vi,busy,count,title,selected,reset,children,quic
             </div>
           </SheetContent>
         </Sheet>
+        {quickSizes}
         {sort && <label className="catalog-sort"><ArrowUpDown size={16}/>
           <select aria-label={vi?"Sắp xếp":"Sort by"} value={sort.value} onChange={event=>sort.change(event.target.value)}>
             <option value="default">{vi?"Mới nhất":"Newest"}</option>
