@@ -1,6 +1,6 @@
 import { CatalogImage } from "@/components/CatalogImage";
 import React, { useEffect, useState } from "react";
-import { ArrowRight, ArrowUpRight, Pause, Play, Star } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Pause, Play, Star, Store } from "lucide-react";
 import { Link } from "wouter";
 import { departments } from "@/lib/departments";
 import { catalogName } from "@/lib/catalogLocale";
@@ -22,7 +22,6 @@ export function ShopSign({ logo, home }: { logo: string; home: string }) {
 }
 
 export const wholesaleUrl = "https://si.dhlstores.com/";
-const wholesaleShirts = ["01","16","10","49"].map(id => wholesaleUrl + "RET-LS-983049189293-" + id + "-0.webp");
 const clearance = (id: string) => "/clearance/2026-12-18/" + id + ".webp";
 const covers: Record<Department, string[]> = {
   sale: ["19","13","01"].map(clearance),
@@ -33,13 +32,28 @@ const covers: Record<Department, string[]> = {
   fonts: ["/previews/epl-1723-full5/1.jpg", "/previews/man-city-2627-cup/1.webp"],
   digital: ["/previews/real-champions-13/1.png", "/previews/germany-legends/00.webp"],
 };
-const aisle: Department[] = ["football", "fonts", "nameset", "patch", "print", "digital"];
-const subtitles: Record<Department, [string, string]> = {
-  sale:["Thanh lý","Sale"], football:["CLB & đội tuyển","Clubs & countries"],
-  fonts:["Chữ và số áo","Letters & numbers"], nameset:["Bộ tên số cầu thủ","Player lettering"],
-  patch:["Phù hiệu tay áo","Sleeve badges"], print:["Hình in thể thao","Football prints"],
-  digital:["Đồ họa bóng đá","Football graphics"],
+const aisle: Exclude<Department,"sale">[] = ["football", "fonts", "nameset", "patch", "print", "digital"];
+// Each display window in FootballShop.css is specific to its corresponding studio photo.
+// Unavailable covers fall back to a full product image, without the display window.
+const portraits: Record<Exclude<Department,"sale">,string> = {
+  football: "/store/27.webp",
+  fonts: "/previews/man-city-2627-cup/1.webp",
+  nameset: "/previews/psg-a2/6.webp",
+  patch: "/store/12.webp",
+  print: "/retro-ls/77.jpg",
+  digital: "/previews/real-champions-13/1.png",
 };
+
+function DepartmentPhoto({section,slides}: {section:Exclude<Department,"sale">; slides:Slide[]}) {
+  const [missing, setMissing] = useState(false);
+  const cover = portraits[section];
+  const alternate = [...slides.map(s=>s.src), ...covers[section]].find(src=>src!==cover);
+  return <div className="department-photo" aria-hidden="true">
+    <CatalogImage size={480} src={missing ? alternate : cover} alt="" loading="lazy"
+      className={missing ? "department-backup" : "portrait-"+section}
+      onError={() => setMissing(true)} />
+  </div>;
+}
 
 function Pitch() {
   return <svg aria-hidden="true" className="sale-pitch" viewBox="0 0 530 340" fill="none" stroke="currentColor" strokeWidth="1.6">
@@ -74,7 +88,7 @@ function montage(key: Department, slides: Slide[], loaded: boolean) {
 }
 
 // Leave the last loaded picture visible while the next one is fetched, even on a slow connection.
-function useReel(slides: Slide[], active: boolean, playing: boolean) {
+function useReel(slides: Slide[], active: boolean, playing: boolean, interval = 950) {
   const [index, setIndex] = useState(-1);
   const urls = slides.map(s => s.src).join("\n");
   useEffect(() => {
@@ -101,17 +115,17 @@ function useReel(slides: Slide[], active: boolean, playing: boolean) {
         timer = window.setTimeout(() => {
           setIndex(next);
           if (playing && photos.length - failures.size > 1)
-            advance((next + 1) % photos.length, performance.now() + 950);
+            advance((next + 1) % photos.length, performance.now() + interval);
         }, Math.max(0, earliest - performance.now()));
       };
       image.src = preview;
     };
     if (index < 0 || index >= photos.length) advance(0, 0);
-    else if (playing && photos.length > 1) advance((index+1)%photos.length, performance.now()+950);
+    else if (playing && photos.length > 1) advance((index+1)%photos.length, performance.now()+interval);
     return () => { stopped = true; clearTimeout(timer); };
     // index advances inside the same preload loop. Resume from the paused frame.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [active, playing, urls]);
+  }, [active, playing, urls, interval]);
   return active ? slides[index] : undefined;
 }
 
@@ -151,20 +165,43 @@ function Banner({section, vi, data}: {section: Department; vi: boolean; data?: H
   const d = departments.find(d => d.key === section)!;
   const label = vi ? d.vi : d.en;
   const slides = slidesFor(section, data?.groups[section] || []);
-  const photos = montage(section, slides, !!data);
+  const photos = hero ? montage(section, slides, !!data) : [];
   const [mode, setMode] = useState<"off" | "play" | "pause">("off");
-  const slide = useReel(slides, mode !== "off", mode === "play");
+  const slide = useReel(slides, mode !== "off", mode === "play", hero ? 950 : 1450);
+  const delay = React.useRef<number | undefined>(undefined);
+  const clearDelay = () => window.clearTimeout(delay.current);
+  useEffect(() => () => window.clearTimeout(delay.current), []);
   const start = () => {
-    if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) setMode("play");
+    clearDelay();
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (hero) setMode("play");
+    else delay.current = window.setTimeout(() => setMode("play"), 350);
   };
-  const stop = () => setMode("off");
+  const stop = () => { clearDelay(); setMode("off"); };
+  const touch = React.useRef<{x:number;y:number} | null>(null);
   const action = mode === "play" ? (vi ? "Tạm dừng" : "Pause") : (vi ? "Xem nhanh" : "Preview");
   const sale = data?.clearance;
   const stock = sale?.count ? sale.count + (vi ? " mẫu còn hàng" : " styles in stock")
     : sale ? (vi ? "Tạm hết hàng" : "Sold out") : (vi ? "Áo bóng đá" : "Football kits");
-  return <div className={hero ? "shop-banner sale-hero" : "shop-banner"} data-tile={section}
+  return <div className={hero ? "shop-banner sale-hero" : "shop-banner"} data-tile={section} data-playing={mode!=="off"}
     onPointerEnter={e => { if (e.pointerType === "mouse") start(); }}
     onPointerLeave={e => { if (e.pointerType === "mouse") stop(); }}
+    onTouchStart={e => {
+      const finger = e.touches[0];
+      touch.current = !hero && e.touches.length===1 ? {x:finger.clientX,y:finger.clientY} : null;
+    }}
+    onTouchCancel={()=>{ touch.current=null; }}
+    onTouchEnd={e => {
+      const from=touch.current;
+      touch.current=null;
+      if (!from || !e.changedTouches.length || e.touches.length) return;
+      const finger=e.changedTouches[0];
+      const dx=finger.clientX-from.x;
+      if (Math.abs(dx)>36 && Math.abs(dx)>1.6*Math.abs(finger.clientY-from.y)) {
+        e.currentTarget.querySelector("button")?.focus({preventScroll:true});
+        if (dx<0) setMode("play"); else { stop(); e.currentTarget.querySelector("button")?.blur(); }
+      }
+    }}
     onKeyDown={e => { if (e.key === "Escape") stop(); }}
     onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) stop(); }}>
     <Link href={d.href} onFocus={e => { if (e.target.matches(":focus-visible")) start(); }}>
@@ -177,17 +214,17 @@ function Banner({section, vi, data}: {section: Department; vi: boolean; data?: H
         <span className="sale-shop">{vi ? "Chọn áo" : "Shop sale"} <ArrowRight size={18}/></span>
       </div>}
       <div className="shop-photos" data-previewing={!!slide}>
-        <PhotoStrip photos={photos} eager={hero}/>
+        {hero ? <PhotoStrip photos={photos} eager/> : <DepartmentPhoto section={section} slides={slides}/>}
         {slide && <div className="shop-reel" aria-hidden="true">
           <CatalogImage size={480} alt="" src={slide.src} loading="eager"/>
           {slide.item && <PreviewCaption item={slide.item} vi={vi}/>}
         </div>}
       </div>
-      {!hero && <div className="aisle-label"><strong>{label}</strong>
-        <small>{subtitles[section][vi?0:1]}</small><ArrowRight size={19} aria-hidden="true"/></div>}
+      {!hero && <strong className="aisle-label">{label}</strong>}
     </Link>
     {!!slides.length && <button type="button" className="reel-toggle" aria-label={action+" · "+label} title={action}
       onClick={e => {
+        clearDelay();
         e.currentTarget.focus({preventScroll:true});
         setMode(mode === "play" ? "pause" : "play");
       }}>
@@ -198,18 +235,10 @@ function Banner({section, vi, data}: {section: Department; vi: boolean; data?: H
 }
 
 function Wholesale({vi}: {vi: boolean}) {
-  const [active, setActive] = useState(false);
-  const photo = useReel(wholesaleShirts.map(src=>({src})), active, active);
-  const start = () => setActive(!window.matchMedia("(prefers-reduced-motion: reduce)").matches);
-  return <a className="shop-wholesale" href={wholesaleUrl} target="_blank" rel="noopener noreferrer"
-    onPointerEnter={e=>{if (e.pointerType==="mouse") start();}} onPointerLeave={()=>setActive(false)}
-    onFocus={start} onBlur={()=>setActive(false)} onKeyDown={e=>{if (e.key==="Escape") setActive(false);}}>
-    <PhotoStrip photos={wholesaleShirts.slice(0,3)}/>
-    {photo && <img className="wholesale-reel" src={photo.src} alt=""/>}
-    <div><strong>{vi ? "Mua sỉ" : "Wholesale"}</strong>
-      <span>{vi ? "Áo retro · Nameset · Patch" : "Retro shirts · Namesets · Patches"}</span>
-    </div>
-    <b>{vi ? "Sang shop sỉ" : "Open wholesale store"} <ArrowUpRight size={20} aria-hidden="true"/></b>
+  return <a className="shop-wholesale" href={wholesaleUrl} target="_blank" rel="noopener noreferrer">
+    <Store size={24} aria-hidden="true" />
+    <strong>{vi ? "Giá sỉ theo số lượng" : "Volume pricing"}</strong>
+    <b>{vi ? "Sang shop sỉ" : "Wholesale shop"} <ArrowUpRight size={18} aria-hidden="true"/></b>
   </a>;
 }
 
@@ -218,7 +247,7 @@ export function ShopTiles({vi, previews}: {vi: boolean; previews?: HomePreviews}
     <Banner section="sale" vi={vi} data={previews}/>
     <div className="aisle-title">
       <h2 id="department-heading">{vi ? "Danh mục sản phẩm" : "Shop by category"}</h2>
-      <Link href="/products">{vi ? "Tất cả sản phẩm" : "Shop all"} <ArrowRight size={17}/></Link>
+      <Link href="/products">{vi ? "Xem tất cả" : "Shop all"} <ArrowRight size={17}/></Link>
     </div>
     <div className="shop-tiles">
       {aisle.map(key => <Banner key={key} section={key} vi={vi} data={previews}/>)}
