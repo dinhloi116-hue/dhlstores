@@ -48,13 +48,13 @@ const read=(k,f)=>{if(volatile.has(k))return volatile.get(k);try{return JSON.par
 const write=(k,x)=>{try{localStorage.setItem(k,JSON.stringify(x));volatile.delete(k)}catch{volatile.set(k,x)}};
 const valid=data=>data&&data.shop===store&&Number.isSafeInteger(data.revision)&&data.policy&&Array.isArray(data.products);
 const urlFor=(prod,v)=>new URL((en&&(v?.urlEn||prod.urlEn))||v?.url||prod.url||home+(home.includes('?')?'&':'?')+'sp='+encodeURIComponent(prod.id),location.origin);
-const linkFor=(p)=>{const u=new URL(p.url,location.href);if(qt&&en)u.searchParams.set('lang','en');return u.href};
+const linkFor=p=>{const u=new URL(home,location.origin);u.searchParams.set('sp',p.id===first(p.parent)?.id?p.parent:p.id);return u.href};
 const cleanPath=s=>s.replace(/\/(index\.html)?$/,'');
 const normal=s=>String(s||'').normalize('NFD').toLowerCase().replace(/\p{M}/gu,'').replace(/đ/g,'d').trim();
 const initial=seed[store],cached=read(cacheKey);
 const legacyIds=new Set(initial.products.flatMap(p=>p.variants.map(v=>v.id)));
 let source=valid(cached)?cached:{...initial,shop:store,revision:0,hidden:[]};
-const list=[],byId=id=>list.find(p=>p.id===id);
+const recipes=new Map(),list=[],byId=id=>list.find(p=>p.id===id)||recipes.get(id);
 const product=id=>source.products.find(p=>p.id===id),first=id=>list.find(p=>p.parent===id)||byId(id);
 const media=p=>p.images.map(file);
 const getName=p=>en&&p.nameEn||p.name;
@@ -67,7 +67,7 @@ const family=p=>p.productGroup?list.filter(x=>x.parent===p.parent):magnet(p)?lis
 const short=p=>p.shortName||p.name;
 const label=p=>p.variantSize?short(p):p.model==='Mặc định'?p.title:short(p);
 function flatten(){
-  list.length=0;
+  list.length=0;recipes.clear();
   for(const p of source.products){
     for(const v of p.variants){
       const model=en&&v.modelEn||v.model,size=en&&v.sizeEn||v.size;
@@ -108,7 +108,9 @@ function readCart(){
   for(const line of Array.isArray(stored)?stored:[]){
     const p=legacyLine(line);
     if(!p)continue;
-    result[p.id]=(result[p.id]||0)+line.qty;
+    if(customMix(p)&&!completeMix(line.mix))continue;
+    const id=mixedLine(p,line.mix).id;
+    result[id]=(result[id]||0)+line.qty;
   }
   return onlyKnown(result);
 }
@@ -137,6 +139,7 @@ function writeCart(next){
     const prev=read(cartKey,[]),lines=[],extra={};
     for(const [id,n] of Object.entries(next)){
       const p=byId(id);if(!p)continue;
+      if(p.mix){lines.push({id:p.parent,color:p.model,variant:0,qty:n,mix:p.mix.slice()});continue}
       const old=typeof byIdQt==='function'?byIdQt(p.parent):null;
       if(!legacyIds.has(id)||!old?.colors?.includes(p.model)){extra[id]=n;continue}
       const variant=product(p.parent).variants.filter(v=>v.model===p.model).findIndex(v=>v.id===p.id);
@@ -266,12 +269,7 @@ function enlarge(p){
 let mode='cart', focusItem, values={}, multi=false, coupon=null, timer, checking=false;
 const ignored=new Set(), none=new Set();
 const active=()=>mode==='cart'?ignored:none;
-const items=()=>{
- const selected=selection(list,values,active(),unit);
- const {wholesale}=quote(selected);
- if(wholesale)for(const p of selected)if(p.stem)p.price=unit({price:Math.round(policy().wholesale*(en?.9:1))});
- return selected;
-};
+const items=()=>chosenLines();
 const sum=rows=>quote(rows,coupon,en);
 const totalName=t('Tổng thanh toán',usd?'Est. subtotal (USD)':'Subtotal');
 const rateName=q=>q.code?`Voucher ${esc(q.code)} (−${q.rate}%)`:t('Giảm giá','Discount')+(q.rate?' '+q.rate+'%':'');
@@ -291,16 +289,18 @@ function row(p,selectable){
   const k=p.id;
   return `<div class="ms-row" data-item="${k}">${selectable?`<input type="checkbox" data-check="${k}" ${named(t('Chọn ','Select ')+short(p))} ${ignored.has(k)?'':'checked'}>`:''}
     ${btn('zoom',picture(p),'ms-thumb',named(t('Phóng to ','Zoom ')+short(p)))}
-    <div class="ms-line"><strong>${esc(short(p))}</strong><small>${k} · ${money(unit(p))} · ${stock(p)}</small><div class="ms-between">${step(p)}<b data-line="${k}"></b></div></div>
+    <div class="ms-line"><strong>${esc(short(p))}</strong><small>${esc(p.sku)} · ${p.price==null?t('Hỏi giá','Ask shop'):money(unit(p))} · ${stock(p)}</small><div class="ms-between">${step(p)}<b data-line="${k}"></b></div></div>
     ${btn('remove',icon('del'),'ms-icon',named(t('Xóa ','Remove ')+short(p)))}</div>`;
 }
 function cartRows(){
-  const rows=list.filter(p=>values[p.id]);
+  const rows=allLines().filter(p=>values[p.id]);
   if(!rows.length)return `<div class="ms-empty">${icon('bag')}<strong>${t('Giỏ hàng đang trống','Your cart is empty')}</strong><a href="${home}">${t('Xem sản phẩm','Shop all')} →</a></div>`;
   return `<div class="ms-between ms-all"><label><input type="checkbox" data-all> ${t('Chọn tất cả','Select all')} (${rows.length})</label>${btn('close',t('Mua thêm','Shop more'),'ms-text')}</div>${rows.map(p=>row(p,true)).join('')}`;
 }
 function mount(){
-  sheet.innerHTML=`<div class="ms-panel">${head(title(),mode!=='cart'?btn('cart',t('Giỏ hàng','Cart'),'ms-text'):'')}
+  sheet.classList.toggle('form-picker',mode!=='cart');
+  sheet.setAttribute('aria-label',mode==='cart'?title():title()+' · '+focusItem.title);
+  sheet.innerHTML=`<div class="ms-panel">${mode!=='cart'?'<div class="form-preview"></div>':head(title(),'')}
    <div class="ms-scroll">
     <div class="ms-contents"></div>
     <div class="ms-checkout">
@@ -322,8 +322,9 @@ function mount(){
     </div>
    </div>
    <div class="ms-foot">
+    ${mode==='cart'?'':'<div class="form-quantity ms-between"></div>'}
     <div class="ms-sum" aria-live="polite"></div><div class="ms-warn" role="alert"></div>
-    <div class="ms-actions">${mode==='cart'?'':btn('save',icon('bag')+t('Thêm vào giỏ','Add to cart'),'ms-alt')}
+    <div class="ms-actions">${mode==='cart'?'':(mode==='buy'?btn('review',t('Xem đơn','Review'),'ms-alt'):'')+btn('save',t('Thêm vào giỏ','Add to cart'),'ms-alt',mode==='buy'?'hidden':'')}
       ${btn('bill',icon('bill')+t('Tạo ảnh bill','Create bill'),'ms-main')}</div>
    </div></div>`;
   if(en){
@@ -348,16 +349,29 @@ function mount(){
 }
 const find=sel=>sheet.querySelector(sel);
 function repaint(){
-  find('.ms-contents').innerHTML=mode==='cart'?cartRows():choices();
+  const scroller=find('.ms-scroll'),position=scroller.scrollTop;
+  const contents=find('.ms-contents');
+  contents.innerHTML=mode==='cart'?cartRows():choices();
+  if(mode!=='cart'){
+    find('.form-preview').replaceChildren(contents.querySelector('.ms-selected'));
+    find('.form-quantity').innerHTML=`<div><b>${multi?t('SL mẫu đang chọn','Active quantity'):t('Số lượng','Quantity')}</b><small class="form-picked-count"></small></div>${step(focusItem)}`;
+    scroller.scrollTop=position;
+  }
   refresh();
 }
 function refresh(){
   if(!find('.ms-contents'))return;
   if(coupon?.expiresAt&&coupon.expiresAt<=Date.now())coupon=null;
-  const rows=items(),q=sum(rows), empty=mode==='cart'&&!Object.keys(values).length;
-  const valid=validLines(rows,max),inquiry=rows.some(p=>byId(p.id).price==null);
+  const rows=billedLines(),q=sum(rows), empty=mode==='cart'&&!Object.keys(values).length;
+  const incomplete=missingMix(),valid=validLines(rows,max)&&!incomplete,inquiry=rows.some(p=>byId(p.id).price==null);
   for(const link of sheet.querySelectorAll('[data-chat]'))link.setAttribute('aria-disabled',String(!valid||checking));
-  find('.ms-foot').hidden=find('.ms-checkout').hidden=empty;
+  find('.ms-foot').hidden=empty;
+  find('.ms-checkout').hidden=empty||(mode==='buy'&&!reviewing);
+  if(mode==='buy'){
+    find('[data-action="review"]').hidden=reviewing;
+    find('[data-action="save"]').hidden=!reviewing;
+    find('[data-action="review"]').disabled=!valid;
+  }
   const check=find('[data-all]');
   if(check){
     check.checked=rows.length===Object.keys(values).length;
@@ -370,17 +384,23 @@ function refresh(){
     box.lastElementChild.disabled=n>=max(id);
     box.closest('.ms-row')?.classList.toggle('ms-off',active().has(id));
   }
-  for(const b of sheet.querySelectorAll('[data-line]'))b.textContent=money((values[b.dataset.line]||0)*unit(byId(b.dataset.line)));
+  for(const b of sheet.querySelectorAll('[data-line]')){
+    const p=byId(b.dataset.line),unitPrice=q.wholesale&&p.stem?unit({price:Math.round(policy().wholesale*(en?.9:1))}):unit(p);
+    b.textContent=p.price==null?t('Hỏi giá','Ask shop'):money((values[p.id]||0)*unitPrice);
+    const info=b.closest('.ms-row')?.querySelector('.ms-line small');
+    if(info&&p.stem)info.textContent=p.sku+' · '+money(unitPrice)+' · '+stock(p);
+  }
   for(const b of sheet.querySelectorAll('.ms-models button')){
     const p=byId(b.dataset.item);
     const n=list.reduce((a,x)=>a+(design(x)===design(p)?values[x.id]||0:0),0);
-    b.querySelector('i').textContent=n||'';
+    b.querySelector('i').textContent=multi&&n||'';
   }
-  const warning=!rows.length?t('Chọn sản phẩm để tạo bill.','Select items to create a bill.'):!valid?t('Không đủ hàng. Kiểm tra lại số lượng.','Check quantities. Some items are unavailable.'):'';
+  const warning=incomplete?t('Chọn đủ 100 sợi để tạo bó mix.','Select exactly 100 stems.') : !rows.length?t('Chọn sản phẩm để tạo bill.','Select items to create a bill.'):!valid?t('Không đủ hàng. Kiểm tra lại số lượng.','Check quantities. Some items are unavailable.'):'';
   find('.ms-warn').textContent=warning;
   find('.ms-sum').innerHTML=`<div>${totalName} <span>(${q.count} ${t('món',q.count===1?'item':'items')})</span><small>${en?'Shipping excluded':q.count&&!q.shipping?'Đã miễn ship SPX':q.count?'Đã gồm '+money(q.shipping)+' phí ship SPX':''}</small></div><strong>${money(q.total)}</strong>`;
+  if(mode!=='cart')updatePicker(q);
   const line=(k,v)=>`<div class="ms-between"><span>${k}</span><b>${v}</b></div>`;
-  find('.ms-deals').innerHTML=inquiry?'':incentives(rows,q);
+  find('.ms-deals').innerHTML=inquiry||mode==='add'?'':incentives(rows,q);
   if(inquiry)find('.ms-sum').innerHTML='<strong>'+t('Liên hệ shop để báo giá','Ask for a quote')+'</strong>';
   find('.ms-breakdown').innerHTML=line(t('Tiền hàng','Merchandise'),money(q.subtotal))+
     (en||!q.discount?'':line(rateName(q),'−'+money(q.discount)))+
@@ -400,12 +420,9 @@ function refresh(){
   if(inquiry)find('.ms-actions').insertAdjacentHTML('beforeend',btn('request',t('Hỏi giá Zalo','Ask via WhatsApp'),'ms-main ms-request'));
 }
 function start(p,action){
-  if(nativePanels&&p&&qt&&p.parent==='kem-nhung'&&!p.modified&&typeof purchaseUI!=='undefined'){
-    detail.close();purchaseUI.choose(byIdQt('kem-nhung'),action==='buy'?'buy':'cart',p.model,0);return;
-  }
-  if(nativePanels&&action==='cart'&&qt&&read(cartKey,[]).some(line=>line.mix)&&!Object.keys(read('qt-extra-lines',{})).length&&typeof purchaseUI!=='undefined'){
-    detail.close();purchaseUI.orderReview();return;
-  }
+  if(action!=='cart'&&!p)return;
+  gridMode=false;reviewing=false;edited=false;
+  mixIndex=0;mixParts=stemColors().map(()=>0);
   mode=action;multi=false;focusItem=p;
   if(mode==='cart'){
     values=readCart();
@@ -415,6 +432,7 @@ function start(p,action){
   mount();
 }
 function setQty(id,n,redraw=false){
+  edited=true;
   const minimum=multi&&focusItem?.id===id?0:1;
   if(n>max(id))notify(t('Đã đạt giới hạn số lượng khả dụng.','Maximum available quantity reached.'));
   const next=Math.min(max(id),Math.max(minimum,Math.floor(n)));
@@ -424,6 +442,8 @@ function setQty(id,n,redraw=false){
   if(redraw)repaint();else refresh();
 }
 function pick(p){
+  if(!p)return;
+  edited=true;
   const old=values[focusItem.id]||1;
   focusItem=p;
   if(!multi)values={};
@@ -434,7 +454,7 @@ function save(){
   const fields=[...sheet.querySelectorAll('.ms-details input')].map(x=>x.value);
   const expanded=find('.ms-details').open;
   const rows=items(), next=readCart();
-  if(!validLines(rows,max))return refresh();
+  if(missingMix()||!validLines(rows,max))return refresh();
   for(const p of rows){
     next[p.id]=(next[p.id]||0)+p.qty;
     if(next[p.id]>max(p.id))return notify(short(p)+' · '+t('Vượt tồn kho khi cộng với giỏ.','Exceeds stock with cart.'));
@@ -476,8 +496,8 @@ function expire(){
 
 let lastSignature, lastId, billUrl, busy=false;
 function order(){
-  const rows=items(),q=sum(rows);
-  if(!validLines(rows,max)||checking){refresh();return null}
+  const rows=billedLines(),q=sum(rows);
+  if(missingMix()||!validLines(rows,max)||checking){refresh();return null}
   const input=find('[name="phone"]'), name=find('[name="name"]').value.trim(), address=find('[name="address"]').value.trim();
   const field=find('#msCountry');
   const destination=field?.value==='OTHER'?find('.ms-destination>input').value.trim():field?.value?(field.selectedOptions?.[0].textContent||field.value.trim()):'';
@@ -587,6 +607,13 @@ preview.addEventListener('close',()=>{
   preview.replaceChildren();preview.onclick=null;setTimeout(()=>URL.revokeObjectURL(url),60000);
 });
 sheet.oninput=e=>{
+  if(e.target.hasAttribute('data-parts')){
+    const field=e.target;
+    field.value=field.value.replace(/\D/g,'').slice(0,3);
+    if(!field.value){mixParts[mixIndex]=0;refresh();return}
+    const n=+field.value;setMix(n);
+    find('[data-parts]').focus({preventScroll:true});return;
+  }
   const step=e.target.closest('[data-step]');
   if(!step)return;
   const field=e.target;
@@ -607,7 +634,9 @@ sheet.onchange=e=>{
       f.checked=true;notify(t('Xóa các mẫu khác trước khi tắt chọn nhiều.','Remove other designs before switching to single mode.'));return;
     }
     multi=f.checked;
-    if(!multi)focusItem=byId(items()[0]?.id)||focusItem;
+    if(multi&&!edited)values={};
+    if(!multi&&!Object.keys(values).length&&max(focusItem.id))values[focusItem.id]=1;
+    if(!multi)focusItem=byId(Object.keys(values)[0])||focusItem;
     repaint();
   }else if(f.dataset.check){
     if(f.checked)ignored.delete(f.dataset.check);else ignored.add(f.dataset.check);refresh();
@@ -634,11 +663,18 @@ sheet.onclick=e=>{
   switch(b.dataset.action){
     case 'close':sheet.close();break;
     case 'zoom':enlarge(p);break;
-    case 'details':sheet.close();moreInfo(byId(id)||focusItem);break;
+    case 'details':sheet.close();moreInfo(byId(id)||focusItem,true);break;
     case 'request':find('[data-chat="'+(en?'whatsapp':'zalo')+'"]').click();break;
     case 'pick':pick(p);break;
-    case 'plus':case 'another':setQty(id,(values[id]||0)+1);break;
-    case 'minus':setQty(id,values[id]-1);break;
+    case 'layout':gridMode=!gridMode;repaint();break;
+    case 'review':reviewing=true;refresh();find('.ms-checkout').scrollIntoView({block:'nearest'});break;
+    case 'mix-color':mixIndex=Number(b.dataset.slot);repaint();break;
+    case 'mix-reset':mixParts.fill(0);setMix(0);break;
+    case 'fill-mix':setMix(100);break;
+    case 'fewer':setMix(mixParts[mixIndex]-1);break;
+    case 'more':setMix(mixParts[mixIndex]+1);break;
+    case 'plus':case 'another':{const key=mode!=='cart'&&p?.sourceId||id;setQty(key,(values[key]||0)+1);break}
+    case 'minus':setQty(id,(values[id]||0)-1);break;
     case 'remove':
       delete values[id];
       if(mode==='cart'){ignored.delete(id);writeCart(values)}
@@ -652,13 +688,7 @@ sheet.onclick=e=>{
 
 
 const buy=p=>start(p,'buy');
-function add(p){
-  if(family(p).length>1)return start(p,'add');
-  const next=readCart();
-  if((next[p.id]||0)>=max(p.id))return notify(t('Không thể thêm quá số lượng còn hàng.','Insufficient stock.'));
-  next[p.id]=(next[p.id]||0)+1;ignored.delete(p.id);writeCart(next);eventTrack('add_cart');
-  notify(t('Đã thêm vào giỏ','Added to cart'));
-}
+function add(p){start(p,'add')}
 const showCart=()=>start(null,'cart');
 function cardPrice(p){
   const prices=(p.productGroup?family(p):[p]).map(unit);
@@ -704,7 +734,7 @@ function productTools(){
   offer.innerHTML=`<div><strong>${t('2 món miễn ship · Từ 3 món giảm 10%','International delivery')}</strong><span></span></div>${btn('share',icon('share'),'ms-icon',named(t('Chia sẻ sản phẩm','Share product')))}`;
   document.querySelector(en?'.layout .price':'.detail-layout .price-large')?.after(offer);
   offer.querySelector('button').onclick=async()=>{
-    const p=current(),url=new URL(p.url,location.origin).href;
+    const p=current(),url=linkFor(p);
     if(navigator.share)try{await navigator.share({title:p.name,url});return}catch(err){if(err.name==='AbortError')return}
     await copyText(url,t('Đã sao chép liên kết sản phẩm','Product link copied'));
   };
@@ -866,33 +896,35 @@ async function photoCard(p){
 
 
 
+
 const detail=makeDialog('ms-detail');
 const book=()=>read(qt?'qt-favorites':'minidecor-favorites',[]);
-function moreInfo(p){
+function moreInfo(p,preselected=false){
   if(!p)return;
-  detail.dataset.variant=p.id;
-  detail.dataset.product=p.parent;
-  const top=p.title,photos=[...new Set([p.image,...p.images].filter(Boolean))];
-  const group=family(p),liked=book().includes(qt?p.parent:p.id);
-  const titleText=esc(top),priceText=range(p),discount=p.old>p.price?`<del>${money(unit({price:p.old}))}</del>`:'';
-  const v=policy(),desc=esc(p.description),specs=group.length>1?t(group.length+' phân loại',group.length+' options'):esc(p.sku);
-  const pics=photos.map((url,i)=>`<button type="button" data-index="${i}" aria-pressed="${!i}" aria-label="${t('Ảnh','Photo')} ${i+1}"><img src="${esc(url)}" alt="" loading="lazy"></button>`).join('');
+  let item=p,i=0,x=null,y=null;
+  const group=family(p),photos=[...new Set([...p.images,p.image,...group.map(x=>x.image)].filter(Boolean))];
+  const favKey=x=>qt?x.parent:x.id;
+  const pics=photos.map((url,j)=>`<button type="button" data-index="${j}" aria-pressed="${!j}" aria-label="${t('Ảnh','Photo')} ${j+1}"><img src="${esc(url)}" alt="" loading="lazy"></button>`).join('');
   detail.innerHTML=`<section class="ms-panel">${head(brand,btn('share',icon('share'),'ms-icon',named(t('Chia sẻ','Share')))+btn('cart',icon('bag'),'ms-icon',named(t('Giỏ hàng','Cart'))))}
   <div class="ms-scroll">
-    <div class="new-viewer"><button type="button" data-action="zoom" aria-label="${t('Phóng to','Zoom')}"><img alt="${titleText}" src="${esc(photos[0])}"></button><span>1 / ${photos.length}</span>${photos.length>1?btn('prev','‹','',named(t('Trước','Previous')))+btn('next','›','',named(t('Sau','Next'))):''}</div>
+    <div class="new-viewer"><button type="button" data-action="zoom" aria-label="${t('Phóng to','Zoom')}"><img alt="${esc(p.title)}" src="${esc(photos[0])}"></button><span>1 / ${photos.length}</span>${photos.length>1?btn('prev','‹','',named(t('Trước','Previous')))+btn('next','›','',named(t('Sau','Next'))):''}</div>
     ${photos.length>1?`<div class="new-strip">${pics}</div>`:''}
-    <div class="ms-between"><strong class="new-price">${esc(priceText)} ${discount}</strong>${btn('fav',liked?'♥':'♡','ms-icon',named(t('Yêu thích','Favorite')))}</div>
-    <h2>${titleText}</h2><small>${specs} · ${stock(p)}</small>
-    ${!en&&inTime(v)?`<div class="ms-benefit">${v.freeFrom} món miễn ship${v.discountPercent?' · Từ '+v.discountFrom+' món giảm '+v.discountPercent+'%':''}</div>`:''}
-    ${group.length>1?btn('buy',t('Chọn mẫu và phân loại','Choose an option'),'new-options'):''}
-    <p>${desc}</p>${p.video?`<video preload="none" controls playsinline src="${esc(p.video)}"></video>`:''}
+    <div class="form-summary">
+      <div class="ms-between"><strong class="new-price" aria-live="polite"></strong>${btn('fav','♡','ms-icon',named(t('Yêu thích','Favorite')))}</div>
+      <h2></h2><small class="form-stock"></small>
+      ${btn('buy','','new-options')}
+      <div class="form-swatches"></div><div class="form-inline"></div>
+      <div class="ms-benefit">${t('SPX','Shipping')} · ${offerLine()}</div>
+      ${isBundle(p)?`<small>${t('Giá sỉ từ '+policy().wholesaleFrom+' bó · '+money(policy().wholesale)+'/bó, giảm thêm 10%', 'Wholesale from '+policy().wholesaleFrom+' bundles')}</small>`:''}
+    </div>
+    <h3>${t('Chi tiết sản phẩm','Product details')}</h3><p></p>
+    ${p.video?`<video preload="none" controls playsinline src="${esc(p.video)}"></video>`:''}
     ${btn('sharephoto',t('Chia sẻ ảnh mẫu','Share photos'),'ms-text')}
   </div>
   <div class="ms-foot"><div class="ms-actions"><a class="ms-contact" target="_blank" rel="noopener" href="${en?wa:zalo}">${icon('chat')}${en?'Chat':'Zalo'}</a>
   ${btn('add',icon('bag')+t('Thêm vào giỏ','Add to cart'),'ms-alt')}${btn('buy',p.price==null?t('Hỏi giá','Ask shop'):t('Mua ngay','Buy now'),'ms-main')}</div></div>
   </section>`;
-  let i=0,x=null,y=null;
-  const viewer=detail.querySelector('.new-viewer'),rail=detail.querySelector('.new-strip');
+  const get=q=>detail.querySelector(q),viewer=get('.new-viewer'),rail=get('.new-strip');
   const show=n=>{
     i=(n+photos.length)%photos.length;
     viewer.querySelector('img').src=photos[i];viewer.querySelector('span').textContent=`${i+1} / ${photos.length}`;
@@ -901,54 +933,186 @@ function moreInfo(p){
       rail.scrollLeft=Math.max(0,rail.children[i].offsetLeft-rail.offsetLeft-rail.clientWidth/2+28);
     }
   };
+  const choose=(line,exact=true)=>{
+    item=line;detail.dataset.chosen=exact?'yes':'no';
+    detail.dataset.variant=line.id;detail.dataset.product=line.parent;
+    const {models,variants}=modelSet(line),swatches=get('.form-swatches'),inline=get('.form-inline');
+    const varied=new Set(group.filter(x=>x.parent===line.parent).map(x=>x.price)).size>1;
+    const display=varied&&!exact?esc(range(line)):priceLabel(line);
+    get('.new-price').innerHTML=display;
+    get('.form-summary h2').textContent=line.title;
+    get('.ms-scroll>p').textContent=line.description||'';
+    viewer.querySelector('img').alt=line.title;
+    get('[data-action="fav"]').textContent=book().includes(favKey(line))?'♥':'♡';
+    get('.form-stock').textContent=(group.length>1?t(group.length+' phân loại',group.length+' options'):line.sku)+' · '+stock(line);
+    get('.new-options').innerHTML=`<b>${groupLabel(line)}</b><span>${exact||group.length===1?esc(short(line)):t('Chọn phân loại','Choose options')} ›</span>`;
+    const prev=swatches.scrollLeft;
+    swatches.innerHTML=models.map(x=>btn('swatch',picture(x),'',`data-item="${x.id}" aria-pressed="${exact&&design(x)===design(line)}" ${named(modelLabel(x))}`)).join('');
+    swatches.scrollLeft=prev;
+    inline.innerHTML=variants.length>1?`<b>${typeLabel(line)}</b><div class="form-formats">${variants.map(x=>formatButton(x,line,'swatch')).join('')}</div>`:'';
+    if(!exact)for(const n of inline.querySelectorAll('[aria-pressed]'))n.setAttribute('aria-pressed','false');
+    if(exact)show(Math.max(0,photos.indexOf(item.image)));
+  };
   galleries.set(viewer.querySelector('[data-action="zoom"]'),{urls:photos,show,position:()=>i});
   viewer.ontouchstart=e=>{x=e.touches[0].clientX;y=e.touches[0].clientY};
   viewer.ontouchend=e=>{const d=e.changedTouches[0].clientX-x;if(Math.abs(d)>42&&Math.abs(d)>Math.abs(e.changedTouches[0].clientY-y)){show(i+(d<0?1:-1));if(e.cancelable)e.preventDefault()}};
   detail.onclick=async e=>{
     const b=e.target.closest('button');if(!b)return;
     if(b.dataset.index!==undefined)return show(Number(b.dataset.index));
-    const item=byId(p.id)||first(p.parent);
-    if(!item)return detail.close();
+    if(!byId(item.id))return detail.close();
     switch(b.dataset.action){
       case 'close':detail.close();break;
+      case 'swatch':choose(byId(b.dataset.item));break;
       case 'prev':show(i-1);break;
       case 'next':show(i+1);break;
-      case 'zoom':enlarge({...p,image:photos[i]});break;
+      case 'zoom':enlarge({...item,image:photos[i],images:photos});break;
       case 'cart':showCart();break;
       case 'buy':case 'add':start(item,b.dataset.action);break;
       case 'sharephoto':if(chooseShared)chooseShared(item);break;
       case 'share':{
         const url=linkFor(item);
-        try{if(navigator.share)return await navigator.share({title:top,url})}catch(e){if(e.name==='AbortError')return}
+        try{if(navigator.share)return await navigator.share({title:item.title,url})}catch(e){if(e.name==='AbortError')return}
         await copyText(url,t('Đã sao chép liên kết','Link copied'));break;
       }
-      case 'fav':{
-        const key=qt?p.parent:p.id;
-        saveFavorite(p);
-        b.textContent=book().includes(key)?'♥':'♡';break;
-      }
+      case 'fav':saveFavorite(item);b.textContent=book().includes(favKey(item))?'♥':'♡';break;
     }
   };
+  choose(p,preselected||p!==first(p.parent));
   if(!detail.open)detail.showModal();
-  detail.querySelector('.ms-scroll').scrollTop=0;
-  const recent=qt?'qt-recent-products':'minidecor-viewed-v9',key=qt?p.parent:p.id;
+  if(preselected||p!==first(p.parent))show(Math.max(0,photos.indexOf(p.image)));
+  get('.ms-scroll').scrollTop=0;
+  const recent=qt?'qt-recent-products':'minidecor-viewed-v9',key=favKey(p);
   write(recent,[key,...read(recent,[]).filter(x=>x!==key)].slice(0,18));
 }
+
 function range(p){
   const a=list.filter(x=>x.parent===p.parent&&x.price!=null).map(unit);
   return !a.length?t('Liên hệ','Ask shop'):(new Set(a).size>1?t('Từ ','From '):'')+money(Math.min(...a));
 }
-function choices(){
-  const p=focusItem,group=family(p),models=Array.from(new Set(group.map(design))).map(k=>group.find(x=>design(x)===k&&x.size===p.size)||group.find(x=>design(x)===k));
-  const variants=group.filter(x=>design(x)===design(p));
-  return `<div class="ms-selected" data-item="${p.id}">${btn('zoom',picture(p)+icon('zoom'),'ms-thumb',named(t('Phóng to ảnh','Zoom photo')))}
-    <div><strong>${esc(short(p))}</strong><b>${p.price==null?t('Liên hệ','Ask shop'):money(unit(p))}</b><small>${esc(p.sku)} · ${stock(p)}</small>${btn('details',t('Xem chi tiết','Details'),'ms-text')}</div></div>
-    ${group.length>1?`<div class="ms-between ms-label"><strong>${t('Chọn mẫu','Design')} · ${models.length}</strong><label><input type="checkbox" data-multi ${multi?'checked':''}> ${t('Chọn nhiều','Select multiple')}</label></div>`:''}
-    ${models.length>1?`<div class="ms-models ${pad(p)||magnet(p)?'':'labeled'}">${models.map(x=>`<button type="button" data-action="pick" data-item="${x.id}" aria-pressed="${design(x)===design(p)}" ${named(short(x))}>${picture(x)}<span>${esc(pad(x)?x.model.slice(0,4):magnet(x)?x.id:modelName(x))}</span><i></i></button>`).join('')}</div>`:''}
-    ${variants.length>1?`<div class="ms-sizes">${variants.map(x=>btn('pick',`<strong>${esc(x.variantSize)} · ${x.price==null?t('Hỏi giá','Ask shop'):money(unit(x))}</strong><small>${dim(x)}</small>`,'',`data-item="${x.id}" aria-pressed="${x.id===p.id}"`)).join('')}</div>`:''}
-    <div class="ms-between ms-qty"><strong>${t('Số lượng','Quantity')} ${multi?'· '+esc(label(p)):''}</strong>${step(p)}</div>
-    ${multi?`<div class="ms-mix"><small>${t('Chọn mẫu và quy cách tiếp theo để thêm vào đơn.','Choose the next option to add it.')}</small>${group.filter(x=>values[x.id]&&x!==p).map(x=>row(x,false)).join('')}</div>`:''}`;
+
+// Shared storefront picker, based on the Kẽm nhung loại 1 order sheet.
+// Products supply models, formats and photos. No separate checkout for imported lines.
+let gridMode=false,reviewing=false,mixParts=[],mixIndex=0,edited=false;
+const isBundle=p=>qt&&p.parent==='kem-nhung';
+const customMix=p=>p&&isBundle(p)&&p.model.includes('mix theo');
+const stemColors=()=>list.filter(x=>isBundle(x)&&/^\d+\. /.test(x.model));
+const completeMix=a=>Array.isArray(a)&&a.length===stemColors().length&&a.every(n=>Number.isInteger(n)&&n>=0&&n<=100)&&a.reduce((n,v)=>n+v,0)===100;
+const missingMix=()=>mode!=='cart'&&list.some(x=>customMix(x)&&values[x.id])&&!completeMix(mixParts);
+const allLines=()=>[...list,...recipes.values()];
+function mixedLine(p,parts){
+  if(!customMix(p)||!completeMix(parts))return p;
+  // Two different recipes must stay separate even when they share a SKU.
+  const id=p.id+'-mix-'+parts.join('-');
+  const note=stemColors().map((x,i)=>parts[i]?modelName(x)+' × '+parts[i]:'').filter(Boolean).join(', ');
+  const suffix=t(' · Mỗi bó gồm ',' · Per bundle ')+note;
+  if(!recipes.has(id))recipes.set(id,{...p,id,mix:parts.slice(),sourceId:p.id,shortName:short(p)+suffix,name:p.name+suffix});
+  return recipes.get(id);
 }
+function chosenLines(){
+  const selected=selection(allLines(),values,active(),unit);
+  for(const x of selected)if(!x.mix&&customMix(x)&&completeMix(mixParts)){
+    const line=mixedLine(byId(x.id),mixParts);
+    Object.assign(x,{id:line.id,name:line.name,shortName:short(line),mix:line.mix,sourceId:line.sourceId});
+  }
+  return selected;
+}
+function billedLines(){
+  const rows=chosenLines();
+  if(mode==='add'&&rows.length){
+    const cartForQuote=readCart(),existing=selection(allLines(),cartForQuote,none,unit);
+    for(const prev of existing){
+      const same=rows.find(x=>x.id===prev.id);
+      if(same)same.qty+=prev.qty;
+      else rows.push(prev);
+    }
+  }
+  if(quote(rows).wholesale)for(const p of rows)if(p.stem)p.price=unit({price:Math.round(policy().wholesale*(en?.9:1))});
+  return rows;
+}
+function offerLine(){
+  const v=policy();
+  if(en)return t('','Shipping quoted separately');
+  if(!inTime(v))return money(v.shipping)+'/đơn';
+  return `Từ ${v.freeFrom} món miễn ship${v.discountPercent?' · Từ '+v.discountFrom+' món giảm '+v.discountPercent+'%':''}`;
+}
+function priceLabel(x){
+  return x.price==null?t('Hỏi giá','Ask shop'):money(unit(x))+(x.old>x.price?` <del>${money(unit({price:x.old}))}</del>`:'');
+}
+function modelSet(p){
+  const group=family(p),seen=new Map();
+  for(const x of group){
+    const key=design(x);
+    if(!seen.has(key)||x.size===p.size)seen.set(key,x);
+  }
+  const models=[...seen.values()];
+  if(isBundle(p)){
+    const rank=x=>customMix(x)?0:x.model.includes('mix ngẫu')?1:x.stem?3:2;
+    models.sort((a,b)=>rank(a)-rank(b));
+  }
+  return {models,variants:group.filter(x=>design(x)===design(p)),group};
+}
+function modelLabel(x){
+  if(isBundle(x)&&customMix(x))return t('Mix theo yêu cầu','Custom mix');
+  if(isBundle(x)&&x.model.includes('mix ngẫu'))return t('Mix ngẫu nhiên','Random mix');
+  return pad(x)?x.model.slice(0,4):magnet(x)?x.id:modelName(x)||x.sku;
+}
+const groupLabel=x=>isBundle(x)?t('Màu sắc và phụ kiện','Colors and accessories'):t('Chọn mẫu','Design');
+const typeLabel=x=>pad(x)?t('Kích thước','Size'):x.parent==='huong-duong'?t('Lời chúc','Greeting'):t('Hình thức','Format');
+function paletteButton(x,chosen,action){
+  const active=design(x)===design(chosen);
+  return btn(action,picture(x)+`<span>${esc(modelLabel(x))}</span><i></i>`,'form-chip',`data-item="${x.id}" aria-pressed="${active}" ${named(short(x))}`);
+}
+function formatButton(x,p,action){
+  return btn(action,`${esc(x.variantSize||x.sku)}${dim(x)?` <small>${dim(x)}</small>`:''}<i></i>`,'form-chip',`data-item="${x.id}" aria-pressed="${x.id===p.id}"`);
+}
+function mixGrid(){
+  const colors=stemColors(),n=mixParts.reduce((s,k)=>s+k,0),left=100-n;
+  return `<div class="form-mix">
+    <div class="ms-between"><b>${t('Tự phối 100 sợi','Mix 100 stems')}</b>${btn('mix-reset',t('Đặt lại','Reset'),'ms-text')}</div>
+    <progress max="100" value="${n}"></progress>
+    <div class="ms-between"><span>${n}/100 ${t('sợi','stems')}</span>${btn('fill-mix',left?t('Thêm '+left+' sợi còn lại','Fill remaining '+left):t('Đã đủ 100 sợi','Complete'),'ms-text',left?'':'disabled')}</div>
+    <div class="ms-between"><b>${esc(modelName(colors[mixIndex]))}</b><div class="ms-step">${btn('fewer','−','',named(t('Bớt sợi','Fewer stems')))}<input type="text" inputmode="numeric" data-parts maxlength="3" value="${mixParts[mixIndex]}" ${named(t('Số sợi','Stems'))}>${btn('more','+','',named(t('Thêm sợi','More stems')))}</div></div>
+    <div class="form-palette is-grid">${colors.map((x,j)=>btn('mix-color',picture(x)+`<span>${esc(modelName(x))}</span><i>${mixParts[j]||''}</i>`,'form-chip',`data-slot="${j}" aria-pressed="${j===mixIndex}"`)).join('')}</div>
+    <small>${colors.map((x,j)=>mixParts[j]?esc(modelName(x))+' × '+mixParts[j]:'').filter(Boolean).join(' · ')}</small>
+  </div>`;
+}
+function setMix(value){
+  const used=mixParts.reduce((n,v,j)=>j===mixIndex?n:n+v,0);
+  mixParts[mixIndex]=Math.min(100-used,Math.max(0,Math.trunc(value)||0));
+  if(!values[focusItem.id]&&max(focusItem.id))values[focusItem.id]=1;
+  edited=true;
+  repaint();
+}
+function choices(){
+  const p=focusItem,{models,variants,group}=modelSet(p);
+  const iconGrid=gridMode?'M4 5h16M4 12h16M4 19h16':'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z';
+  const gridButton=btn('layout',`<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7"><path d="${iconGrid}"/></svg>`,'ms-icon',named(t('Đổi kiểu hiển thị','Change layout'))+` aria-pressed="${gridMode}"`);
+  return `<div class="ms-selected" data-item="${p.id}">
+    ${btn('zoom',picture(p)+icon('zoom'),'ms-thumb',named(t('Phóng to ảnh','Zoom photo')))}
+    <div><small>${esc(p.title)}</small><b class="form-price" aria-live="polite">${priceLabel(p)}</b>
+    <span class="form-picked">${esc(short(p))}</span><span class="form-tier"></span></div>${closeBtn()}</div>
+    <div class="form-ship"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M1 6h13v11H9m-5 0H1V6m13 3h5l4 5v3h-2m-5 0h-2"/><circle cx="6.5" cy="17.5" r="2.5"/><circle cx="18.5" cy="17.5" r="2.5"/></svg><b>${t('SPX','Shipping')}</b><span>${offerLine()}</span></div>
+    <div class="form-section">
+    <div class="ms-between"><strong>${groupLabel(p)}</strong><div class="form-tools">${models.length>1?gridButton:''}${group.length>1?`<label><input type="checkbox" data-multi ${multi?'checked':''}>${t('Chọn nhiều','Select multiple')}</label>`:''}</div></div>
+    <div class="ms-models form-palette ${gridMode?'is-grid':''}">${models.map(x=>paletteButton(x,p,'pick')).join('')}</div></div>
+    ${customMix(p)&&stemColors().length?mixGrid():''}
+    ${variants.length>1?`<div class="form-section"><strong>${typeLabel(p)}</strong><div class="ms-sizes form-formats">${variants.map(x=>formatButton(x,p,'pick')).join('')}</div></div>`:''}
+    <div class="form-info"><small>SKU · ${esc(p.sku)} · ${stock(p)}</small>${btn('details',t('Xem chi tiết','Details'),'ms-text')}</div>
+    ${multi?`<div class="ms-mix">${group.filter(x=>values[x.id]&&x!==p).map(x=>row(x,false)).join('')}</div>`:''}`;
+}
+function updatePicker(q){
+  const p=focusItem;
+  const count=Object.values(values).reduce((s,n)=>s+n,0);
+  find('.form-picked-count').textContent=multi?t(Object.keys(values).length+' mẫu · '+count+' sản phẩm',count+' items'):'';
+  find('.form-tier').textContent=p.stem&&policy().wholesaleFrom?
+    q.wholesale?t('Đang áp dụng giá sỉ','Wholesale applied'):t(policy().wholesaleFrom+' bó · '+money(policy().wholesale)+'/bó',policy().wholesaleFrom+'+ bundles · wholesale'):t('Đã chọn ','Selected ')+count;
+  find('.form-price').innerHTML=q.wholesale&&p.stem?money(unit({price:Math.round(policy().wholesale*(en?.9:1))})):priceLabel(p);
+  for(const b of sheet.querySelectorAll('.ms-sizes [data-item]'))b.querySelector('i').textContent=multi&&values[b.dataset.item]||'';
+  const note=en?'Shipping quoted separately':[money(q.subtotal),q.shipping?'+ Ship '+money(q.shipping):q.count?'Miễn phí ship':'',q.discount?'− '+money(q.discount):''].filter(Boolean).join(' · ');
+  const key=mode==='add'&&q.count>count?t('Cả giỏ sau khi thêm','Cart after adding'):t('Tổng dự kiến','Estimated total');
+  find('.ms-sum').innerHTML=`<div class="ms-between"><span>${key}</span><strong>${money(q.total)}</strong></div><small>${note}</small>`;
+}
+
 function incentives(rows,q){
   if(!q.count)return '';
   if(en)return '<div class="ms-benefit">International shipping is quoted separately. Select your destination to request a quote.</div>';
@@ -1462,12 +1626,12 @@ function installHoldPreview(){
 let chooseShared;
 const entryURL=new URL(location.href);
 const aliasKey=entryURL.searchParams.get('san-pham');
-const target=entryURL.searchParams.get('sp')||(aliasKey&&!initial.products.some(p=>p.id===aliasKey)?aliasKey:null);
+const target=entryURL.searchParams.get('sp')||aliasKey||entryURL.searchParams.get('product');
 let routed=false,obtained=false,lastFetched=0,fetching;
 const originalLinks=new Map();
 for(const p of initial.products){
   for(const v of [p.url,p.urlEn,...p.variants.flatMap(v=>[v.url,v.urlEn])]){
-    if(v)originalLinks.set(cleanPath(new URL(v,location.origin).pathname),p.id);
+    if(v){const path=cleanPath(new URL(v,location.origin).pathname);if(path&&path!=='/en')originalLinks.set(path,p.id)}
   }
 }
 function originalId(href){
@@ -1512,15 +1676,16 @@ function route(){
     inactive.addEventListener('cancel',e=>e.preventDefault());
     inactive.showModal();return;
   }
-  if(old&&product(old.id)?.updated){routed=true;moreInfo(findProduct(location.href)||first(old.id))}
+  if(old&&!entryURL.hash&&first(old.id)){routed=true;moreInfo(findProduct(location.href)||first(old.id))}
 }
 function install(sourceData){
   const prev=source;
   if(!valid(sourceData)||sourceData.revision<prev.revision)return;
   source=sourceData;flatten();page=findProduct(location.href);
+  if(qt)readCart();
   coupon=null;clearTimeout(timer);
   if(sheet.open){
-    if(focusItem&&!byId(focusItem.id))sheet.close();
+    if(focusItem&&(!byId(focusItem.id)||customMix(focusItem)||missingMix()))sheet.close();
     else{
       focusItem=byId(focusItem?.id);
       values=onlyKnown(values);repaint();
@@ -1530,7 +1695,7 @@ function install(sourceData){
   if(preview.open)preview.close();
   if(detail.open){
     const p=byId(detail.dataset.variant)||first(detail.dataset.product);
-    if(p)moreInfo(p);
+    if(p)moreInfo(p,detail.dataset.chosen==='yes');
     else {detail.close();notify(t('Sản phẩm vừa ngừng bán.','Product unavailable.'))}
   }
   syncCards();countNow();priceNotice();updateDock();route();
@@ -1594,6 +1759,13 @@ function bridge(){
       cancel();const p=first(k);
       if(!p)return notify(t('Sản phẩm đã được ẩn.','Product unavailable.'));
       start(p,d.newadd||d.quickAdd?'add':'buy');return;
+    }
+    if(qt&&page&&b.hasAttribute('data-start')&&b.closest('.qt-item')){
+      cancel();
+      const chosen=document.querySelector('.qt-strip [data-swatch][aria-pressed=true]'),format=document.querySelector('.qt-inline [data-inline-format][aria-pressed=true]');
+      const model=chosen?modelSet(page).models[+chosen.dataset.swatch]:page;
+      const line=format&&model?modelSet(model).variants[+format.dataset.inlineFormat]:model;
+      start(line||page,d.start==='cart'?'add':'buy');return;
     }
     if(qt&&b.hasAttribute('data-cart')){cancel();showCart();return}
     if(!qt&&b.matches('#cartTop,#cartBottom,#add,#addProduct,#buyNow,#v6Cart,#v6Buy,#quickFromCart,button[onclick="openCart()"]')){
