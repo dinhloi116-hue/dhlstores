@@ -30,15 +30,17 @@ afterEach(()=>{
 });
 
 describe("store customer account",()=>{
-  it("creates a customer with email only, returns safe profile and accepts normalized email login",async()=>{
+  it("registers and signs in using only a username and password, independent of capitalization",async()=>{
     const input=data("autoname");
     const {auth,cookies}=customer();
-    const created=await auth.register({password:input.password,acceptedTerms:true,email:input.email.toUpperCase()});
+    const created=await auth.register({password:input.password,acceptedTerms:true,username:input.username.toUpperCase()});
     expect(created.user.role).toBe("user");
-    expect(created.user.email).toBe(input.email);
+    expect(created.user.email).toBeNull();
+    expect(created.user.username).toBe(input.username);
+    expect(created.user.name).toBe(input.username);
     expect(created.user).not.toHaveProperty("passwordHash");
     expect(cookies.has(COOKIE_NAME)).toBe(true);
-    const next=await customer().auth.login({username:" "+input.email.toUpperCase()+" ",password:input.password});
+    const next=await customer().auth.login({username:" "+input.username.toUpperCase()+" ",password:input.password});
     expect(next.user.id).toBe(created.user.id);
     await auth.logout();
     expect(cookies.has(COOKIE_NAME)).toBe(false);
@@ -48,7 +50,12 @@ describe("store customer account",()=>{
     const input=data("existing_auth");
     await expect(auth.register({...input,acceptedTerms:false as true})).rejects.toThrow();
     await expect(auth.register({...input,password:"abc"})).rejects.toThrow();
+    for (const username of [undefined,"a","a b c","name@example.test","a".repeat(33)]) {
+      await expect(auth.register({...input,username:username as string})).rejects.toThrow();
+    }
     const created=await auth.register(input);
+    expect((await auth.login({username:input.email.toUpperCase(),password:input.password})).user.id).toBe(created.user.id);
+    await expect(auth.register({...input,username:input.username.toUpperCase(),email:undefined})).rejects.toThrow("Tên đăng nhập");
     expect((await auth.login({username:"EXISTING_AUTH",password:input.password})).user.id).toBe(created.user.id);
     await expect(auth.register({...input,username:"other_name"})).rejects.toThrow("Email");
     await expect(auth.register({...input,email:"other@example.test"})).rejects.toThrow("Tên đăng nhập");
@@ -68,6 +75,38 @@ describe("store customer account",()=>{
     expect(await db.getCartItems(first.id)).toHaveLength(0);
     expect(await db.getCartItems(created.user.id)).toMatchObject([{productId:1,quantity:3}]);
     expect(await db.getCartItems(second.id)).toMatchObject([{productId:2,quantity:3}]);
+  });
+  it("keeps saved items, address, cart, purchases and paid downloads with the same username across sign-ins",async()=>{
+    const input={...data("returning_10"),email:undefined};
+    const first=customer();
+    const guest=await db.getOrCreateGuestUser(first.guestToken);
+    await db.addToCart(guest.id,1,1);
+    const {user}=await first.auth.register(input);
+    async function storeFor(openId:string) {
+      const user=await db.getUserByOpenId(openId);
+      return appRouter.createCaller({user} as TrpcContext).store;
+    }
+    const buyer=await storeFor(user.openId);
+    expect(await buyer.cart()).toMatchObject([{productId:1,quantity:1}]);
+    await buyer.toggleFavorite({productId:1});
+    await buyer.createShippingAddress({recipientName:"Test User",phone:"0900000000",address:"Test address",isDefault:true});
+    const order=await db.createOrder(user.id,{items:[{productId:1,quantity:1,price:0}],totalAmount:0,clearCart:false});
+    expect(await buyer.downloads()).toHaveLength(0);
+    await db.confirmSePayPayment({providerTransactionId:"test-username",transferAmount:order.totalAmount,
+      transferContent:order.orderCode,gateway:"test",paymentReference:"test"});
+    await first.auth.logout();
+    const returning=await customer().auth.login({username:input.username,password:input.password});
+    const again=await storeFor(returning.user.openId);
+    expect(await again.cart()).toMatchObject([{productId:1,quantity:1}]);
+    expect(await again.favorites()).toMatchObject([{productId:1}]);
+    expect(await again.shippingAddresses()).toMatchObject([{recipientName:"Test User",isDefault:true}]);
+    expect(await again.myOrders()).toMatchObject([{id:order.orderId,paymentStatus:"paid"}]);
+    expect(await again.downloads()).toMatchObject([{orderId:order.orderId,productId:1}]);
+    expect(await db.getPaidDownloadsForUser(user.id,Date.now()+8*86400000)).toHaveLength(0);
+    const other=await customer().auth.register({...data("second_10"),email:undefined});
+    const separate=await storeFor(other.user.openId);
+    for (const rows of await Promise.all([separate.cart(),separate.favorites(),separate.shippingAddresses(),separate.myOrders(),separate.downloads()]))
+      expect(rows).toHaveLength(0);
   });
   it("requires current password for changes and revokes previous local sessions on rotation",async()=>{
     const input=data("rotate_account");
@@ -89,8 +128,7 @@ describe("store customer account",()=>{
     const api=vi.fn();vi.stubGlobal("fetch",api);
     const {auth}=customer();
     expect(await auth.forgot({email:"unknown@example.test"})).toEqual({available:false});
-    expect((await auth.options()).emailReset).toBe(false);
-    if (!(await auth.options()).google) await expect(auth.googleStart()).rejects.toThrow();
+    expect(await auth.options()).toEqual({emailReset:false});
     expect(api).not.toHaveBeenCalled();
   });
   it("uses a one-time recovery link without disclosing whether an account exists",async()=>{

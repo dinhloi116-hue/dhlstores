@@ -1,8 +1,6 @@
 import { randomBytes, createHash } from "node:crypto";
 import { and, eq, inArray } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
-import { createRemoteJWKSet, jwtVerify } from "jose";
-import { parse } from "cookie";
 import { z } from "zod";
 import { cartItems, users } from "../drizzle/schema";
 import { COOKIE_NAME } from "@shared/const";
@@ -18,10 +16,6 @@ const username=z.string().trim().min(3).max(32).regex(/^[a-zA-Z0-9_]+$/).transfo
 const email=z.string().trim().toLowerCase().email().max(320);
 const password=z.string().min(10).max(128);
 const age=30*24*60*60*1000;
-const googleId=process.env.GOOGLE_CLIENT_ID?.trim() || "";
-const googleEnabled=/^[a-zA-Z0-9_-]+\.apps\.googleusercontent\.com$/.test(googleId);
-const googleKeys=createRemoteJWKSet(new URL("https://www.googleapis.com/oauth2/v3/certs"));
-const nonceCookie="__Host-dhl_google";
 const hasMail=()=>Boolean(ENV.resendApiKey && ENV.resendFromEmail);
 const fail=(message:string):never=>{throw new TRPCError({code:"BAD_REQUEST",message});};
 const hash=(s:string)=>createHash("sha256").update(s).digest("hex");
@@ -166,18 +160,18 @@ async function sendReset(address:string) {
 }
 
 export const customerAuth={
-  options:publicProcedure.query(()=>({google:googleEnabled,emailReset:hasMail(),portal:Boolean(ENV.oAuthServerUrl)})),
+  options:publicProcedure.query(()=>({emailReset:hasMail()})),
   register:publicProcedure.input(z.object({
-    acceptedTerms:z.literal(true),username:username.optional(),password,email,name:z.string().trim().min(2).max(120).optional(),
+    acceptedTerms:z.literal(true),username,password,email:email.optional(),name:z.string().trim().min(2).max(120).optional(),
   })).mutation(async({ctx,input})=>{
-    limit(ctx,"register",input.email,6);
+    const id=input.username;
+    limit(ctx,"register",id,6);
     await storage();
-    const id=input.username || "dhl_"+randomBytes(8).toString("hex");
     if (ENV.ownerOpenId==="local:"+id || process.env.DHL_CATALOG_OWNER_USERNAME?.trim().toLowerCase()===id)
       return fail("Tên đăng nhập này không khả dụng.");
     try {
       const user=await db.createLocalUser({username:id,passwordHash:db.hashLocalPassword(input.password),
-        email:input.email,name:input.name||input.username||input.email.split("@")[0].slice(0,80)});
+        email:input.email,name:input.name||id});
       return await signIn(ctx,user);
     } catch(error) {
       if (error instanceof Error && error.message==="USERNAME_TAKEN") return fail("Tên đăng nhập đã được sử dụng. Hãy chọn tên khác.");
@@ -214,36 +208,4 @@ export const customerAuth={
     await rotate(user,input.password,true);
     return {success:true};
   }),
-  googleStart:publicProcedure.mutation(({ctx})=>{
-    if (!googleEnabled) return fail("Google chưa kết nối.");
-    limit(ctx,"google","start",20);
-    const nonce=random();
-    ctx.res.cookie(nonceCookie,nonce,{httpOnly:true,path:"/",secure:true,sameSite:"lax",maxAge:600000});
-    return {clientId:googleId,nonce};
-  }),
-  google:publicProcedure.input(z.object({acceptedTerms:z.literal(true),credential:z.string().min(40).max(8192)}))
-    .mutation(async({ctx,input})=>{
-      limit(ctx,"google","finish",12);
-      const nonce=parse(ctx.req.headers.cookie||"")[nonceCookie];
-      if (!googleEnabled || !nonce) return fail("Hãy mở lại phần đăng nhập Google.");
-      ctx.res.clearCookie(nonceCookie,{path:"/",secure:true,httpOnly:true,sameSite:"lax"});
-      const verified=await jwtVerify(input.credential,googleKeys,{algorithms:["RS256"],issuer:["https://accounts.google.com","accounts.google.com"],
-        audience:googleId,requiredClaims:["sub","exp","iat","nonce"],maxTokenAge:"10m"}).catch(()=>null);
-      const data=verified?.payload;
-      const address=email.safeParse(data?.email);
-      if (!data?.sub || !/^[a-zA-Z0-9_-]{1,50}$/.test(data.sub) || data.nonce!==nonce || data.email_verified!==true || !address.success)
-        return fail("Google chưa xác minh được tài khoản. Vui lòng thử lại.");
-      await storage();
-      const openId="google:"+data.sub;
-      if (openId===ENV.ownerOpenId) return fail("Hãy dùng tài khoản quản trị hiện có.");
-      let user=await db.getUserByOpenId(openId);
-      if (!user) {
-        if (await byEmail(address.data)) return fail("Email đã thuộc một tài khoản khác. Hãy dùng cách đăng nhập ban đầu.");
-        await db.upsertUser({openId,email:address.data,emailVerified:true,name:String(data.name||address.data.split("@")[0]).slice(0,120),loginMethod:"google"});
-        user=await db.getUserByOpenId(openId);
-      }
-      if (!user || user.role!=="user" || user.loginMethod!=="google") return fail("Không thể dùng Google cho tài khoản này.");
-      return signIn(ctx,user);
-    }),
 };
-

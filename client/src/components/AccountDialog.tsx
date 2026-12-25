@@ -7,28 +7,11 @@ import { dhlSportsLogo } from "@/lib/dhlSportsLogo";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Consent } from "./StorePolicies";
 import { ShopContacts } from "./ShopContacts";
-import { beginOAuth, hasPortal, type AccountMode } from "@/const";
+import type { AccountMode } from "@/const";
 
 const field="min-h-12 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-base font-normal text-slate-950 outline-none placeholder:text-slate-400 focus:border-blue-600 focus:ring-2 focus:ring-blue-100 aria-invalid:border-rose-600";
 const label="block space-y-1.5 text-sm font-semibold text-slate-800";
 const action="flex min-h-12 w-full items-center justify-center gap-2 rounded-lg bg-[#075ec4] px-4 py-3 text-base font-bold text-white hover:bg-[#064da0] disabled:opacity-60";
-type GoogleApi={initialize:(options:{client_id:string;nonce:string;callback:(data:{credential:string})=>void})=>void;
-  renderButton:(node:HTMLElement,options:Record<string,string|number>)=>void};
-let googleLoad:Promise<GoogleApi>|undefined;
-function loadGoogle() {
-  if (!googleLoad) googleLoad=new Promise<GoogleApi>((resolve,reject)=>{
-    const script=document.createElement("script");
-    script.src="https://accounts.google.com/gsi/client";
-    script.async=true;
-    script.onload=()=>{
-      const api=(window as Window & {google?:{accounts?:{id?:GoogleApi}}}).google?.accounts?.id;
-      if(api) resolve(api); else reject();
-    };
-    script.onerror=()=>reject();
-    document.head.appendChild(script);
-  }).catch(error=>{googleLoad=undefined;throw error;});
-  return googleLoad;
-}
 
 function PasswordField({title,vi,name,value,onChange,current=false,invalid=false}:{
   title:string;vi:boolean;name:string;value:string;onChange:(value:string)=>void;current?:boolean;invalid?:boolean;
@@ -48,14 +31,17 @@ function PasswordField({title,vi,name,value,onChange,current=false,invalid=false
   </div>;
 }
 
-type View=AccountMode|"google";
-type DialogState={mode:View;token?:string;message?:string};
+type DialogState={mode:AccountMode;token?:string;saveProductId?:number};
 export default function AccountDialog() {
   const [state,setState]=useState<DialogState|null>(null);
   useEffect(()=>{
     const open=(event:Event)=>{
-      const requested=(event as CustomEvent).detail;
-      setState(prev=>prev || {mode:["signin","signup","forgot","change"].includes(requested)?requested:"signin"});
+      const detail=(event as CustomEvent<DialogState>).detail;
+      const mode=detail?.mode;
+      setState(prev=>prev || {
+        mode:["signin","signup","forgot","change"].includes(mode)?mode:"signin",
+        saveProductId:detail?.saveProductId,
+      });
     };
     window.addEventListener("dhl-review-account",open);
     const url=new URL(window.location.href);
@@ -67,15 +53,7 @@ export default function AccountDialog() {
     } else if (url.pathname==="/account" && booking) {
       url.searchParams.delete("auth");
       window.history.replaceState(window.history.state,"",url.pathname+url.search+url.hash);
-      if (booking==="return") {
-        try {
-          const target=sessionStorage.getItem("dhl-return");
-          sessionStorage.removeItem("dhl-return");
-          if(target && new URL(target,location.origin).origin===location.origin && target.startsWith("/") && !target.startsWith("//"))
-            window.location.replace(target);
-        } catch {}
-      } else if (booking==="failed") setState({mode:"signin",message:getClientLanguage()==="vi"?"Không đăng nhập được qua cổng liên kết. Hãy thử lại.":"External sign-in failed. Try again."});
-      else if (booking==="signin" || booking==="signup") setState({mode:booking});
+      if (booking==="signin" || booking==="signup") setState({mode:booking});
     }
     return ()=>window.removeEventListener("dhl-review-account",open);
   },[]);
@@ -86,42 +64,43 @@ export default function AccountDialog() {
 function AccountForm({initial,close}:{initial:DialogState;close:()=>void}) {
   const vi=getClientLanguage()==="vi";
   const t=(a:string,b:string)=>vi?a:b;
-  const [mode,setMode]=useState<View>(initial.mode);
+  const [mode,setMode]=useState<AccountMode>(initial.mode);
   const [identity,setIdentity]=useState("");
-  const [nickname,setNickname]=useState("");
   const [address,setAddress]=useState("");
-  const [name,setName]=useState("");
   const [secret,setSecret]=useState("");
   const [confirm,setConfirm]=useState("");
   const [current,setCurrent]=useState("");
   const [accepted,setAccepted]=useState(false);
-  const [error,setError]=useState(initial.message||"");
+  const [error,setError]=useState("");
   const [hint,setHint]=useState("");
   const [caps,setCaps]=useState(false);
   const [checking,setChecking]=useState(false);
   const formRef=useRef<HTMLDivElement>(null);
-  const provider=useRef<HTMLDivElement>(null);
   const tab=mode==="signin"||mode==="signup";
   const signup=mode==="signup";
   const signin=mode==="signin";
   const reset=mode==="reset";
   const change=mode==="change";
   const creating=signup||reset||change;
-  const config=trpc.auth.options.useQuery(undefined,{retry:1,staleTime:30000});
+  const config=trpc.auth.options.useQuery(undefined,{enabled:mode==="forgot",retry:1,staleTime:30000});
   const api=trpc.useUtils();
   const message=(reason:{message:string;data?:{code?:string}|null})=>{
     setChecking(false);
     if (reason.data?.code==="TOO_MANY_REQUESTS") return setError(t("Bạn thao tác quá nhanh. Thử lại sau 5 phút.","Too many attempts. Try again in 5 minutes."));
     if (!vi) return setError(reason.data?.code==="FORBIDDEN"?"Account unavailable. Contact the shop.":signin?"Check your email or username and password.":reset?"Check your link or request a new one.":"Please check your details or try again later.");
-    const safe=reason.message.length<150 && /^(Email|Hãy|Tài khoản|Tên đăng|Liên kết|Mật khẩu|Google|Chưa tạo|Không thể|Tạm thời)/.test(reason.message);
+    const safe=reason.message.length<150 && /^(Email|Hãy|Tài khoản|Tên đăng|Liên kết|Mật khẩu|Chưa tạo|Không thể|Tạm thời)/.test(reason.message);
     setError(safe?reason.message:"Chưa thực hiện được. Kiểm tra thông tin và thử lại.");
   };
+  const favorite=trpc.store.toggleFavorite.useMutation({retry:false});
   const finish=async(result:{user:{id:number};cartPending:boolean})=>{
     setChecking(true);
     try {
       const account=await api.auth.me.fetch(undefined,{staleTime:0});
       if (!account || account.id!==result.user.id) throw Error();
-      await Promise.all([api.store.cart.invalidate(),api.store.myOrders.invalidate(),api.store.downloads.invalidate()]);
+      await Promise.all([
+        api.store.cart.invalidate(),api.store.myOrders.invalidate(),api.store.downloads.invalidate(),
+        api.store.favorites.invalidate(),api.store.shippingAddresses.invalidate(),api.store.restockSubscriptions.invalidate(),
+      ]);
     } catch {
       setChecking(false);
       setError(t("Chưa xác nhận được phiên đăng nhập. Cho phép cookie của shop rồi tải lại trang.","Allow cookies for this site and reload to check your account."));
@@ -129,14 +108,25 @@ function AccountForm({initial,close}:{initial:DialogState;close:()=>void}) {
     }
     toast.success(change?t("Đã đổi mật khẩu","Password changed"):signup?t("Đã tạo tài khoản","Account created"):t("Đăng nhập thành công","Signed in"));
     if(result.cartPending) toast.warning(t("Chưa đồng bộ được giỏ hàng khách. Hãy kiểm tra lại giỏ.","Your guest cart could not sync. Please review your cart."));
+    const productId=initial.saveProductId;
+    if (productId && (signin||signup)) {
+      try {
+        const saved=await api.store.favorites.fetch(undefined,{staleTime:0});
+        if (!saved.some(row=>row.productId===productId)) {
+          await favorite.mutateAsync({productId});
+          await api.store.favorites.invalidate();
+        }
+        toast.success(t("Đã lưu vào mục Yêu thích","Saved to favorites"));
+      } catch {
+        toast.warning(t("Chưa lưu được sản phẩm. Hãy bấm Yêu thích lần nữa.","Could not save this product. Select Favorite again."));
+      }
+    }
     close();
   };
   const callbacks={onSuccess:finish,onError:message,gcTime:0,retry:false as const};
   const login=trpc.auth.login.useMutation(callbacks);
   const register=trpc.auth.register.useMutation(callbacks);
   const update=trpc.auth.changePassword.useMutation(callbacks);
-  const google=trpc.auth.google.useMutation(callbacks);
-  const start=trpc.auth.googleStart.useMutation({retry:false,gcTime:0});
   const forgot=trpc.auth.forgot.useMutation({gcTime:0,retry:false,onError:message,onSuccess:result=>{
     if (!result.available) {void config.refetch();return;}
     setHint(t("Nếu có tài khoản phù hợp, shop sẽ gửi link dùng một lần, có hiệu lực 15 phút. Hãy kiểm tra cả thư rác.","For an eligible account, a one-time link valid for 15 minutes will be sent. Check your spam folder too."));
@@ -144,33 +134,18 @@ function AccountForm({initial,close}:{initial:DialogState;close:()=>void}) {
   const resetPassword=trpc.auth.resetPassword.useMutation({gcTime:0,retry:false,onError:message,onSuccess:()=>{
     switchTo("signin");setHint(t("Mật khẩu đã được đặt lại. Hãy đăng nhập bằng mật khẩu mới.","Password reset. Sign in with your new password."));
   }});
-  const busy=checking||[login,register,update,google,forgot,resetPassword].some(m=>m.isPending);
-  function switchTo(next:View) {
+  const busy=checking||[login,register,update,forgot,resetPassword].some(m=>m.isPending);
+  function switchTo(next:AccountMode) {
     if (signin && identity.includes("@")) setAddress(identity);
-    if (signup && address) setIdentity(address);
+    if (next==="signup" && (identity.includes("@") || identity.length>32)) setIdentity("");
     setMode(next);setError("");setHint("");setAccepted(false);setSecret("");setConfirm("");setCurrent("");setCaps(false);
     formRef.current?.scrollTo(0,0);
   }
-  const startGoogle=start.mutateAsync,authenticateGoogle=google.mutate;
-  useEffect(()=>{
-    if(mode!=="google" || !accepted || !config.data?.google) return;
-    let live=true;
-    const node=provider.current;
-    Promise.all([loadGoogle(),startGoogle()]).then(([client,options])=>{
-      if (!node || !live) return;
-      client.initialize({client_id:options.clientId,nonce:options.nonce,callback:({credential})=>{
-        if(live) authenticateGoogle({acceptedTerms:true,credential});
-      }});
-      node.replaceChildren();
-      client.renderButton(node,{type:"standard",size:"large",theme:"outline",text:"continue_with",width:Math.min(node.clientWidth,360),locale:vi?"vi":"en"});
-    }).catch(()=>{if(live) setError(vi?"Google chưa sẵn sàng. Hãy đăng nhập bằng email.":"Google is unavailable. Try email sign-in.");});
-    return ()=>{live=false;node?.replaceChildren();};
-  },[accepted,mode,config.data?.google,startGoogle,authenticateGoogle,vi]);
   function submit(event:FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy) return;
     setError("");setHint("");
-    if ((signup||mode==="forgot") && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address.trim()))
+    if (mode==="forgot" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address.trim()))
       return setError(t("Hãy nhập đúng địa chỉ email.","Enter a valid email address."));
     if (mode==="forgot") return forgot.mutate({email:address.trim()});
     if (signin) {
@@ -178,16 +153,15 @@ function AccountForm({initial,close}:{initial:DialogState;close:()=>void}) {
       login.mutate({username:identity.trim(),password:secret});return;
     }
     if (creating && secret.length<10) return setError(t("Mật khẩu cần ít nhất 10 ký tự.","Use at least 10 characters."));
-    if (creating && secret!==confirm) return setError(t("Hai mật khẩu chưa khớp.","Passwords do not match."));
+    if ((change||reset) && secret!==confirm) return setError(t("Hai mật khẩu chưa khớp.","Passwords do not match."));
     if (change) return update.mutate({current,password:secret});
     if (reset) return resetPassword.mutate({token:initial.token||"",password:secret});
     if (signup && accepted) {
-      if(nickname.trim()&&!/^[A-Za-z0-9_]{3,32}$/.test(nickname.trim()))return setError(t("Tên đăng nhập cần 3–32 chữ không dấu, số hoặc dấu gạch dưới.","Usernames use 3–32 letters, digits or underscores."));
-      if(name.trim() && name.trim().length<2) return setError(t("Tên hiển thị cần ít nhất 2 ký tự.","Use at least two characters for your name."));
-      register.mutate({email:address.trim(),username:nickname.trim()||undefined,name:name.trim()||undefined,password:secret,acceptedTerms:true});
+      if(!/^[A-Za-z0-9_]{3,32}$/.test(identity.trim())) return setError(t("Tên đăng nhập cần 3–32 chữ không dấu, số hoặc dấu gạch dưới.","Usernames use 3–32 letters, digits or underscores."));
+      register.mutate({username:identity.trim(),password:secret,acceptedTerms:true});
     }
   }
-  const title=signin?t("Đăng nhập","Sign in"):signup?t("Đăng ký","Register"):change?t("Đổi mật khẩu","Change password"):reset?t("Đặt lại mật khẩu","Reset password"):mode==="google"?t("Tiếp tục đăng nhập","Continue sign-in"):t("Quên mật khẩu","Forgot password");
+  const title=signin?t("Đăng nhập","Sign in"):signup?t("Đăng ký","Register"):change?t("Đổi mật khẩu","Change password"):reset?t("Đặt lại mật khẩu","Reset password"):t("Quên mật khẩu","Forgot password");
   const submitTitle=signup?t("Tạo tài khoản","Create account"):mode==="forgot"?t("Gửi liên kết đặt lại","Send reset link"):reset||change?t("Lưu mật khẩu mới","Save new password"):title;
   const resetAvailable=mode!=="forgot"||config.data?.emailReset;
   const notice=<>
@@ -209,53 +183,48 @@ function AccountForm({initial,close}:{initial:DialogState;close:()=>void}) {
             {key==="signin"?t("Đăng nhập","Sign in"):t("Đăng ký","Register")}
           </button>)}
         </div>}
-        {mode==="google" ? <>
-          <p className="text-sm">{t("Lần đầu đăng nhập, shop sẽ tạo tài khoản để lưu đơn và file đã mua.","On your first visit, we create a shop account to save orders and downloads.")}</p>
-          <Consent account checked={accepted} onChange={setAccepted} disabled={busy} vi={vi}/>
-          {accepted && (config.data?.google?<div ref={provider} className="flex min-h-11 justify-center" />:<button className={action} onClick={beginOAuth}>{t("Tiếp tục","Continue")}</button>)}
-          {notice}
-        </> : !resetAvailable ? config.isLoading ? <p role="status">…</p> :
+        {tab && <p className="text-sm leading-5 text-slate-600">{initial.saveProductId
+          ? t("Đăng nhập hoặc đăng ký để lưu sản phẩm này vào mục Yêu thích.","Sign in or register to save this product to favorites.")
+          : t("Lưu giỏ hàng, địa chỉ và sản phẩm yêu thích. Xem lại đơn hàng và tải file đã mua.","Save your cart, addresses and favorites. View your orders and download purchased files.")}</p>}
+        {!resetAvailable ? config.isLoading ? <p role="status">…</p> :
           <div className="space-y-3 text-sm leading-6">
-            <p>{t("Shop chưa bật gửi link đặt lại qua email. Nếu còn đăng nhập trên thiết bị khác, vào Tài khoản và chọn Đổi mật khẩu.","Email resets are not available yet. If still signed in elsewhere, open your account and choose Change password.")}</p>
-            <p>{t("Cần hỗ trợ tìm lại tài khoản? Nhắn shop qua Zalo hoặc WhatsApp. Đừng gửi mật khẩu hay mã OTP.","Need help? Contact us via Zalo or WhatsApp. Never share passwords or verification codes.")}</p>
+            <p>{t("Shop chưa bật gửi link đặt lại qua email. Hãy liên hệ shop và cho biết tên đăng nhập để được hỗ trợ.","Email resets are currently unavailable. Contact the shop with your username for help.")}</p>
+            <p>{t("Đừng gửi mật khẩu hay mã OTP cho bất kỳ ai.","Need help? Contact us via Zalo or WhatsApp. Never share passwords or verification codes.")}</p>
             <ShopContacts message={t("Nhờ shop hỗ trợ tìm lại tài khoản DHL Stores.","I need help accessing my DHL Stores account.")}/>
           </div> :
           <form onSubmit={submit} className="space-y-4" onKeyUp={e=>setCaps(e.getModifierState("CapsLock"))} onChange={()=>setError("")}>
-            {signin && <label className={label}><span>{t("Email hoặc tên đăng nhập","Email or username")}</span>
-              <input className={field} name="username" autoComplete="username" autoCapitalize="none" spellCheck={false} required maxLength={320} value={identity} onChange={e=>setIdentity(e.target.value)}/>
+            {tab && <label className={label}>
+              <span>{t("Tên đăng nhập","Username")}</span>
+              <input className={field} name="username" autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false}
+                required maxLength={signup?32:320} value={identity} onChange={e=>setIdentity(e.target.value)}
+                placeholder={signin?t("Tên đăng nhập hoặc email đã liên kết","Username or linked email"):"hoang_10"}/>
+              {signup&&<span className="block text-xs font-normal text-slate-600">{t("3–32 ký tự gồm chữ không dấu, số hoặc dấu gạch dưới.","3–32 letters, numbers or underscores.")}</span>}
             </label>}
-            {(signup||mode==="forgot") && <label className={label}><span>Email</span>
-              <input className={field} type="email" name="email" inputMode="email" autoCapitalize="none" autoComplete={signup?"username":"email"} placeholder="email@example.com" required maxLength={320} value={address} onChange={e=>setAddress(e.target.value)}/>
+            {mode==="forgot" && <label className={label}><span>{t("Email đã liên kết","Linked email")}</span>
+              <input className={field} type="email" name="email" inputMode="email" autoCapitalize="none" autoComplete="email" placeholder="email@example.com" required maxLength={320} value={address} onChange={e=>setAddress(e.target.value)}/>
             </label>}
             {change && <PasswordField name="current" current vi={vi} title={t("Mật khẩu hiện tại","Current password")} value={current} onChange={setCurrent}/>}
-            {(signin||creating)&&<PasswordField name="password" vi={vi} title={change||reset?t("Mật khẩu mới","New password"):t("Mật khẩu","Password")} value={secret} current={signin} onChange={setSecret}/>}
+            {(signin||creating)&&<PasswordField key={mode} name="password" vi={vi} title={change||reset?t("Mật khẩu mới","New password"):t("Mật khẩu","Password")} value={secret} current={signin} onChange={setSecret}/>}
             {creating && <>
               <p className={"-mt-2 flex items-center gap-1 text-xs "+(secret.length>=10?"text-emerald-700":"text-slate-500")}>{secret.length>=10&&<Check className="size-4"/>}{t("Ít nhất 10 ký tự","At least 10 characters")}</p>
+            </>}
+            {(reset||change) && <>
               <PasswordField name="confirm" vi={vi} title={t("Nhập lại mật khẩu","Confirm password")} value={confirm} onChange={setConfirm} invalid={!!confirm&&confirm!==secret}/>
               {confirm && <p className={"-mt-2 text-xs "+(secret===confirm?"text-emerald-700":"text-rose-700")}>{secret===confirm?t("Mật khẩu trùng khớp","Passwords match"):t("Mật khẩu chưa khớp","Passwords do not match")}</p>}
             </>}
             {caps&&<p className="text-xs font-semibold text-amber-800">{t("Bạn đang bật Caps Lock.","Caps Lock is on.")}</p>}
             {signin && <div className="text-right"><button className="text-sm font-semibold text-blue-700 hover:underline" disabled={busy} type="button" onClick={()=>switchTo("forgot")}>{t("Quên mật khẩu?","Forgot password?")}</button></div>}
-            {signup && <>
-              <details className="text-sm text-slate-700">
-                <summary className="cursor-pointer font-semibold">{t("Tên hiển thị và tên đăng nhập (tùy chọn)","Display name and username (optional)")}</summary>
-                <div className="mt-3 space-y-3">
-                  <label className={label}><span>{t("Tên hiển thị","Display name")}</span><input className={field} autoComplete="name" maxLength={120} value={name} onChange={e=>setName(e.target.value)}/></label>
-                  <label className={label}><span>{t("Tên đăng nhập","Username")}</span><input className={field} autoComplete="off" maxLength={32} value={nickname} onChange={e=>setNickname(e.target.value)}/></label>
-                </div>
-              </details>
-              <Consent account checked={accepted} onChange={setAccepted} disabled={busy} vi={vi}/>
-            </>}
+            {signup && <Consent account checked={accepted} onChange={setAccepted} disabled={busy} vi={vi}/>}
             {notice}
             <button type="submit" className={action} disabled={busy||(signup&&!accepted)||(mode==="forgot"&&!!hint)}>
               {busy ? <LoaderCircle className="size-5 animate-spin"/>:null}{busy?t("Đang xử lý…","Working…"):submitTitle}{!busy&&<ArrowRight className="size-4"/>}
             </button>
+            {mode==="forgot"&&<div className="space-y-2 text-sm">
+              <p>{t("Chưa liên kết email? Liên hệ shop để được hỗ trợ. Đừng gửi mật khẩu hay mã OTP.","No linked email? Contact us for help. Never send passwords or verification codes.")}</p>
+              <ShopContacts message={t("Nhờ shop hỗ trợ tìm lại tài khoản DHL Stores.","I need help accessing my DHL Stores account.")}/>
+            </div>}
             {reset&&<button type="button" className="text-sm font-bold text-blue-700" onClick={()=>switchTo("forgot")}>{t("Yêu cầu liên kết mới","Request a new link")}</button>}
           </form>}
-        {tab && (config.data?.google || (hasPortal&&config.data?.portal)) &&
-          <button type="button" className="min-h-12 w-full rounded-lg border border-slate-300 text-sm font-bold hover:bg-slate-50" disabled={busy} onClick={()=>switchTo("google")}>
-            {config.data?.google?t("Đăng nhập bằng Google","Sign in with Google"):t("Đăng nhập qua Manus","Sign in with Manus")}
-          </button>}
         {tab ? <p className="text-center text-sm text-slate-600">
           {signin?t("Chưa có tài khoản?","New to the shop?"):t("Đã có tài khoản?","Have an account?")}{" "}
           <button disabled={busy} className="font-bold text-blue-700 hover:underline" type="button" onClick={()=>switchTo(signin?"signup":"signin")}>
