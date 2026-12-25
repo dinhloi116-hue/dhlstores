@@ -148,7 +148,7 @@ const purchaseUI = (() => {
       ${button("more",t("Thêm tùy chọn","More options"),'data-more-options')}
     </div>`;
     const actions=`<div class="qt-dock">
-      ${contacts(true)}
+
       <button class="qt-add" data-start="cart">${ico('add')}<span>${t("Thêm vào giỏ","Add to cart")}</span></button>
       <button class="qt-buy" data-start="buy"><span>${p.prices?t("Mua ngay","Buy now"):t("Hỏi giá","Ask for price")}</span><strong data-buy-price></strong></button>
     </div>`;
@@ -187,8 +187,8 @@ const purchaseUI = (() => {
           <div class="qt-support">
             <img src="assets/brand.webp" alt="Quỳnh Thỏ Handmade">
             <a href="./#catalog">${ico("shop")} ${t("Xem shop","View shop")}</a>
-            <div class="qt-consult"><b>${t("Nhắn shop tư vấn","Ask the shop")}</b>${contacts()}</div>
-            ${copyNumber()}${shippingQuote()}
+
+            ${shippingQuote()}
             <textarea hidden readonly data-order-text></textarea>
           </div>
         </section>
@@ -312,11 +312,11 @@ const purchaseUI = (() => {
       }
       const selected=new Map(draft?.entries);
       const qty=selected.get(active)||(!draft?.multiple&&selected.get(draft?.active))||1;
-      if(!draft?.multiple)selected.clear();
+      if(draft?.multiple===false)selected.clear();
       selected.set(active,qty);
       const selectedLines=[...selected].map(([i,qty])=>({id:p.id,color:list[i].color,variant:list[i].variant,qty,
         ...(p.id===stemId&&list[i].color===customColor?{mix:draft?.mix}:{})}));
-      drafts.set(p.id,{...draft,active,touched:true,entries:[...selected],lines:selectedLines});
+      drafts.set(p.id,{...draft,active,multiple:draft?.multiple??(list.length>1),touched:true,entries:[...selected],lines:selectedLines});
       onSelect(p.id,list[active]);
     }
     const start=Number(page.get("photo"))-1;
@@ -388,9 +388,9 @@ const purchaseUI = (() => {
     const all=skuLines(p), formats=p.prices?formatsFor(p):[""];
     const draft=drafts.get(p.id);
     const key=l=>p.colors.indexOf(l.color)*formats.length+l.variant;
-    let multiple=draft?.multiple||false, active=draft?.active??0;
+    let multiple=draft?.multiple??(all.length>1), active=draft?.active??0;
     if(preselected)active=p.colors.indexOf(preselected)*formats.length+(variant??(active%formats.length));
-    const selected=new Map(draft?.entries||[[active,1]]);
+    const selected=new Map(draft?.entries||(multiple?[]:[[active,1]]));
     if(preselected){if(!multiple)selected.clear();selected.set(active,selected.get(active)||1)}
     const mix=draft?.mix?.slice()||singles.map(()=>0);
     let touched=!!(preselected||draft?.touched), mixIndex=0;

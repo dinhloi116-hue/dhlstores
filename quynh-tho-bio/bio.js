@@ -13,8 +13,8 @@
   share:'<path d="M3 20c1-8 4-12 11-13V3l8 8-8 7v-4c-5 0-8 2-11 6Z"/>'
  };
  const icon=key=>'<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+icons[key]+'</svg>';
- document.querySelectorAll(".bio-links a").forEach((a,i)=>a.insertAdjacentHTML("afterbegin",icon(["zalo","whatsapp","shopee","gift"][i])));
- document.querySelectorAll(".bio-dock>*").forEach((a,i)=>a.insertAdjacentHTML("afterbegin",icon(["home","grid","cart","zalo","whatsapp"][i])));
+ document.querySelectorAll(".bio-links a").forEach((a,i)=>a.insertAdjacentHTML("afterbegin",icon(["whatsapp","shopee","gift"][i])));
+ document.querySelectorAll(".bio-dock>*").forEach((a,i)=>a.insertAdjacentHTML("afterbegin",icon(["home","grid","cart","whatsapp"][i])));
  document.querySelector(".bio-dock [data-cart]")?.insertAdjacentHTML("beforeend",'<b data-qt-count hidden></b>');
  document.querySelector(".cart-trigger")?.insertAdjacentHTML("afterbegin",icon("cart"));
  document.querySelector("[data-bio-share]")?.insertAdjacentHTML("afterbegin",icon("share"));
@@ -73,7 +73,7 @@
    clearTimeout(timer);
    timer=setTimeout(()=>{if(!document.hidden&&a.isConnected&&!document.querySelector(".bio-help[open]"))help(a)},1700);
  },true);
- if(page.get("contact")==="zalo")help();
+
  document.addEventListener("error",event=>{
    const img=event.target;if(img.tagName!=="IMG"||!img.src.startsWith(location.origin+"/assets/")||img.src.endsWith("/assets/brand.webp"))return;
    img.src="/assets/brand.webp";
