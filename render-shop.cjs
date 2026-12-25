@@ -16,6 +16,13 @@ function shippingPage(html) {
   return html
     // All generated product pages must load the same cart and receipt code as the homepage.
     .replace(/((?:src|href)=["']\/(?:chung\/shop|v16-international|v16-core|v17-core|v19|checkout|order-core|shopping|shop-core|bill|v8)\.js)(?:\?v=[^"']*)?(?=["'])/g,'$1?v=ship50')
+    .replace(/(\/(?:chung\/shop\.(?:css|js)|v16-international\.js))(?:\?v=[^"']*)?(?=["'])/g,'$1?v=pick1')
+    .replace('</head>',`<meta name="format-detection" content="telephone=no"><style>
+      html body #contactPriority,html body .contactbar,body #v6Zalo,body #detailZalo,body #detailWa,
+      body a[href*="zalo.me"],body .v14-contact-open,body #contactV10,body main>section.contact,
+      body #copyPhone,body #zaloLink,body .contact-priority-zalo{display:none!important}
+      body .card:has(#copyPhone){display:none!important}
+    </style></head>`)
     .replaceAll('Domestic SPX shipping is 20,000 VND for one item, free from two items, and 10% off the merchandise total plus free shipping from three items.', 'Domestic SPX shipping costs 20,000 VND and is free on merchandise over 50,000 VND before discounts. Buy three or more items for 10% off.')
     .replace(/count===1\?20000:0/g,'count&&subtotal<=50000?20000:0')
     .replaceAll("t.count>=2?'Miễn phí':money(t.shipping)","t.count&&!t.shipping?'Miễn phí':money(t.shipping)")

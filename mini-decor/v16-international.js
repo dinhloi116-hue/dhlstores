@@ -18,8 +18,8 @@ const codes='AD AE AF AG AI AL AM AO AR AS AT AU AW AX AZ BA BB BD BE BF BG BH B
   };
   document.addEventListener('click',guard,true);
   function load(){
-    const css=document.createElement('link');css.rel='stylesheet';css.href=base+'shop.css';document.head.append(css);
-    const script=document.createElement('script');script.src=base+'shop.js?v=ship50';script.dataset.shop=shop;
+    const css=document.createElement('link');css.rel='stylesheet';css.href=base+'shop.css?v=pick1';document.head.append(css);
+    const script=document.createElement('script');script.src=base+'shop.js?v=pick1';script.dataset.shop=shop;
     script.onload=script.onerror=()=>{
       document.removeEventListener('click',guard,true);
       if(window.commonStoreMounted)window.decorBrowse?.refresh();

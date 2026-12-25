@@ -590,3 +590,82 @@ body.ch-md.v21-simple-home .nav{gap:7px;flex-wrap:wrap}
 .ms .ms-extra-saving button{min-height:40px;flex:none;padding:7px 12px;border:0;border-radius:9px;
   color:white;background:#176348;font-size:14px;font-weight:650}
 @media(max-height:500px){.ms .ms-extra-saving:not([hidden]){display:none}}
+
+
+/* Expose a selectable number even when the embedded browser blocks links. */
+.shop-phone-home{max-width:720px;margin:9px auto 12px}
+body.ms-store .shop-number{display:flex;align-items:center;justify-content:center;gap:clamp(10px,4vw,32px);flex-wrap:wrap;padding:9px 12px;border:1px solid var(--ms-border);background:var(--ms-bg);border-radius:12px;line-height:1.15;font-family:system-ui,sans-serif;color:var(--ms-text)}
+body.ms-store .shop-number>div{display:flex;align-items:center;flex-wrap:wrap;gap:3px 10px;justify-content:center}
+body.ms-store .shop-number span{font-size:15px;font-weight:700;color:var(--ms-accent)}
+body.ms-store .shop-number strong{display:block;font-size:clamp(22px,5.7vw,29px);font-weight:750;font-variant-numeric:tabular-nums;letter-spacing:.01em;white-space:nowrap;user-select:all;-webkit-user-select:all;cursor:text;color:inherit}
+body.ms-store .shop-number button{display:flex;gap:6px;align-items:center;justify-content:center;background:var(--ms-accent);color:var(--ms-bg);font:650 14px/1.2 system-ui,sans-serif;min-height:42px;padding:8px 13px;border:0;border-radius:9px;cursor:pointer;white-space:nowrap}
+body.ms-store .shop-number svg{flex:none}
+body.ms-store .ms-checkout .shop-number{margin:14px 0 6px;gap:8px 16px;background:var(--ms-soft)}
+body.ms-store .ms-checkout .shop-number strong{font-size:18px}
+body.ms-store .ms-checkout .shop-number button{padding:8px 10px}
+body.ms-store:has(dialog.ms[open]) .shop-phone-home{visibility:hidden}
+body.ms-store.ms-searching .shop-phone-home{display:none}
+body.ms-store .ms-dock>div{grid-template-columns:46px 1fr 1.14fr;gap:7px}
+body.ms-store .ms-dock button{font-size:14px}
+body.ms-store .ms-dock [data-action=cart]{font-size:12px}
+body.ms-store .ms-toast{display:flex;justify-content:center;align-items:center;gap:12px;width:max-content;max-width:calc(100vw - 28px);z-index:9999;pointer-events:none}
+body.ms-store .ms-toast button{pointer-events:auto;display:inline-flex;align-items:center;background:white;color:#1c462d;padding:7px 11px;min-height:36px;font-size:14px;border:0;border-radius:9px;white-space:nowrap;cursor:pointer}
+body .sku-mode .form-preview .ms-selected{grid-template-columns:80px minmax(0,1fr);padding:10px 42px 10px 12px;gap:11px}
+.sku-mode .form-picked,.sku-mode .form-preview small{-webkit-line-clamp:1}
+.sku-mode .form-preview .form-tier{font-size:12px}
+.sku-mode .form-ship{font-size:13px;min-height:34px;padding:7px 12px}
+.sku-mode .sku-list{padding:0 12px 6px}
+.sku-filters{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:8px;background:#fff;padding:8px 0}
+.sku-filters>b{font-size:16px}
+.ms .sku-filters .sku-filter{font-size:14px;border:1px solid #e8d6cf;border-radius:10px;white-space:nowrap;color:var(--ms-accent);background:#fff9f5;min-height:42px;padding:6px 10px;flex:none}
+.ms .sku-filters .sku-filter[aria-pressed=true]{color:white;background:var(--ms-accent)}
+.ms .sku-filters .sku-filter:disabled{color:#685e5b;opacity:1;background:#f7f6f5;border-color:#eee}
+.ms .sku-hint,.ms .sku-empty{font-size:13px;padding:1px 1px 7px}
+.sku-choice{display:grid;align-items:center;grid-template-columns:58px minmax(0,1fr) auto;gap:9px;min-height:74px;padding:7px 6px;border:1px solid transparent;border-top-color:#eee;scroll-margin-top:62px}
+.sku-choice.picked{background:#fff5ef;border:1px solid #edb097;border-radius:10px}
+.sku-choice.picked+.picked{margin-top:3px}
+.ms .sku-choice .sku-photo{display:block;padding:0;border:0;overflow:hidden;border-radius:8px;background:#f8f7f5}
+.ms .sku-photo img{width:100%;aspect-ratio:1;object-fit:cover}
+.ms .sku-photo svg{position:absolute;right:1px;bottom:1px;width:18px;height:18px;stroke:white;background:#28221e80;border-radius:50%;padding:2px}
+.ms .sku-choice .sku-pick{display:flex;flex-direction:column;text-align:left;align-items:flex-start;justify-content:center;gap:4px;min-height:52px;width:100%;background:transparent;padding:2px 0;font-size:14px;line-height:1.3;overflow-wrap:anywhere;white-space:normal;border:0}
+.ms .sku-pick b{font-weight:580}
+.ms .sku-price{font-size:14px;color:var(--ms-clay);font-variant-numeric:tabular-nums}
+.ms .sku-price del{color:#777;font-size:12px;font-weight:400}
+.ms .sku-choice .ms-step{min-width:0;gap:0;border-radius:9px;overflow:hidden}
+.ms .sku-choice .ms-step button,.ms .sku-choice .ms-step input:not([type=checkbox]){width:40px;min-height:42px;height:42px;border-radius:0;font-size:16px;padding:0}
+.ms .sku-choice .ms-step button{font-size:22px}
+.ms .sku-choice .ms-step button:last-child{color:var(--ms-accent);background:#ffede4}
+.ms .sku-choice.picked .ms-step button:last-child{background:var(--ms-accent);color:white}
+.ms .sku-choice:not(.picked) .ms-step input:not([type=checkbox]){color:#726966}
+.ms .sku-recipe{grid-column:1/-1}
+.ms .sku-recipe .form-mix{padding:8px 3px}
+.ms .sku-recipe .ms-step{flex-shrink:0}
+.ms .sku-mode .ms-scroll{scroll-padding-top:58px}
+body .sku-mode .ms-sum{margin:0 0 8px}
+body .sku-mode .ms-actions button{font-size:15px!important}
+@media(max-width:520px){
+ body.ms-store .shop-number{padding:8px;gap:6px 12px}
+ body.ms-store .shop-number>div{display:grid;gap:1px}
+ body.ms-store .shop-number span{font-size:13px}
+ body.ms-store .shop-number strong{font-size:clamp(20px,5.9vw,26px)}
+ body.ms-store .shop-number button{font-size:13px;padding:8px 10px}
+ body .sku-mode .form-preview .ms-selected{grid-template-columns:66px minmax(0,1fr);padding:8px 38px 8px 10px}
+ .sku-mode .sku-list{padding-inline:9px}
+ .sku-choice{grid-template-columns:50px minmax(0,1fr) auto;gap:8px;padding:7px 4px}
+ .ms .sku-choice .ms-step button,.ms .sku-choice .ms-step input:not([type=checkbox]){width:36px}
+ .ms .sku-choice .ms-step input:not([type=checkbox]){width:37px}
+}
+@media(max-width:368px){
+ body.ms-store .shop-number button svg{display:none}
+ body.ms-store .shop-number button{font-size:13px;padding-inline:8px}
+ .sku-choice{grid-template-columns:44px minmax(0,1fr) auto;gap:6px}
+ .ms .sku-choice .ms-step button,.ms .sku-choice .ms-step input:not([type=checkbox]){width:33px}
+ .ms .sku-choice .sku-pick{font-size:13px}
+}
+@media(max-height:640px){
+ body .sku-mode .form-preview .ms-selected{grid-template-columns:50px minmax(0,1fr);padding-block:5px}
+ .sku-mode .form-preview .form-tier,.sku-mode .form-preview small{display:none}
+ .sku-mode .sku-filters{position:static}
+}
+
+.shop-phone-home .home-wa{display:block;width:fit-content;margin:6px auto 0;color:var(--ms-accent);font-weight:600}

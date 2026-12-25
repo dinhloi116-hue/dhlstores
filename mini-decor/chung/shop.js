@@ -37,7 +37,7 @@ if(!nativePanels)document.addEventListener('keydown',e=>{
   const top=layered[layered.length-1];
   if(top.dispatchEvent(new Event('cancel',{cancelable:true})))top.close();
 });
-const phone=qt?'0399865463':'0963898871',intl='84'+phone.slice(1),zalo='https://zalo.me/'+phone,wa='https://wa.me/'+intl;
+const phone=qt?'0399865463':'0963898871',intl='84'+phone.slice(1),wa='https://wa.me/'+intl;
 const api='https://mini-decor-analytics.onrender.com/store/'+store;
 const unit=p=>en?Math.round(p.price*200/26000):p.price,usd=en;
 const money=n=>n==null?t('Liên hệ','Ask shop'):usd?'$'+(n/100).toFixed(2):n.toLocaleString('vi-VN')+'đ';
@@ -265,9 +265,15 @@ const sheet=makeDialog('ms-sheet'), preview=makeDialog('ms-preview'), zoom=makeD
 const body=document.body;
 const toast=document.createElement('div');toast.className='ms-toast';toast.setAttribute('role','status');
 let toastTimer;
-function notify(s){
+function notify(s,cartShortcut=false){
   const root=[zoom,preview,sheet,detail].find(d=>d.open)||body;
   root.append(toast);toast.textContent=s;
+  if(cartShortcut){
+    const link=document.createElement('button');
+    link.type='button';link.textContent=t('Xem giỏ','View cart');
+    link.onclick=()=>{toast.remove();showCart()};
+    toast.append(link);
+  }
   clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.remove(),3200);
 }
 const closeBtn=()=>btn('close',icon('close'),'ms-icon',named(t('Đóng','Close')));
@@ -317,6 +323,7 @@ function cartRows(){
 }
 function mount(){
   sheet.classList.toggle('form-picker',mode!=='cart');
+  sheet.classList.toggle('sku-mode',multi);
   sheet.setAttribute('aria-label',mode==='cart'?title():title()+' · '+focusItem.title);
   sheet.innerHTML=`<div class="ms-panel">${mode!=='cart'?'<div class="form-preview"></div>':head(title(),'')}
    <div class="ms-scroll">
@@ -332,18 +339,20 @@ function mount(){
        <input name="address" maxlength="180" autocomplete="street-address" placeholder="${t('Địa chỉ giao hàng','Address and country')}">
        <small>${t('Thông tin chỉ hiển thị trên bill và nội dung bạn chia sẻ.','Details only appear on the bill and in the message you share.')}</small>
      </details>
+     ${contactNumber()}
      <div class="ms-between ms-support">
-       <a data-chat="zalo" href="${zalo}" target="_blank" rel="noopener">Zalo ↗</a>
+
        <a data-chat="whatsapp" href="${wa}" target="_blank" rel="noopener">WhatsApp ↗</a>
        ${btn('copy',t('Sao chép đơn','Copy order'),'ms-text')}</div>
-     <small>${t('Chạm Zalo để sao chép đơn, sau đó dán vào chat và nhấn Gửi.','Tap WhatsApp to prepare your shipping request.')}</small>
+     <small>${t('Sao chép đơn, tìm số shop trên Zalo rồi dán đơn vào tin nhắn.','Tap WhatsApp to prepare your shipping request.')}</small>
     </div>
    </div>
    <div class="ms-foot">
     ${mode==='cart'?'':'<div class="form-quantity ms-between"></div>'}
     <div class="ms-extra-saving" hidden></div>
     <div class="ms-sum" aria-live="polite"></div><div class="ms-warn" role="alert"></div>
-    <div class="ms-actions">${mode==='cart'?'':(mode==='buy'?btn('review',t('Xem đơn','Review'),'ms-alt'):'')+btn('save',t('Thêm vào giỏ','Add to cart'),'ms-alt',mode==='buy'?'hidden':'')}
+    <div class="ms-actions">
+      ${mode==='cart'?'':btn('save',t('Thêm vào giỏ','Add to cart'),'ms-alt')+btn('review',mode==='add'?t('Thêm và xem giỏ','Add & view cart'):t('Xem đơn','Review order'),'ms-main')}
       ${btn('bill',icon('bill')+t('Tạo ảnh bill','Create bill'),'ms-main')}</div>
    </div></div>`;
   if(en){
@@ -373,7 +382,8 @@ function repaint(){
   contents.innerHTML=mode==='cart'?cartRows():choices();
   if(mode!=='cart'){
     find('.form-preview').replaceChildren(contents.querySelector('.ms-selected'));
-    find('.form-quantity').innerHTML=`<div><b>${multi?t('SL mẫu đang chọn','Active quantity'):t('Số lượng','Quantity')}</b><small class="form-picked-count"></small></div>${step(focusItem)}`;
+    find('.form-quantity').hidden=multi;
+    if(!multi)find('.form-quantity').innerHTML=`<b>${t('Số lượng','Quantity')}</b>${step(focusItem)}`;
     scroller.scrollTop=position;
   }
   refresh();
@@ -385,11 +395,11 @@ function refresh(){
   const incomplete=missingMix(),valid=validLines(rows,max)&&!incomplete,inquiry=rows.some(p=>byId(p.id).price==null);
   for(const link of sheet.querySelectorAll('[data-chat]'))link.setAttribute('aria-disabled',String(!valid||checking));
   find('.ms-foot').hidden=empty;
-  find('.ms-checkout').hidden=empty||(mode==='buy'&&!reviewing);
-  if(mode==='buy'){
+  const checkout=mode==='cart'||reviewing;
+  find('.ms-checkout').hidden=empty||!checkout;
+  if(mode!=='cart'){
     find('[data-action="review"]').hidden=reviewing;
-    find('[data-action="save"]').hidden=!reviewing;
-    find('[data-action="review"]').disabled=!valid;
+    find('[data-action="review"]').disabled=!valid||checking;
   }
   const check=find('[data-all]');
   if(check){
@@ -399,7 +409,17 @@ function refresh(){
   for(const box of sheet.querySelectorAll('[data-step]')){
     const id=box.dataset.step, n=values[id]||0, field=box.querySelector('input');
     if(field!==document.activeElement)field.value=n;
-    box.firstElementChild.disabled=n<=(multi&&focusItem?.id===id?0:1);
+    box.firstElementChild.disabled=n<=(multi?0:1);
+    if(multi){
+      const card=box.closest('.sku-choice'),p=byId(id);
+      field.disabled=!max(id)&&!n;
+      card.classList.toggle('picked',n>0);
+      card.querySelector('[data-action="pick"]').disabled=n>=max(id);
+      const amount=p.stem&&q.wholesale?money(unit({price:Math.round(policy().wholesale*(en?.9:1))})):priceLabel(p);
+      const amountNode=card.querySelector('.sku-price');
+      const label=max(id)?amount:t('Hết hàng','Sold out');
+      if(amountNode.innerHTML!==label)amountNode.innerHTML=label;
+    }
     box.lastElementChild.disabled=n>=max(id);
     box.closest('.ms-row')?.classList.toggle('ms-off',active().has(id));
   }
@@ -409,12 +429,7 @@ function refresh(){
     const info=b.closest('.ms-row')?.querySelector('.ms-line small');
     if(info&&p.stem)info.textContent=p.sku+' · '+money(unitPrice)+' · '+stock(p);
   }
-  for(const b of sheet.querySelectorAll('.ms-models button')){
-    const p=byId(b.dataset.item);
-    const n=list.reduce((a,x)=>a+(design(x)===design(p)?values[x.id]||0:0),0);
-    b.querySelector('i').textContent=multi&&n||'';
-  }
-  const warning=incomplete?t('Chọn đủ 100 sợi để tạo bó mix.','Select exactly 100 stems.') : !rows.length?t('Chọn sản phẩm để tạo bill.','Select items to create a bill.'):!valid?t('Không đủ hàng. Kiểm tra lại số lượng.','Check quantities. Some items are unavailable.'):'';
+  const warning=incomplete?t('Chọn đủ 100 sợi để tạo bó mix.','Select exactly 100 stems.') : !rows.length?(multi?'':t('Chọn sản phẩm để tạo bill.','Select items to create a bill.')):!valid?t('Không đủ hàng. Kiểm tra lại số lượng.','Check quantities. Some items are unavailable.'):'';
   find('.ms-warn').textContent=warning;
   find('.ms-sum').innerHTML=`<div>${totalName} <span>(${q.count} ${t('món',q.count===1?'item':'items')})</span><small>${en?'Shipping excluded':q.count&&!q.shipping?'Đã miễn ship SPX':q.count?'Đã gồm '+money(q.shipping)+' phí ship SPX':''}</small></div><strong>${money(q.total)}</strong>`;
   if(mode!=='cart')updatePicker(q);
@@ -422,7 +437,7 @@ function refresh(){
   const suggestion=find('.ms-extra-saving');
   suggestion.hidden=true;
   suggestion.replaceChildren();
-  const offerHere=mode==='buy'&&!reviewing&&!multi&&valid&&rows.length===1&&rows[0].id===focusItem.id;
+  const offerHere=mode==='buy'&&!reviewing&&valid&&rows.length===1&&rows[0].id===focusItem.id;
   find('.ms-deals').innerHTML=inquiry||mode==='add'?'':incentives(rows,q,offerHere?suggestion:null);
   if(inquiry)find('.ms-sum').innerHTML='<strong>'+t('Liên hệ shop để báo giá','Ask for a quote')+'</strong>';
   find('.ms-breakdown').innerHTML=line(t('Tiền hàng','Merchandise'),money(q.subtotal))+
@@ -438,56 +453,66 @@ function refresh(){
   }
   for(const b of sheet.querySelectorAll('[data-action="save"],[data-action="bill"],[data-action="copy"]'))b.disabled=!valid||checking;
   find('.ms-breakdown').hidden=inquiry;
-  find('[data-action="bill"]').hidden=inquiry;
+  find('[data-action="bill"]').hidden=inquiry||!checkout;
   if(find('.ms-request'))find('.ms-request').remove();
-  if(inquiry)find('.ms-actions').insertAdjacentHTML('beforeend',btn('request',t('Hỏi giá Zalo','Ask via WhatsApp'),'ms-main ms-request'));
+  if(inquiry&&checkout)find('.ms-actions').insertAdjacentHTML('beforeend',btn('request',t('Sao chép để hỏi giá','Copy quote request'),'ms-main ms-request'));
 }
-function start(p,action){
+function start(p,action,explicit=false){
   if(action!=='cart'&&!p)return;
-  gridMode=false;reviewing=false;edited=false;
+  reviewing=false;selectedOnly=false;skuQuery='';
   mixIndex=0;mixParts=stemColors().map(()=>0);
-  mode=action;multi=false;focusItem=p;
+  mode=action;multi=mode!=='cart'&&family(p).length>1;focusItem=p;
   if(mode==='cart'){
     values=readCart();
     for(const key of ignored)if(!values[key])ignored.delete(key);
     for(const key of Object.keys(values))if(!max(key))ignored.add(key);
-  }else values=max(p.id)?{[p.id]:1}:{};
+  }else values=max(p.id)&&(!multi||explicit||magnet(p))?{[p.id]:1}:{};
   mount();
+  if(multi&&(explicit||magnet(p)))revealSku(p.id);
 }
-function setQty(id,n,redraw=false){
-  edited=true;
-  const minimum=multi&&focusItem?.id===id?0:1;
+function setQty(id,n){
+  const minimum=multi?0:1;
+  if(multi&&byId(id))focusItem=byId(id);
   if(n>max(id))notify(t('Đã đạt giới hạn số lượng khả dụng.','Maximum available quantity reached.'));
   const next=Math.min(max(id),Math.max(minimum,Math.floor(n)));
   if(next)values[id]=next;
   else if(mode!=='cart')delete values[id];
   if(mode==='cart')writeCart(values);
-  if(redraw)repaint();else refresh();
+  refresh();
 }
 function pick(p){
-  if(!p)return;
-  edited=true;
-  const old=values[focusItem.id]||1;
-  focusItem=p;
-  if(!multi)values={};
-  if(!values[p.id]&&max(p.id))values[p.id]=multi?1:Math.min(old,max(p.id));
-  repaint();
+  if(!p||!max(p.id))return;
+  setQty(p.id,(values[p.id]||0)+1);
 }
-function save(){
-  const fields=[...sheet.querySelectorAll('.ms-details input')].map(x=>x.value);
-  const expanded=find('.ms-details').open;
-  const rows=items(), next=readCart();
-  if(missingMix()||!validLines(rows,max))return refresh();
+function added(rows,viewCart=false){
+  const next=readCart();
   for(const p of rows){
     next[p.id]=(next[p.id]||0)+p.qty;
-    if(next[p.id]>max(p.id))return notify(short(p)+' · '+t('Vượt tồn kho khi cộng với giỏ.','Exceeds stock with cart.'));
+    if(next[p.id]>max(p.id)){
+      notify(short(p)+' · '+t('Vượt tồn kho khi cộng với giỏ.','Exceeds stock with cart.'));
+      return false;
+    }
   }
   for(const p of rows)ignored.delete(p.id);
   writeCart(next);eventTrack('add_cart');
-  start(null,'cart');
-  for(const [i,x] of [...sheet.querySelectorAll('.ms-details input')].entries())x.value=fields[i];
-  find('.ms-details').open=expanded;
-  notify(t('Đã thêm vào giỏ','Added to cart'));
+  if(sheet.open)sheet.close();
+  if(detail.open)detail.close();
+  if(viewCart)showCart();
+  else{
+    const n=rows.reduce((a,x)=>a+x.qty,0);
+    notify(t('Đã thêm '+n+' sản phẩm',n+' added to cart'),true);
+  }
+  return true;
+}
+function save(viewCart=false){
+  const fields=[...sheet.querySelectorAll('.ms-details input')].map(x=>x.value);
+  const expanded=find('.ms-details').open;
+  const rows=items();
+  if(missingMix()||!validLines(rows,max))return refresh();
+  if(added(rows,viewCart)&&viewCart){
+    for(const [i,x] of [...sheet.querySelectorAll('.ms-details input')].entries())x.value=fields[i];
+    find('.ms-details').open=expanded;
+  }
 }
 async function applyCoupon(e){
   e.preventDefault();
@@ -598,8 +623,8 @@ async function createBill(){
         ${canCopy?button('image',t('Sao chép ảnh','Copy image')):''}
         ${button('text',t('Sao chép đơn','Copy order'))}
         <a href="${billUrl}" download="${filename}">${t('Tải ảnh bill','Download bill')}</a>
-        <a class="ms-chat" href="${en?wa:zalo}" data-via="${en?'whatsapp':'zalo'}" target="_blank" rel="noopener">${t('Mở Zalo','WhatsApp')} ↗</a>
-        <a href="${en?zalo:wa}" data-via="${en?'zalo':'whatsapp'}" target="_blank" rel="noopener">${t('WhatsApp','Zalo')} ↗</a>
+        <a class="ms-chat" href="${wa}" data-via="whatsapp" target="_blank" rel="noopener">WhatsApp ↗</a>
+
         ${btn('number',en?'+'+intl:phone,'',named(t('Sao chép số shop','Copy shop number')))}
        </div>
       </div></div>`;
@@ -629,7 +654,11 @@ preview.addEventListener('close',()=>{
   const url=billUrl;
   preview.replaceChildren();preview.onclick=null;setTimeout(()=>URL.revokeObjectURL(url),60000);
 });
+sheet.addEventListener('focusin',e=>{
+  if(e.target.matches('.ms-step input'))e.target.select();
+});
 sheet.oninput=e=>{
+  if(e.target.hasAttribute('data-find-sku')){skuQuery=e.target.value;selectedOnly=false;filterSkus();return}
   if(e.target.hasAttribute('data-parts')){
     const field=e.target;
     field.value=field.value.replace(/\D/g,'').slice(0,3);
@@ -652,16 +681,7 @@ sheet.addEventListener('focusout',e=>{
 });
 sheet.onchange=e=>{
   const f=e.target;
-  if(f.hasAttribute('data-multi')){
-    if(!f.checked&&items().length>1){
-      f.checked=true;notify(t('Xóa các mẫu khác trước khi tắt chọn nhiều.','Remove other designs before switching to single mode.'));return;
-    }
-    multi=f.checked;
-    if(multi&&!edited)values={};
-    if(!multi&&!Object.keys(values).length&&max(focusItem.id))values[focusItem.id]=1;
-    if(!multi)focusItem=byId(Object.keys(values)[0])||focusItem;
-    repaint();
-  }else if(f.dataset.check){
+  if(f.dataset.check){
     if(f.checked)ignored.delete(f.dataset.check);else ignored.add(f.dataset.check);refresh();
   }else if(f.hasAttribute('data-all')){
     ignored.clear();
@@ -676,8 +696,7 @@ sheet.onclick=e=>{
     const o=order();
     if(!o){e.preventDefault();return}
     eventTrack(channel.dataset.chat);
-    if(channel.dataset.chat==='zalo')copyMessage(o);
-    else channel.href=wa+'?text='+encodeURIComponent(o.message);
+    channel.href=wa+'?text='+encodeURIComponent(o.message);
     return;
   }
   if(!b||b.disabled)return;
@@ -686,11 +705,13 @@ sheet.onclick=e=>{
   switch(b.dataset.action){
     case 'close':sheet.close();break;
     case 'zoom':enlarge(p);break;
-    case 'details':sheet.close();moreInfo(byId(id)||focusItem,true);break;
-    case 'request':find('[data-chat="'+(en?'whatsapp':'zalo')+'"]').click();break;
+    case 'details':if(detail.open)detail.close();moreInfo(byId(id)||focusItem,true);break;
+    case 'request':copyMessage(order());break;
     case 'pick':pick(p);break;
-    case 'layout':gridMode=!gridMode;repaint();break;
-    case 'review':reviewing=true;refresh();find('.ms-checkout').scrollIntoView({block:'nearest'});break;
+    case 'selected':selectedOnly=!selectedOnly;filterSkus();break;
+    case 'review':
+      if(mode==='add'){save(true);break}
+      reviewing=true;refresh();find('.ms-checkout').scrollIntoView({block:'start'});break;
     case 'mix-color':mixIndex=Number(b.dataset.slot);repaint();break;
     case 'mix-reset':mixParts.fill(0);setMix(0);break;
     case 'fill-mix':setMix(100);break;
@@ -711,7 +732,11 @@ sheet.onclick=e=>{
 
 
 const buy=p=>start(p,'buy');
-function add(p){start(p,'add')}
+function add(p){
+  if(!p)return;
+  if(!p.productGroup&&!customMix(p)&&p.price!=null&&max(p.id))added([{...p,qty:1}]);
+  else start(p,'add');
+}
 const showCart=()=>start(null,'cart');
 function cardPrice(p){
   const prices=(p.productGroup?family(p):[p]).map(unit);
@@ -747,7 +772,6 @@ function productTools(){
   body.classList.add('ms-product');
   dock=document.createElement('div');dock.className='ms ms-dock';
   dock.innerHTML=`<div>
-    <a href="${en?wa:zalo}" target="_blank" rel="noopener">${icon('chat')}${t('Zalo','Chat')}</a>
     ${btn('cart',icon('bag')+`<i></i>`+t('Giỏ','Cart'))}
     ${btn('add',icon('bag')+t('Thêm vào giỏ','Add to cart'),'ms-alt')}
     ${btn('buy',t('Mua ngay','Buy now')+'<b></b>','ms-main')}
@@ -762,10 +786,9 @@ function productTools(){
     await copyText(url,t('Đã sao chép liên kết sản phẩm','Product link copied'));
   };
   dock.onclick=e=>{
-    if(e.target.closest('a'))eventTrack(en?'whatsapp':'zalo');
     const a=e.target.closest('button')?.dataset.action;
     if(a==='cart')showCart();
-    if(a==='add')start(current(),'add');
+    if(a==='add')add(current());
     if(a==='buy')buy(current());
   };
   window.addEventListener('mini:variant',updateDock);
@@ -953,7 +976,7 @@ async function photoCard(p){
   ctx.fillStyle='#304a35';ctx.fillRect(0,960,960,200);
   ctx.fillStyle='white';ctx.font='bold 35px system-ui';ctx.fillText(short(p),32,1016,695);
   ctx.fillStyle='#ffcfab';ctx.font='bold 36px system-ui';ctx.fillText(p.id+'   ·   '+money(unit(p)),32,1073);
-  ctx.fillStyle='white';ctx.font='27px system-ui';ctx.fillText(brand+'   ·   +'+intl,32,1128);
+  ctx.fillStyle='white';ctx.font='27px system-ui';ctx.fillText(brand,32,1128);
   if(typeof qrMatrix==='function'){
     try{
       const matrix=qrMatrix(new URL(p.url,location.origin).href);
@@ -974,6 +997,12 @@ const book=()=>read(qt?'qt-favorites':'minidecor-favorites',[]);
 function moreInfo(p,preselected=false){
   if(!p)return;
   let item=p,i=0,x=null,y=null;
+  const returning=sheet.open&&mode!=='cart';
+  const options=(line,action,exact)=>{
+    if(returning){detail.close();if(exact&&multi)revealSku(line.id);return}
+    if(action==='add'&&!line.productGroup&&line.price!=null){add(line);return}
+    start(line,action,exact);
+  };
   const group=family(p),photos=[...new Set([...p.images,p.image,...group.map(x=>x.image)].filter(Boolean))];
   const favKey=x=>qt?x.parent:x.id;
   const pics=photos.map((url,j)=>`<button type="button" data-index="${j}" aria-pressed="${!j}" aria-label="${t('Ảnh','Photo')} ${j+1}"><img src="${esc(previewURL(url,160))}" alt="" loading="lazy" decoding="async"></button>`).join('');
@@ -993,9 +1022,10 @@ function moreInfo(p,preselected=false){
     ${p.video?`<video preload="none" controls playsinline src="${esc(p.video)}"></video>`:''}
     ${btn('sharephoto',t('Chia sẻ ảnh mẫu','Share photos'),'ms-text')}
   </div>
-  <div class="ms-foot"><div class="ms-actions"><a class="ms-contact" target="_blank" rel="noopener" href="${en?wa:zalo}">${icon('chat')}${en?'Chat':'Zalo'}</a>
+  <div class="ms-foot"><div class="ms-actions">
   ${btn('add',icon('bag')+t('Thêm vào giỏ','Add to cart'),'ms-alt')}${btn('buy',p.price==null?t('Hỏi giá','Ask shop'):t('Mua ngay','Buy now'),'ms-main')}</div></div>
   </section>`;
+  if(returning)detail.querySelector('.ms-actions').innerHTML=btn('close',t('Chọn tiếp','Continue choosing'),'ms-main');
   const get=q=>detail.querySelector(q),viewer=get('.new-viewer'),rail=get('.new-strip');
   const show=n=>{
     i=(n+photos.length)%photos.length;
@@ -1034,12 +1064,22 @@ function moreInfo(p,preselected=false){
     if(!byId(item.id))return detail.close();
     switch(b.dataset.action){
       case 'close':detail.close();break;
-      case 'swatch':choose(byId(b.dataset.item));break;
+      case 'swatch':{
+        const option=byId(b.dataset.item);
+        if(!option)break;
+        choose(option);
+        if(group.length>1){
+          const exact=!!b.closest('.form-inline')||modelSet(option).variants.length===1;
+          options(option,'buy',exact);
+          if(!exact&&multi)revealSku(option.id);
+        }
+        break;
+      }
       case 'prev':show(i-1);break;
       case 'next':show(i+1);break;
       case 'zoom':enlarge({...item,image:photos[i],images:photos});break;
       case 'cart':showCart();break;
-      case 'buy':case 'add':start(item,b.dataset.action);break;
+      case 'buy':case 'add':options(item,b.dataset.action,detail.dataset.chosen==='yes');break;
       case 'sharephoto':if(chooseShared)chooseShared(item);break;
       case 'share':{
         const url=linkFor(item);
@@ -1064,7 +1104,7 @@ function range(p){
 
 // Shared storefront picker, based on the Kẽm nhung loại 1 order sheet.
 // Products supply models, formats and photos. No separate checkout for imported lines.
-let gridMode=false,reviewing=false,mixParts=[],mixIndex=0,edited=false;
+let selectedOnly=false,skuQuery='',reviewing=false,mixParts=[],mixIndex=0;
 const isBundle=p=>qt&&p.parent==='kem-nhung';
 const customMix=p=>p&&isBundle(p)&&p.model.includes('mix theo');
 const stemColors=()=>list.filter(x=>isBundle(x)&&/^\d+\. /.test(x.model));
@@ -1130,10 +1170,6 @@ function modelLabel(x){
 }
 const groupLabel=x=>isBundle(x)?t('Màu sắc và phụ kiện','Colors and accessories'):t('Chọn mẫu','Design');
 const typeLabel=x=>pad(x)?t('Kích thước','Size'):x.parent==='huong-duong'?t('Lời chúc','Greeting'):t('Hình thức','Format');
-function paletteButton(x,chosen,action){
-  const active=design(x)===design(chosen);
-  return btn(action,picture(x)+`<span>${esc(modelLabel(x))}</span><i></i>`,'form-chip',`data-item="${x.id}" aria-pressed="${active}" ${named(short(x))}`);
-}
 function formatButton(x,p,action){
   return btn(action,`${esc(x.variantSize||x.sku)}${dim(x)?` <small>${dim(x)}</small>`:''}<i></i>`,'form-chip',`data-item="${x.id}" aria-pressed="${x.id===p.id}"`);
 }
@@ -1151,40 +1187,93 @@ function mixGrid(){
 function setMix(value){
   const used=mixParts.reduce((n,v,j)=>j===mixIndex?n:n+v,0);
   mixParts[mixIndex]=Math.min(100-used,Math.max(0,Math.trunc(value)||0));
-  if(!values[focusItem.id]&&max(focusItem.id))values[focusItem.id]=1;
-  edited=true;
+  const mix=family(focusItem).find(customMix);
+  if(mix&&!values[mix.id]&&max(mix.id))values[mix.id]=1;
   repaint();
 }
+function skuPanel(p){
+  const familyRows=family(p);
+  const rows=isBundle(p)?modelSet(p).models.flatMap(m=>familyRows.filter(x=>design(x)===design(m))):familyRows;
+  const cards=rows.map(x=>{
+    const title=customMix(x)?modelLabel(x):short(x);
+    const format=dim(x);
+    return `<div class="sku-choice" data-item="${esc(x.id)}">
+      ${btn('zoom',picture(x)+icon('zoom'),'sku-photo',named(t('Phóng to ','Zoom ')+title))}
+      ${btn('pick',`<b>${esc(title)}</b>${format?`<small>${format}</small>`:''}<span class="sku-price"></span>`,'sku-pick',named(t('Thêm ','Add ')+title))}
+      ${step(x)}
+      ${customMix(x)?'<div class="sku-recipe" hidden></div>':''}
+    </div>`;
+  });
+  return `<div class="sku-list">
+    <div class="sku-filters">
+      ${rows.length>9?`<input type="search" data-find-sku autocomplete="off" value="${esc(skuQuery)}" placeholder="${t('Tìm màu, mẫu, SKU','Find design or SKU')}" ${named(t('Tìm phân loại','Find options'))}>`:`<b>${t('Chọn nhiều mẫu','Choose options')}</b>`}
+      ${btn('selected','','sku-filter','aria-pressed="false"')}
+    </div>
+    <small class="sku-hint">${t('Chạm tên mẫu hoặc dấu + để thêm. Bạn có thể nhập số lượng.','Tap a name or + to add, or type a quantity.')}</small>
+    ${cards.join('')}<small class="sku-empty" hidden>${t('Không tìm thấy mẫu phù hợp.','No matching options.')}</small></div>`;
+}
+function revealSku(id){
+  const el=Array.from(sheet.querySelectorAll('.sku-choice')).find(el=>el.dataset.item===id);
+  if(el){
+    if(el.hidden){selectedOnly=false;skuQuery='';const input=find('[data-find-sku]');if(input)input.value='';filterSkus()}
+    el.scrollIntoView({block:'nearest'});
+  }
+}
+function filterSkus(){
+  const count=Object.keys(values).length,b=find('[data-action="selected"]');
+  if(!b)return;
+  if(!count)selectedOnly=false;
+  b.disabled=!count;
+  b.textContent=selectedOnly?t('Tất cả mẫu','All options'):t('Đã chọn ('+count+')','Selected ('+count+')');
+  b.setAttribute('aria-pressed',String(selectedOnly));
+  if(selectedOnly&&skuQuery){skuQuery='';find('[data-find-sku]').value=''}
+  const words=normal(skuQuery).split(/\s+/).filter(Boolean);
+  let matches=0;
+  for(const el of sheet.querySelectorAll('.sku-choice')){
+    const x=byId(el.dataset.item);
+    const text=words.length?normal([x.sku,short(x),x.model,x.size,x.id].join(' ')):'';
+    el.hidden=selectedOnly?!values[x.id]:!words.every(word=>text.includes(word));
+    if(!el.hidden)matches++;
+    const recipe=el.querySelector('.sku-recipe');
+    if(recipe){
+      recipe.hidden=!values[x.id];
+      if(!recipe.hidden&&!recipe.childElementCount)recipe.innerHTML=mixGrid();
+      if(recipe.hidden)recipe.replaceChildren();
+    }
+  }
+  find('.sku-empty').hidden=matches>0;
+}
 function choices(){
-  const p=focusItem,{models,variants,group}=modelSet(p);
-  const iconGrid=gridMode?'M4 5h16M4 12h16M4 19h16':'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z';
-  const gridButton=btn('layout',`<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7"><path d="${iconGrid}"/></svg>`,'ms-icon',named(t('Đổi kiểu hiển thị','Change layout'))+` aria-pressed="${gridMode}"`);
+  const p=focusItem;
   return `<div class="ms-selected" data-item="${p.id}">
     ${btn('zoom',picture(p)+icon('zoom'),'ms-thumb',named(t('Phóng to ảnh','Zoom photo')))}
     <div><small>${esc(p.title)}</small><b class="form-price" aria-live="polite">${priceLabel(p)}</b>
     <span class="form-picked">${esc(short(p))}</span><span class="form-tier"></span></div>${closeBtn()}</div>
-    <div class="form-ship"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M1 6h13v11H9m-5 0H1V6m13 3h5l4 5v3h-2m-5 0h-2"/><circle cx="6.5" cy="17.5" r="2.5"/><circle cx="18.5" cy="17.5" r="2.5"/></svg><b>${t('SPX','Shipping')}</b><span>${offerLine()}</span></div>
-    <div class="form-section">
-    <div class="ms-between"><strong>${groupLabel(p)}</strong><div class="form-tools">${models.length>1?gridButton:''}${group.length>1?`<label><input type="checkbox" data-multi ${multi?'checked':''}>${t('Chọn nhiều','Select multiple')}</label>`:''}</div></div>
-    <div class="ms-models form-palette ${gridMode?'is-grid':''}">${models.map(x=>paletteButton(x,p,'pick')).join('')}</div></div>
-    ${customMix(p)&&stemColors().length?mixGrid():''}
-    ${variants.length>1?`<div class="form-section"><strong>${typeLabel(p)}</strong><div class="ms-sizes form-formats">${variants.map(x=>formatButton(x,p,'pick')).join('')}</div></div>`:''}
-    <div class="form-info"><small>SKU · ${esc(p.sku)} · ${stock(p)}</small>${btn('details',t('Xem chi tiết','Details'),'ms-text')}</div>
-    ${multi?`<div class="ms-mix">${group.filter(x=>values[x.id]&&x!==p).map(x=>row(x,false)).join('')}</div>`:''}`;
+    <div class="form-ship"><b>SPX</b><span>${offerLine()}</span></div>
+    ${multi?skuPanel(p):''}
+    <div class="form-info"><small>SKU · ${esc(p.sku)} · ${stock(p)}</small>${btn('details',t('Xem chi tiết','Details'),'ms-text')}</div>`;
 }
 function updatePicker(q){
   const p=focusItem;
   const count=Object.values(values).reduce((s,n)=>s+n,0);
-  find('.form-picked-count').textContent=multi?t(Object.keys(values).length+' mẫu · '+count+' sản phẩm',count+' items'):'';
+  if(multi){
+    filterSkus();
+    const card=find('.ms-selected');
+    if(card.dataset.item!==p.id){
+      card.dataset.item=p.id;
+      card.querySelector('.ms-thumb').innerHTML=picture(p)+icon('zoom');
+      card.querySelector('small').textContent=p.title;
+      card.querySelector('.form-picked').textContent=short(p);
+      find('.form-info small').textContent='SKU · '+p.sku+' · '+stock(p);
+    }
+  }
   find('.form-tier').textContent=p.stem&&policy().wholesaleFrom?
     q.wholesale?t('Đang áp dụng giá sỉ','Wholesale applied'):t(policy().wholesaleFrom+' bó · '+money(policy().wholesale)+'/bó',policy().wholesaleFrom+'+ bundles · wholesale'):t('Đã chọn ','Selected ')+count;
   find('.form-price').innerHTML=q.wholesale&&p.stem?money(unit({price:Math.round(policy().wholesale*(en?.9:1))})):priceLabel(p);
-  for(const b of sheet.querySelectorAll('.ms-sizes [data-item]'))b.querySelector('i').textContent=multi&&values[b.dataset.item]||'';
   const note=en?'Shipping quoted separately':[money(q.subtotal),q.shipping?'+ Ship '+money(q.shipping):q.count?'Miễn phí ship':'',q.discount?'− '+money(q.discount):''].filter(Boolean).join(' · ');
   const key=mode==='add'&&q.count>count?t('Cả giỏ sau khi thêm','Cart after adding'):t('Tổng dự kiến','Estimated total');
-  find('.ms-sum').innerHTML=`<div class="ms-between"><span>${key}</span><strong>${money(q.total)}</strong></div><small>${note}</small>`;
+  find('.ms-sum').innerHTML=`<div class="ms-between"><span>${key} · ${q.count} ${t('món','items')}</span><strong>${money(q.total)}</strong></div>${count?`<small>${note}</small>`:''}`;
 }
-
 function incentives(rows,q,suggestion){
   if(!q.count)return '';
   if(en)return '<div class="ms-benefit">International shipping is quoted separately. Select your destination to request a quote.</div>';
@@ -1806,6 +1895,44 @@ async function syncStore(){
   })();
   return fetching;
 }
+function contactNumber(){
+  const raw=en?'+'+intl:phone;
+  const spaced=(en?'+84 '+phone.slice(1,4):phone.slice(0,4))+' '+phone.slice(4,7)+' '+phone.slice(7);
+  return `<div class="shop-number"><div><span>Zalo</span><strong translate="no">${spaced}</strong></div>
+    <button type="button" data-copy-shop="${raw}"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 5V4a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h1"/></svg>${t('Sao chép số','Copy number')}</button></div>`;
+}
+function installContact(){
+  const homePage=['','/en'].includes(cleanPath(location.pathname))&&!page&&!target;
+  const anchor=document.querySelector(qt?'.bio-home':'main .nav');
+  if(anchor&&homePage){
+    const holder=document.createElement('div');
+    holder.className='shop-phone-home';
+    holder.id='shop-phone';
+    document.querySelectorAll('a[href="#contactV10"]').forEach(a=>a.href='#shop-phone');
+    holder.innerHTML=contactNumber();
+    const banner=$id('tet27');
+    if(banner)banner.before(holder);
+    else if(qt)anchor.before(holder);else anchor.after(holder);
+    const contact=document.querySelector(qt?'.bio-links':'.contact-priority,.contactbar');
+    if(contact&&!qt){
+      const whatsapp=contact.querySelector('a[href^="https://wa.me/"]');
+      if(whatsapp){whatsapp.className='home-wa';holder.append(whatsapp)}
+    }
+  }
+  document.addEventListener('click',async e=>{
+    const b=e.target.closest('[data-copy-shop]');
+    if(!b)return;
+    const field=b.parentElement.querySelector('strong');
+    try{
+      await navigator.clipboard.writeText(b.dataset.copyShop);
+      notify(t('Đã sao chép số Zalo','Number copied'));
+    }catch{
+      const range=document.createRange();range.selectNodeContents(field);
+      const sel=window.getSelection();sel?.removeAllRanges();sel?.addRange(range);
+      notify(t('Nhấn giữ số để sao chép','Press and hold the number to copy'));
+    }
+  });
+}
 function bridge(){
   body.classList.add('ms-store',qt?'ch-qt':'ch-md');
   window.MiniShop={cart:showCart,buy:p=>{const x=ensureLine(p);if(x)buy(x)},add:p=>{const x=ensureLine(p);if(x)add(x)},decorate:(a,p)=>{const x=freshLine(p);if(x)decorate(a,x)}};
@@ -1846,20 +1973,31 @@ function bridge(){
     if(k){
       cancel();const p=first(k);
       if(!p)return notify(t('Sản phẩm đã được ẩn.','Product unavailable.'));
-      start(p,d.newadd||d.quickAdd?'add':'buy');return;
+      if(d.newadd||d.quickAdd)add(p);else buy(p);return;
+    }
+    if(qt&&page&&b.closest('.qt-item')&&(d.swatch!==undefined||d.inlineFormat!==undefined)&&family(page).length>1){
+      const active=document.querySelector('.qt-strip [data-swatch][aria-pressed=true]');
+      const model=modelSet(page).models[Number(d.swatch??active?.dataset.swatch??0)];
+      if(model){
+        const variants=modelSet(model).variants;
+        const line=variants[Number(d.inlineFormat??0)]||model;
+        cancel();start(line,'buy',d.inlineFormat!==undefined||variants.length===1);revealSku(line.id);return;
+      }
     }
     if(qt&&page&&b.hasAttribute('data-start')&&b.closest('.qt-item')){
       cancel();
       const chosen=document.querySelector('.qt-strip [data-swatch][aria-pressed=true]'),format=document.querySelector('.qt-inline [data-inline-format][aria-pressed=true]');
       const model=chosen?modelSet(page).models[+chosen.dataset.swatch]:page;
       const line=format&&model?modelSet(model).variants[+format.dataset.inlineFormat]:model;
-      start(line||page,d.start==='cart'?'add':'buy');return;
+      if(d.start==='cart'&&!page.productGroup)add(page);
+      else start(line||page,d.start==='cart'?'add':'buy',!!format||!!chosen&&modelSet(line||page).variants.length===1);
+      return;
     }
     if(qt&&b.hasAttribute('data-cart')){cancel();showCart();return}
     if(!qt&&b.matches('#cartTop,#cartBottom,#add,#addProduct,#buyNow,#v6Cart,#v6Buy,#quickFromCart,button[onclick="openCart()"]')){
       cancel();
       if(current()&&['buyNow','v6Buy'].includes(b.id))return buy(current());
-      if(current()&&['addProduct','add','v6Cart'].includes(b.id))return start(current(),'add');
+      if(current()&&['addProduct','add','v6Cart'].includes(b.id))return add(current());
       showCart();
     }
   },true);
@@ -1869,6 +2007,7 @@ function bridge(){
   setInterval(()=>{if(!document.hidden)syncStore()},60000);
   syncStore();
   mountTet();
+  installContact();
 }
 
 
