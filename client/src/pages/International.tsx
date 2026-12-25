@@ -17,7 +17,12 @@ export default function International() {
   const utils = trpc.useUtils();
   const query = trpc.store.paymentStatus.useQuery({orderId},{
     enabled:valid, retry:false, refetchOnWindowFocus:true,
-    refetchInterval:q=>q.state.data?.status==="pending" ? 8000 : false,
+    refetchInterval:q=>{
+      const current=q.state.data;
+      if (current?.status!=="pending" || current.paymentStatus!=="pending") return false;
+      // Check promptly during the return, then back off while the server reconciles.
+      return !cancelled && !isInvoice(current.paymentMethod) && q.state.dataUpdateCount<12 ? 2000 : 8000;
+    },
   });
   const order = query.data;
   const digital = order && !order.hasPhysicalItems && order.paymentMethod.startsWith("paypal_usd_");
@@ -30,15 +35,17 @@ export default function International() {
     onSuccess:()=>{void query.refetch();},
     onError:()=>{void query.refetch();},
   });
-  const attempted = useRef(false);
-  const ready = pending && !invoice && !cancelled && !!token && token===order?.paymentReference;
+  // Reopening the user's own order can also recover a checkout with no redirect token.
+  // The server independently verifies the bound order and the completed USD capture.
+  const attempted = useRef<string | null>(null);
+  const reference = pending && !invoice && !cancelled ? order?.paymentReference : null;
+  const providerId = reference && (!token || token===reference) ? reference : null;
   const { mutate } = capture;
   useEffect(()=>{
-    if (ready && token && !attempted.current) {
-      attempted.current=true;
-      mutate({orderId,paypalOrderId:token});
-    }
-  },[ready,token,orderId,mutate]);
+    if (!providerId || attempted.current===orderId+":"+providerId) return;
+    attempted.current=orderId+":"+providerId;
+    mutate({orderId,paypalOrderId:providerId});
+  },[providerId,orderId,mutate]);
   useEffect(()=>{
     if (!paid) return;
     void utils.store.cart.invalidate();
@@ -65,15 +72,17 @@ export default function International() {
           <div role="status" className="space-y-3">
             {paid ? <>
               <h1 className="flex items-center gap-2 text-xl font-extrabold text-emerald-700"><CheckCircle2/>{vi?"Đã nhận thanh toán":"Payment confirmed"}</h1>
+              <p>{vi?"Bạn có thể tải file trong 7 ngày kể từ khi thanh toán. Hãy lưu file trước khi rời trang.":"Downloads are available for 7 days after payment. Save your files before leaving."}</p>
               {downloads.isLoading ? <p>{vi?"Đang lấy file…":"Getting your files…"}</p> :
-                !downloads.data?.length ? <p>{vi?"Chưa có liên kết tải hoặc đã hết hạn. Gửi mã đơn cho shop để được hỗ trợ.":"Link unavailable or expired. Contact us with your order number."}</p> :
+                !downloads.data?.length ? <p>{vi?"Link tải chưa sẵn sàng hoặc đã hết hạn. Đừng thanh toán lại. Hãy thử lấy lại link hoặc gửi mã đơn cho shop.":"Link unavailable or expired. Contact us with your order number."}</p> :
                 downloads.data.map((file,index)=>{
-                  const url=fileDownloadUrl(file.driveUrl);
+                  const url=file.expiresAt>Date.now()?fileDownloadUrl(file.driveUrl):null;
                   return url ?
                   <a key={index} href={url} rel="noopener noreferrer" target="_blank" className="flex items-center gap-2 rounded-lg bg-blue-700 p-3 font-bold text-white hover:bg-blue-800">
                     <Download className="size-5 shrink-0"/>{vi?"Tải":"Download"} · {file.productName}</a> :
                   <p key={index}>{file.productName} · {vi?"Liên hệ shop để nhận file":"Contact us for this file"}</p>;})}
-              {downloads.isError && <button className="underline" onClick={()=>void downloads.refetch()}>{vi?"Thử lại":"Retry"}</button>}
+              {!downloads.isLoading && (downloads.isError || !downloads.data?.length || downloads.data.some(f=>!fileDownloadUrl(f.driveUrl))) &&
+                <button className="font-medium text-blue-800 underline" onClick={()=>void downloads.refetch()}>{vi?"Lấy lại link tải":"Retry downloads"}</button>}
             </> : !pending ? <h1 className="text-lg font-bold">{vi?"Đơn đã đóng":"Order closed"}</h1> :
               invoice ? <>
                 <h1 className="flex items-center gap-2 text-xl font-extrabold"><Clock3 className="shrink-0 text-amber-600"/>
@@ -88,8 +97,8 @@ export default function International() {
                 <h1 className="text-lg font-bold">{cancelled ? vi?"Đã thoát PayPal":"PayPal checkout cancelled" : vi?"Chờ PayPal xác nhận":"Waiting for PayPal"}</h1>
                 <p>{cancelled ? vi?"Đơn chưa được xác nhận. Giỏ hàng vẫn được giữ.":"Payment has not been confirmed. Your cart is saved." :
                   vi?"Hệ thống sẽ tự kiểm tra thanh toán và hiện nút tải tại đây. Nếu đã trả tiền, bạn không cần trả lại.":"This page checks payment automatically and will show your downloads. If you have paid, do not pay again."}</p>
-                {ready && token && capture.isError && <button className="mr-2 rounded-lg bg-blue-700 px-4 py-3 font-bold text-white" disabled={capture.isPending}
-                  onClick={()=>mutate({orderId,paypalOrderId:token})}>{vi?"Xác nhận lại với PayPal":"Retry confirmation"}</button>}
+                {providerId && capture.isError && <button className="mr-2 rounded-lg bg-blue-700 px-4 py-3 font-bold text-white" disabled={capture.isPending}
+                  onClick={()=>mutate({orderId,paypalOrderId:providerId})}>{vi?"Kiểm tra lại với PayPal":"Retry confirmation"}</button>}
                 {refresh}
               </>}
           </div>

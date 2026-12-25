@@ -1,4 +1,4 @@
-import { FilePaymentMethods, FileReview, FileTransfer, paypalReady, PaidFiles, type FileMethod, vnd } from "@/components/FilePaymentMethods";
+import { FilePaymentMethods, FileReview, FileTransfer, cardCheckout, paypalReady, PaidFiles, type FileMethod, vnd } from "@/components/FilePaymentMethods";
 import { DigitalPayPal, useDigitalPayment } from "@/components/DigitalPayPal";
 import { digitalBase, centVnd } from "@shared/digital-payment";
 import { isApparel, soldPrinted } from "@/lib/departments";
@@ -516,6 +516,7 @@ export default function ProductDetail() {
     onError: error => { setAcceptedOrder(false); toast.error(error.message || "Không thể tạo đơn thanh toán"); },
   });
   const paypalCreateOrderMutation = useDigitalPayment(directCents>0,lang==="vi");
+  useEffect(()=>setAcceptedOrder(false),[paypalCreateOrderMutation.mode]);
   const paypalCaptureOrderMutation = trpc.store.paypalCaptureOrder.useMutation({
     onSuccess: result => {
       setPaymentDialogOpen(true);
@@ -643,7 +644,10 @@ export default function ProductDetail() {
   };
 
   const payFromWallet=product.type==="digital" && fileMethod==="wallet";
-  const payWithPayPal=product.type==="digital" && fileMethod==="paypal";
+  const preferCard=fileMethod==="card";
+  const payWithPayPal=product.type==="digital" && (fileMethod==="paypal" || preferCard);
+  const internationalReady=paypalReady(paypalCreateOrderMutation.mode,directCents) &&
+    (!preferCard || cardCheckout(paypalCreateOrderMutation.mode));
   const walletReady=isAuthenticated && balance!==undefined && balance>=directTotal;
   const createInlinePayment = () => {
     if (payWithPayPal || (payFromWallet&&!walletReady)) return;
@@ -1038,7 +1042,7 @@ export default function ProductDetail() {
           : "max-h-[92dvh] max-w-4xl overflow-y-auto border-slate-200 bg-white"}>
           <DialogHeader>
             <DialogTitle data-file-title="" tabIndex={-1} className="pr-6 text-left text-lg font-bold text-slate-900 outline-none">
-              {filePaid?(lang==="vi"?"File đã mua":"Your download"):payWithPayPal?(paypalCreateOrderMutation.mode==="invoice"?(lang==="vi"?"Hóa đơn PayPal":"PayPal invoice"):"PayPal"):payFromWallet?(lang==="vi"?"Ví DHL Stores":"DHL Stores wallet"):(lang==="vi"?"Chuyển khoản VietQR":"VietQR bank transfer")}
+              {filePaid?(lang==="vi"?"File đã mua":"Your download"):payWithPayPal && preferCard?(lang==="vi"?"Thẻ quốc tế qua PayPal":"Card via PayPal"):payWithPayPal?(paypalCreateOrderMutation.mode==="invoice"?(lang==="vi"?"Hóa đơn PayPal":"PayPal invoice"):"PayPal"):payFromWallet?(lang==="vi"?"Ví DHL Stores":"DHL Stores wallet"):(lang==="vi"?"Chuyển khoản VietQR":"VietQR bank transfer")}
             </DialogTitle>
             <DialogDescription className={product.type==="digital" && !inlinePayment?"sr-only":"text-left text-sm text-slate-600"}>
               {inlinePayment?inlinePayment.orderCode:lang==="vi"?"Kiểm tra sản phẩm, số lượng và tổng tiền trước khi xác nhận.":"Check the item, quantity and total before confirming."}
@@ -1101,14 +1105,14 @@ export default function ProductDetail() {
             </div>
             </>}
             <Consent compact={product.type==="digital"} vi={lang==="vi"} checked={acceptedOrder} onChange={setAcceptedOrder} disabled={quickCheckoutMutation.isPending||paypalCreateOrderMutation.isPending||wholesaleTiersQuery.isLoading}/>
-            {payWithPayPal && !paypalReady(paypalCreateOrderMutation.mode,directCents) &&
+            {payWithPayPal && !internationalReady &&
               <p role="status" className="text-sm text-slate-600">{lang==="vi"?"Chưa thể dùng PayPal. Hãy quay lại chọn phương thức khác.":"PayPal unavailable. Go back and choose another method."}</p>}
-            {payWithPayPal && <DigitalPayPal compact vi={lang==="vi"} mode={paypalCreateOrderMutation.mode}
+            {payWithPayPal && internationalReady && <DigitalPayPal compact preferCard={preferCard} vi={lang==="vi"} mode={paypalCreateOrderMutation.mode}
               cents={directCents} pending={paypalCreateOrderMutation.isPending} accepted={acceptedOrder}
               disabled={!product.downloadReady||!hasSellablePrice||quickCheckoutMutation.isPending||!!emailError||wholesaleTiersQuery.isLoading}
-              onPay={channel=>paypalCreateOrderMutation.mutate({
+              onPay={(channel,preferCard)=>paypalCreateOrderMutation.mutate({
                 acceptedTerms:true,source:{kind:"single",productId:product.id,quantity:directPurchaseQuantity},
-                email:inlineShipping.email.trim()||undefined,channel,reviewedCents:directCents,
+                email:inlineShipping.email.trim()||undefined,channel,preferCard,reviewedCents:directCents,
               })}/>}
             {payFromWallet&&!walletReady ? <Link className="block text-center font-bold text-blue-700" href="/account#wallet">{lang==="vi"?"Không đủ số dư · Nạp ví":"Insufficient funds · Top up"}</Link>
               : !payWithPayPal && <Button onClick={createInlinePayment} disabled={(product.type==="digital"&&(!product.downloadReady||!hasSellablePrice))||!acceptedOrder || !!emailError || directPurchaseQuantity>99 || wholesaleTiersQuery.isLoading || quickCheckoutMutation.isPending || paypalCreateOrderMutation.isPending || directPurchaseQuantity < minimumOrderQuantity} className="min-h-12 w-full bg-blue-700 font-bold text-white hover:bg-blue-800">

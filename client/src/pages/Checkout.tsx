@@ -293,9 +293,9 @@ export default function Checkout() {
               <p role="alert" className="text-sm text-red-700">{lang==="vi"?"Mã này chưa áp dụng được cho giá USD. Hãy kiểm tra hoặc bỏ mã để dùng PayPal.":"Check or remove your coupon to pay in USD."}</p>}
             {ppBase>0 && !ppWaiting && <DigitalPayPal vi={lang==="vi"} mode={paypal.mode} cents={ppCents}
               accepted={acceptedTerms} pending={paypal.isPending} disabled={busy||checkoutMutation.isPending||!!emailError}
-              onPay={channel=>paypal.mutate({
+              onPay={(channel,preferCard)=>paypal.mutate({
                 acceptedTerms:true,source:{kind:"cart",lines:cartItems.map(({id,productId,quantity})=>({id,productId,quantity}))},
-                channel,reviewedCents:ppCents,email:shipping.email.trim()||undefined,discountCode:appliedCode||undefined,
+                channel,preferCard,reviewedCents:ppCents,email:shipping.email.trim()||undefined,discountCode:appliedCode||undefined,
               })}/>}
             <Button type="submit" disabled={!acceptedTerms || busy || checkoutMutation.isPending} className="w-full bg-slate-950 hover:bg-slate-700 text-white font-bold rounded-lg py-5">{checkoutMutation.isPending ? (lang === "vi" ? "ĐANG TẠO ĐƠN..." : "CREATING ORDER...") : (lang === "vi" ? "ĐẶT HÀNG & LẤY MÃ QR" : "PLACE ORDER & GET QR")}</Button>
             <p className="text-[11px] leading-relaxed text-slate-500">{lang === "vi" ? "Thông tin đơn hàng được dùng để xử lý giao dịch và bảo vệ quyền tải tài nguyên của bạn." : "Order data is used to process the transaction and protect your download access."}</p>

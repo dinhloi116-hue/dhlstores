@@ -15,7 +15,7 @@ import { storagePut } from "./storage";
 import { checkSapoProductReadConnection, pullSapoInventoryBySku } from "./sapo";
 import { invokeLLM } from "./_core/llm";
 import { resolveStoreLocale } from "./locale";
-import { verifyPayPalConnection, createPayPalOrder, isPayPalConfigured, paypalMode } from "./paypal";
+import { payPalCheckoutReady, verifyPayPalConnection, createPayPalOrder, isPayPalConfigured, paypalMode } from "./paypal";
 
 const localUsernameSchema = z.string().trim().min(3, "Tên đăng nhập cần có ít nhất 3 ký tự").max(32, "Tên đăng nhập tối đa 32 ký tự").regex(/^[a-zA-Z0-9_]+$/, "Tên đăng nhập chỉ gồm chữ cái, số và dấu gạch dưới");
 const localPasswordSchema = z.string().min(10, "Mật khẩu cần có ít nhất 10 ký tự").max(128, "Mật khẩu quá dài");
@@ -629,9 +629,11 @@ export const appRouter = router({
       return {configured:true,...await verifyPayPalConnection()};
     }),
 
-    paypalAvailability: publicProcedure.query(() => ({
-      enabled: isPayPalConfigured(), mode: isPayPalConfigured() ? paypalMode : "invoice",
-    } as const)),
+    paypalAvailability: publicProcedure.query(async () => {
+      if (!isPayPalConfigured()) return {enabled:false,mode:"invoice"} as const;
+      const enabled=await payPalCheckoutReady();
+      return {enabled,mode:enabled?paypalMode:undefined} as const;
+    }),
 
     paypalCreateOrder: publicProcedure.input(z.object({
       acceptedTerms: z.literal(true),
@@ -642,12 +644,13 @@ export const appRouter = router({
         })).min(1).max(250)}),
       ]),
       channel:z.enum(["invoice","live","sandbox"]),
+      preferCard:z.boolean().optional(),
       reviewedCents:z.number().int().min(1).max(maxPayPalCents),
       email:z.string().trim().email().max(254).optional(),discountCode:z.string().trim().max(64).optional(),
     })).mutation(async ({ctx,input})=>{
       const user=await resolveStoreUser(ctx);
       const mode=isPayPalConfigured()?paypalMode:"invoice";
-      if(input.channel!==mode) throw new TRPCError({code:"CONFLICT",message:"Hãy tải lại để kiểm tra phương thức thanh toán."});
+      if(input.channel!==mode || (mode==="invoice" && input.preferCard)) throw new TRPCError({code:"CONFLICT",message:"Hãy tải lại để kiểm tra phương thức thanh toán."});
       const {source}=input;
       let items:Array<{productId:number;quantity:number;price:number;attributes?:string}>;
       if (source.kind==="cart") {
@@ -661,6 +664,8 @@ export const appRouter = router({
       } else items=[{productId:source.productId,quantity:source.quantity,price:0}];
       if(!(await havePayPalDownloads(items.map(item=>item.productId))))
         throw new TRPCError({code:"PRECONDITION_FAILED",message:"PAYPAL_DOWNLOAD_MISSING"});
+      if (mode==="live" && !await payPalCheckoutReady())
+        throw new TRPCError({code:"PRECONDITION_FAILED",message:"PayPal chưa kết nối."});
       const order=await db.createOrder(user.id,{totalAmount:0,items,clearCart:false,
         paypal:{mode,reviewedCents:input.reviewedCents,fromCart:source.kind==="cart"},
         discountCode:source.kind==="cart"?input.discountCode:undefined,customerEmail:input.email || user.email || undefined});
@@ -670,7 +675,7 @@ export const appRouter = router({
         const origin=ctx.req.get("origin");
         const base=origin==="https://www.dhlstores.com" ? origin : "https://dhlstores.com";
         const paypal=await createPayPalOrder({
-          amountUsd:input.reviewedCents/100, referenceId:order.orderCode,
+          amountUsd:input.reviewedCents/100, referenceId:order.orderCode, preferCard:input.preferCard,
           returnUrl:base+path,cancelUrl:base+path+"&cancel=1",
           description:"DHL Stores · Digital files · "+order.orderCode,
         });

@@ -123,6 +123,7 @@ describe("PayPal digital checkout",()=>{
     expect(next).toContain("sandbox.paypal.com");
     const order=await buyer.paymentStatus({orderId});
     const request=JSON.parse(api.mock.calls[1][1].body);
+    expect(request.payment_source.paypal.experience_context.landing_page).toBe("NO_PREFERENCE");
     expect(request.payment_source.paypal.experience_context.return_url).toBe("https://dhlstores.com/international?order="+orderId);
     const args={orderId,paypalOrderId:id};
     await expect(buyer.paypalCaptureOrder({...args,paypalOrderId:"WRONG0001"})).rejects.toThrow();
@@ -220,6 +221,45 @@ describe("automatic file release",()=>{
     expect(api.mock.calls[1][0]).toMatch(/orders\/RECOVERCAPTURED1$/);
     expect(await db.getInstantDownloadsForOrder(uid,order.orderId)).toHaveLength(1);
   });
+  it("does not accept a card as a manual invoice when the merchant has no Live credentials",async()=>{
+    const buyer=guest("c");
+    expect(await buyer.paypalAvailability()).toEqual({enabled:false,mode:"invoice"});
+    await expect(buyer.paypalCreateOrder({...single,preferCard:true})).rejects.toThrow();
+    expect(await db.getOrders(await userId("c"),false)).toHaveLength(0);
+  });
+  it("routes cards to PayPal guest checkout and obtains a full receipt after minimal capture",async()=>{
+    vi.mocked(isPayPalConfigured).mockReturnValue(true);
+    const buyer=guest("d");
+    const api=vi.fn();
+    vi.stubGlobal("fetch",api);
+    const id="CARDCHECKOUT0001";
+    const respond=(body:unknown)=>api
+      .mockImplementationOnce(async()=>new Response(JSON.stringify({access_token:"mock"})))
+      .mockImplementationOnce(async()=>new Response(JSON.stringify(body)));
+    respond({id,links:[{rel:"payer-action",href:"https://www.sandbox.paypal.com/checkoutnow?token="+id}]});
+    const {orderId}=await buyer.paypalCreateOrder({...single,channel:"sandbox",preferCard:true});
+    const request=JSON.parse(api.mock.calls[1][1].body);
+    expect(request.payment_source.paypal.experience_context).toMatchObject({
+      landing_page:"GUEST_CHECKOUT",shipping_preference:"NO_SHIPPING",user_action:"PAY_NOW",
+      return_url:"https://dhlstores.com/international?order="+orderId,
+    });
+    expect(request.payment_source.card).toBeUndefined();
+    expect(await buyer.instantDownloads({orderId})).toHaveLength(0);
+    const order=await buyer.paymentStatus({orderId});
+    const amount={currency_code:"USD",value:"4.00"};
+    const unit={reference_id:order.orderCode,amount};
+    respond({id,status:"APPROVED",purchase_units:[unit]});
+    respond({id,status:"COMPLETED"});
+    respond({id,status:"COMPLETED",purchase_units:[{...unit,payments:{captures:[{id:"CARDPAID0001",amount,status:"COMPLETED"}]}}]});
+    const args={orderId,paypalOrderId:id};
+    await expect(buyer.paypalCaptureOrder(args)).resolves.toMatchObject({paymentStatus:"paid"});
+    await buyer.paypalCaptureOrder(args);
+    expect(api.mock.calls[5][1].headers.Prefer).toBe("return=representation");
+    expect(api.mock.calls.filter(([path])=>path.endsWith("/capture"))).toHaveLength(1);
+    expect(api.mock.calls[7][0]).toMatch(/orders\/CARDCHECKOUT0001$/);
+    expect(await buyer.instantDownloads({orderId})).toMatchObject([{orderId,productId:1}]);
+    expect(await guest("e").instantDownloads({orderId})).toHaveLength(0);
+  });
   it("checks owner credentials via OAuth only, without returning a token or creating a transaction",async()=>{
     const api=vi.fn();
     vi.stubGlobal("fetch",api);
@@ -231,5 +271,17 @@ describe("automatic file release",()=>{
     expect(await owner.paypalConnection()).toMatchObject({configured:true,connected:false});
     expect(await owner.paypalConnection()).toEqual({configured:true,connected:true,mode:"sandbox"});
     expect(api.mock.calls.every(([url])=>url.endsWith("/v1/oauth2/token"))).toBe(true);
+  });
+  it("checks readiness without exposing the credentials or offering an unavailable card checkout",async()=>{
+    vi.mocked(isPayPalConfigured).mockReturnValue(true);
+    const api=vi.fn().mockResolvedValueOnce(new Response("",{status:401}))
+      .mockResolvedValueOnce(new Response(JSON.stringify({access_token:"mock",expires_in:3600})));
+    vi.stubGlobal("fetch",api);
+    expect(await guest("c").paypalAvailability()).toEqual({enabled:false,mode:undefined});
+    expect(await guest("d").paypalAvailability()).toEqual({enabled:false,mode:undefined});
+    expect(api).toHaveBeenCalledOnce();
+    expect(await owner.paypalConnection()).toMatchObject({connected:true});
+    expect(await guest("d").paypalAvailability()).toEqual({enabled:true,mode:"sandbox"});
+    expect(api).toHaveBeenCalledTimes(2);
   });
 });

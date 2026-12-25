@@ -19,6 +19,20 @@ function requireCredentials() {
 
 let authorization:{token:string;until:number}|undefined;
 let refreshing:Promise<string>|undefined;
+let retryAuthorizationAfter=0;
+
+// Return only readiness to the checkout. Concurrent visits share an OAuth request.
+// A bad key must not create orders or silently downgrade a card to a manual invoice.
+export async function payPalCheckoutReady() {
+  if (!isPayPalConfigured() || Date.now()<retryAuthorizationAfter) return false;
+  try {
+    await getAccessToken();
+    return true;
+  } catch {
+    retryAuthorizationAfter=Date.now()+30_000;
+    return false;
+  }
+}
 
 async function getAccessToken() {
   if (authorization && authorization.until>Date.now()) return authorization.token;
@@ -30,8 +44,11 @@ export async function verifyPayPalConnection() {
   // Owner-only check. No checkout, payment or credentials are returned.
   try {
     await requestAccessToken();
+    retryAuthorizationAfter=0;
     return {connected:true,mode:paypalMode};
   } catch {
+    authorization=undefined;
+    retryAuthorizationAfter=Date.now()+30_000;
     return {connected:false,mode:paypalMode};
   }
 }
@@ -73,7 +90,7 @@ export function isPayPalConfigured() {
   return Boolean(clientId && clientSecret);
 }
 
-export async function createPayPalOrder(input: { amountUsd: number; referenceId: string; returnUrl: string; cancelUrl: string; description: string }) {
+export async function createPayPalOrder(input: { amountUsd: number; referenceId: string; returnUrl: string; cancelUrl: string; description: string; preferCard?: boolean }) {
   if (!Number.isFinite(input.amountUsd) || input.amountUsd <= 0 || input.amountUsd > 10_000) throw new Error("PAYPAL_INVALID_AMOUNT");
   const order = await paypalRequest<PayPalOrder>("/v2/checkout/orders", {
     method: "POST",
@@ -81,7 +98,12 @@ export async function createPayPalOrder(input: { amountUsd: number; referenceId:
     body: JSON.stringify({
       intent: "CAPTURE",
       purchase_units: [{ reference_id: input.referenceId, description: input.description.slice(0, 127), amount: { currency_code: "USD", value: input.amountUsd.toFixed(2) } }],
-      payment_source: { paypal: { experience_context: { brand_name: "DHL Stores", shipping_preference: "NO_SHIPPING", user_action: "PAY_NOW", return_url: input.returnUrl, cancel_url: input.cancelUrl } } },
+      // Both flows are hosted by PayPal. Guest checkout is subject to PayPal eligibility.
+      payment_source: { paypal: { experience_context: {
+        brand_name: "DHL Stores", shipping_preference: "NO_SHIPPING", user_action: "PAY_NOW",
+        landing_page: input.preferCard ? "GUEST_CHECKOUT" : "NO_PREFERENCE",
+        return_url: input.returnUrl, cancel_url: input.cancelUrl,
+      } } },
     }),
   });
   const approvalUrl = order.links?.find(link => link.rel === "payer-action" || link.rel === "approve")?.href;
@@ -106,11 +128,22 @@ export async function capturePayPalOrder(paypalOrderId: string, referenceId: str
   // A pending/declined capture is not an invitation to submit a second charge.
   const existing = unit.payments?.captures?.length;
   if (existing && order.status !== "COMPLETED") throw new Error("PAYPAL_CAPTURE_NOT_COMPLETED");
-  const capture = order.status === "COMPLETED" ? order : await paypalRequest<PayPalCaptureOrder>(`${orderPath}/capture`, {
+  let capture = order.status === "COMPLETED" ? order : await paypalRequest<PayPalCaptureOrder>(`${orderPath}/capture`, {
     method: "POST",
-    headers: { "PayPal-Request-Id": `dhl-capture-${paypalOrderId}` },
+    headers: { "PayPal-Request-Id": `dhl-capture-${paypalOrderId}`, Prefer: "return=representation" },
     body: "{}",
   });
+  // A minimal capture response has no receipt. Read the order once, never charge again.
+  if (capture.id===paypalOrderId && capture.status==="COMPLETED" &&
+      order.status!=="COMPLETED" && !capture.purchase_units?.some(unit=>unit.payments?.captures?.length)) {
+    const receipt=await paypalRequest<PayPalOrder & PayPalCaptureOrder>(orderPath);
+    const item=receipt.purchase_units?.[0];
+    if (receipt.id!==paypalOrderId || receipt.purchase_units?.length!==1 || item?.reference_id!==referenceId ||
+        item.amount?.currency_code!=="USD" || Number(item.amount.value)!==expectedUsd)
+      throw new Error("PAYPAL_ORDER_MISMATCH");
+    capture=receipt;
+  }
+  if (capture.purchase_units?.length!==1) throw new Error("PAYPAL_CAPTURE_NOT_COMPLETED");
   const payments = capture.purchase_units?.flatMap(unit => unit.payments?.captures || []) || [];
   const captured = payments.length === 1 && payments[0].status === "COMPLETED" ? payments[0] : undefined;
   if (capture.status !== "COMPLETED" || !captured?.id) throw new Error(capture.status === "PENDING" ? "PAYPAL_PAYMENT_PENDING" : "PAYPAL_CAPTURE_NOT_COMPLETED");

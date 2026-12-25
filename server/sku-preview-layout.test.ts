@@ -174,6 +174,14 @@ describe("public SKU inventory presentation", () => {
     const live=renderToStaticMarkup(createElement(FilePaymentMethods,{...props,method:"paypal",paypal:"live"}));
     expect(live).not.toContain("Hóa đơn PayPal");
     expect(live).toContain("Xác nhận bằng USD trên PayPal");
+    expect(live.match(/type="radio"/g)).toHaveLength(4);
+    expect(html).not.toContain("Thẻ quốc tế");
+    const card=renderToStaticMarkup(createElement(FilePaymentMethods,{...props,method:"card",paypal:"live"}));
+    expect(card).toContain("Thẻ quốc tế qua PayPal");
+    expect(card).toContain("Visa, Mastercard");
+    expect(card).toContain("$4.99 USD");
+    expect(card).not.toContain("99.000 ₫");
+    expect(card).not.toContain("Hóa đơn PayPal");
     const guest=renderToStaticMarkup(createElement(FilePaymentMethods,{...props,method:"wallet"}));
     expect(guest).toContain("Đăng nhập để thanh toán");
     const low=renderToStaticMarkup(createElement(FilePaymentMethods,{...props,method:"wallet",signedIn:true,balance:10000}));
