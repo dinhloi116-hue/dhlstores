@@ -157,7 +157,12 @@ describe("public SKU inventory presentation", () => {
     const html=renderToStaticMarkup(createElement(FilePaymentMethods,props));
     expect(html).toContain("Thanh toán bằng");
     expect(html).toContain("Thêm vào giỏ");
-    expect(html.match(/type="radio"/g)).toHaveLength(3);
+    expect(html.match(/type="radio"/g)).toHaveLength(7);
+    expect(html).toMatch(/<input[^>]*aria-label="Chuyển khoản VietQR"[^>]*checked/);
+    for (const id of ["paypal","visa","mastercard","discover","diners"]) {
+      expect(html).toContain('/payment-marks/'+id+'.svg');
+      expect(readFileSync(new URL("../client/public/payment-marks/"+id+".svg",import.meta.url),"utf8")).toContain("<svg");
+    }
     expect(html.match(/99[.]000 ₫/g)).toHaveLength(1);
     expect(html).toContain("Chuyển khoản VietQR");
     expect(html).toContain("Hóa đơn PayPal");
@@ -174,14 +179,17 @@ describe("public SKU inventory presentation", () => {
     const live=renderToStaticMarkup(createElement(FilePaymentMethods,{...props,method:"paypal",paypal:"live"}));
     expect(live).not.toContain("Hóa đơn PayPal");
     expect(live).toContain("Xác nhận bằng USD trên PayPal");
-    expect(live.match(/type="radio"/g)).toHaveLength(4);
-    expect(html).not.toContain("Thẻ quốc tế");
-    const card=renderToStaticMarkup(createElement(FilePaymentMethods,{...props,method:"card",paypal:"live"}));
-    expect(card).toContain("Thẻ quốc tế qua PayPal");
-    expect(card).toContain("Visa, Mastercard");
-    expect(card).toContain("$4.99 USD");
-    expect(card).not.toContain("99.000 ₫");
-    expect(card).not.toContain("Hóa đơn PayPal");
+    expect(live.match(/type="radio"/g)).toHaveLength(7);
+    for (const method of ["visa","mastercard","discover","diners"] as const) {
+      const card=renderToStaticMarkup(createElement(FilePaymentMethods,{...props,method,paypal:"live"}));
+      expect(card).toContain("Nhập thẻ");
+      expect(card).toContain("$4.99 USD");
+      expect(card).not.toContain("99.000 ₫");
+      expect(card).not.toContain("Hóa đơn PayPal");
+      const byInvoice=renderToStaticMarkup(createElement(FilePaymentMethods,{...props,method}));
+      expect(byInvoice).toContain("Trên hóa đơn PayPal");
+      expect(byInvoice).toContain("Shop xác nhận tiền về");
+    }
     const guest=renderToStaticMarkup(createElement(FilePaymentMethods,{...props,method:"wallet"}));
     expect(guest).toContain("Đăng nhập để thanh toán");
     const low=renderToStaticMarkup(createElement(FilePaymentMethods,{...props,method:"wallet",signedIn:true,balance:10000}));

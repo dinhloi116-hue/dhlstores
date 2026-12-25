@@ -1,4 +1,5 @@
-import { FilePaymentMethods, FileReview, FileTransfer, cardCheckout, paypalReady, PaidFiles, type FileMethod, vnd } from "@/components/FilePaymentMethods";
+import { isInternational, cardName, type FileMethod } from "@/components/PaymentLogos";
+import { FilePaymentMethods, FileReview, FileTransfer, paypalReady, PaidFiles, vnd } from "@/components/FilePaymentMethods";
 import { DigitalPayPal, useDigitalPayment } from "@/components/DigitalPayPal";
 import { digitalBase, centVnd } from "@shared/digital-payment";
 import { isApparel, soldPrinted } from "@/lib/departments";
@@ -644,10 +645,9 @@ export default function ProductDetail() {
   };
 
   const payFromWallet=product.type==="digital" && fileMethod==="wallet";
-  const preferCard=fileMethod==="card";
-  const payWithPayPal=product.type==="digital" && (fileMethod==="paypal" || preferCard);
-  const internationalReady=paypalReady(paypalCreateOrderMutation.mode,directCents) &&
-    (!preferCard || cardCheckout(paypalCreateOrderMutation.mode));
+  const selectedCard=cardName(fileMethod);
+  const payWithPayPal=product.type==="digital" && isInternational(fileMethod);
+  const internationalReady=paypalReady(paypalCreateOrderMutation.mode,directCents);
   const walletReady=isAuthenticated && balance!==undefined && balance>=directTotal;
   const createInlinePayment = () => {
     if (payWithPayPal || (payFromWallet&&!walletReady)) return;
@@ -1042,7 +1042,7 @@ export default function ProductDetail() {
           : "max-h-[92dvh] max-w-4xl overflow-y-auto border-slate-200 bg-white"}>
           <DialogHeader>
             <DialogTitle data-file-title="" tabIndex={-1} className="pr-6 text-left text-lg font-bold text-slate-900 outline-none">
-              {filePaid?(lang==="vi"?"File đã mua":"Your download"):payWithPayPal && preferCard?(lang==="vi"?"Thẻ quốc tế qua PayPal":"Card via PayPal"):payWithPayPal?(paypalCreateOrderMutation.mode==="invoice"?(lang==="vi"?"Hóa đơn PayPal":"PayPal invoice"):"PayPal"):payFromWallet?(lang==="vi"?"Ví DHL Stores":"DHL Stores wallet"):(lang==="vi"?"Chuyển khoản VietQR":"VietQR bank transfer")}
+              {filePaid?(lang==="vi"?"File đã mua":"Your download"):payWithPayPal && selectedCard?selectedCard+(lang==="vi"?" qua PayPal":" via PayPal"):payWithPayPal?(paypalCreateOrderMutation.mode==="invoice"?(lang==="vi"?"Hóa đơn PayPal":"PayPal invoice"):"PayPal"):payFromWallet?(lang==="vi"?"Ví DHL Stores":"DHL Stores wallet"):(lang==="vi"?"Chuyển khoản VietQR":"VietQR bank transfer")}
             </DialogTitle>
             <DialogDescription className={product.type==="digital" && !inlinePayment?"sr-only":"text-left text-sm text-slate-600"}>
               {inlinePayment?inlinePayment.orderCode:lang==="vi"?"Kiểm tra sản phẩm, số lượng và tổng tiền trước khi xác nhận.":"Check the item, quantity and total before confirming."}
@@ -1107,7 +1107,7 @@ export default function ProductDetail() {
             <Consent compact={product.type==="digital"} vi={lang==="vi"} checked={acceptedOrder} onChange={setAcceptedOrder} disabled={quickCheckoutMutation.isPending||paypalCreateOrderMutation.isPending||wholesaleTiersQuery.isLoading}/>
             {payWithPayPal && !internationalReady &&
               <p role="status" className="text-sm text-slate-600">{lang==="vi"?"Chưa thể dùng PayPal. Hãy quay lại chọn phương thức khác.":"PayPal unavailable. Go back and choose another method."}</p>}
-            {payWithPayPal && internationalReady && <DigitalPayPal compact preferCard={preferCard} vi={lang==="vi"} mode={paypalCreateOrderMutation.mode}
+            {payWithPayPal && internationalReady && <DigitalPayPal card={selectedCard} vi={lang==="vi"} mode={paypalCreateOrderMutation.mode}
               cents={directCents} pending={paypalCreateOrderMutation.isPending} accepted={acceptedOrder}
               disabled={!product.downloadReady||!hasSellablePrice||quickCheckoutMutation.isPending||!!emailError||wholesaleTiersQuery.isLoading}
               onPay={(channel,preferCard)=>paypalCreateOrderMutation.mutate({

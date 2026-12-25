@@ -1,11 +1,10 @@
 import React from "react";
-import { ArrowRight, Check, CreditCard, Download, Minus, Plus, QrCode, ShoppingBag, WalletCards } from "lucide-react";
+import { ArrowRight, Download, Minus, Plus, ShoppingBag } from "lucide-react";
 import { Link } from "wouter";
 import { maxPayPalCents, fileDownloadUrl, type PaymentChannel } from "@shared/digital-payment";
 import { digitalOffer, digitalRate } from "@shared/store-promotions";
 
-export type FileMethod = "qr" | "paypal" | "card" | "wallet";
-export const cardCheckout = (mode?:PaymentChannel)=>mode==="live" || mode==="sandbox";
+import { PaymentLogos, cardName, isInternational, paymentGuide, type FileMethod } from "./PaymentLogos";
 export const vnd = (amount:number)=>amount.toLocaleString("vi-VN")+" ₫";
 export const usd = (cents:number)=>"$"+(cents/100).toFixed(2)+" USD";
 export const paypalReady = (mode:PaymentChannel|undefined,cents:number) =>
@@ -44,45 +43,18 @@ type Props = QuantityProps & {
 export function FilePaymentMethods({vi,total,cents,paypal,ready,priced,disabled,signedIn,balance,adding,
   add,method,choose,select,quantity,changeQuantity}:Props) {
   const t=(a:string,b:string)=>vi?a:b;
-  const group=React.useId();
   const canPayPal=paypalReady(paypal,cents);
-  const showCard=cardCheckout(paypal);
-  const international=method==="paypal" || method==="card";
+  const international=isInternational(method);
   const low=signedIn && balance!==undefined && balance<total;
   const blocked=disabled || !ready || !priced;
-  const methods = [
-    {id:"qr", label:t("Chuyển khoản VietQR","VietQR bank transfer"),
-      mark:<><QrCode className="size-4 sm:size-5"/><b>VietQR</b></>,
-      hint:t("Quét mã bằng ứng dụng ngân hàng, giữ nguyên số tiền và nội dung chuyển khoản.",
-        "Scan with your banking app. Keep the amount and reference unchanged."),
-      action:t("Tiếp tục với VietQR","Continue with VietQR")},
-    {id:"paypal", label:paypal==="invoice"?t("Hóa đơn PayPal","PayPal invoice"):paypal==="sandbox"?"PayPal Sandbox":"PayPal",
-      mark:<span className="text-lg font-black italic tracking-tight text-[#003087]">Pay<span className="text-[#0070ba]">Pal</span></span>,
-      hint:!canPayPal?t("PayPal hiện chưa khả dụng.","PayPal is unavailable."):
-        paypal==="invoice"?t("Trả bằng USD qua hóa đơn PayPal. Shop xác nhận tiền về rồi mở link tải.",
-          "Pay the invoice in USD on PayPal. The shop verifies payment before releasing your file."):
-        paypal==="sandbox"?t("PayPal Sandbox chỉ dùng để thử nghiệm.","PayPal Sandbox is for testing only."):
-          t("Xác nhận bằng USD trên PayPal rồi quay lại trang đơn hàng để tải file.",
-            "Approve in USD on PayPal, then return to your order to download."),
-      action:t("Tiếp tục với PayPal","Continue with PayPal")},
-    {id:"card",label:t("Thẻ quốc tế qua PayPal","Credit or debit card via PayPal"),
-      mark:<><CreditCard className="size-4 sm:size-5"/><b>{t("Thẻ quốc tế","Card")}</b></>,
-      hint:!canPayPal||!showCard?t("Thanh toán thẻ hiện chưa khả dụng.","Card checkout is unavailable."):
-        paypal==="sandbox"?t("Thẻ thử nghiệm trên PayPal Sandbox.","Test card on PayPal Sandbox."):
-        t("Dùng Visa, Mastercard hoặc thẻ được hỗ trợ. Nhập thông tin trên PayPal nếu có tùy chọn thanh toán bằng thẻ.",
-          "Use Visa, Mastercard or another supported card if PayPal offers card checkout. Enter card details only on PayPal."),
-      action:t("Tiếp tục với thẻ","Continue with card")},
-    {id:"wallet",label:t("Ví DHL Stores","DHL Stores wallet"),
-      mark:<><WalletCards className="size-4 sm:size-5"/><b>{t("Ví DHL","Wallet")}</b></>,
-      hint:!signedIn?t("Đăng nhập để thanh toán bằng số dư ví DHL Stores.","Sign in to use your DHL Stores balance."):
-        balance===undefined?t("Chưa lấy được số dư ví.","Balance unavailable."):
-        t("Số dư ví ","Balance ")+vnd(balance)+(low?t(". Cần nạp thêm ",". Top up ")+vnd(total-balance)+".":t(". Kiểm tra đơn trước khi trừ tiền.",". Review before paying.")),
-      action:!signedIn?t("Đăng nhập","Sign in"):low?t("Nạp thêm vào ví","Top up wallet"):t("Tiếp tục với ví","Continue with wallet")},
-  ] as const;
-  const option=methods.find(item=>item.id===method)!;
-  const available=international ? canPayPal && (method!=="card" || showCard)
-    : method!=="wallet" || !signedIn || balance!==undefined;
-  const visibleMethods=methods.filter(item=>item.id!=="card" || showCard || method==="card");
+  const available=international ? canPayPal : method!=="wallet" || !signedIn || balance!==undefined;
+  const walletHint=!signedIn?t("Đăng nhập để thanh toán bằng số dư ví DHL Stores.","Sign in to use your DHL Stores balance."):
+    balance===undefined?t("Chưa lấy được số dư ví.","Balance unavailable."):
+    t("Số dư ví ","Balance ")+vnd(balance)+(low?t(". Cần nạp thêm ",". Top up ")+vnd(total-balance)+".":t(". Kiểm tra đơn trước khi trừ tiền.",". Review before paying."));
+  const hint=method==="wallet"?walletHint:paymentGuide(method,canPayPal?paypal:undefined,vi);
+  const action=method==="wallet"
+    ? !signedIn?t("Đăng nhập","Sign in"):low?t("Nạp thêm vào ví","Top up wallet"):t("Tiếp tục với ví","Continue with wallet")
+    : t("Tiếp tục với ","Continue with ")+(method==="qr"?"VietQR":cardName(method)??"PayPal");
   const rate=digitalRate(quantity);
   return <section aria-label={t("Thanh toán file số","Digital checkout")} className="min-w-0 bg-white px-3 pb-4 text-left text-slate-950 sm:px-0">
     <div className="flex flex-wrap items-center justify-between gap-2">
@@ -96,20 +68,7 @@ export function FilePaymentMethods({vi,total,cents,paypal,ready,priced,disabled,
     </div>
     <p className="mt-2 text-[13px] leading-5 text-slate-600">{digitalOffer(vi)}</p>
     <div className="mt-4 border-t border-slate-200 pt-4">
-      <fieldset aria-describedby={group+"-hint"}>
-        <legend className="mb-2.5 text-[15px] font-semibold">{t("Thanh toán bằng","Pay with")}</legend>
-        <div className={"grid gap-2 sm:gap-3 "+(visibleMethods.length===4?"grid-cols-2 sm:grid-cols-4":"grid-cols-3")}>
-          {visibleMethods.map(item=><label key={item.id} className="relative block">
-            <input type="radio" name={group} value={item.id} checked={item.id===method}
-              aria-label={item.label} onChange={()=>choose(item.id)} className="peer sr-only"/>
-            <span aria-hidden="true" className="flex h-12 cursor-pointer items-center justify-center gap-1 rounded-lg border border-slate-300 bg-white text-[13px] text-slate-800 transition-colors hover:border-slate-500 peer-checked:border-blue-700 peer-checked:bg-blue-50/50 peer-checked:ring-1 peer-checked:ring-blue-700 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-4 peer-focus-visible:outline-blue-700 sm:h-[54px] sm:gap-2 sm:text-sm">
-              {item.mark}
-            </span>
-            {item.id===method && <span aria-hidden="true" className="pointer-events-none absolute -right-1 -top-1 grid size-4 place-items-center rounded-full bg-blue-700 text-white ring-2 ring-white"><Check className="size-3" strokeWidth={3}/></span>}
-          </label>)}
-        </div>
-      </fieldset>
-      <p id={group+"-hint"} aria-live="polite" className="mt-2.5 min-h-10 text-[13px] leading-5 text-slate-600">{option.hint}</p>
+      <PaymentLogos vi={vi} wallet mode={paypal} method={method} choose={choose} hint={hint} disabled={adding}/>
       <div className="mt-3 grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-2 sm:gap-3">
         <button type="button" disabled={blocked||adding} onClick={add}
           className="inline-flex min-h-12 items-center justify-center gap-1.5 rounded-lg border border-slate-300 px-1 text-[13px] font-semibold transition-colors hover:bg-slate-50 disabled:opacity-50 sm:text-sm">
@@ -117,7 +76,7 @@ export function FilePaymentMethods({vi,total,cents,paypal,ready,priced,disabled,
         </button>
         <button type="button" disabled={blocked||!available} onClick={()=>select(method)}
           className="inline-flex min-h-12 items-center justify-center gap-1.5 rounded-lg bg-[#113dce] px-2 py-2 text-[13px] font-bold text-white transition-colors enabled:hover:bg-[#0b2d9d] disabled:cursor-not-allowed disabled:opacity-50 sm:text-[15px]">
-          {option.action}<ArrowRight className="size-4 shrink-0" aria-hidden="true"/>
+          {action}<ArrowRight className="size-4 shrink-0" aria-hidden="true"/>
         </button>
       </div>
       {ready?<p className="mt-3 flex items-start justify-center gap-1.5 text-xs leading-5 text-slate-700">
@@ -157,7 +116,7 @@ export function FileReview({vi,name,image,method,total,discount,cents,balance,em
   changeEmail,...quantityProps}:ReviewProps) {
   const t=(a:string,b:string)=>vi?a:b;
   const errorId=React.useId();
-  const paypal=method==="paypal" || method==="card";
+  const paypal=isInternational(method);
   const rate=digitalRate(quantityProps.quantity);
   return <>
     <div className="flex items-center gap-3 border-y border-slate-200 py-4">
