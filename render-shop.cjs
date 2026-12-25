@@ -26,3 +26,5 @@ rewrite(folder);
 const required = folder==='mini-decor' ? 'chung/shop.js' : 'bio-sync.js';
 if (!fs.readFileSync(path.join(folder,required),'utf8').includes('https://quynh-tho-mini-decor.onrender.com/store/')) throw Error('Wrong shop API');
 console.log('Shop build ready:',folder,changed);
+
+require('./build-images.cjs')(folder).catch(e=>{console.error(e.message);process.exitCode=1});

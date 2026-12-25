@@ -57,7 +57,7 @@ const qtBrowse=(()=>{
       nav.replaceChildren(...entries.map(([i,title,count,src])=>{
         const b=document.createElement("button"),photo=new Image(),name=document.createElement("span"),n=document.createElement("small");
         b.type="button";b.className="chip category-image";b.dataset.category=String(i);
-        photo.loading="lazy";photo.alt="";photo.onerror=()=>{photo.onerror=null;photo.src="assets/brand.webp"};photo.src=src;
+        photo.loading="lazy";photo.alt="";photo.onerror=()=>{photo.onerror=null;photo.src="assets/brand.webp"};photo.decoding="async";photo.src=(window.shopPhoto||String)(src);
         name.textContent=title;n.textContent=count;
         b.setAttribute("aria-label",title+" · "+count+(isEnglish?" products":" sản phẩm"));
         b.append(photo,name,n);return b;
@@ -158,7 +158,7 @@ const discover = (() => {
     return u.pathname+u.search;
   }
   function link({p,price,line},file=p.id){
-    return `<a class="find-item" href="${url(p,line,line?null:file)}"><img src="${bioCatalog.pic(file)}" alt=""><span>${p.name}</span><strong>${price?money(price):t("Hỏi giá","Ask shop")}</strong></a>`;
+    return `<a class="find-item" href="${url(p,line,line?null:file)}"><img loading="lazy" src="${(window.shopPhoto||String)(bioCatalog.pic(file),160)}" alt=""><span>${p.name}</span><strong>${price?money(price):t("Hỏi giá","Ask shop")}</strong></a>`;
   }
   // A compact 6 x 6 colour signature is computed locally. The photo never leaves this device.
   function signature(image){

@@ -345,7 +345,7 @@ if(productId&&Object.prototype.hasOwnProperty.call(byId,productId)){recentlyView
 function renderRecentlyViewed(){
   const items=recentlyViewed.filter(id=>id!==productId).map(id=>byId[id]);if(!items.length)return;
   const section=document.createElement("section");section.className="recently-viewed";
-  section.innerHTML=`<h2>${isEnglish?"Recently viewed":"Sản phẩm vừa xem"}</h2><div class="recent-grid">${items.map(p=>`<a href="${productLink(p.id)}"><img src="${bioCatalog.pic(p.id)}" alt="" loading="lazy"><span>${p.name}<b class="price">${p.prices?money(p.prices[0]):translate("Hỏi giá")}</b></span></a>`).join("")}</div>`;
+  section.innerHTML=`<h2>${isEnglish?"Recently viewed":"Sản phẩm vừa xem"}</h2><div class="recent-grid">${items.map(p=>`<a href="${productLink(p.id)}"><img decoding="async" src="${(window.shopPhoto||String)(bioCatalog.pic(p.id))}" alt="" loading="lazy"><span>${p.name}<b class="price">${p.prices?money(p.prices[0]):translate("Hỏi giá")}</b></span></a>`).join("")}</div>`;
   (productId===null?get("catalog"):productPage).after(section);
 }
 function favoriteShareButton(p){return `<button type="button" class="favorite-share" data-share-favorite="${p.id}" ${favorites.has(p.id)?"":"hidden"}>${isEnglish?"Send favorite photo":"Gửi ảnh yêu thích"}</button>`;}
@@ -394,7 +394,7 @@ function saveCart() {
 function renderTetCollection(){
   const section=document.createElement("section");section.className="tet-collection";
   const picks=["dao-mai","lua","ly","toc","huong"].map(id=>byId[id]).filter(Boolean);
-  section.innerHTML=`<div class="tet-heading"><div><p class="eyebrow">TẾT 2027 · QUỲNH THỎ HANDMADE</p><h2>${isEnglish?"Lunar New Year flowers":"Hoa xuân đón Tết 2027"}</h2><p>${isEnglish?"Golden rice stalks and handcrafted flowers for your home.":"Lúa vàng tài lộc và hoa kẽm nhung trang trí nhà ngày Tết."}</p></div><a class="tet-shop" href="#catalog">${isEnglish?"Shop all":"Xem tất cả"}</a></div><div class="tet-grid">${picks.map(p=>`<article class="card"><a class="card-photo" href="${productLink(p.id)}"><img src="${bioCatalog.pic(p.id)}" alt="${p.name}" loading="lazy"></a><div class="card-body"><h3><a href="${productLink(p.id)}">${p.name}</a></h3><span class="price">${p.prices?money(p.prices[0]):translate("Hỏi giá")}</span>${cardInquiry(p)}</div></article>`).join("")}</div><div class="tet-consult"><strong>${isEnglish?"Plan your New Year arrangement":"Tư vấn phối bình hoa Tết"}</strong><div class="visual-consult-actions"><a class="contact-link zalo-link" data-tet-zalo href="https://zalo.me/0399865463">Zalo</a><a class="contact-link whatsapp-link" href="${whatsapp(isEnglish?"Hi, please help me choose a Lunar New Year flower arrangement.":"Chào Thỏ, mình cần tư vấn phối bình hoa Tết 2027.")}">WhatsApp</a></div></div>`;
+  section.innerHTML=`<div class="tet-heading"><div><p class="eyebrow">TẾT 2027 · QUỲNH THỎ HANDMADE</p><h2>${isEnglish?"Lunar New Year flowers":"Hoa xuân đón Tết 2027"}</h2><p>${isEnglish?"Golden rice stalks and handcrafted flowers for your home.":"Lúa vàng tài lộc và hoa kẽm nhung trang trí nhà ngày Tết."}</p></div><a class="tet-shop" href="#catalog">${isEnglish?"Shop all":"Xem tất cả"}</a></div><div class="tet-grid">${picks.map(p=>`<article class="card"><a class="card-photo" href="${productLink(p.id)}"><img decoding="async" src="${(window.shopPhoto||String)(bioCatalog.pic(p.id))}" alt="${p.name}" loading="lazy"></a><div class="card-body"><h3><a href="${productLink(p.id)}">${p.name}</a></h3><span class="price">${p.prices?money(p.prices[0]):translate("Hỏi giá")}</span>${cardInquiry(p)}</div></article>`).join("")}</div><div class="tet-consult"><strong>${isEnglish?"Plan your New Year arrangement":"Tư vấn phối bình hoa Tết"}</strong><div class="visual-consult-actions"><a class="contact-link zalo-link" data-tet-zalo href="https://zalo.me/0399865463">Zalo</a><a class="contact-link whatsapp-link" href="${whatsapp(isEnglish?"Hi, please help me choose a Lunar New Year flower arrangement.":"Chào Thỏ, mình cần tư vấn phối bình hoa Tết 2027.")}">WhatsApp</a></div></div>`;
   get("catalog").after(section);
   section.querySelector("[data-tet-zalo]").addEventListener("click",async e=>{e.preventDefault();const msg="Chào Thỏ, mình cần tư vấn phối bình hoa Tết 2027.";try{await navigator.clipboard.writeText(msg);location.href="https://zalo.me/0399865463";}catch{showDialog("Sao chép lời tư vấn",'<textarea id="quick-contact-copy" readonly></textarea><a class="contact-link zalo-link" href="https://zalo.me/0399865463">Mở Zalo</a>');get("quick-contact-copy").value=msg;get("quick-contact-copy").select();}});
 }
@@ -407,9 +407,9 @@ function renderFlowerCombos() {
   const pair=[byId.ly,byId.toc];
   for(const combo of combos){
     const card=document.createElement("form");card.className="combo-card";
-    card.innerHTML=`<h3>${combo.name}</h3><div class="combo-photos">${pair.map((p,i)=>`<img src="${skuPhoto(p,combo.colors[i])}" alt="${p.name}" loading="lazy">`).join("")}</div>${pair.map((p,i)=>`<fieldset><legend>${p.name}</legend><label>${isEnglish?"Color":"Màu"}<select name="color${i}">${p.colors.map(c=>`<option value="${c}" ${c===combo.colors[i]?"selected":""}>${translate(c)}</option>`).join("")}</select></label><label>${isEnglish?"Format":"Hình thức"}<select name="variant${i}">${formats.map((f,j)=>`<option value="${j}" ${j===1?"selected":""}>${translate(f)}</option>`).join("")}</select></label></fieldset>`).join("")}<p class="combo-price price" role="status"></p><button class="primary" type="submit">${isEnglish?"Add both to cart":"Thêm cả combo vào giỏ"}</button><p class="combo-error" role="alert"></p>`;
+    card.innerHTML=`<h3>${combo.name}</h3><div class="combo-photos">${pair.map((p,i)=>`<img src="${(window.shopPhoto||String)(skuPhoto(p,combo.colors[i]),160)}" alt="${p.name}" loading="lazy">`).join("")}</div>${pair.map((p,i)=>`<fieldset><legend>${p.name}</legend><label>${isEnglish?"Color":"Màu"}<select name="color${i}">${p.colors.map(c=>`<option value="${c}" ${c===combo.colors[i]?"selected":""}>${translate(c)}</option>`).join("")}</select></label><label>${isEnglish?"Format":"Hình thức"}<select name="variant${i}">${formats.map((f,j)=>`<option value="${j}" ${j===1?"selected":""}>${translate(f)}</option>`).join("")}</select></label></fieldset>`).join("")}<p class="combo-price price" role="status"></p><button class="primary" type="submit">${isEnglish?"Add both to cart":"Thêm cả combo vào giỏ"}</button><p class="combo-error" role="alert"></p>`;
     const lines=()=>pair.map((p,i)=>{const color=card.elements["color"+i].value,variant=Number(card.elements["variant"+i].value);return {id:p.id,color,variant,qty:1,price:p.variants[color][variant].price};});
-    const refresh=()=>{const chosen=lines();chosen.forEach((l,i)=>card.querySelectorAll("img")[i].src=skuPhoto(pair[i],l.color));const subtotal=chosen.reduce((n,l)=>n+l.price,0);card.querySelector(".combo-price").textContent=isEnglish?currencyFormatter.format(chosen.reduce((n,l)=>n+priceInCents(l.price),0)/100):domesticSummary(subtotal,2,false).slice(-1)[0];};
+    const refresh=()=>{const chosen=lines();chosen.forEach((l,i)=>card.querySelectorAll("img")[i].src=(window.shopPhoto||String)(skuPhoto(pair[i],l.color),160));const subtotal=chosen.reduce((n,l)=>n+l.price,0);card.querySelector(".combo-price").textContent=isEnglish?currencyFormatter.format(chosen.reduce((n,l)=>n+priceInCents(l.price),0)/100):domesticSummary(subtotal,2,false).slice(-1)[0];};
     card.addEventListener("change",refresh);
     card.addEventListener("submit",e=>{e.preventDefault();loadCart();const selected=lines();const match=l=>cart.find(c=>c.id===l.id&&c.color===l.color&&c.variant===l.variant);if(selected.some(l=>(match(l)?.qty??0)>=99)){card.querySelector(".combo-error").textContent=isEnglish?"Cart limit reached.":"SKU đã đạt giới hạn 99 trong giỏ.";return;}for(const l of selected){const old=match(l);if(old)old.qty++;else cart.push({id:l.id,color:l.color,variant:l.variant,qty:1});}saveCart();showCart();});
     section.querySelector(".combo-grid").append(card);refresh();
@@ -434,7 +434,7 @@ function installQuickSearch(){
   button.addEventListener("click",()=>{
     showDialog(isEnglish?"Find a product":"Tìm sản phẩm",'<input id="quick-search-input" type="search" autocomplete="off" placeholder="'+(isEnglish?"Name, color or SKU":"Tên, màu hoặc mã SKU")+'"><div id="quick-search-results" class="quick-search-results"></div>');
     const field=get("quick-search-input"),results=get("quick-search-results");
-    function draw(){const words=fold(field.value.trim()).split(/\s+/).filter(Boolean);const found=products.filter(p=>{const hay=fold([p.name,p.description,...p.colors,...Object.values(p.variants??{}).flat().map(v=>v.sku),...p.colors.map(translate)].join(" "));return words.every(w=>hay.includes(w));});results.innerHTML=found.map(p=>`<a href="${productLink(p.id)}"><img src="${bioCatalog.pic(p.id)}" alt=""><span>${p.name}<strong class="price">${p.prices?money(p.prices[0]):translate("Hỏi giá")}</strong></span></a>`).join("")||'<p class="muted">'+(isEnglish?"No matching products":"Không tìm thấy sản phẩm")+'</p>';}
+    function draw(){const words=fold(field.value.trim()).split(/\s+/).filter(Boolean);const found=products.filter(p=>{const hay=fold([p.name,p.description,...p.colors,...Object.values(p.variants??{}).flat().map(v=>v.sku),...p.colors.map(translate)].join(" "));return words.every(w=>hay.includes(w));});results.innerHTML=found.map(p=>`<a href="${productLink(p.id)}"><img decoding="async" src="${(window.shopPhoto||String)(bioCatalog.pic(p.id))}" alt=""><span>${p.name}<strong class="price">${p.prices?money(p.prices[0]):translate("Hỏi giá")}</strong></span></a>`).join("")||'<p class="muted">'+(isEnglish?"No matching products":"Không tìm thấy sản phẩm")+'</p>';}
     field.addEventListener("input",draw);draw();field.focus();
   });
 }
@@ -473,7 +473,7 @@ function render() {
       ${favoriteButton(p)}
       ${featured.includes(p.id) ? `<span class="new-card-label">${isEnglish ? "New" : "Mới"}</span>` : ""}
       ${categories[p.group] === "Trang trí Noel" || p.id === "moc" ? '<span class="noel-card-label">Quà Noel</span>' : ""}
-      <a class="card-photo" href="${href}" aria-label="Xem ${p.name}"><img src="${bioCatalog.pic(p.id)}" alt="${p.name}" loading="lazy"></a>
+      <a class="card-photo" href="${href}" aria-label="Xem ${p.name}"><img decoding="async" src="${(window.shopPhoto||String)(bioCatalog.pic(p.id))}" alt="${p.name}" loading="lazy"></a>
       <div class="card-body compact-product-card">
         <h3><a href="${href}">${p.name}</a></h3>
         <div class="compact-card-actions">
@@ -542,7 +542,7 @@ async function shareCard(item){
 }
 function chooseShares(first){
  const list=[...products].sort((a,b)=>Number(favorites.has(b.id))-Number(favorites.has(a.id)));
- showDialog(shareLabel("Chọn sản phẩm","Choose products"),`<form id="pick-share">${list.map(p=>`<label><input type="checkbox" value="${p.id}" ${first?.p===p?"checked":""}><img src="${bioCatalog.pic(p.id)}" alt=""><span>${p.name}</span></label>`).join("")}<button class="primary" type="submit"></button></form>`);
+ showDialog(shareLabel("Chọn sản phẩm","Choose products"),`<form id="pick-share">${list.map(p=>`<label><input type="checkbox" value="${p.id}" ${first?.p===p?"checked":""}><img decoding="async" src="${(window.shopPhoto||String)(bioCatalog.pic(p.id))}" alt=""><span>${p.name}</span></label>`).join("")}<button class="primary" type="submit"></button></form>`);
  const f=get("pick-share"),btn=f.querySelector("button"),picked=()=>[...f.querySelectorAll("input:checked")];
  function update(){btn.disabled=!picked().length;btn.textContent=shareLabel("Xem trước","Preview")+" ("+picked().length+")"}
  f.onchange=update;update();f.onsubmit=e=>{e.preventDefault();if(picked().length)sendCards(picked().map(el=>first?.p.id===el.value?first:shareItem(byId[el.value])))};
@@ -592,7 +592,7 @@ function skuLines(product) {
   })));
 }
 function skuZoomButton(src,label) {
-  return `<button type="button" class="sku-zoom" data-zoom-src="${src}" aria-label="${isEnglish?"Enlarge photo":"Phóng to ảnh"}: ${label}"><img class="sku-thumb" src="${src}" alt="" loading="lazy"><span aria-hidden="true">+</span></button>`;
+  return `<button type="button" class="sku-zoom" data-zoom-src="${src}" aria-label="${isEnglish?"Enlarge photo":"Phóng to ảnh"}: ${label}"><img class="sku-thumb" src="${(window.shopPhoto||String)(src,160)}" alt="" loading="lazy"><span aria-hidden="true">+</span></button>`;
 }
 document.addEventListener("click",event=>{
   const trigger=event.target.closest("[data-zoom-src]");if(!trigger)return;
@@ -753,7 +753,7 @@ function offerProgress(count) {
     ? "miễn phí ship" : "giảm " + offerPolicy.discountPercent + "%";
   const suggestions = products.filter(p=>p.prices?.length && !cart.some(line=>line.id===p.id)).sort((a,b)=>Math.min(...a.prices)-Math.min(...b.prices)).slice(0,3);
   return `<section class="offer-progress"><b>Còn ${next-count} sản phẩm để ${label}</b><progress value="${Math.min(count,goal)}" max="${goal}"></progress><small>${count}/${goal} sản phẩm · Mốc tối đa</small>
-    ${suggestions.length ? `<h3>Gợi ý mua thêm</h3><div class="offer-suggestions">${suggestions.map(p=>`<a href="${productLink(p.id)}"><img src="${bioCatalog.pic(p.id)}" alt=""><span>${p.name}<br><b>${money(Math.min(...p.prices))}</b></span></a>`).join("")}</div>` : ""}</section>`;
+    ${suggestions.length ? `<h3>Gợi ý mua thêm</h3><div class="offer-suggestions">${suggestions.map(p=>`<a href="${productLink(p.id)}"><img decoding="async" src="${(window.shopPhoto||String)(bioCatalog.pic(p.id))}" alt=""><span>${p.name}<br><b>${money(Math.min(...p.prices))}</b></span></a>`).join("")}</div>` : ""}</section>`;
 }
 const billPictures=new Map();
 function billPicture(src){
