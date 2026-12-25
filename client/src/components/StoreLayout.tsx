@@ -3,6 +3,7 @@ import { StorePolicies } from "./StorePolicies";
 import { digitalOffer, orderSavings } from "../../../shared/store-promotions";
 import { shopStorage } from "@/lib/shopStorage";
 import { ShopContacts } from "@/components/ShopContacts";
+import { departments } from "@/lib/departments";
 import ShopRail from "./ShopRail";
 import { ShopSign, wholesaleUrl } from "./FootballShop";
 import React, { useState, useEffect } from "react";
@@ -15,7 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { ShoppingBag, User as UserIcon, ShieldCheck, Download, Package, Menu, X, LogOut, House, Wrench, BookOpen, MapPin, History, Bell, LoaderCircle, Scale, Camera, Upload, Search, Heart } from "lucide-react";
+import { ChevronRight, Globe2, ShoppingBag, User as UserIcon, ShieldCheck, Download, Package, Menu, X, LogOut, House, Wrench, BookOpen, MapPin, History, Bell, LoaderCircle, Scale, Camera, Upload, Search, Heart } from "lucide-react";
 import { toast } from "sonner";
 import CustomerContactHub from "@/components/CustomerContactHub";
 import { getComparedProductIds } from "@/lib/customer-tools";
@@ -23,12 +24,20 @@ import { dhlSportsLogo } from "@/lib/dhlSportsLogo";
 import { formatLocalizedPrice, localizedPriceUsd } from "@/lib/pricing";
 import { FIRST_CART_ADD_EVENT } from "@/lib/cart-events";
 
-export default function StoreLayout({ children, hideCart = false }: { children: React.ReactNode; hideCart?: boolean }) {
+export default function StoreLayout({ children, hideCart = false, catalogSearch }: {
+  children: React.ReactNode;
+  hideCart?: boolean;
+  catalogSearch?: { value:string; change:(term:string)=>void };
+}) {
   const [location] = useLocation();
   const params = new URLSearchParams(useSearch());
   const active = location === "/products" ? params.get("department") || params.get("type") || "all" : location === "/product/thanh-ly" ? "sale" : null;
   const { user, isAuthenticated, logout } = useAuth();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [finding, setFinding] = useState(false);
+  const searchInput = React.useRef<HTMLInputElement>(null);
+  useEffect(()=>{ if (finding) searchInput.current?.focus(); },[finding]);
+  const detail = /^\/products?\//.test(location) && !location.endsWith("/thanh-ly");
   const [cartOpen, setCartOpen] = useState(false);
   const [accountNavPending, setAccountNavPending] = useState(false);
   const [comparedCount, setComparedCount] = useState(() => getComparedProductIds().length);
@@ -75,6 +84,8 @@ export default function StoreLayout({ children, hideCart = false }: { children: 
   }, [lang, location]);
   useEffect(() => {
     setAccountNavPending(false);
+    setMobileMenuOpen(false);
+    setFinding(false);
   }, [location]);
 
   useEffect(() => {
@@ -191,7 +202,7 @@ export default function StoreLayout({ children, hideCart = false }: { children: 
 
   const logoPath = dhlSportsLogo;
   return (
-    <div data-front={location === "/"} className="shop-v3 min-h-screen flex flex-col bg-white pb-16 text-slate-900 font-sans selection:bg-sky-400 selection:text-slate-950 md:pb-0">
+    <div data-front={location === "/"} data-item={detail} data-finding={finding} data-catalog={!!catalogSearch} className="shop-v3 min-h-screen flex flex-col bg-white pb-16 text-slate-900 font-sans selection:bg-sky-400 selection:text-slate-950 md:pb-0">
       <aside data-digital-deal aria-label={lang === "vi" ? "Ưu đãi file số" : "Digital deals"} className="club-info">
         <div>
           <a href="https://zalo.me/0963898871" target="_blank" rel="noopener noreferrer">Zalo 0963 898 871</a>
@@ -209,19 +220,27 @@ export default function StoreLayout({ children, hideCart = false }: { children: 
             aria-label={lang === "vi" ? "Menu cửa hàng" : "Store menu"} onClick={() => setMobileMenuOpen(v => !v)}>
             {mobileMenuOpen ? <X /> : <Menu />}
           </button>
-          <form role="search" className="club-search" action="/products">
+          <ShopSign logo={logoPath} home={navHome} />
+          <form role="search" className="club-search" action="/products" onSubmit={e=>{
+            if (catalogSearch) { e.preventDefault(); searchInput.current?.blur(); }
+          }}>
             <button type="submit" aria-label={lang==="vi" ? "Tìm" : "Search"}><Search size={19}/></button>
-            <input type="search" name="search" autoComplete="off" aria-label={lang==="vi"?"Tìm sản phẩm":"Search products"}
-              placeholder={lang==="vi"?"Tìm áo, đội bóng, SKU…":"Search shirts, teams, SKUs…"} />
+            <input type="search" name="search" autoComplete="off" ref={searchInput}
+              {...(catalogSearch ? {value:catalogSearch.value, onChange:(e:React.ChangeEvent<HTMLInputElement>)=>catalogSearch.change(e.target.value)} : {})} aria-label={lang==="vi"?"Tìm sản phẩm":"Search products"}
+              placeholder={catalogSearch ? (lang==="vi"?"Tìm trong danh mục này…":"Search this category…") :
+                (lang==="vi"?"Tìm tên áo, đội bóng, mã SKU…":"Search shirts, teams, SKUs…")} />
             <button type="button" onClick={() => setImageSearchOpen(true)}
               title={lang==="vi"?"Tìm bằng ảnh":"Search by image"}
               aria-label={lang==="vi"?"Tìm kiếm bằng hình ảnh":"Search by image"}><Camera size={20}/></button>
           </form>
-          <ShopSign logo={logoPath} home={navHome} />
           <div className="club-actions">
+            {location!=="/" && !catalogSearch && <button className="club-find" type="button" aria-expanded={finding}
+              aria-label={lang==="vi"?"Tìm sản phẩm":"Search products"} onClick={()=>setFinding(v=>!v)}>
+              {finding?<X size={20}/>:<Search size={20}/>}
+            </button>}
             <button type="button" className="club-language" onClick={toggleLanguage}
               aria-label={lang === 'vi' ? 'Chuyển sang tiếng Anh' : 'Switch to Vietnamese'}>
-              {lang === 'vi' ? 'VI' : 'EN'}
+              <Globe2 size={16}/>{lang === 'vi' ? 'VI' : 'EN'}
             </button>
             {/* Cart Trigger */}
             {!hideCart && <div className="group/cart relative">
@@ -363,35 +382,35 @@ export default function StoreLayout({ children, hideCart = false }: { children: 
             ) : (
               <Button
                 onClick={()=>startLogin()}
-                className="hidden lg:inline-flex bg-transparent hover:underline text-slate-950 shadow-none px-1"
+                className="club-login hidden lg:inline-flex shadow-none"
               >
-                {lang==="vi"?"Đăng nhập / Đăng ký":"Sign in / Register"}
+                <UserIcon size={18}/>{lang==="vi"?"Đăng nhập / Đăng ký":"Sign in / Register"}
               </Button>
             )}
 
           </div>
         </div>
 
-        {mobileMenuOpen && (
-          <div className="lg:hidden max-h-[calc(100dvh-12rem)] overflow-y-auto bg-white border-b border-slate-200 px-4 py-5 shadow-lg">
-            <Link href="/" onClick={() => setMobileMenuOpen(false)} className="mb-3 block text-sm font-semibold text-slate-800 hover:text-sky-600">{navHome}</Link>
-            <div className="grid gap-3 text-sm font-semibold">
-              <Link href="/products?department=football" onClick={() => setMobileMenuOpen(false)}>{lang === 'vi' ? 'Áo bóng đá' : 'Football kits'}</Link>
-              <Link href="/products?type=digital" onClick={() => setMobileMenuOpen(false)}>{lang === 'vi' ? 'File thiết kế' : 'Design files'}</Link>
-              <a href={wholesaleUrl} target="_blank" rel="noopener noreferrer">{lang === "vi" ? "Mua sỉ ↗" : "Wholesale ↗"}</a>
-              <Link href="/product/thanh-ly" onClick={() => setMobileMenuOpen(false)}>Thanh Lý</Link>
-            </div>
-            <Link href="/tools" onClick={() => setMobileMenuOpen(false)} className="mt-4 flex items-center gap-2 border-t border-slate-100 pt-4 text-sm font-semibold text-slate-800 hover:text-sky-600"><Wrench className="w-4 h-4 text-cyan-600" /> Thư viện công cụ</Link>
-            <button type="button" className="flex items-center gap-2 py-3 text-sm font-semibold" onClick={() => { setMobileMenuOpen(false); setImageSearchOpen(true); }}>
-              <Camera size={18}/>{lang === "vi" ? "Tìm bằng ảnh" : "Search by image"}
-            </button>
-            <Link href="/orders" className="block py-3 text-sm font-semibold">{lang === "vi" ? "Tra đơn hàng" : "Track order"}</Link>
-            <a href="https://zalo.me/0963898871" className="block py-2 text-sm font-semibold" target="_blank" rel="noopener noreferrer">Zalo 0963 898 871</a>
-            {!isAuthenticated && <button type="button" className="py-2 text-sm font-semibold" onClick={() => { setMobileMenuOpen(false); startLogin(); }}>{lang==="vi"?"Đăng nhập / Đăng ký":"Sign in / Register"}</button>}
-            {user?.role === "owner" && <Link href="/admin" className="block py-3 text-sm font-semibold">{t.admin}</Link>}
-            {isAuthenticated && <Link href="/account#account" onClick={() => setMobileMenuOpen(false)} className="mt-3 block border-t border-slate-100 pt-3 text-sm font-semibold text-sky-600">{t.account}</Link>}
-          </div>
-        )}
+        <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
+          <SheetContent side="left" className="store-menu w-[min(90vw,360px)] gap-0 overflow-y-auto bg-white text-slate-950">
+            <SheetTitle className="px-5 py-4">{lang==="vi"?"Danh mục cửa hàng":"Shop menu"}</SheetTitle>
+            <nav className="store-menu-links" onClick={()=>setMobileMenuOpen(false)}>
+              <Link href="/"><House size={18}/>{navHome}</Link>
+              <Link href="/products">{lang==="vi"?"Tất cả sản phẩm":"Shop all"} <ChevronRight size={16}/></Link>
+              {departments.map(d=><Link key={d.key} href={d.href} data-department={d.key}>
+                {lang==="vi"?d.vi:d.en}<ChevronRight size={16}/></Link>)}
+              <a href={wholesaleUrl} target="_blank" rel="noopener noreferrer">{lang==="vi"?"Shop sỉ":"Wholesale"} ↗</a>
+              <Link href="/orders">{lang==="vi"?"Tra đơn hàng":"Track order"}</Link>
+              <Link href="/tools">{lang==="vi"?"Công cụ":"Tools"}</Link>
+              <button type="button" onClick={()=>setImageSearchOpen(true)}>{lang==="vi"?"Tìm bằng ảnh":"Search by image"}<Camera size={18}/></button>
+              <button type="button" onClick={toggleLanguage}>{lang==="vi"?"English":"Tiếng Việt"}<Globe2 size={18}/></button>
+              {user?.role==="owner" && <Link href="/admin">{t.admin}</Link>}
+              {isAuthenticated?<Link href="/account#account">{t.account}</Link>:
+                <button type="button" onClick={()=>startLogin()}>{lang==="vi"?"Đăng nhập / Đăng ký":"Sign in / Register"}</button>}
+              <a href="https://zalo.me/0963898871" target="_blank" rel="noopener noreferrer">Zalo 0963 898 871</a>
+            </nav>
+          </SheetContent>
+        </Sheet>
       </header>
 
       <Dialog open={imageSearchOpen} onOpenChange={open => { setImageSearchOpen(open); if (!open) { setImageSearchPreview(null); setImageSearchResults([]); imageSearchMutation.reset(); } }}>
@@ -413,12 +432,12 @@ export default function StoreLayout({ children, hideCart = false }: { children: 
       </Dialog>
 
       {/* Main Content */}
-      {location.startsWith("/product") &&
+      {(location === "/" || location.startsWith("/product")) &&
         <ShopRail active={active} vi={lang==="vi"} />}
       <main key={location} className="dhl-page-enter flex-1">
         {children}
       </main>
-      <nav aria-label={lang === 'vi' ? 'Điều hướng nhanh trên điện thoại' : 'Mobile quick navigation'} className="fixed inset-x-0 bottom-0 z-50 border-t border-slate-200 bg-white/95 px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 shadow-[0_-8px_24px_rgba(15,23,42,0.1)] backdrop-blur md:hidden">
+      <nav aria-label={lang === 'vi' ? 'Điều hướng nhanh trên điện thoại' : 'Mobile quick navigation'} className="club-dock fixed inset-x-0 bottom-0 z-50 border-t border-slate-200 bg-white/95 px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 shadow-[0_-8px_24px_rgba(15,23,42,0.1)] backdrop-blur md:hidden">
         <div className="mx-auto grid max-w-lg grid-cols-4 gap-1">
           {[{ href: '/', label: lang === 'vi' ? 'Trang chủ' : 'Home', icon: House, active: location === '/' }, { href: '/products', label: lang === 'vi' ? 'Danh mục' : 'Catalog', icon: ShoppingBag, active: location.startsWith('/products') || location.startsWith('/product') }, { href: '/tools', label: lang === 'vi' ? 'Công cụ' : 'Tools', icon: Wrench, active: location.startsWith('/tools') }, { href: '/account', label: lang === 'vi' ? 'Tài khoản' : 'Account', icon: UserIcon, active: location.startsWith('/account') || location.startsWith('/orders') }].map(item => { const Icon = item.icon; return <Link key={item.href} href={item.href} aria-current={item.active ? 'page' : undefined} className={`flex min-h-12 flex-col items-center justify-center gap-1 rounded-xl px-1 text-[10px] font-black transition-colors active:scale-95 ${item.active ? 'text-slate-950 underline underline-offset-4' : 'text-slate-500 hover:text-slate-900'}`}><Icon className="h-4 w-4" /><span>{item.label}</span></Link>; })}
         </div>

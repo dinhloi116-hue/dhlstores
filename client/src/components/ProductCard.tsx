@@ -60,14 +60,14 @@ export function ProductCard({product, lang, price = product.price, priceUsd = pr
 
   useEffect(() => {
     if (!hovered || galleryLength < 2) return;
-    const timer = window.setInterval(() => setIndex(current => (current + 1) % galleryLength), 600);
+    const timer = window.setInterval(() => setIndex(current => (current + 1) % galleryLength), 1050);
     return () => window.clearInterval(timer);
   }, [hovered, galleryLength]);
 
   const activeImage = (galleryLength ? gallery[index % galleryLength] : undefined) || placeholder;
   const priceLabel = catalogPriceLabel(product, lang, price, priceUsd);
 
-  return <article className="group relative h-full min-w-0" data-product-card
+  return <article className="merch-card group relative min-w-0" data-product-card
     onPointerEnter={event => {
       if (event.pointerType !== "mouse" || galleryLength < 2 ||
         window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches) return;
@@ -75,7 +75,7 @@ export function ProductCard({product, lang, price = product.price, priceUsd = pr
       setHovered(true);
     }}
     onPointerLeave={() => { setHovered(false); setIndex(0); }}>
-    <Link href={`/product/${product.slug}`} className="dhl-hover-card merch-link flex h-full min-w-0 flex-col bg-white focus-visible:outline-offset-4">
+    <Link href={`/product/${product.slug}`} className="dhl-hover-card merch-link flex min-w-0 flex-col bg-white focus-visible:outline-offset-4">
       <div className="group/media merch-image relative aspect-square overflow-hidden bg-stone-50">
         {photos.length && !hovered ? <CollectionCover photos={photos} name={name}/> :
           <CatalogImage size={480} key={activeImage} src={activeImage} alt={name}
@@ -86,18 +86,18 @@ export function ProductCard({product, lang, price = product.price, priceUsd = pr
               if (fallback && image.getAttribute("src") !== fallback) image.src = fallback;
               else if (image.getAttribute("src") !== placeholder) image.src = placeholder;
             }}
-            className="h-full w-full object-contain motion-safe:animate-[dhl-card-image-in_220ms_ease-out]" />}
+            className="h-full w-full object-contain" />}
         {hovered && <span className="absolute bottom-2 left-2 rounded-full bg-slate-900/80 px-2 py-1 text-[10px] font-semibold text-white"
           aria-label={lang === "vi" ? `Đang xem ảnh ${index + 1} trên ${galleryLength}` : `Viewing image ${index + 1} of ${galleryLength}`}>{index + 1}/{galleryLength}</span>}
       </div>
       <div className="merch-label flex min-w-0 flex-1 flex-col">
         <h3 className="line-clamp-2 text-sm font-semibold leading-snug text-slate-950 group-hover:underline sm:text-base">{name}</h3>
-        <p className="merch-price">{priceLabel}</p>
         <ProductSku product={product} lang={lang} compact />
+        <p className="merch-price">{priceLabel}</p>
         {supplemental}
       </div>
     </Link>
     {share && <div className="merch-share"><ProductShare compact slug={product.slug} image={product.image} name={name} vi={lang === "vi"} /></div>}
-    {actions && <div className="absolute right-2 top-2 z-30 flex items-center gap-1 opacity-100 transition sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100">{actions}</div>}
+    {actions && <div className="merch-actions">{actions}</div>}
   </article>;
 }

@@ -40,7 +40,7 @@ export function PaymentLogos(props:Props) {
   const {vi,mode,hint,method,disabled}=props;
   const group=React.useId();
   const options:FileMethod[]=["qr","paypal",...Object.keys(cards) as Card[]];
-  return <fieldset className="@container min-w-0" disabled={disabled} aria-describedby={group+"-hint"}>
+  return <fieldset className="payment-grid @container min-w-0" disabled={disabled} aria-describedby={group+"-hint"}>
     <legend className="mb-3 text-[15px] font-semibold">{vi?"Thanh toán bằng":"Pay with"}</legend>
     <div className="grid grid-cols-12 gap-2.5 @min-[590px]:grid-cols-[1.3fr_repeat(5,minmax(0,1fr))]">
       {options.map(id=>{
@@ -60,6 +60,6 @@ export function PaymentLogos(props:Props) {
         </label>;
       })}
     </div>
-    <p id={group+"-hint"} aria-live="polite" className="mt-3 min-h-10 text-[13px] leading-5 text-slate-600">{hint}</p>
+    <p id={group+"-hint"} aria-live="polite" className="payment-guide mt-3 text-[13px] leading-5 text-slate-600">{hint}</p>
   </fieldset>;
 }

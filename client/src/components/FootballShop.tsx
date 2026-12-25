@@ -7,7 +7,7 @@ import { catalogName } from "@/lib/catalogLocale";
 import { previewPath } from "@shared/catalog-images";
 import { getPublicImageUrl } from "@/lib/image";
 import { formatLocalizedPrice } from "@/lib/pricing";
-import { catalogPriceLabel } from "./ProductCard";
+import { ProductCard, catalogPriceLabel } from "./ProductCard";
 import type { Department } from "../../../shared/departments";
 import type { HomePreviews, Preview } from "../../../server/home-previews";
 import "./FootballShop.css";
@@ -15,10 +15,8 @@ import "./FootballShop.css";
 export function ShopSign({ logo, home }: { logo: string; home: string }) {
   return (
     <Link className="club-sign" href="/" aria-label={`ĐHL Sports · ${home}`}>
-      <span className="club-stripes" aria-hidden="true" />
       <img width="40" height="40" src={logo} alt="" />
-      <span className="club-name">ĐHL SPORTS</span>
-      <span className="club-stripes" aria-hidden="true" />
+      <span className="club-name">ĐHL <em>SPORTS</em></span>
     </Link>
   );
 }
@@ -35,7 +33,21 @@ const covers: Record<Department, string[]> = {
   fonts: ["/previews/epl-1723-full5/1.jpg", "/previews/man-city-2627-cup/1.webp"],
   digital: ["/previews/real-champions-13/1.png", "/previews/germany-legends/00.webp"],
 };
-const aisle: Department[] = ["football", "nameset", "patch", "print", "fonts", "digital"];
+const aisle: Department[] = ["football", "fonts", "nameset", "patch", "print", "digital"];
+const subtitles: Record<Department, [string, string]> = {
+  sale:["Thanh lý","Sale"], football:["CLB & đội tuyển","Clubs & countries"],
+  fonts:["Chữ và số áo","Letters & numbers"], nameset:["Bộ tên số cầu thủ","Player lettering"],
+  patch:["Phù hiệu tay áo","Sleeve badges"], print:["Hình in thể thao","Football prints"],
+  digital:["Đồ họa bóng đá","Football graphics"],
+};
+
+function Pitch() {
+  return <svg aria-hidden="true" className="sale-pitch" viewBox="0 0 530 340" fill="none" stroke="currentColor" strokeWidth="1.6">
+    <path d="M5 5H525V335H5Z M265 5V335 M5 74H87V266H5 M5 125H32V215H5 M525 74H443V266H525 M525 125H498V215H525"/>
+    <circle cx="265" cy="170" r="46"/><circle cx="265" cy="170" r="3" fill="currentColor"/>
+    <path d="M87 134a46 46 0 0 1 0 72M443 134a46 46 0 0 0 0 72"/>
+  </svg>;
+}
 
 type Slide = { src: string; item?: Preview };
 function slidesFor(key: Department, items: Preview[]) {
@@ -156,12 +168,13 @@ function Banner({section, vi, data}: {section: Department; vi: boolean; data?: H
     onKeyDown={e => { if (e.key === "Escape") stop(); }}
     onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) stop(); }}>
     <Link href={d.href} onFocus={e => { if (e.target.matches(":focus-visible")) start(); }}>
+      {hero && <Pitch/>}
       {hero && <div className="sale-copy">
         <span className="sale-stock">{stock}</span>
-        <h1>{label}</h1>
-        <p>{sale?.min ? (vi ? "Chỉ từ " : "From ") + formatLocalizedPrice(sale.min,vi ? "vi" : "en")
+        <h1>{vi?"Áo thanh lý":"Kit sale"}</h1>
+        <p>{sale?.min ? <>{vi ? "Chỉ từ " : "From "}<strong>{formatLocalizedPrice(sale.min,vi ? "vi" : "en")}</strong></>
           : (vi ? "Áo CLB & đội tuyển" : "Club & national teams")}</p>
-        <span className="sale-shop">{vi ? "Xem thanh lý" : "Shop sale"} <ArrowRight size={18}/></span>
+        <span className="sale-shop">{vi ? "Chọn áo" : "Shop sale"} <ArrowRight size={18}/></span>
       </div>}
       <div className="shop-photos" data-previewing={!!slide}>
         <PhotoStrip photos={photos} eager={hero}/>
@@ -170,7 +183,8 @@ function Banner({section, vi, data}: {section: Department; vi: boolean; data?: H
           {slide.item && <PreviewCaption item={slide.item} vi={vi}/>}
         </div>}
       </div>
-      {!hero && <div className="aisle-label">{label}<ArrowRight size={19} aria-hidden="true"/></div>}
+      {!hero && <div className="aisle-label"><strong>{label}</strong>
+        <small>{subtitles[section][vi?0:1]}</small><ArrowRight size={19} aria-hidden="true"/></div>}
     </Link>
     {!!slides.length && <button type="button" className="reel-toggle" aria-label={action+" · "+label} title={action}
       onClick={e => {
@@ -200,9 +214,8 @@ function Wholesale({vi}: {vi: boolean}) {
 }
 
 export function ShopTiles({vi, previews}: {vi: boolean; previews?: HomePreviews}) {
-  return <nav className="store-floor" aria-labelledby="department-heading">
+  return <div className="store-floor"><nav aria-labelledby="department-heading">
     <Banner section="sale" vi={vi} data={previews}/>
-    <Wholesale vi={vi}/>
     <div className="aisle-title">
       <h2 id="department-heading">{vi ? "Danh mục sản phẩm" : "Shop by category"}</h2>
       <Link href="/products">{vi ? "Tất cả sản phẩm" : "Shop all"} <ArrowRight size={17}/></Link>
@@ -210,5 +223,15 @@ export function ShopTiles({vi, previews}: {vi: boolean; previews?: HomePreviews}
     <div className="shop-tiles">
       {aisle.map(key => <Banner key={key} section={key} vi={vi} data={previews}/>)}
     </div>
-  </nav>;
+    <Wholesale vi={vi}/>
+  </nav>
+  {!!previews?.latest?.length && <section className="new-arrivals" aria-labelledby="arrival-heading">
+    <div className="aisle-title">
+      <h2 id="arrival-heading">{vi?"Mới lên kệ":"New arrivals"}</h2>
+      <Link href="/products">{vi?"Xem tất cả":"View all"} <ArrowRight size={17}/></Link>
+    </div>
+    <div className="merch-grid">{previews.latest.map(product=>
+      <ProductCard key={product.id} product={product} lang={vi?"vi":"en"} share={false}/>)}</div>
+  </section>}
+  </div>;
 }

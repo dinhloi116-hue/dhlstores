@@ -3,21 +3,19 @@ import { ProductCard, productCardGallery, catalogPriceLabel } from "@/components
 import { ProductSku } from "@/components/ProductSku";
 import { catalogSeo } from "../../../shared/catalog-seo";
 import { digitalOffer } from "../../../shared/store-promotions";
-import { useCatalogTabs } from "@/components/CatalogTabs";
+import { useCatalogTabs, CatalogToolbar } from "@/components/CatalogTabs";
 import { departments, kitCategories, isKit, isApparel } from "@/lib/departments";
 import { useState, useEffect, useMemo } from "react";
 import { toast } from "sonner";
 import StoreLayout from "@/components/StoreLayout";
 import { trpc } from "@/lib/trpc";
 import { Link, useLocation, useSearch } from "wouter";
-import { translations, getClientLanguage, Language } from "@/lib/i18n";
+import { getClientLanguage, Language } from "@/lib/i18n";
 import { catalogDescription, catalogName } from "@/lib/catalogLocale";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Download, Search, Filter, Eye, ShoppingCart, Zap } from "lucide-react";
+import { Download, Eye, ShoppingBag, Shirt } from "lucide-react";
 import { getProductImagePlaceholder, getStoragePreviewFallback } from "@/lib/image";
 import { localizedPriceUsd } from "@/lib/pricing";
 import { dispatchFirstCartAdd } from "@/lib/cart-events";
@@ -33,7 +31,6 @@ export default function Products({ wholesaleOnly = false }: any) {
     return () => clearInterval(interval);
   }, [lang]);
 
-  const t = translations[lang];
   const addToCartMutation = trpc.store.addToCart.useMutation({
     onError: error => toast.error(error.message),
   });
@@ -91,6 +88,8 @@ export default function Products({ wholesaleOnly = false }: any) {
   const clearCatalogFilters = () => {
     setSelectedCategory(department?.id);
     setSearchQuery("");
+    setDebouncedSearchQuery("");
+    groups.reset();
     setMinPrice("");
     setMaxPrice("");
     setColorFilter("");
@@ -138,7 +137,6 @@ export default function Products({ wholesaleOnly = false }: any) {
     ? lowestWholesalePriceByProduct.get(product.id) || Number(product.price)
     : product.retailPriceRange?.min ?? Number(product.price);
   const isCatalogLoading = categoriesQuery.isLoading || productsQuery.isLoading;
-	  const hasActiveCatalogFilters = (!department?.id && selectedCategory !== undefined) || Boolean(searchQuery || minPrice || maxPrice || colorFilter) || catalogQuickFilter !== "all";
   const [quickViewProduct, setQuickViewProduct] = useState<(typeof products)[number] | null>(null);
   const quickViewPlaceholder = getProductImagePlaceholder(quickViewProduct ? catalogName(quickViewProduct, lang) : undefined);
   const quickViewCover = quickViewProduct ? productCardGallery(quickViewProduct)[0] || quickViewPlaceholder : quickViewPlaceholder;
@@ -154,85 +152,59 @@ export default function Products({ wholesaleOnly = false }: any) {
     products = [...products].sort((a, b) => a.name.localeCompare(b.name));
   }
 
+  const vi=lang==="vi";
+  const title = department ? (lang === "vi" ? department.vi : department.en) : wholesaleOnly ? (lang === "vi" ? "Sản phẩm sỉ" : "Wholesale products") : isPrintShop ? (lang === "vi" ? "Áo in hình" : "Printed T-shirts") : isPhysicalCatalog ? (lang === "vi" ? "Áo bóng đá & phụ kiện" : "Football kits & accessories") : isDigitalCatalog ? (lang === "vi" ? "File thiết kế" : "Design files") : (lang === "vi" ? "Tất cả sản phẩm" : "All products");
+  const category = !department?.id && categories.find(c=>c.id===selectedCategory);
+  const selected = [...groups.selected, category && catalogName(category,lang),
+    catalogQuickFilter!=="all" && (catalogQuickFilter==="digital"?(vi?"File số":"Digital"):(vi?"Hàng vật lý":"Physical")),
+    colorFilter, minPrice && (vi?"Từ "+Number(minPrice).toLocaleString("vi-VN")+" ₫":"From $"+minPrice),
+    maxPrice && (vi?"Đến "+Number(maxPrice).toLocaleString("vi-VN")+" ₫":"To $"+maxPrice)
+  ].filter((label):label is string=>!!label);
   return (
-    <StoreLayout>
-      <div className="mx-auto max-w-7xl px-4 py-6 sm:px-8 sm:py-9">
-        <h1 className="mb-2 md:mb-5 text-2xl font-black tracking-tight text-slate-950 sm:text-4xl">
-          {department ? (lang === "vi" ? department.vi : department.en) : wholesaleOnly ? (lang === "vi" ? "Sản phẩm sỉ" : "Wholesale products") : isPrintShop ? (lang === "vi" ? "Áo in hình" : "Printed T-shirts") : isPhysicalCatalog ? (lang === "vi" ? "Áo bóng đá & phụ kiện" : "Football kits & accessories") : isDigitalCatalog ? (lang === "vi" ? "File thiết kế" : "Design files") : (lang === "vi" ? "Tất cả sản phẩm" : "All products")}
-        </h1>
-        {isDigitalCatalog && <div className="hidden md:block my-3 rounded-lg bg-emerald-50 px-3 py-2 text-sm font-bold text-emerald-800">{digitalOffer(lang==="vi")}</div>}
-        {!isCatalogLoading && groups.tabs}
-        <div className={`bg-white border border-slate-200 p-3 sm:p-4 rounded-xl mb-4 space-y-3 ${isPhysicalCatalog ? '' : ''}`}>
-          <div className="grid grid-cols-1 md:grid-cols-12 gap-2 md:gap-4 items-center">
-            <div className="md:col-span-8 relative">
-              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-              <Input
-                placeholder={t.searchPlaceholder}
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-10 bg-slate-50 border-slate-200 text-slate-900 placeholder:text-slate-400 rounded-xl"
-              />
-            </div>
-
-            <div className="md:col-span-4">
-              <Select value={sortBy} onValueChange={setSortBy}>
-                <SelectTrigger className="bg-slate-50 border-slate-200 text-slate-800 rounded-xl">
-                  <SelectValue placeholder={t.sortBy} />
-                </SelectTrigger>
-                <SelectContent className="bg-white border-slate-200 text-slate-800">
-                  <SelectItem value="default">{t.defaultSort}</SelectItem>
-                  <SelectItem value="price-asc">{t.priceAsc}</SelectItem>
-                  <SelectItem value="price-desc">{t.priceDesc}</SelectItem>
-                  <SelectItem value="name">{t.nameSort}</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
-
-          <details className="group mt-2 rounded-xl border border-slate-200 bg-slate-50/70 px-3 open:bg-white">
-            <summary className="flex cursor-pointer list-none items-center justify-between gap-3 py-2 text-xs font-black text-slate-700 [&::-webkit-details-marker]:hidden">
-              <span className="flex items-center gap-2"><Filter className="h-3.5 w-3.5 text-sky-500" />{lang === 'vi' ? 'Bộ lọc nâng cao' : 'Advanced filters'}{hasActiveCatalogFilters && <span className="rounded-full bg-sky-500 px-2 py-0.5 text-[10px] text-white">{lang === 'vi' ? 'đang dùng' : 'active'}</span>}</span>
-              <span className="text-lg leading-none text-slate-400 transition-transform group-open:rotate-180" aria-hidden="true">⌄</span>
-            </summary>
-            <div className="space-y-2 pb-2">
-	          {!isTypeScoped && <div className="flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3">
-	            <span className="text-xs font-bold text-slate-500">Lọc nhanh:</span>
-	            {([['all', 'Tất cả'], ...(!isPhysicalCatalog ? [['digital', 'Tài nguyên số'], ['physical', 'Hàng vật lý']] : []), ] as Array<["all" | "digital" | "physical", string]>).map(([value, label]) => <button key={value} type="button" onClick={() => setCatalogQuickFilter(value)} className={`rounded-full border px-3 py-1.5 text-xs font-black transition ${catalogQuickFilter === value ? 'border-emerald-400 bg-emerald-50 text-emerald-800' : 'border-slate-200 bg-white text-slate-600 hover:border-emerald-200 hover:bg-emerald-50'}`}>{label}</button>)}
-	          </div>}
-          <div className={`grid grid-cols-2 gap-2 border-t border-slate-100 pt-3 ${isPhysicalCatalog ? 'border-sky-100 sm:grid-cols-3' : 'sm:grid-cols-2'}`}>
-            <Input type="number" min="0" placeholder={lang === 'vi' ? 'Giá từ (đ)' : 'Min price ($)'} value={minPrice} onChange={(event) => setMinPrice(event.target.value)} className={`h-9 rounded-lg text-xs ${isPhysicalCatalog ? 'bg-sky-50/40' : 'bg-slate-50'}`} />
-            <Input type="number" min="0" placeholder={lang === 'vi' ? 'Giá đến (đ)' : 'Max price ($)'} value={maxPrice} onChange={(event) => setMaxPrice(event.target.value)} className={`h-9 rounded-lg text-xs ${isPhysicalCatalog ? 'bg-sky-50/40' : 'bg-slate-50'}`} />
-            {isPhysicalCatalog && <>
-              <Select value={colorFilter || 'all'} onValueChange={(value) => setColorFilter(value === 'all' ? '' : value)}>
-                <SelectTrigger className="h-9 rounded-lg bg-sky-50/40 text-xs"><SelectValue placeholder={lang === 'vi' ? 'Màu sắc' : 'Color'} /></SelectTrigger>
-                <SelectContent><SelectItem value="all">{lang === 'vi' ? 'Mọi màu sắc' : 'All colors'}</SelectItem>{(facetsQuery.data?.colors || []).map(color => <SelectItem key={color} value={color}>{color}</SelectItem>)}</SelectContent>
-              </Select>
-            </>}
-          </div>
-            </div>
-          </details>
-        </div>
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-          {!department?.id && <label className="flex items-center gap-2 text-sm font-semibold">
-            {lang === "vi" ? "Danh mục" : "Category"}
-            <select value={selectedCategory ?? ""} onChange={event => setSelectedCategory(event.target.value ? Number(event.target.value) : undefined)} className="max-w-[58vw] rounded-lg border border-slate-200 bg-white px-2 py-2 text-sm font-medium">
-              <option value="">{t.allCategories}</option>
-              {categories.map(category => <option key={category.id} value={category.id}>{catalogName(category, lang)}</option>)}
+    <StoreLayout catalogSearch={{value:searchQuery,change:setSearchQuery}}>
+      <div className="catalog-page">
+        <CatalogToolbar vi={vi} busy={isCatalogLoading} count={products.length} title={title}
+          sort={{value:sortBy,change:setSortBy}} reset={clearCatalogFilters} quickTeams={groups.quickTeams} selected={selected}>
+          {!isTypeScoped && <fieldset><legend>{vi?"Loại sản phẩm":"Product type"}</legend>
+            <div className="facet-choices">{(["all","physical","digital"] as const).map((key,i)=>
+              <button type="button" className="facet-choice" key={key} onClick={()=>{setCatalogQuickFilter(key);setSelectedCategory(undefined);groups.reset()}}
+                aria-pressed={catalogQuickFilter===key}>{(vi?["Tất cả","Hàng vật lý","File số"]:["All","Physical","Digital"])[i]}</button>)}</div>
+          </fieldset>}
+          {!department?.id && <label>{vi?"Danh mục":"Category"}
+            <select value={selectedCategory??""} onChange={event=>{setSelectedCategory(event.target.value?Number(event.target.value):undefined);groups.reset()}}>
+              <option value="">{vi?"Tất cả danh mục":"All categories"}</option>
+              {categories.filter(c=>catalogQuickFilter==="all" || c.type===catalogQuickFilter).map(c=>
+                <option key={c.id} value={c.id}>{catalogName(c,lang)}</option>)}
             </select>
           </label>}
-          {!isCatalogLoading && <span className="text-sm text-slate-500">{lang === "vi" ? `${products.length} sản phẩm` : `${products.length} products`}</span>}
-        </div>
+          <fieldset><legend>{vi?"Khoảng giá (₫)":"Price range ($)"}</legend>
+            <div className="price-pair">{[minPrice,maxPrice].map((price,i)=>{
+              const label=vi?(i?"Giá đến":"Giá từ"):(i?"Max price":"Min price");
+              return <input key={i} type="number" inputMode="decimal" min="0" aria-label={label} placeholder={label}
+                value={price} onChange={event=>(i?setMaxPrice:setMinPrice)(event.target.value)}/>;
+            })}</div>
+          </fieldset>
+          {isPhysicalCatalog && !!facetsQuery.data?.colors?.length && <label>{vi?"Màu sắc":"Color"}
+            <select value={colorFilter} onChange={event=>setColorFilter(event.target.value)}>
+              <option value="">{vi?"Mọi màu sắc":"All colors"}</option>
+              {facetsQuery.data.colors.map(color=><option key={color} value={color}>{color}</option>)}
+            </select>
+          </label>}
+          {groups.tabs}
+        </CatalogToolbar>
+        {isDigitalCatalog && <p className="catalog-offer">{digitalOffer(vi)}</p>}
 
         {/* Product Grid */}
-        {isCatalogLoading ? (
-          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            {Array.from({ length: 8 }).map((_, index) => <div key={index} className="overflow-hidden border border-slate-200 bg-white"><div className="aspect-[4/3] animate-pulse bg-slate-200" /><div className="space-y-3 p-4"><div className="h-3 w-4/5 animate-pulse bg-slate-200" /><div className="h-3 w-full animate-pulse bg-slate-100" /><div className="h-4 w-1/3 animate-pulse bg-slate-200" /></div></div>)}
+        {productsQuery.isError ? <button className="my-5 underline" onClick={()=>void productsQuery.refetch()}>{vi?"Chưa tải được sản phẩm. Thử lại":"Could not load products. Retry"}</button>
+        : isCatalogLoading ? (
+          <div className="merch-grid" aria-busy="true">
+            {Array.from({ length: 8 }).map((_, index) => <div key={index} className="overflow-hidden border border-slate-200 bg-white"><div className="aspect-square animate-pulse bg-slate-200" /><div className="space-y-3 p-4"><div className="h-3 w-4/5 animate-pulse bg-slate-200" /><div className="h-3 w-full animate-pulse bg-slate-100" /><div className="h-4 w-1/3 animate-pulse bg-slate-200" /></div></div>)}
           </div>
         ) : products.length === 0 ? (
           <div className="text-center py-20 bg-white rounded-2xl border border-slate-200">
             <Download className="w-16 h-16 mx-auto mb-3 text-slate-300" />
             <h3 className="text-base font-bold text-slate-800">
-              {lang === 'vi' ? 'Không tìm thấy tài nguyên phù hợp' : 'No resources found'}
+              {lang === 'vi' ? 'Không tìm thấy sản phẩm phù hợp' : 'No products found'}
             </h3>
             <p className="text-xs text-slate-500 mt-1">
               {lang === 'vi' ? 'Vui lòng thử lại với từ khóa hoặc danh mục khác.' : 'Please try another search or category.'}
@@ -245,17 +217,26 @@ export default function Products({ wholesaleOnly = false }: any) {
             </Button>
           </div>
         ) : (
-          <div className={`grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5 ${isPhysicalCatalog ? 'lg:grid-cols-4 xl:grid-cols-5' : 'lg:grid-cols-4 xl:grid-cols-5'}`}>
+          <div className="merch-grid">
             {products.map((p, index) => <ProductCard
               key={p.id} product={p} lang={lang} price={previewPrice(p)}
               priceUsd={p.type === "digital" ? p.priceUsd : null} share={!wholesaleOnly} eager={index < 4}
-              actions={<><button type="button" onClick={() => setQuickViewProduct(p)} aria-label={`${lang === 'vi' ? 'Xem nhanh' : 'Quick view'} ${catalogName(p, lang)}`} className="inline-flex h-8 items-center gap-1 rounded-lg border border-white/80 bg-white/95 px-2 text-[10px] font-black text-slate-800 shadow-sm transition hover:bg-sky-400 hover:text-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"><Eye className="h-3.5 w-3.5" /><span className="hidden sm:inline">{lang === 'vi' ? 'Xem nhanh' : 'Quick view'}</span></button><button type="button" disabled={addToCartMutation.isPending} onClick={() => handleQuickAdd(p)} aria-label={`${isApparel(p) ? (lang === 'vi' ? 'Chọn size' : 'Select size') : lang === 'vi' ? 'Thêm nhanh' : 'Quick add'} ${catalogName(p, lang)}`} className="inline-flex h-8 items-center gap-1 rounded-lg bg-sky-500 px-2 text-[10px] font-black text-slate-950 shadow-sm transition hover:bg-sky-400 disabled:cursor-not-allowed disabled:opacity-50"><ShoppingCart className="h-3.5 w-3.5" /><span className="hidden sm:inline">{isApparel(p) ? (lang === 'vi' ? 'Chọn size' : 'Select size') : lang === 'vi' ? 'Thêm nhanh' : 'Quick add'}</span></button></>} />)}
+              actions={<>
+                <button type="button" onClick={()=>setQuickViewProduct(p)} aria-label={(vi?"Xem nhanh ":"Quick view ")+catalogName(p,lang)}>
+                  <Eye size={16}/><span>{vi?"Xem nhanh":"Quick view"}</span>
+                </button>
+                <button type="button" disabled={addToCartMutation.isPending} onClick={()=>handleQuickAdd(p)}
+                  aria-label={(isApparel(p)?(vi?"Chọn size ":"Select size "):(vi?"Thêm vào giỏ ":"Add to cart "))+catalogName(p,lang)}>
+                  {isApparel(p)?<Shirt size={17}/>:<ShoppingBag size={17}/>}
+                  <span>{isApparel(p)?(vi?"Chọn size":"Select size"):(vi?"Thêm giỏ":"Add to cart")}</span>
+                </button>
+              </>} />)}
           </div>
         )}
       </div>
       <Dialog open={Boolean(quickViewProduct)} onOpenChange={open => { if (!open) setQuickViewProduct(null); }}>
         <DialogContent className="max-w-2xl max-h-[90dvh] overflow-y-auto border-slate-200 bg-white p-0 text-slate-900">
-          {quickViewProduct && <div className="grid sm:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]"><div className="aspect-square bg-slate-50 p-4"><CatalogImage size={960} loading="eager" src={quickViewCover} alt={catalogName(quickViewProduct, lang)} className="h-full w-full object-contain" onError={event => { const fallback = getStoragePreviewFallback(quickViewCover); const image = event.currentTarget; if (fallback && image.getAttribute("src") !== fallback) image.src = fallback; else if (image.getAttribute("src") !== quickViewPlaceholder) image.src = quickViewPlaceholder; }} /></div><div className="flex flex-col p-6"><DialogHeader><Badge className={`w-fit ${quickViewProduct.type === "physical" ? "bg-sky-100 text-sky-800" : "bg-violet-100 text-violet-800"}`}>{quickViewProduct.type === "physical" ? (lang === 'vi' ? 'Hàng vật lý' : 'Physical item') : (lang === 'vi' ? 'Tài nguyên số' : 'Digital asset')}</Badge><DialogTitle className="mt-3 text-left font-display text-3xl font-black leading-tight text-slate-900">{catalogName(quickViewProduct, lang)}</DialogTitle><DialogDescription className="mt-3 text-left text-xs leading-relaxed text-slate-600">{catalogDescription(quickViewProduct, lang) || (lang === 'vi' ? 'Mở chi tiết để xem toàn bộ thông tin sản phẩm.' : 'Open details to view the full product information.')}</DialogDescription></DialogHeader><ProductSku product={quickViewProduct} lang={lang} /><div className="mt-5 space-y-3"><p className="text-2xl font-black text-[#0759b8]">{catalogPriceLabel(quickViewProduct, lang, previewPrice(quickViewProduct))}</p>{quickViewProduct.type === "physical" ? <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-900"><p className="font-black">{lang === 'vi' ? 'Phân loại sản phẩm' : 'Product options'}</p><p className="mt-1 leading-relaxed">{isApparel(quickViewProduct) ? (lang === 'vi' ? 'Mở chi tiết để chọn mẫu áo, kiểu in và size.' : 'Choose your design, printing and size in the product details.') : lang === 'vi' ? 'Mở chi tiết để chọn màu, size và số lượng theo từng SKU.' : 'Open details to choose colour, size and quantity by SKU.'}</p></div> : <div className="rounded-xl border border-violet-200 bg-violet-50 p-3 text-xs leading-relaxed text-violet-900"><p className="font-black">{lang === 'vi' ? 'Tài nguyên số' : 'Digital asset'}</p><p className="mt-1">{lang === 'vi' ? 'Liên kết tải được mở sau khi giao dịch được xác nhận.' : 'Your download link becomes available once payment is confirmed.'}</p></div>}</div><Link href={`/product/${quickViewProduct.slug}`} onClick={() => setQuickViewProduct(null)} className="mt-auto inline-flex justify-center rounded-xl bg-slate-900 px-4 py-3 text-sm font-black text-white transition hover:bg-sky-500 hover:text-slate-950">{lang === 'vi' ? 'Xem chi tiết & chọn SKU' : 'View details & choose SKU'}</Link></div></div>}
+          {quickViewProduct && <div className="grid sm:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]"><div className="aspect-square max-h-[36dvh] bg-slate-50 p-3 sm:max-h-none"><CatalogImage size={960} loading="eager" src={quickViewCover} alt={catalogName(quickViewProduct, lang)} className="h-full w-full object-contain" onError={event => { const fallback = getStoragePreviewFallback(quickViewCover); const image = event.currentTarget; if (fallback && image.getAttribute("src") !== fallback) image.src = fallback; else if (image.getAttribute("src") !== quickViewPlaceholder) image.src = quickViewPlaceholder; }} /></div><div className="flex flex-col p-6"><DialogHeader><Badge className={`w-fit ${quickViewProduct.type === "physical" ? "bg-sky-100 text-sky-800" : "bg-violet-100 text-violet-800"}`}>{quickViewProduct.type === "physical" ? (lang === 'vi' ? 'Hàng vật lý' : 'Physical item') : (lang === 'vi' ? 'Tài nguyên số' : 'Digital asset')}</Badge><DialogTitle className="mt-3 text-left font-display text-3xl font-black leading-tight text-slate-900">{catalogName(quickViewProduct, lang)}</DialogTitle><DialogDescription className="mt-3 line-clamp-4 text-left text-sm leading-relaxed text-slate-600">{catalogDescription(quickViewProduct, lang) || (lang === 'vi' ? 'Mở chi tiết để xem toàn bộ thông tin sản phẩm.' : 'Open details to view the full product information.')}</DialogDescription></DialogHeader><ProductSku product={quickViewProduct} lang={lang} /><div className="mt-5 space-y-3"><p className="text-2xl font-black text-[#0759b8]">{catalogPriceLabel(quickViewProduct, lang, previewPrice(quickViewProduct))}</p>{quickViewProduct.type === "physical" ? <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-900"><p className="font-black">{lang === 'vi' ? 'Phân loại sản phẩm' : 'Product options'}</p><p className="mt-1 leading-relaxed">{isApparel(quickViewProduct) ? (lang === 'vi' ? 'Mở chi tiết để chọn mẫu áo, kiểu in và size.' : 'Choose your design, printing and size in the product details.') : lang === 'vi' ? 'Mở chi tiết để chọn màu, size và số lượng theo từng SKU.' : 'Open details to choose colour, size and quantity by SKU.'}</p></div> : <div className="rounded-xl border border-violet-200 bg-violet-50 p-3 text-xs leading-relaxed text-violet-900"><p className="font-black">{lang === 'vi' ? 'Tài nguyên số' : 'Digital asset'}</p><p className="mt-1">{lang === 'vi' ? 'Liên kết tải được mở sau khi giao dịch được xác nhận.' : 'Your download link becomes available once payment is confirmed.'}</p></div>}</div><Link href={`/product/${quickViewProduct.slug}`} onClick={() => setQuickViewProduct(null)} className="mt-4 inline-flex justify-center rounded-xl bg-slate-900 px-4 py-3 text-sm font-black text-white transition hover:bg-sky-500 hover:text-slate-950">{lang === 'vi' ? 'Xem chi tiết & chọn SKU' : 'View details & choose SKU'}</Link></div></div>}
         </DialogContent>
       </Dialog>
     </StoreLayout>

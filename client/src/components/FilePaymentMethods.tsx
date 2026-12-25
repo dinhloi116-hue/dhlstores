@@ -51,8 +51,8 @@ export function FilePaymentMethods({vi,total,cents,paypal,ready,priced,disabled,
   const hint=paymentGuide(method,canPayPal?paypal:undefined,vi);
   const action=t("Tiếp tục với ","Continue with ")+(method==="qr"?"VietQR":cardName(method)??"PayPal");
   const rate=digitalRate(quantity);
-  return <section aria-label={t("Thanh toán file số","Digital checkout")} className="min-w-0 bg-white px-3 pb-4 text-left text-slate-950 sm:px-0">
-    <div className="flex flex-wrap items-center justify-between gap-2">
+  return <section aria-label={t("Thanh toán file số","Digital checkout")} className="file-buy min-w-0 text-left text-slate-950">
+    <div className="file-price flex flex-wrap items-center justify-between gap-2">
       <div aria-live="polite" aria-atomic="true" className="flex flex-wrap items-baseline gap-2">
         <strong className="text-[1.75rem] leading-tight font-bold tracking-tight tabular-nums sm:text-[2rem]">
           {!priced?t("Đang cập nhật giá","Price pending"):international&&canPayPal?usd(cents):vnd(total)}
@@ -61,10 +61,10 @@ export function FilePaymentMethods({vi,total,cents,paypal,ready,priced,disabled,
       </div>
       <FileQuantity vi={vi} quantity={quantity} changeQuantity={changeQuantity} disabled={disabled}/>
     </div>
-    <p className="mt-2 text-[13px] leading-5 text-slate-600">{digitalOffer(vi)}</p>
+    <p className="file-offer">{digitalOffer(vi)}</p>
     <div className="mt-4 border-t border-slate-200 pt-4">
       <PaymentLogos vi={vi} mode={paypal} method={method} choose={choose} hint={hint} disabled={adding}/>
-      <div className="mt-3 grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-2 sm:gap-3">
+      <div className="file-actions mt-3 grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-2 sm:gap-3">
         <button type="button" disabled={blocked||adding} onClick={add}
           className="inline-flex min-h-12 items-center justify-center gap-1.5 rounded-lg border border-slate-300 px-1 text-[13px] font-semibold transition-colors hover:bg-slate-50 disabled:opacity-50 sm:text-sm">
           <ShoppingBag className="hidden size-4 min-[380px]:block" aria-hidden="true"/>{adding?t("Đang thêm…","Adding…"):t("Thêm vào giỏ","Add to cart")}
@@ -74,7 +74,7 @@ export function FilePaymentMethods({vi,total,cents,paypal,ready,priced,disabled,
           {action}<ArrowRight className="size-4 shrink-0" aria-hidden="true"/>
         </button>
       </div>
-      {ready?<p className="mt-3 flex items-start justify-center gap-1.5 text-xs leading-5 text-slate-700">
+      {ready?<p className="file-release mt-3 flex items-start justify-center gap-1.5 text-xs leading-5 text-slate-700">
         <Download aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-emerald-700"/>
         {t("Link tải hiện ngay khi thanh toán được xác nhận.","Your link appears when payment is confirmed.")}
       </p>:<p role="status" className="mt-3 text-sm text-amber-900">{t("Shop đang cập nhật file tải. Vui lòng liên hệ shop trước khi thanh toán.","Download not yet available. Please contact the shop.")}</p>}

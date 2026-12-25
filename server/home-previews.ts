@@ -3,7 +3,7 @@ import { departments, type Department } from "../shared/departments";
 import { isKit } from "../shared/size-charts";
 import type { ProductType } from "./db";
 
-type Listing = Pick<ProductType, "id" | "name" | "nameEn" | "type" | "slug" | "image" | "gallery" |
+type Listing = Pick<ProductType, "id" | "sku" | "name" | "nameEn" | "type" | "slug" | "image" | "gallery" |
   "price" | "priceUsd" | "categorySlug" | "categoryId" | "isActive">;
 type Option = { productId: number; size?: string | null; stock: number; priceAdjustment: string; isActive: boolean };
 type Score = { productId: number; rating: number; count: number };
@@ -14,6 +14,7 @@ export type Preview = Pick<Listing, "name" | "nameEn" | "image" | "type" | "pric
   reviews?: { rating: number; count: number };
 };
 export type HomePreviews = {
+  latest?: (Preview & Pick<Listing, "id" | "slug" | "sku">)[];
   groups: Partial<Record<Department, Preview[]>>;
   clearance: { count: number; min?: number };
 };
@@ -35,6 +36,7 @@ export function buildPreviews(list: Listing[], options: Option[], scores: Score[
     byId.get(option.productId)!.push(option);
   }
   const ratings = new Map(scores.map(r => [r.productId, r]));
+  const latest: NonNullable<HomePreviews["latest"]> = [];
   const groups: HomePreviews["groups"] = {};
   const clearance: HomePreviews["clearance"] = {count: 0};
   for (const p of list) {
@@ -55,11 +57,15 @@ export function buildPreviews(list: Listing[], options: Option[], scores: Score[
     const photos = [...new Set([p.image, ...(p.gallery || [])].filter(valid))];
     if (!photos.length || group.some(item => item.image === photos[0])) continue;
     const review = ratings.get(p.id);
-    group.push({
+    const preview: Preview = {
       name: p.name, nameEn: p.nameEn, type: p.type, price: p.price, priceUsd: p.priceUsd,
       image: photos[0], gallery: photos.slice(1,4), retailPriceRange,
       reviews: review?.count ? {rating: Number(review.rating), count: Number(review.count)} : undefined,
-    });
+    };
+    group.push(preview);
+    // Rows are already ordered newest first. Only project public product fields.
+    if (key !== "sale" && latest.length < 4 && p.slug && Number(p.price)>0)
+      latest.push({...preview, id:p.id, slug:p.slug, sku:p.sku});
   }
-  return {groups, clearance};
+  return {groups, clearance, latest};
 }
