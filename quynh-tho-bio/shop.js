@@ -245,7 +245,7 @@ const christmasWand = {
     }
   ]
 };
-const categories = ["Tất cả", "Hoa kẽm nhung", "Móc khóa", "Trang trí Noel", "Set DIY","Phụ liệu"];
+const categories = typeof qtBrowse==="undefined" ? ["Tất cả", "Hoa kẽm nhung", "Móc khóa", "Trang trí Noel", "Set DIY","Phụ liệu"] : qtBrowse.names;
 const products = [
   {"id": "kem-nhung", "name": "Kẽm nhung loại 1 lông dày mịn – Bó 100 sợi và phụ kiện làm hoa", "group": 5, "description": "Kẽm nhung 6 mm × 30 cm, 19.000đ/bó. Chọn trong 32 màu, mix ngẫu nhiên hoặc mix theo yêu cầu. Phụ kiện làm hoa bán riêng.", "colors": ["3. Xanh lá", "4. Xanh mint", "5. Xanh rêu", "6. Xanh rêu nhạt", "7. Xanh cây thông", "8. Hồng vừa", "9. Hồng đào phấn", "10. Hồng Pastel", "11. Hồng đậm", "12. Hồng nhạt", "13. Đỏ đô", "14. Đỏ", "19. Nâu", "20. Nâu nhạt", "21. Be sữa", "22. Vàng", "23. Vàng nghệ", "24. Cam hướng dương", "25. Cam đậm", "26. Đen", "27. Xám", "28. Trắng", "29. Xanh trời nhạt", "30. Xanh trời", "31. Tím", "32. Tím nhạt", "33. Tím hồng", "34. Xanh coban", "35. Xanh ngọc", "35. Tím đậm", "36. Vàng nhạt", "37. Nâu trà sữa", "100 sợi mix ngẫu nhiên", "100 sợi mix theo yêu cầu", "Keo nến (xác nhận số cây với shop)", "Súng bắn keo", "30 que kẽm 30cm", "30 que kẽm 40cm", "3 băng cuốn nâu", "3 băng cuốn xanh đậm", "3 băng cuốn xanh lá"], "formats": ["1 phần"], "prices": [19000, 39000], "variants": {"3. Xanh lá": [{"sku": "kemnhung-3.Xanh lá", "price": 19000, "photo": "kem-nhung-43"}], "4. Xanh mint": [{"sku": "kemnhung-4.Xanh ngọc", "price": 19000, "photo": "kem-nhung-17"}], "5. Xanh rêu": [{"sku": "kemnhung-5.Xanh rêu", "price": 19000, "photo": "kem-nhung-42"}], "6. Xanh rêu nhạt": [{"sku": "kemnhung-6.Xanh rêu nhạt", "price": 19000, "photo": "kem-nhung-18"}], "7. Xanh cây thông": [{"sku": "kemnhung-7.Xanh cây thông", "price": 19000, "photo": "kem-nhung-23"}], "8. Hồng vừa": [{"sku": "kemnhung-8.Hồng vừa", "price": 19000, "photo": "kem-nhung-12"}], "9. Hồng đào phấn": [{"sku": "kemnhung-9.Hồng đào phấn", "price": 19000, "photo": "kem-nhung-35"}], "10. Hồng Pastel": [{"sku": "kemnhung-10.Hồng Pastel", "price": 19000, "photo": "kem-nhung-22"}], "11. Hồng đậm": [{"sku": "kemnhung-11.Hồng đậm", "price": 19000, "photo": "kem-nhung-33"}], "12. Hồng nhạt": [{"sku": "kemnhung-12.Hồng nhạt", "price": 19000, "photo": "kem-nhung-36"}], "13. Đỏ đô": [{"sku": "kemnhung-13.Đỏ đô", "price": 19000, "photo": "kem-nhung-34"}], "14. Đỏ": [{"sku": "kemnhung-14.Đỏ", "price": 19000, "photo": "kem-nhung-20"}], "19. Nâu": [{"sku": "kemnhung-19.Nâu", "price": 19000, "photo": "kem-nhung-40"}], "20. Nâu nhạt": [{"sku": "kemnhung-20.Nâu nhạt", "price": 19000, "photo": "kem-nhung-32"}], "21. Be sữa": [{"sku": "kemnhung-21.Be sữa", "price": 19000, "photo": "kem-nhung-41"}], "22. Vàng": [{"sku": "kemnhung-22.Vàng", "price": 19000, "photo": "kem-nhung-29"}], "23. Vàng nghệ": [{"sku": "kemnhung-23.Vàng nghệ", "price": 19000, "photo": "kem-nhung-27"}], "24. Cam hướng dương": [{"sku": "kemnhung-24.Cam hướng dương", "price": 19000, "photo": "kem-nhung-9"}], "25. Cam đậm": [{"sku": "kemnhung-25.Cam đậm", "price": 19000, "photo": "kem-nhung-25"}], "26. Đen": [{"sku": "kemnhung-26.Đen", "price": 19000, "photo": "kem-nhung-13"}], "27. Xám": [{"sku": "kemnhung-27.Xám", "price": 19000, "photo": "kem-nhung-8"}], "28. Trắng": [{"sku": "kemnhung-28.Trắng", "price": 19000, "photo": "kem-nhung-19"}], "29. Xanh trời nhạt": [{"sku": "kemnhung-29.Xanh trời nhạt", "price": 19000, "photo": "kem-nhung-21"}], "30. Xanh trời": [{"sku": "kemnhung-30.Xanh trời", "price": 19000, "photo": "kem-nhung-39"}], "31. Tím": [{"sku": "kemnhung-31.Tím", "price": 19000, "photo": "kem-nhung-38"}], "32. Tím nhạt": [{"sku": "kemnhung-32.Tím nhạt", "price": 19000, "photo": "kem-nhung-26"}], "33. Tím hồng": [{"sku": "kemnhung-33.Tím hồng", "price": 19000, "photo": "kem-nhung-11"}], "34. Xanh coban": [{"sku": "kemnhung-34.xanh coban", "price": 19000, "photo": "kem-nhung-30"}], "35. Xanh ngọc": [{"sku": "kemnhung-35.xanh ngọc", "price": 19000, "photo": "kem-nhung-15"}], "35. Tím đậm": [{"sku": "kemnhung-35. Tím đậm", "price": 19000, "photo": "kem-nhung-44"}], "36. Vàng nhạt": [{"sku": "kemnhung-36.vàng nhạt", "price": 19000, "photo": "kem-nhung-37"}], "37. Nâu trà sữa": [{"sku": "kemnhung-37.Nâu trà sữa", "price": 19000, "photo": "kem-nhung-10"}], "100 sợi mix ngẫu nhiên": [{"sku": "kemnhung-100 sợi mixngẫunhiên", "price": 19000, "photo": "kem-nhung-14"}], "100 sợi mix theo yêu cầu": [{"sku": "kemnhung-100 sợi mix yêu cầu", "price": 19000, "photo": "kem-nhung"}], "Keo nến (xác nhận số cây với shop)": [{"sku": "kemnhung-10 keo nến", "price": 39000, "photo": "kem-nhung-24"}], "Súng bắn keo": [{"sku": "kemnhung-Đồ phun keo", "price": 39000, "photo": "kem-nhung-31"}], "30 que kẽm 30cm": [{"sku": "kemnhung-30 que kẽm 30cm", "price": 39000, "photo": "kem-nhung-28"}], "30 que kẽm 40cm": [{"sku": "kemnhung-30 que kẽm 40cm", "price": 39000, "photo": "kem-nhung-28"}], "3 băng cuốn nâu": [{"sku": "kemnhung-3 băng cuốn nâu", "price": 39000, "photo": "kem-nhung-45"}], "3 băng cuốn xanh đậm": [{"sku": "kemnhung-3 băng cuốn xanh đậm", "price": 39000, "photo": "kem-nhung-46"}], "3 băng cuốn xanh lá": [{"sku": "kemnhung-3 băng cuốn xanh lá", "price": 39000, "photo": "kem-nhung-47"}]}, "photos": [{"file": "kem-nhung", "label": "Bảng màu kẽm nhung"}, {"file": "kem-nhung-1", "label": "Hoa màu cam"}, {"file": "kem-nhung-2", "label": "Gợi ý phối hoa"}, {"file": "kem-nhung-3", "label": "Hoa tulip"}, {"file": "kem-nhung-4", "label": "Hoa mẫu"}, {"file": "kem-nhung-5", "label": "Hoa nhiều màu"}, {"file": "kem-nhung-6", "label": "Cách tạo cánh hoa"}, {"file": "kem-nhung-7", "label": "Cách tạo cánh hoa"}, {"file": "kem-nhung-8", "label": "27. Xám"}, {"file": "kem-nhung-9", "label": "24. Cam hướng dương"}, {"file": "kem-nhung-10", "label": "37. Nâu trà sữa"}, {"file": "kem-nhung-11", "label": "33. Tím hồng"}, {"file": "kem-nhung-12", "label": "8. Hồng vừa"}, {"file": "kem-nhung-13", "label": "26. Đen"}, {"file": "kem-nhung-14", "label": "100 sợi mix ngẫu nhiên"}, {"file": "kem-nhung-15", "label": "35. Xanh ngọc"}, {"file": "kem-nhung-16", "label": "Kẽm nhung đỏ đô"}, {"file": "kem-nhung-17", "label": "4. Xanh mint"}, {"file": "kem-nhung-18", "label": "6. Xanh rêu nhạt"}, {"file": "kem-nhung-19", "label": "28. Trắng"}, {"file": "kem-nhung-20", "label": "14. Đỏ"}, {"file": "kem-nhung-21", "label": "29. Xanh trời nhạt"}, {"file": "kem-nhung-22", "label": "10. Hồng Pastel"}, {"file": "kem-nhung-23", "label": "7. Xanh cây thông"}, {"file": "kem-nhung-24", "label": "Keo nến (xác nhận số cây với shop)"}, {"file": "kem-nhung-25", "label": "25. Cam đậm"}, {"file": "kem-nhung-26", "label": "32. Tím nhạt"}, {"file": "kem-nhung-27", "label": "23. Vàng nghệ"}, {"file": "kem-nhung-28", "label": "Que kẽm cành 30 cm / 40 cm"}, {"file": "kem-nhung-29", "label": "22. Vàng"}, {"file": "kem-nhung-30", "label": "34. Xanh coban"}, {"file": "kem-nhung-31", "label": "Súng bắn keo"}, {"file": "kem-nhung-32", "label": "20. Nâu nhạt"}, {"file": "kem-nhung-33", "label": "11. Hồng đậm"}, {"file": "kem-nhung-34", "label": "13. Đỏ đô"}, {"file": "kem-nhung-35", "label": "9. Hồng đào phấn"}, {"file": "kem-nhung-36", "label": "12. Hồng nhạt"}, {"file": "kem-nhung-37", "label": "36. Vàng nhạt"}, {"file": "kem-nhung-38", "label": "31. Tím"}, {"file": "kem-nhung-39", "label": "30. Xanh trời"}, {"file": "kem-nhung-40", "label": "19. Nâu"}, {"file": "kem-nhung-41", "label": "21. Be sữa"}, {"file": "kem-nhung-42", "label": "5. Xanh rêu"}, {"file": "kem-nhung-43", "label": "3. Xanh lá"}, {"file": "kem-nhung-44", "label": "35. Tím đậm"}, {"file": "kem-nhung-45", "label": "3 băng cuốn nâu"}, {"file": "kem-nhung-46", "label": "3 băng cuốn xanh đậm"}, {"file": "kem-nhung-47", "label": "3 băng cuốn xanh lá"}]},
   {"id": "nhuy-hoa", "name": "Nhụy hoa thạch cao 1 mm – Bó khoảng 400 sợi", "group": 5, "description": "15.000đ/bó một màu. Chọn 1 trong 13 màu. Mỗi sợi chỉ bông dài khoảng 5 cm, hai đầu nhụy thạch cao đường kính khoảng 1 mm.", "colors": ["Trắng", "Trắng kem", "Hồng Hàn Quốc", "Hồng đậm", "Trắng ngà", "Tím nhạt", "Vàng", "Đỏ tươi", "Hồng nhạt", "Vàng nhạt", "Xanh lam nhạt", "Xanh lá nhạt", "Cam"], "formats": ["1 bó"], "prices": [15000], "variants": {"Trắng": [{"sku": "MIU-NHUY-1MM-400S-TR", "price": 15000}], "Trắng kem": [{"sku": "MIU-NHUY-1MM-400S-TK", "price": 15000}], "Hồng Hàn Quốc": [{"sku": "MIU-NHUY-1MM-400S-HHQ", "price": 15000}], "Hồng đậm": [{"sku": "MIU-NHUY-1MM-400S-HD", "price": 15000}], "Trắng ngà": [{"sku": "MIU-NHUY-1MM-400S-TN", "price": 15000}], "Tím nhạt": [{"sku": "MIU-NHUY-1MM-400S-TIM", "price": 15000}], "Vàng": [{"sku": "MIU-NHUY-1MM-400S-V", "price": 15000}], "Đỏ tươi": [{"sku": "MIU-NHUY-1MM-400S-DO", "price": 15000}], "Hồng nhạt": [{"sku": "MIU-NHUY-1MM-400S-HN", "price": 15000}], "Vàng nhạt": [{"sku": "MIU-NHUY-1MM-400S-VN", "price": 15000}], "Xanh lam nhạt": [{"sku": "MIU-NHUY-1MM-400S-XLAM", "price": 15000}], "Xanh lá nhạt": [{"sku": "MIU-NHUY-1MM-400S-XLA", "price": 15000}], "Cam": [{"sku": "MIU-NHUY-1MM-400S-CAM", "price": 15000}]}, "photos": [{"file": "nhuy-hoa", "label": "Bảng màu"}, {"file": "nhuy-hoa-1", "label": "Trắng"}, {"file": "nhuy-hoa-2", "label": "Trắng kem"}, {"file": "nhuy-hoa-3", "label": "Hồng Hàn Quốc"}, {"file": "nhuy-hoa-4", "label": "Hồng đậm"}, {"file": "nhuy-hoa-5", "label": "Trắng ngà"}, {"file": "nhuy-hoa-6", "label": "Tím nhạt"}, {"file": "nhuy-hoa-7", "label": "Vàng"}, {"file": "nhuy-hoa-8", "label": "Đỏ tươi"}, {"file": "nhuy-hoa-9", "label": "Hồng nhạt"}, {"file": "nhuy-hoa-10", "label": "Vàng nhạt"}, {"file": "nhuy-hoa-11", "label": "Xanh lam nhạt"}, {"file": "nhuy-hoa-12", "label": "Xanh lá nhạt"}, {"file": "nhuy-hoa-13", "label": "Cam"}, {"file": "nhuy-hoa-14", "label": "Kích thước"}, {"file": "nhuy-hoa-15", "label": "Quy cách"}, {"file": "nhuy-hoa-16", "label": "Gợi ý làm hoa"}, {"file": "nhuy-hoa-17", "label": "Chi tiết"}, {"file": "nhuy-hoa-18", "label": "Phối màu"}, {"file": "nhuy-hoa-19", "label": "Tổng quan"}]},
@@ -450,42 +450,43 @@ function renderPopular() {
   render();
 }
 function render() {
-  history.replaceState({query:search.value, category:active, sort:get("sort").value}, "");
-  const query = fold(search.value.trim());
-  if(get("supply-groups"))get("supply-groups").hidden=active!==5;
+  qtBrowse.sync();
+  const query = Boolean(search.value.trim()||qtBrowse.choice!=null);
   const matches=new Map(discover.results(search.value.trim(),priceLimit).map(hit=>[hit.p.id,hit]));
   const shown=products.filter(p=>matches.has(p.id)&&(!favoritesOnly||favorites.has(p.id))&&
-    (!active||p.group===active||(active===4&&p.prices&&!p.formats)||(active===3&&p.id==="moc")));
+    (!active||p.group===active));
   const sort = get("sort").value;
-  const featured = [...products.filter(x=>x.inquiry).map(p=>p.id),"kem-nhung","nhuy-hoa","da-lan-huong","den-hoa-lan","den-huong-duong","huong-duong","dao-mai","lua","vong","toc"];
+  const featured = qtBrowse.latest();
   const featuredPriority = id => featured.includes(id) ? featured.length-featured.indexOf(id) : 0;
-  if (sort === "featured") shown.sort((a,b) => matches.get(b.id).score-matches.get(a.id).score || (viewRank.get(a.id)??Infinity)-(viewRank.get(b.id)??Infinity) || featuredPriority(b.id)-featuredPriority(a.id));
+  if (sort === "featured") shown.sort((a,b) => matches.get(b.id).score-matches.get(a.id).score || (active ? qtBrowse.order(a)-qtBrowse.order(b) : 0) || (viewRank.get(a.id)??Infinity)-(viewRank.get(b.id)??Infinity) || featuredPriority(b.id)-featuredPriority(a.id));
   else shown.sort((a,b) => {
     if (!a.prices || !b.prices) return Number(Boolean(b.prices)) - Number(Boolean(a.prices));
     return (matches.get(a.id).price - matches.get(b.id).price) * (sort === "low" ? 1 : -1);
   });
   get("results").textContent = shown.length + (isEnglish?" products":" sản phẩm");
   const card = p => {
-    const href=query?discover.url(p,matches.get(p.id)?.line):productLink(p.id);
+    const match=matches.get(p.id);
+    const chosen=query&&qtBrowse.selection(p,match?.line);
+    const href=query?discover.url(p,match?.line):productLink(p.id);
     return `
     <article class="card">
       ${favoriteButton(p)}
       ${featured.includes(p.id) ? `<span class="new-card-label">${isEnglish ? "New" : "Mới"}</span>` : ""}
-      ${p.group === 3 || p.id === "moc" ? '<span class="noel-card-label">Quà Noel</span>' : ""}
+      ${categories[p.group] === "Trang trí Noel" || p.id === "moc" ? '<span class="noel-card-label">Quà Noel</span>' : ""}
       <a class="card-photo" href="${href}" aria-label="Xem ${p.name}"><img src="${bioCatalog.pic(p.id)}" alt="${p.name}" loading="lazy"></a>
       <div class="card-body compact-product-card">
         <h3><a href="${href}">${p.name}</a></h3>
         <div class="compact-card-actions">
-          <a class="price" href="${href}">${query && matches.get(p.id)?.price ? money(matches.get(p.id).price) : p.prices ? (new Set(p.prices).size===1?"":isEnglish?"From ":"Từ ") + money(Math.min(...p.prices)) : p.listedPrice?(isEnglish?"From ":"Từ ")+money(p.listedPrice):translate("Hỏi giá")}</a>
-          ${purchaseUI.quickAdd(p)}
+          <a class="price" href="${href}">${query && matches.get(p.id)?.price ? money(matches.get(p.id).price) : p.prices ? (new Set(p.prices).size===1?"":isEnglish?"From ":"Từ ") + money(match?.price??Math.min(...p.prices)) : p.listedPrice?(isEnglish?"From ":"Từ ")+money(p.listedPrice):translate("Hỏi giá")}</a>
+          ${purchaseUI.quickAdd(chosen?{...p,id:chosen}:p)}
         </div>
-        <button type="button" class="qt-fast-buy" data-buy-now="${p.id}">${p.prices?(isEnglish?"Buy now":"Mua ngay"):(isEnglish?"Ask shop":"Hỏi giá")}</button>
+        <button type="button" class="qt-fast-buy" data-buy-now="${chosen||p.id}">${p.prices?(isEnglish?"Buy now":"Mua ngay"):(isEnglish?"Ask shop":"Hỏi giá")}</button>
       </div>
     </article>`;
   };
   const newGrid=get("new-product-grid");
   if(query)get("results").textContent+=isEnglish?" · Prices for matching options":" · Giá theo phân loại phù hợp";
-  if(newGrid){const filtered=Boolean(query||priceLimit||active||favoritesOnly);get("new-products").hidden=filtered;newGrid.innerHTML=[...products.filter(x=>x.inquiry).map(p=>p.id),...newProductIds].slice(0,6).map(id=>byId[id]).filter(Boolean).map(card).join("");}
+  if(newGrid){const filtered=Boolean(query||priceLimit||active||favoritesOnly);get("new-products").hidden=filtered;newGrid.innerHTML=featured.map(id=>byId[id]).filter(Boolean).map(card).join("");}
   grid.innerHTML = shown.map(card).join("") || '<p class="empty">Chưa tìm thấy sản phẩm phù hợp. Thử đổi từ khóa hoặc chọn danh mục khác.</p>';
 }
 function showDialog(title, body) {
@@ -903,7 +904,7 @@ document.addEventListener("click", event => {
   if ("close" in control.dataset) modal.close();
   if (control.dataset.category !== undefined) {
     active = Number(control.dataset.category);
-    get("categories").querySelector('[aria-pressed="true"]').setAttribute("aria-pressed","false");
+    get("categories").querySelector('[aria-pressed="true"]')?.setAttribute("aria-pressed","false");
     control.setAttribute("aria-pressed","true");
     render();
   }
@@ -940,12 +941,9 @@ if (productId !== null) {
   showProduct(Object.prototype.hasOwnProperty.call(byId, productId) ? byId[productId] : null);
 } else {
   const previous = history.state;
-  active = previous?.category ?? (page.get("danh-muc") === "noel" ? categories.indexOf("Trang trí Noel") : 0);
+  qtBrowse.init(previous);
   search.value = page.get("q") ?? previous?.query ?? "";
   get("sort").value = previous?.sort ?? "featured";
-  get("categories").innerHTML = categories.map((name,index) =>
-    `<button class="chip category-image" data-category="${index}" aria-pressed="${index === active}"><img src="assets/${["brand","ly","moc","vong","toc","nhuy-hoa"][index]}.webp" alt="" loading="lazy"><span>${name}</span></button>`).join("");
-  get("categories").insertAdjacentHTML("afterend",`<div id="supply-groups" hidden>${suppliesPanel(true)}</div>`);
   const filter=document.createElement("div");filter.className="quick-price-filter";filter.setAttribute("aria-label",isEnglish?"Maximum starting price":"Lọc theo giá từ");
   filter.innerHTML=`<strong>${isEnglish?"Budget":"Khoảng giá"}</strong>${[0,50000,100000,200000].map(n=>`<button type="button" data-price-limit="${n}" aria-pressed="${n===0}">${n===0?(isEnglish?"All":"Tất cả"):(isEnglish?"≤ "+money(n):"≤ "+n/1000+"K")}</button>`).join("")}`;
   get("favorites-toggle").after(filter);
@@ -956,7 +954,7 @@ if (productId !== null) {
   favoritesToggle.addEventListener("click", () => {
     favoritesOnly = !favoritesOnly;
     favoritesToggle.setAttribute("aria-pressed",favoritesOnly);
-    active = 0;
+    active = 0;qtBrowse.reset();
     search.value = "";
     for (const chip of get("categories").querySelectorAll("[data-category]")) chip.setAttribute("aria-pressed",chip.dataset.category === "0");
     render();
