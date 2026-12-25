@@ -482,3 +482,81 @@ test('falling prices are flagged at each boundary without silently raising the s
   assert.equal(id('saveBands').disabled,false);
   id('cancelBands').click();
 });
+
+// Trace canvas commands in jsdom so the checkout and real PNG path use identical layout code.
+function traceBill(w) {
+  const calls=[],photos=[],sizes=new Map([['portrait',[540,720]],['wide',[900,300]],['square',[512,512]]]);
+  w.loadImage=async src=>{
+    if(!src)return null;
+    const [width,height]=sizes.get(src)||[256,256];
+    return {src,width,height};
+  };
+  const ctx={
+    measureText(s){return {width:[...String(s)].length*parseFloat(this.font.split(' ')[1])*.54}},
+    fillText(value,x,y){calls.push({value,x,y,align:this.textAlign})},
+    drawImage(img,x,y,width,height){photos.push({src:img.src,x,y,width,height,smooth:this.imageSmoothingEnabled})},
+    fillRect(){},beginPath(){},roundRect(){},fill(){}
+  };
+  w.HTMLCanvasElement.prototype.getContext=()=>ctx;
+  w.HTMLCanvasElement.prototype.toBlob=function(done,type){done({width:this.width,height:this.height,type})};
+  return {calls,photos};
+}
+test('single photo export distributes customer fields, preserves image ratio and never prints cost',async t=>{
+  const {w,id}=await openApp(t);
+  const {calls,photos}=traceBill(w);
+  const d=w.snapshot();
+  Object.assign(d.fields,{shop:'Shop',customer:'Khách mẫu · 0900 000 000',code:'DEMO',date:'2026-12-25',orderStatus:'waiting'});
+  Object.assign(d.rows[0],{image:'portrait',cost:12345,price:33000,qty:5});
+  w.applyDraft(d);
+  const out=await w.makeBill();
+  assert.deepEqual(out,{width:1200,height:1200,type:'image/png'});
+  const m=['Khách mẫu','0900 000 000','25/12/2026','Chờ thanh toán'].map(value=>calls.find(x=>x.value===value));
+  assert.ok(m.every((item,i)=>item&&item.y===m[0].y&&(!i||item.x>m[i-1].x)));
+  assert.equal(photos.length,1);
+  assert.equal(photos[0].width/photos[0].height,3/4);
+  assert.ok(photos[0].height>500);
+  assert.ok(photos[0].x+photos[0].width<calls.find(x=>x.value==='ĐƠN GIÁ').x);
+  assert.ok(calls.some(x=>x.value==='165.000 đ'));
+  assert.ok(calls.every(x=>x.y<out.height&&!/12.345|vốn|lãi/i.test(x.value)));
+  id('zoomPreview').click();assert.equal(id('previewImage').getAttribute('aria-pressed'),'true');
+  id('zoomPreview').click();assert.equal(id('previewImage').getAttribute('aria-pressed'),'false');
+});
+test('wide photo spans the receipt and payment QR remains square with separate transfer details',async t=>{
+  const {w}=await openApp(t);
+  const {calls,photos}=traceBill(w);
+  const d=w.snapshot();
+  Object.assign(d.fields,{orderStatus:'deposit',paymentQR:'square',paymentInfo:'Thông tin mẫu',qrMode:'manual',paidAmount:'20.000'});
+  Object.assign(d.rows[0],{image:'wide',name:'Sản phẩm ngang',price:50000,qty:1});
+  w.applyDraft(d);
+  const out=await w.makeBill(),[image,qr]=photos;
+  assert.ok(image.width>=1000);
+  assert.equal(image.width/image.height,3);
+  assert.ok(image.y+image.height<calls.find(x=>x.value==='Sản phẩm ngang').y);
+  assert.equal(qr.src,'square');assert.equal(qr.width,qr.height);assert.equal(qr.smooth,false);
+  assert.ok(qr.y+qr.height<out.height);
+  assert.ok(calls.find(x=>x.value==='Thông tin mẫu').x>qr.x+qr.width);
+  assert.ok(calls.some(x=>x.value==='30.000 đ'));
+  photos.length=calls.length=0;
+  d.fields.orderStatus='paid';w.applyDraft(d);await w.makeBill();
+  assert.equal(photos.length,1);assert.ok(!calls.some(x=>x.value==='Thông tin mẫu'));
+});
+test('multiple rows adapt to mixed photographs, discounts, paid amounts, long names and 100-line orders',async t=>{
+  const {w}=await openApp(t);
+  const {calls,photos}=traceBill(w);
+  const d=w.snapshot();
+  Object.assign(d.fields,{shop:'Cửa hàng '.repeat(7),code:'DH'+'A'.repeat(65),orderStatus:'deposit',paidAmount:'100.000',discount:'15000',shipping:'25000',note:'Ghi chú mẫu'});
+  d.rows=[{id:1,name:'Mẫu '.repeat(12),image:'portrait',price:33000,qty:5},{id:2,name:'Sản phẩm 2',image:'square',price:65000,qty:2},{id:3,name:'Mẫu ngang',image:'wide',price:30000,qty:1}];
+  w.applyDraft(d);
+  const out=await w.makeBill();
+  assert.equal(photos.length,3);assert.ok(photos[0].height>130);
+  assert.ok(photos[1].y>=photos[0].y+photos[0].height);
+  for(const s of ['Tạm tính','325.000 đ','Vận chuyển','Giảm giá','335.000 đ','100.000 đ','235.000 đ','Ghi chú mẫu'])assert.ok(calls.some(c=>c.value===s),s);
+  assert.ok(calls.every(c=>c.x>=0&&c.x<=out.width&&c.y>0&&c.y<out.height));
+  photos.length=calls.length=0;
+  const rr=Array.from({length:100},()=>({image:'portrait',name:'',price:33000,qty:1}));
+  const sheet=w.document.createElement('canvas');
+  await w.drawOrderBill(sheet,rr,d.fields,{qty:100,grand:3300000},{known:true,due:3300000,paid:0});
+  assert.ok(sheet.height<=16000);assert.equal(photos.length,100);
+  assert.ok(photos.every(p=>p.y+p.height<sheet.height&&p.width/p.height===.75));
+  assert.ok(!calls.some(c=>c.value==='SẢN PHẨM'));
+});
