@@ -661,18 +661,22 @@ function englishDetails(product,details){
 }
 function showProduct(p){purchaseUI.purchasePage(p)}
 let appliedCoupon = null;
-let offerPolicy = (!isEnglish&&bioCatalog.policy()) || {shipping:25000,freeFrom:2,discountFrom:3,discountPercent:10};
+let offerPolicy = (!isEnglish&&bioCatalog.policy()) || {shipping:25000,freeAbove:50000,discountFrom:3,discountPercent:10};
 function offerActive(now=Date.now()) {
   return (!offerPolicy.startAt || now>=Date.parse(offerPolicy.startAt+"+07:00")) &&
     (!offerPolicy.endAt || now<Date.parse(offerPolicy.endAt+"+07:00"));
 }
+function shippingThreshold(){
+  return Number.isSafeInteger(offerPolicy.freeAbove)?offerPolicy.freeAbove:50000;
+}
 function domesticOffer(subtotal,count,coupon=null,stemCount=0) {
+  const shipping=count&&(!offerActive()||subtotal<=shippingThreshold())?offerPolicy.shipping:0;
   if(stemCount>=(offerPolicy.wholesaleFrom||10)){
     const rate=Math.max(10,coupon?.percent??0,offerActive()&&count>=offerPolicy.discountFrom?offerPolicy.discountPercent:0);
     const discount=Math.round(subtotal*rate/100);
-    return {shipping:0,discount,total:subtotal-discount,savings:offerPolicy.shipping+discount+stemCount*Math.max(0,19000-(offerPolicy.wholesale||17000))};
+    return {shipping,discount,total:subtotal-discount+shipping,savings:offerPolicy.shipping-shipping+discount+stemCount*Math.max(0,19000-(offerPolicy.wholesale||17000))};
   }
-  const shipping = count && (!offerActive() || count < offerPolicy.freeFrom) ? offerPolicy.shipping : 0;
+  
   const rate = Math.max(offerActive() && count >= offerPolicy.discountFrom ? offerPolicy.discountPercent : 0,coupon?.percent ?? 0);
   const discount = Math.round(subtotal*rate/100);
   return {shipping,discount,total:subtotal-discount+shipping,savings:(count ? offerPolicy.shipping-shipping : 0)+discount};
@@ -682,13 +686,13 @@ function domesticSummary(subtotal,count,needsQuote,coupon=null,stemCount=0) {
   if(stemCount>=(offerPolicy.wholesaleFrom||10))return [
     ...(coupon?["Mã "+coupon.code+" · "+coupon.percent+"% (áp dụng mức giảm cao hơn)"]:[]),
     "Giá sỉ: "+stemCount+" bó × "+money(offerPolicy.wholesale||17000),
-    "Tiền hàng: "+money(subtotal),"Miễn phí ship SPX","Giảm giá: −"+money(offer.discount),
+    "Tiền hàng: "+money(subtotal),offer.shipping?"Phí ship SPX: "+money(offer.shipping):"Miễn phí ship SPX","Giảm giá: −"+money(offer.discount),
     "Bạn tiết kiệm: "+money(offer.savings),
     needsQuote?"Tổng đơn chờ báo giá":"Tổng thanh toán: "+money(offer.total)
   ];
   const lines = ["Tiền hàng: " + money(subtotal) + (needsQuote ? " (các mẫu đã có giá)" : ""),
     "Phí ship SPX: " + (offer.shipping ? money(offer.shipping) : "Miễn phí")];
-  if (offerActive() && offerPolicy.shipping && count < offerPolicy.freeFrom) lines.push("Thêm " + (offerPolicy.freeFrom-count) + " sản phẩm để miễn phí ship");
+  if(offerActive()&&offer.shipping)lines.push("Miễn ship khi tiền hàng trên "+money(shippingThreshold()));
   if (offerActive() && offerPolicy.discountPercent && !(coupon?.percent>=offerPolicy.discountPercent)) {
     if (count >= offerPolicy.discountFrom) lines.push("Giảm " + offerPolicy.discountPercent + "%: " + (needsQuote ? "tính sau khi báo giá" : "−" + money(Math.round(subtotal*offerPolicy.discountPercent/100))));
     else lines.push("Thêm " + (offerPolicy.discountFrom-count) + " sản phẩm để được giảm " + offerPolicy.discountPercent + "%");
@@ -718,8 +722,8 @@ function refreshOfferBanner() {
     const [fee,free,discount] = banner.querySelectorAll("span");
     fee.textContent = "🚚 SPX · " + money(offerPolicy.shipping) + "/đơn";
     free.hidden = !offerActive();
-    free.textContent = offerPolicy.freeFrom + "+ sản phẩm miễn phí ship";
-    discount.textContent = offerPolicy.discountFrom + "+ sản phẩm miễn ship + giảm " + offerPolicy.discountPercent + "%";
+    free.textContent = "Miễn ship trên " + money(shippingThreshold());
+    discount.textContent = offerPolicy.discountFrom + "+ sản phẩm giảm " + offerPolicy.discountPercent + "%";
     discount.hidden = !offerActive() || !offerPolicy.discountPercent;
   });
 }
@@ -746,17 +750,15 @@ setInterval(() => {
   window.dispatchEvent(new Event("offer-policy-change"));
   refreshOfferBanner();
 }, 1000);
-function offerProgress(count) {
-  if (isEnglish || !offerActive()) return "";
-  const milestones = [offerPolicy.shipping ? offerPolicy.freeFrom : 0, offerPolicy.discountPercent ? offerPolicy.discountFrom : 0].filter(Boolean);
-  if (!milestones.length) return "";
-  const goal = Math.max(...milestones);
-  if (count >= goal) return '<div class="offer-progress"><b>Đã đạt tất cả ưu đãi 🎉</b><progress value="1" max="1"></progress></div>';
-  const next = milestones.find(n=>n>count);
-  const label = next === offerPolicy.freeFrom && count < offerPolicy.freeFrom && offerPolicy.shipping
-    ? "miễn phí ship" : "giảm " + offerPolicy.discountPercent + "%";
+function offerProgress(count,subtotal) {
+  if(isEnglish||!offerActive()||!count)return "";
+  const below=offerPolicy.shipping&&subtotal<=shippingThreshold();
+  const next=offerPolicy.discountPercent&&count<offerPolicy.discountFrom;
+  if(!below&&!next)return "";
+  const goal=below?shippingThreshold()+1:offerPolicy.discountFrom;
+  const label=below?"Miễn ship khi tiền hàng trên "+money(shippingThreshold()):"Thêm "+(goal-count)+" sản phẩm để giảm "+offerPolicy.discountPercent+"%";
   const suggestions = products.filter(p=>p.prices?.length && !cart.some(line=>line.id===p.id)).sort((a,b)=>Math.min(...a.prices)-Math.min(...b.prices)).slice(0,3);
-  return `<section class="offer-progress"><b>Còn ${next-count} sản phẩm để ${label}</b><progress value="${Math.min(count,goal)}" max="${goal}"></progress><small>${count}/${goal} sản phẩm · Mốc tối đa</small>
+  return `<section class="offer-progress"><b>${label}</b><progress value="${below?subtotal:count}" max="${goal}"></progress>
     ${suggestions.length ? `<h3>Gợi ý mua thêm</h3><div class="offer-suggestions">${suggestions.map(p=>`<a href="${productLink(p.id)}"><img decoding="async" src="${(window.shopPhoto||String)(bioCatalog.pic(p.id))}" alt=""><span>${p.name}<br><b>${money(Math.min(...p.prices))}</b></span></a>`).join("")}</div>` : ""}</section>`;
 }
 const billPictures=new Map();

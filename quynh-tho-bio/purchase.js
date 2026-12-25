@@ -76,15 +76,16 @@ const purchaseUI = (() => {
   function promotion(p){
     if(isEnglish)return t("","Choose your destination for a shipping quote");
     if(!offerActive())return "Giao hàng qua SPX";
-    return "Miễn phí vận chuyển từ "+offerPolicy.freeFrom+" sản phẩm";
+    return "Miễn phí vận chuyển trên "+money(shippingThreshold());
   }
   // Show the next useful benefit and the real total for one extra unit.
   // No automatic additions and no stacking a weaker offer on a coupon.
   function nextBenefit(lines,count,stemCount,coupon,needsQuote){
     if(isEnglish||needsQuote)return "";
     const goals=[];
-    if(offerActive()&&offerPolicy.shipping&&count<offerPolicy.freeFrom)
-      goals.push({left:offerPolicy.freeFrom-count,goal:offerPolicy.freeFrom,text:"miễn phí ship SPX"});
+    const amount=lines.reduce((sum,l)=>sum+linePrice(l,stemCount)*l.qty,0);
+    if(offerActive()&&offerPolicy.shipping&&amount<=shippingThreshold())
+      return `<section class="cart-step"><b>Miễn ship khi tiền hàng trên ${money(shippingThreshold())}</b><progress value="${amount}" max="${shippingThreshold()+1}"></progress></section>`;
     if(offerActive()&&offerPolicy.discountPercent>(coupon?.percent||0)&&count<offerPolicy.discountFrom)
       goals.push({left:offerPolicy.discountFrom-count,goal:offerPolicy.discountFrom,text:"giảm "+offerPolicy.discountPercent+"%"});
     if(stemCount>0&&stemCount<(offerPolicy.wholesaleFrom||10))goals.push({left:(offerPolicy.wholesaleFrom||10)-stemCount,goal:offerPolicy.wholesaleFrom||10,wholesale:true,text:"giá sỉ "+money(offerPolicy.wholesale||17000)+"/bó"});
@@ -253,8 +254,8 @@ const purchaseUI = (() => {
       band.hidden=isEnglish||(!offerActive()&&!soon);
       find("[data-offer-title]").textContent=offerPolicy.discountPercent?
         "Giảm "+offerPolicy.discountPercent+"% từ "+offerPolicy.discountFrom+" sản phẩm":
-        "Miễn phí ship từ "+offerPolicy.freeFrom+" sản phẩm";
-      find(".qt-savings").innerHTML=isEnglish||!offerActive()?"":`<button data-shipping>${ico("truck")} Freeship từ ${offerPolicy.freeFrom} sản phẩm</button>`;
+        "Miễn phí ship trên "+money(shippingThreshold());
+      find(".qt-savings").innerHTML=isEnglish||!offerActive()?"":`<button data-shipping>${ico("truck")} Miễn ship trên ${money(shippingThreshold())}</button>`;
       tickOffer();
     }
     showDeals();
@@ -702,7 +703,7 @@ const purchaseUI = (() => {
         ${!isEnglish&&estimate.discount?`<div class="qt-row qt-discount"><span>Giảm giá</span><b>−${money(estimate.discount)}</b></div>`:""}
         ${!isEnglish&&!needsQuote&&estimate.savings?`<div class="qt-rate">Bạn tiết kiệm ${money(estimate.savings)} ${!estimate.shipping&&offerPolicy.shipping?"<small>(gồm phí ship)</small>":""}</div>`:""}
         ${isEnglish?shippingQuote():`<details class="qt-code" ${coupon||pending?"open":""}><summary>Mã giảm giá ${coupon?.code||pending}</summary><form id="coupon-form"><input placeholder="Nhập mã" aria-label="Mã giảm giá" maxlength="32" pattern="[A-Za-z0-9_\\-]{3,32}" required><button>Áp dụng</button>${coupon||pending?'<button type="button" data-remove-code>Bỏ mã</button>':""}</form><small role="status">${pending?"Chưa kết nối được với shop. Mã sẽ được gửi kèm đơn để shop xác nhận.":coupon?"Giảm "+coupon.percent+"% · Áp dụng mức giảm cao hơn giữa mã và ưu đãi số lượng.":""}</small></details>`}
-        ${!direct&&!isEnglish?`<details class="qt-code"><summary>Gợi ý mua thêm và ưu đãi</summary>${offerProgress(count)}</details>`:""}
+        ${!direct&&!isEnglish?`<details class="qt-code"><summary>Gợi ý mua thêm và ưu đãi</summary>${offerProgress(count,total)}</details>`:""}
         <div class="bio-backup">${copyNumber()}</div>
       </div>
     </div><div class="qt-foot qt-checkout">

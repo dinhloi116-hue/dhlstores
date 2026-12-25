@@ -94,9 +94,9 @@ const bioCatalog=(()=>{
   }
   function policy(p=snapshot?.promotion){
     const current=read('shop-catalog-1-qt')?.policy;
-    if(current&&[current.shipping,current.freeFrom,current.discountFrom,current.discountPercent].every(validPrice))return {...current,startAt:current.start,endAt:current.end};
-    if(!p||!["shipping","freeFrom","discountFrom","discountPercent"].every(k=>validPrice(p[k]))||p.discountPercent>100||p.freeFrom<1||p.discountFrom<p.freeFrom)return null;
-    return {shipping:p.shipping,freeFrom:p.freeFrom,discountFrom:p.discountFrom,discountPercent:p.discountPercent,startAt:p.startAt,endAt:p.endAt};
+    if(current&&[current.shipping,current.freeAbove??50000,current.discountFrom,current.discountPercent].every(validPrice))return {...current,freeAbove:current.freeAbove??50000,startAt:current.start,endAt:current.end};
+    if(!p||!["shipping","discountFrom","discountPercent"].every(k=>validPrice(p[k]))||p.discountPercent>100||p.discountFrom<1)return null;
+    return {shipping:p.shipping,freeAbove:p.freeAbove??50000,discountFrom:p.discountFrom,discountPercent:p.discountPercent,startAt:p.startAt,endAt:p.endAt};
   }
   const ready=()=>{
     refresh();
@@ -128,7 +128,7 @@ const bioCatalog=(()=>{
   document.addEventListener('click',guard,true);
   function load(){
     const css=document.createElement('link');css.rel='stylesheet';css.href=base+'shop.css';document.head.append(css);
-    const script=document.createElement('script');script.src=base+'shop.js';script.dataset.shop=shop;
+    const script=document.createElement('script');script.src=base+'shop.js?v=ship50';script.dataset.shop=shop;
     script.onload=script.onerror=()=>{
       document.removeEventListener('click',guard,true);
       if(queued&&window.commonStoreMounted)queued.click();
