@@ -2,6 +2,7 @@
 'use strict';
 // Read-only bridge. The upstream address and operation allowlist are fixed.
 const previews=require('./previews.cjs');
+const interest=require('./seasonal-interest.cjs').makeInterest();
 const site='https://quan-tri-hai-shop.kh-ng-gian-l-2554.chatgpt.site';
 const {shops:allowed,publicProducts}=require('./shop-hosts.cjs');
 const cache=new Map(),inflight=new Map();
@@ -82,7 +83,7 @@ async function readPhoto(k,path){
 let lastError=0;
 async function route(req,res,url){
   if(!url.pathname.startsWith('/store/'))return false;
-  const match=/^\/store\/(md|qt)\/(catalog|coupon|media\/[a-f0-9-]{36}\.(?:png|webp|jpg|gif|mp4|webm))$/.exec(url.pathname);
+  const match=/^\/store\/(md|qt)\/(catalog|interest|coupon|media\/[a-f0-9-]{36}\.(?:png|webp|jpg|gif|mp4|webm))$/.exec(url.pathname);
   const json=(code,x)=>{res.writeHead(code,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'});res.end(JSON.stringify(x));return true};
   if(!match)return json(404,{error:'not found'});
   const [,k,path]=match,origin=req.headers.origin;
@@ -95,10 +96,19 @@ async function route(req,res,url){
   try{
     if(path==='catalog'&&req.method==='GET'){
       const data=await catalog(k);
+      res.setHeader('Access-Control-Expose-Headers','X-Shop-Picks');
+      res.setHeader('X-Shop-Picks',interest.ranked(data).join(','));
       if(data.revision>0&&url.searchParams.get('since')===String(data.revision)){
         res.writeHead(204,{'Cache-Control':'no-store'});res.end();return true;
       }
       return json(200,data);
+    }
+    if(path==='interest'&&req.method==='POST'&&origin===allowed[k]){
+      let raw='';for await(const c of req){raw+=c;if(raw.length>2048)return json(400,{ok:false})}
+      let ids;
+      try{ids=JSON.parse(raw)}catch{return json(400,{ok:false})}
+      if(!interest.add(await catalog(k),ids))return json(400,{ok:false});
+      res.writeHead(204,{'Cache-Control':'no-store'});res.end();return true;
     }
     if(path==='coupon'&&req.method==='POST'&&origin===allowed[k]){
       let raw='';for await(const c of req){raw+=c;if(raw.length>512)return json(400,{valid:false})}

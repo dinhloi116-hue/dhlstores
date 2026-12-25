@@ -669,3 +669,44 @@ body .sku-mode .ms-actions button{font-size:15px!important}
 }
 
 .shop-phone-home .home-wa{display:block;width:fit-content;margin:6px auto 0;color:var(--ms-accent);font-weight:600}
+
+/* Seasonal shopping strip: keep all current occasions visible, even on narrow screens. */
+body.ms-store .tet-collection, body.ms-store.ms-searching #season-shop, body.ms-store #tet27[hidden]{display:none!important}
+body.ms-store #season-shop{
+ --pick:var(--ms-accent);--paper:var(--ms-bg);--tint:var(--ms-soft);
+ width:100%;min-width:0;margin:12px auto 16px;padding:13px 16px 10px;
+ background:var(--paper);border:1px solid var(--ms-border);border-radius:16px;
+ color:var(--ms-text);font:500 14px/1.36 system-ui,sans-serif;text-align:left
+}
+body.ch-qt #season-shop{--pick:#99234c;--paper:#fffafb;--tint:#fbe5ee}
+body.tet27 #season-shop{--pick:#8c1a1b;--tint:#fff0d9;--paper:#fffaf0;border-color:#efd8b8;color:#49251f}
+#season-shop button{outline-offset:-3px;letter-spacing:0;cursor:pointer;width:auto;background:transparent;border:0;margin:0;padding:0;line-height:1.25;min-height:0;border-radius:0}
+#season-shop .season-head{display:flex;align-items:center;justify-content:space-between;gap:4px}
+#season-shop .season-head h2{font:700 clamp(17px,2vw,22px)/1.25 system-ui,sans-serif;color:inherit;letter-spacing:-.025em;text-align:left;text-transform:none;margin:0;padding:0}
+#season-shop .season-head button{font-size:14px;font-weight:650;min-height:36px;color:var(--pick)}
+#season-shop .season-head button span{font-size:21px}
+#season-shop .season-tabs{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 12px}
+#season-shop .season-tabs button{border-radius:20px;padding:7px 13px;background:var(--tint);color:var(--pick);min-height:36px;font-weight:650;font-size:14px}
+#season-shop .season-tabs button[aria-pressed=true],#season-shop .season-add{background:var(--pick);color:white}
+#season-shop .season-rail{display:flex;overflow:auto;gap:12px;scroll-snap-type:x proximity;scrollbar-width:thin;overscroll-behavior-x:contain}
+#season-shop .season-grid{display:grid;gap:14px 12px;grid-template-columns:repeat(auto-fit,minmax(min(142px,45%),1fr))}
+#season-shop .season-card{min-width:0;flex:0 0 calc((100% - 60px)/6);max-width:214px;scroll-snap-align:start;display:flex;flex-direction:column}
+#season-shop .season-look{display:block;text-align:left;width:100%;border-radius:12px;color:inherit}
+#season-shop .season-look img{width:100%;aspect-ratio:1;object-fit:cover;height:auto;border-radius:12px;background:var(--tint)}
+#season-shop .season-look span{font-size:14px;line-height:1.32;font-weight:600;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;margin:6px 0 3px;min-height:2.64em}
+#season-shop .season-card>div{display:flex;justify-content:space-between;align-items:center;gap:3px;margin-top:auto}
+#season-shop .season-card strong{font-size:14px;color:var(--pick);overflow-wrap:normal}
+#season-shop .season-add{height:38px;width:38px;flex:none;border-radius:50%}
+#season-shop .season-add svg{width:19px;height:19px}
+@media(max-width:1010px){#season-shop .season-card{flex-basis:calc((100% - 36px)/4)}}
+@media(max-width:740px){
+ body.ms-store #season-shop{padding:8px 10px 10px;margin-block:8px 12px}
+ #season-shop .season-card{flex-basis:clamp(138px,41vw,178px)}
+ #season-shop .season-rail{gap:10px}
+ #season-shop .season-tabs{margin:4px 0 10px}
+ #season-shop .season-tabs button{font-size:13px;padding:7px 11px}
+ #season-shop .season-head button,#season-shop .season-card strong{font-size:13px}
+ #season-shop .season-grid{gap:12px 10px}
+}
+@media(max-width:375px){#season-shop .season-add{height:34px;width:34px}#season-shop .season-card strong{font-size:12px}}
+@media(prefers-reduced-motion:reduce){#season-shop *{scroll-behavior:auto}}
