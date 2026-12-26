@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { CreditCard, LoaderCircle } from "lucide-react";
 import { toast } from "sonner";
 import { trpc } from "@/lib/trpc";
-import { maxPayPalCents, type PaymentChannel } from "@shared/digital-payment";
+import { maxPayPalCents, payPalMeHandle, type PaymentChannel } from "@shared/digital-payment";
 
 export function useDigitalPayment(enabled:boolean, vi:boolean) {
   const [leaving,setLeaving]=useState(false);
@@ -13,10 +13,40 @@ export function useDigitalPayment(enabled:boolean, vi:boolean) {
   },[]);
   const mode = trpc.store.paypalAvailability.useQuery(undefined,{enabled,staleTime:60000});
   const create = trpc.store.paypalCreateOrder.useMutation({
-    onSuccess(result) {
+    async onSuccess(result) {
       setLeaving(true);
       try { localStorage.setItem("dhl-payment",String(result.orderId)); } catch {}
       try { sessionStorage.setItem("dhl-payment",String(result.orderId)); } catch {}
+      if ("orderCode" in result && result.orderCode) {
+        const status="/international?order="+result.orderId;
+        // The buyer explicitly selected "Copy code & open PayPal". On browsers
+        // without clipboard access, the same code remains on the order page.
+        try { await navigator.clipboard.writeText(result.orderCode); }
+        catch {
+          // Avoid asking a buyer to paste stale clipboard contents in PayPal.
+          window.location.assign(status+"#copy");
+          return;
+        }
+        let payWindow:Window|null=null;
+        try { payWindow=window.open("about:blank","_blank"); } catch {}
+        if (payWindow && !payWindow.closed) {
+          try {
+            payWindow.opener=null;
+            payWindow.location.replace(result.next);
+          } catch { payWindow.close(); }
+          window.location.assign(status);
+        } else {
+          // When popups are blocked leave an order page in the back stack.
+          try {
+            sessionStorage.setItem("dhl-paypal-next",String(result.orderId));
+            window.location.assign(status);
+          } catch {
+            window.history.replaceState(null,"",status);
+            window.location.assign(result.next);
+          }
+        }
+        return;
+      }
       window.location.assign(result.next);
     },
     onError(error) {
@@ -33,27 +63,24 @@ export function useDigitalPayment(enabled:boolean, vi:boolean) {
 
 type Props = {
   vi:boolean; mode?:PaymentChannel; cents:number; accepted:boolean; disabled:boolean;
-  card?:string; pending:boolean; onPay:(mode:PaymentChannel,preferCard:boolean)=>void;
+  card?:string; pending:boolean; onPay:(mode:Exclude<PaymentChannel,"invoice">,preferCard:boolean)=>void;
 };
 
 export function DigitalPayPal({vi,mode,cents,accepted,disabled,pending,onPay,card}:Props) {
   if (!mode || !Number.isInteger(cents) || cents<1 || cents>maxPayPalCents) return null;
-  const invoice=mode==="invoice";
-  // In invoice mode the buyer explicitly requests an invoice, then picks their
-  // funding source on PayPal. Never send a direct card request in that mode.
-  const hostedCard=!!card && !invoice;
-  const label=invoice ? (vi?"Yêu cầu hóa đơn PayPal":"Request PayPal invoice")
+  if (mode==="invoice") return null; // Only existing orders can carry an invoice.
+  const direct=mode==="me";
+  const hostedCard=!!card && !direct;
+  const label=direct ? (vi?"Sao chép mã đơn & mở PayPal":"Copy order code & open PayPal")
     : mode==="sandbox"?"PayPal Sandbox":hostedCard?(vi?"Dùng thẻ qua PayPal":"Pay by card via PayPal")
       :(vi?"Thanh toán qua PayPal":"Pay with PayPal");
   let previous="";
   try {previous=localStorage.getItem("dhl-payment") || "";} catch {}
   if (!previous) try {previous=sessionStorage.getItem("dhl-payment") || "";} catch {}
   return <div className="space-y-3">
-    <p className="text-[13px] leading-5 text-slate-600">{invoice
-      ? card
-        ? (vi?`Shop sẽ gửi hóa đơn PayPal trên trang đơn hàng. Chọn ${card} nếu được hỗ trợ. Shop mở link tải sau khi xác nhận tiền về.`
-          :`The shop will post a PayPal invoice on your order page. Choose ${card} if available. The shop releases your file after checking payment.`)
-        : (vi?"Shop sẽ gửi hóa đơn trên trang đơn hàng. Trả bằng USD tại PayPal và chờ shop xác nhận.":"The shop posts an invoice on your order page. Pay in USD on PayPal and wait for the shop to confirm.")
+    <p className="text-[13px] leading-5 text-slate-600">{direct
+      ? (vi?`Dán mã đơn vào ghi chú PayPal của @${payPalMeHandle}. Chọn thanh toán hàng hóa và dịch vụ, sau đó quay lại tab đơn hàng để nhận file.`
+          :`Paste the order code in the PayPal note for @${payPalMeHandle}. Choose goods and services, then return to the order tab for your files.`)
       : card
         ? (vi?`Nhập thẻ ${card} trên PayPal nếu có tùy chọn thanh toán bằng thẻ. Link tải tự mở khi PayPal xác nhận đủ tiền.`
           :`Enter your ${card} on PayPal if offered. Your download unlocks when PayPal confirms payment.`)

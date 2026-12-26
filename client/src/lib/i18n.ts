@@ -158,18 +158,50 @@ export const translations = {
   }
 };
 
-export function getClientLanguage(): Language {
-  if (typeof window === 'undefined') {
-    return 'vi';
+const sessionKey="dhl_link_language";
+function valid(value:unknown):value is Language { return value==="vi" || value==="en"; }
+
+// A language explicitly requested in a shared link applies to this tab, including
+// checkout and the payment return. It does not change the recipient's saved setting.
+function linkLanguage(): Language | undefined {
+  if (typeof window==="undefined") return;
+  const requested=new URLSearchParams(window.location.search).get("lang");
+  if (valid(requested)) {
+    try { window.sessionStorage.setItem(sessionKey,requested); } catch {}
+    return requested;
   }
-  const saved = shopStorage.getItem('dhl_lang_selected');
-  if (saved === 'vi' || saved === 'en') return saved;
-  return 'vi';
+  try {
+    const saved=window.sessionStorage.getItem(sessionKey);
+    if (valid(saved)) return saved;
+  } catch {}
+}
+let tabLanguage=linkLanguage();
+
+export function getClientLanguage(): Language {
+  if (typeof window === "undefined") return "vi";
+  if (tabLanguage) return tabLanguage;
+  const saved=shopStorage.getItem("dhl_lang_selected");
+  if (valid(saved)) return saved;
+
+  const region=document.querySelector('meta[name="dhl-region"]')?.getAttribute("content");
+  if (region==="international") return "en";
+  // Some Messenger webviews expose the app's preferred language in FBLC.
+  const appLocale=window.navigator.userAgent?.match(/\bFBLC\/([a-z]{2,3})(?:[-_;\]]|$)/i)?.[1];
+  const language=appLocale || window.navigator.languages?.[0] || window.navigator.language;
+  if (language) return /^vi(?:$|[-_])/i.test(language) ? "vi" : "en";
+  return region==="vn" ? "vi" : "en";
 }
 
 export function setSelectedLanguage(language: Language) {
-  if (typeof window === 'undefined') return;
-  shopStorage.setItem('dhl_lang_selected', language);
-  shopStorage.setItem('dhl_lang', language);
-  window.dispatchEvent(new Event('dhlstores-language-detected'));
+  if (typeof window === "undefined") return;
+  tabLanguage=undefined;
+  try { window.sessionStorage.removeItem(sessionKey); } catch {}
+  const url=new URL(window.location.href);
+  if (url.searchParams.has("lang")) {
+    url.searchParams.delete("lang");
+    window.history.replaceState(window.history.state,"",url.href);
+  }
+  shopStorage.setItem("dhl_lang_selected", language);
+  shopStorage.setItem("dhl_lang", language);
+  window.dispatchEvent(new Event("dhlstores-language-detected"));
 }

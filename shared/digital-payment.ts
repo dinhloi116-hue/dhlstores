@@ -1,13 +1,21 @@
 import { orderUnitVnd, VND_PER_USD } from "./fontPrice";
 import { orderSavings } from "./store-promotions";
 
-export type PaymentChannel = "live" | "sandbox" | "invoice";
+export type PaymentChannel = "live" | "sandbox" | "me" | "invoice";
 export const centVnd = VND_PER_USD / 100;
 export const maxPayPalCents = 1_000_000;
 export const methodFor = (channel: PaymentChannel, cart: boolean) =>
   "paypal_usd_" + (cart ? "cart_" : "") + channel;
 export const isInvoice = (method: string) =>
   method === methodFor("invoice", true) || method === methodFor("invoice", false);
+export const isPayPalMe = (method: string) =>
+  method === methodFor("me", true) || method === methodFor("me", false);
+export const payPalMeHandle = "QuynhNguyen260399";
+export function payPalMeUrl(cents:number) {
+  if (!Number.isSafeInteger(cents) || cents<1 || cents>maxPayPalCents) throw new Error("PAYPAL_AMOUNT_INVALID");
+  const amount=(cents / 100).toFixed(2).replace(/\.00$/, "");
+  return "https://paypal.me/"+payPalMeHandle+"/"+amount+"USD";
+}
 export function paypalUsd(method: string, amount: string | number) {
   // Older single-file orders used a different settlement scale. Never rewrite them.
   return Number(amount) / (method.startsWith("paypal_usd_") ? VND_PER_USD : 2);
@@ -22,7 +30,7 @@ type FileProduct = NonNullable<Parameters<typeof orderUnitVnd>[0]> & {
 type Line = {product?: FileProduct | null; quantity:number};
 export function digitalBase(lines: Line[]) {
   if (!lines.length) return 0;
-  const amounts = [];
+  const amounts: {amount:number; quantity:number; digital:boolean}[] = [];
   for (const {product,quantity} of lines) {
     if (!product || product.type !== "digital" || product.categorySlug === "si" ||
         product.isActive === false || !Number.isInteger(quantity) || quantity < 1 || quantity > 99) return 0;

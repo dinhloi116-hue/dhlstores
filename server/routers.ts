@@ -1,7 +1,7 @@
 import { customerAuth, publicUser } from "./customer-auth";
 import { havePayPalDownloads, settlePayPal, startPayPalRecovery } from "./paypal-reconciliation";
 import { loadPublicMerchant, registrationSchema } from "./store-policies";
-import { methodFor, maxPayPalCents } from "../shared/digital-payment";
+import { methodFor, centVnd, payPalMeUrl, maxPayPalCents } from "../shared/digital-payment";
 import { COOKIE_NAME } from "@shared/const";
 import { getSessionCookieOptions } from "./_core/cookies";
 import { systemRouter } from "./_core/systemRouter";
@@ -596,7 +596,7 @@ export const appRouter = router({
     }),
 
     paypalAvailability: publicProcedure.query(async () => {
-      if (!isPayPalConfigured()) return {enabled:false,mode:"invoice"} as const;
+      if (!isPayPalConfigured()) return {enabled:true,mode:"me"} as const;
       const enabled=await payPalCheckoutReady();
       return {enabled,mode:enabled?paypalMode:undefined} as const;
     }),
@@ -609,14 +609,14 @@ export const appRouter = router({
           id:z.number().int().positive(),productId:z.number().int().positive(),quantity:z.number().int().min(1).max(99),
         })).min(1).max(250)}),
       ]),
-      channel:z.enum(["invoice","live","sandbox"]),
+      channel:z.enum(["me","live","sandbox"]),
       preferCard:z.boolean().optional(),
       reviewedCents:z.number().int().min(1).max(maxPayPalCents),
       email:z.string().trim().email().max(254).optional(),discountCode:z.string().trim().max(64).optional(),
     })).mutation(async ({ctx,input})=>{
       const user=await resolveStoreUser(ctx);
-      const mode=isPayPalConfigured()?paypalMode:"invoice";
-      if(input.channel!==mode || (mode==="invoice" && input.preferCard)) throw new TRPCError({code:"CONFLICT",message:"Hãy tải lại để kiểm tra phương thức thanh toán."});
+      const mode=isPayPalConfigured()?paypalMode:"me";
+      if(input.channel!==mode || (mode==="me" && input.preferCard)) throw new TRPCError({code:"CONFLICT",message:"Hãy tải lại để kiểm tra phương thức thanh toán."});
       const {source}=input;
       let items:Array<{productId:number;quantity:number;price:number;attributes?:string}>;
       if (source.kind==="cart") {
@@ -636,7 +636,10 @@ export const appRouter = router({
         paypal:{mode,reviewedCents:input.reviewedCents,fromCart:source.kind==="cart"},
         discountCode:source.kind==="cart"?input.discountCode:undefined,customerEmail:input.email || user.email || undefined});
       const path="/international?order="+order.orderId;
-      if(mode==="invoice") return {orderId:order.orderId,next:path};
+      if(mode==="me") {
+        const cents=Math.round(order.totalAmount/centVnd);
+        return {orderId:order.orderId,orderCode:order.orderCode,next:payPalMeUrl(cents)};
+      }
       try {
         const origin=ctx.req.get("origin");
         const base=origin==="https://www.dhlstores.com" ? origin : "https://dhlstores.com";
@@ -678,14 +681,15 @@ export const appRouter = router({
     })).mutation(({input})=>db.bindPayPalOrder(input.orderId,"invoice",input.link)),
 
     paypalInvoicePaid: ownerProcedure.input(z.object({
+      channel:z.enum(["me","invoice"]).default("invoice"),
       orderId:z.number().int().positive(),transactionId:z.string().trim().toUpperCase().regex(/^[A-Z0-9-]{8,64}$/),
       cents:z.number().int().min(1).max(maxPayPalCents),verified:z.literal(true),
     })).mutation(async ({ctx,input})=>{
       try {
-        return await db.confirmPayPalPayment({orderId:input.orderId,paypalOrderId:"invoice",
-          mode:"invoice",confirmedBy:ctx.user!.id,captureId:input.transactionId,amountUsd:input.cents/100});
+        return await db.confirmPayPalPayment({orderId:input.orderId,paypalOrderId:input.channel,
+          mode:input.channel,confirmedBy:ctx.user!.id,captureId:input.transactionId,amountUsd:input.cents/100});
       } catch {
-        throw new TRPCError({code:"CONFLICT",message:"Kiểm tra số USD, mã giao dịch đã dùng và trạng thái hóa đơn."});
+        throw new TRPCError({code:"CONFLICT",message:"Kiểm tra số USD, mã giao dịch đã dùng và trạng thái đơn."});
       }
     }),
 

@@ -30,18 +30,19 @@ export function buildSitemapXml(products: readonly {slug: string}[]) {
     entries + '\n</urlset>\n';
 }
 
-export function withProductSearchMetadata(html: string, product: {slug: string; title: string; description: string; image?: string | null; gallery?:string[]; share?:unknown; price?:string}) {
-  const listing = product.slug === epl1723Slug ? epl1723Listing.vi
-    : product.slug === franceSlug ? franceListing.vi
-    : product.slug === chivasSlug ? chivasListing.vi : product.slug === romaSlug ? romaListing.vi : product.slug === manCityCupSlug ? manCityCupListing.vi : product.slug === mu0708Slug ? mu0708Listing.vi : undefined;
-  const german = product.slug===germanyLegendsSlug ? germanyLegendsListing.vi : undefined;
+export function withProductSearchMetadata(html: string, product: {slug: string; title: string; description: string; image?: string | null; gallery?:string[]; share?:unknown; price?:string; english?:boolean; explicitEnglish?:boolean}) {
+  const lang=product.english?"en":"vi";
+  const listing = product.slug === epl1723Slug ? epl1723Listing[lang]
+    : product.slug === franceSlug ? franceListing[lang]
+    : product.slug === chivasSlug ? chivasListing[lang] : product.slug === romaSlug ? romaListing[lang] : product.slug === manCityCupSlug ? manCityCupListing[lang] : product.slug === mu0708Slug ? mu0708Listing[lang] : undefined;
+  const german = product.slug===germanyLegendsSlug ? germanyLegendsListing[lang] : undefined;
   const curated = listing ?? german;
   const title = curated?.title ?? product.title;
   const description = curated?.meta || product.description || title + " | DHL Stores";
   const cover = sharePreview(product.slug,product.image,product.gallery);
   const shared = product.share === cover.rev;
   let page = withPageMetadata(html, {title,description,canonical:cover.canonical}, "product",
-    shared ? cover.url : cover.canonical);
+    (shared ? cover.url : cover.canonical) + (product.explicitEnglish ? (shared ? "&lang=en" : "?lang=en") : ""));
   if (!cover.original) return page;
   // Discard all template image tags, including reordered attributes, before inserting one complete set.
   const image = markupEscape(cover.image);
@@ -60,11 +61,11 @@ export function withProductSearchMetadata(html: string, product: {slug: string; 
   ].join("\n    ");
   page = page.replace(/<meta\b[^>]*\b(?:property|name)\s*=\s*["'](?:og:image(?::[\w-]+)?|twitter:(?:card|image(?::[\w-]+)?))["'][^>]*>/gi,"")
     .replace(/<link\b[^>]*\brel=["']image_src["'][^>]*>/gi,"")
-    .replace(/<\/head>/i,()=>tags+"\n  </head>")
-    .replace('<html lang="en"', '<html lang="vi"')
+    .replace(/<\/head>/i,()=>tags+"\n  </head>");
+  if(!product.english) page=page.replace('<html lang="en"', '<html lang="vi"')
     .replace('property="og:locale" content="en_US"', 'property="og:locale" content="vi_VN"')
     .replace('property="og:locale:alternate" content="vi_VN"', 'property="og:locale:alternate" content="en_US"');
-  if (german && product.price) {
+  if (german && product.price && !product.english) {
     const schema = {
       "@context":"https://schema.org", "@type":"Product",
       name:"Bộ tên số Đức Huyền thoại 2026–2027 – 8 mẫu SVG, PDF, EPS, PNG",

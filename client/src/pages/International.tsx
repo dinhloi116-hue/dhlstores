@@ -1,14 +1,19 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "wouter";
 import { CheckCircle2, Clock3, Download, RotateCw } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import { getClientLanguage } from "@/lib/i18n";
 import StoreLayout from "@/components/StoreLayout";
 import { ShopContacts } from "@/components/ShopContacts";
-import { fileDownloadUrl, isInvoice, invoiceUrl, paypalPrice } from "@shared/digital-payment";
+import { fileDownloadUrl, isInvoice, invoiceUrl, paypalPrice, isPayPalMe, payPalMeUrl, payPalMeHandle, centVnd } from "@shared/digital-payment";
 
 export default function International() {
-  const vi = getClientLanguage()==="vi";
+  const [vi,setVi]=useState(()=>getClientLanguage()==="vi");
+  useEffect(()=>{
+    const sync=()=>setVi(getClientLanguage()==="vi");
+    window.addEventListener("dhlstores-language-detected",sync);
+    return ()=>window.removeEventListener("dhlstores-language-detected",sync);
+  },[]);
   const params = new URLSearchParams(window.location.search);
   const orderId = Number(params.get("order"));
   const valid = Number.isSafeInteger(orderId) && orderId>0;
@@ -29,6 +34,20 @@ export default function International() {
   const paid = !!digital && order.paymentStatus==="paid";
   const pending = !!digital && order.status==="pending" && order.paymentStatus==="pending";
   const invoice = !!order && isInvoice(order.paymentMethod);
+  const direct = !!order && isPayPalMe(order.paymentMethod);
+  const needsCopy = window.location.hash==="#copy";
+  const [copyStatus,setCopyStatus]=useState<"ok"|"manual"|null>(null);
+  const payLink = direct && pending ? payPalMeUrl(Math.round(Number(order.totalAmount)/centVnd)) : null;
+  // Consume the one-shot intent only for a new, pending order in the same tab.
+  // A reload, a shared URL, or Back from PayPal must never start a new checkout.
+  useEffect(()=>{
+    if (!payLink) return;
+    try {
+      if (sessionStorage.getItem("dhl-paypal-next")!==String(orderId)) return;
+      sessionStorage.removeItem("dhl-paypal-next");
+      window.location.assign(payLink);
+    } catch { /* the payment link is still visible on this page */ }
+  },[orderId,payLink]);
   const link = invoice && pending ? invoiceUrl(order?.paymentReference) : null;
   const downloads = trpc.store.instantDownloads.useQuery({orderId},{enabled:paid, retry:1});
   const capture = trpc.store.paypalCaptureOrder.useMutation({
@@ -38,7 +57,7 @@ export default function International() {
   // Reopening the user's own order can also recover a checkout with no redirect token.
   // The server independently verifies the bound order and the completed USD capture.
   const attempted = useRef<string | null>(null);
-  const reference = pending && !invoice && !cancelled ? order?.paymentReference : null;
+  const reference = pending && !invoice && !direct && !cancelled ? order?.paymentReference : null;
   const providerId = reference && (!token || token===reference) ? reference : null;
   const { mutate } = capture;
   useEffect(()=>{
@@ -84,7 +103,30 @@ export default function International() {
               {!downloads.isLoading && (downloads.isError || !downloads.data?.length || downloads.data.some(f=>!fileDownloadUrl(f.driveUrl))) &&
                 <button className="font-medium text-blue-800 underline" onClick={()=>void downloads.refetch()}>{vi?"Lấy lại link tải":"Retry downloads"}</button>}
             </> : !pending ? <h1 className="text-lg font-bold">{vi?"Đơn đã đóng":"Order closed"}</h1> :
-              invoice ? <>
+              direct && payLink ? <>
+                <h1 className="flex items-center gap-2 text-xl font-extrabold"><Clock3 className="size-5 text-amber-600"/>
+                  {needsCopy?(vi?"Sao chép mã để thanh toán":"Copy your order code first"):(vi?"Chờ xác nhận thanh toán":"Waiting for payment confirmation")}</h1>
+                {needsCopy && <p>{vi?"Trình duyệt chặn sao chép tự động. Hãy sao chép mã đơn bên dưới rồi mở PayPal.":"Your browser blocked automatic copy. Copy the code below, then open PayPal."}</p>}
+                <div className="rounded-xl border bg-slate-50 p-4">
+                  <p>{vi?"Ghi chú trên PayPal":"PayPal payment note"}</p>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <strong className="select-all font-mono text-base">{order.orderCode}</strong>
+                    <button type="button" className="min-h-10 font-bold text-blue-800 underline" onClick={async()=>{
+                      try { await navigator.clipboard.writeText(order.orderCode); setCopyStatus("ok"); }
+                      catch { setCopyStatus("manual"); }
+                    }}>{copyStatus==="ok"?(vi?"Đã sao chép":"Copied"):(vi?"Sao chép mã":"Copy code")}</button>
+                  </div>
+                  {copyStatus==="manual" && <p>{vi?"Chọn và sao chép mã ở trên.":"Select and copy the code above."}</p>}
+                  <p>{vi?"Người nhận":"Recipient"} · @{payPalMeHandle}</p>
+                </div>
+                <p>{vi?"Dán mã đơn vào ghi chú PayPal và chọn thanh toán hàng hóa và dịch vụ. Sau khi trả tiền, quay lại trang này. Link tải tự hiện khi giao dịch được xác nhận."
+                  :"Paste the code in your PayPal note and select goods and services. Return here after payment. Downloads appear when payment is verified."}</p>
+                <p className="text-slate-600">{vi?"Đã thanh toán? Đừng chuyển lại. Nếu chưa thấy file, gửi mã đơn và mã giao dịch cho shop."
+                  :"Already paid? Do not pay twice. If your files are missing, contact us with the order code and transaction ID."}</p>
+                <a href={payLink} target="_blank" rel="noopener noreferrer" className={needsCopy?"block rounded-lg bg-[#ffc439] px-4 py-3 text-center font-bold text-blue-950":"block font-semibold text-blue-800 underline"}>
+                  {vi?"Chưa thanh toán? Mở PayPal":"Haven’t paid yet? Open PayPal"}</a>
+                {refresh}
+              </> : invoice ? <>
                 <h1 className="flex items-center gap-2 text-xl font-extrabold"><Clock3 className="shrink-0 text-amber-600"/>
                   {link ? vi?"Hóa đơn đã sẵn sàng":"Invoice ready" : vi?"Đã gửi yêu cầu hóa đơn":"Invoice requested"}</h1>
                 {link ? <>

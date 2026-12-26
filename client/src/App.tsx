@@ -1,3 +1,4 @@
+import { getClientLanguage } from "@/lib/i18n";
 import AccountDialog from "@/components/AccountDialog";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -34,7 +35,7 @@ function VideoCutterRoute() {
 
 function Router() {
   return (
-    <Suspense fallback={<main className="grid min-h-screen place-items-center bg-slate-50 p-6 text-center text-sm font-semibold text-slate-600">Đang tải trang…</main>}><Switch>
+    <Suspense fallback={<main className="grid min-h-screen place-items-center bg-slate-50 p-6 text-center text-sm font-semibold text-slate-600">{getClientLanguage()==="vi"?"Đang tải trang…":"Loading…"}</main>}><Switch>
       <Route path={"/"} component={Home} />
       <Route path="/bio" component={BioLanding} />
       <Route path="/tho-bio" component={ThoBioLanding} />

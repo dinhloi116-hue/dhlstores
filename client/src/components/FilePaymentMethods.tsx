@@ -55,7 +55,7 @@ export function FilePaymentMethods({vi,total,cents,paypal,ready,priced,disabled,
     <div className="file-price flex flex-wrap items-center justify-between gap-2">
       <div aria-live="polite" aria-atomic="true" className="flex flex-wrap items-baseline gap-2">
         <strong className="text-[1.75rem] leading-tight font-bold tracking-tight tabular-nums sm:text-[2rem]">
-          {!priced?t("Đang cập nhật giá","Price pending"):international&&canPayPal?usd(cents):vnd(total)}
+          {!priced?t("Đang cập nhật giá","Price pending"):international&&cents>0?usd(cents):vnd(total)}
         </strong>
         {priced && rate>0 && <span className="text-xs font-semibold text-emerald-700">{t("Đã giảm ","Saved ")}{Math.round(rate*100)}%</span>}
       </div>

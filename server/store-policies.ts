@@ -159,7 +159,7 @@ const content: Record<(typeof policies)[number][0], Section[]> = {
     ],
     [
       "PayPal và thẻ quốc tế",
-      "PayPal chỉ áp dụng cho đơn gồm toàn bộ sản phẩm số. Kiểm tra tổng USD trước khi thanh toán. Nếu chọn yêu cầu hóa đơn, hãy mở hóa đơn do shop cung cấp trên trang đơn, kiểm tra người nhận và số USD rồi trả tại PayPal. Shop đối soát giao dịch hóa đơn trước khi mở tải. Với thanh toán trực tiếp, quay về cửa hàng để hệ thống xác nhận qua PayPal.",
+      "PayPal chỉ áp dụng cho đơn gồm toàn bộ sản phẩm số. Kiểm tra tổng USD trước khi thanh toán. Với PayPal.Me, kiểm tra người nhận QuynhNguyen260399, chọn thanh toán hàng hóa và dịch vụ, dán mã đơn vào ghi chú rồi quay lại trang đơn để nhận file. Link tải hiện khi đã xác nhận đủ tiền. Nếu chưa khớp, gửi mã đơn và mã giao dịch cho shop, không chuyển lại.",
       "Các lựa chọn thẻ áp dụng khi PayPal hỗ trợ. Shop đã dừng nạp và thanh toán bằng số dư. Nếu tài khoản còn số dư cũ, bạn vẫn có thể xem lịch sử và yêu cầu rút trong tài khoản.",
     ],
     [

@@ -147,12 +147,14 @@ export default function ProductDetail() {
   const [lang, setLang] = useState<Language>(getClientLanguage());
 
   useEffect(() => {
-    const interval = setInterval(() => {
-      const current = getClientLanguage();
-      if (current !== lang) setLang(current);
-    }, 500);
-    return () => clearInterval(interval);
-  }, [lang]);
+    const sync=()=>setLang(getClientLanguage());
+    window.addEventListener("dhlstores-language-detected",sync);
+    window.addEventListener("storage",sync);
+    return ()=>{
+      window.removeEventListener("dhlstores-language-detected",sync);
+      window.removeEventListener("storage",sync);
+    };
+  }, []);
 
   const [supportNow, setSupportNow] = useState(() => new Date());
   useEffect(() => {
@@ -263,7 +265,9 @@ export default function ProductDetail() {
   const [emailError, setEmailError] = useState("");
   const [inlinePayment, setInlinePayment] = useState<InlinePayment | null>(null);
   const [inlinePaymentExpired, setInlinePaymentExpired] = useState(false);
-  const [fileMethod,setFileMethod]=useState<FileMethod>("qr");
+  const [chosenMethod,setFileMethod]=useState<FileMethod|null>(null);
+  const fileMethod:FileMethod=chosenMethod ?? (lang==="en" ? "paypal" : "qr");
+  useEffect(()=>setFileMethod(null),[lang]);
   const [paypalCaptureStarted, setPaypalCaptureStarted] = useState(false);
   const [inlineShipping, setInlineShipping] = useState({ email: "", name: "", phone: "", address: "", note: "" });
   useEffect(() => {
@@ -362,7 +366,7 @@ export default function ProductDetail() {
   // explicitly selected bulk mode keep the existing multi-SKU workflow.
   const canUseRetailPicker = product?.type === "physical" && !isWholesale && !isOrderOnly;
   const useRetailPicker = canUseRetailPicker && !bulkSelection;
-  useEffect(() => { setFileMethod("qr"); setChoice({}); setBulkSelection(false); setSelectedVariantId(null); setVariantQuantities({}); setQuantity(1); }, [lookupSlug]);
+  useEffect(() => { setFileMethod(null); setChoice({}); setBulkSelection(false); setSelectedVariantId(null); setVariantQuantities({}); setQuantity(1); }, [lookupSlug]);
   useEffect(() => {
     if (!isWholesale) return;
     setQuantity(current => current > 0 && current < minimumOrderQuantity ? minimumOrderQuantity : current);
@@ -1065,7 +1069,7 @@ export default function ProductDetail() {
           : "max-h-[92dvh] max-w-4xl overflow-y-auto border-slate-200 bg-white"}>
           <DialogHeader>
             <DialogTitle data-file-title="" tabIndex={-1} className="pr-6 text-left text-lg font-bold text-slate-900 outline-none">
-              {filePaid?(lang==="vi"?"File đã mua":"Your download"):payWithPayPal && selectedCard?selectedCard+(lang==="vi"?" qua PayPal":" via PayPal"):payWithPayPal?(paypalCreateOrderMutation.mode==="invoice"?(lang==="vi"?"Hóa đơn PayPal":"PayPal invoice"):"PayPal"):(lang==="vi"?"Chuyển khoản VietQR":"VietQR bank transfer")}
+              {filePaid?(lang==="vi"?"File đã mua":"Your download"):payWithPayPal && selectedCard?selectedCard+(lang==="vi"?" qua PayPal":" via PayPal"):payWithPayPal?"PayPal":(lang==="vi"?"Chuyển khoản VietQR":"VietQR bank transfer")}
             </DialogTitle>
             <DialogDescription className={product.type==="digital" && !inlinePayment?"sr-only":"text-left text-sm text-slate-600"}>
               {inlinePayment?inlinePayment.orderCode:lang==="vi"?"Kiểm tra sản phẩm, số lượng và tổng tiền trước khi xác nhận.":"Check the item, quantity and total before confirming."}

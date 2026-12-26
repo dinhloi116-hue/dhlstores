@@ -11,7 +11,7 @@ export default function PayPalConnection({products}:{products:Product[]}) {
   const state=check.isPending ? "Đang kết nối với PayPal…"
     : check.isError || mode.isError ? "Chưa kiểm tra được. Vui lòng thử lại."
     : !mode.data ? "Đang đọc cấu hình…"
-    : mode.data.mode==="invoice" ? "Chưa có đủ hai mã Live. Shop đang dùng hóa đơn thủ công."
+    : mode.data.mode==="me" ? "Đang dùng PayPal.Me · QuynhNguyen260399. Đơn chưa khớp cần kiểm tra trong Hoạt động PayPal."
     : !mode.data.enabled ? "PayPal chưa xác thực được hai mã. Thử lại và kiểm tra đúng ứng dụng Live trên Render."
     : mode.data.mode==="sandbox" ? "Đang thử nghiệm với Sandbox."
     : result?.connected && result.mode==="live" ? "Đã xác thực PayPal Live. Đơn mới sẽ tự mở file sau khi PayPal xác nhận đủ tiền."
@@ -28,6 +28,12 @@ export default function PayPalConnection({products}:{products:Product[]}) {
         Kiểm tra kết nối
       </button>
     </div>
+    {mode.data?.mode==="me" && <details className="rounded-lg border bg-white p-3">
+      <summary className="cursor-pointer font-semibold">Tự đối soát PayPal.Me theo mã đơn</summary>
+      <p className="my-2">Nếu tài khoản hỗ trợ IPN, vào PayPal → Account Settings → Notifications → Instant payment notifications. Dùng địa chỉ sau nếu chưa có nơi nhận thông báo khác.</p>
+      <code className="select-all break-all">https://dhlstores.com/api/paypal/ipn</code>
+      <p className="mt-2">Chọn Receive IPN messages và lưu. Chỉ giao dịch đã hoàn tất có thông báo hợp lệ kèm đúng mã đơn và số USD mới tự mở file. Nếu thiếu thông báo hoặc mã đơn, đối soát bên dưới. Để tự động gắn mã khi thanh toán, dùng PayPal Live.</p>
+    </details>}
     {missing.length>0 && <details className="rounded-lg border border-amber-200 bg-amber-50 p-3">
       <summary className="cursor-pointer font-semibold text-amber-950">{missing.length} sản phẩm cần bổ sung đường dẫn tải</summary>
       <p className="mt-2">Mở sản phẩm để tải file hoặc điền liên kết HTTPS trước khi nhận tiền tự động.</p>

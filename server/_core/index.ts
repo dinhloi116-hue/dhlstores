@@ -25,6 +25,7 @@ import net from "net";
 import { createExpressMiddleware } from "@trpc/server/adapters/express";
 import { registerOAuthRoutes } from "./oauth";
 import { registerStorageProxy } from "./storageProxy";
+import { registerPayPalNotifications } from "../paypal-notifications";
 import { registerSePayWebhook } from "../sepay";
 import { handleSapoInventoryHeartbeat } from "../sapo-scheduled";
 import { applyClearanceDecember13 } from "../migrations/clearance-2026-12-13";
@@ -187,6 +188,7 @@ async function startServer() {
   });
 
   const server = createServer(app);
+  registerPayPalNotifications(app); // must precede the form body parser
   // Configure body parser with larger size limit for file uploads
   app.use(express.json({ limit: "50mb" }));
   app.use(express.urlencoded({ limit: "50mb", extended: true }));

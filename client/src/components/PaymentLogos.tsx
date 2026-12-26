@@ -16,12 +16,12 @@ export function paymentGuide(method:FileMethod, mode:PaymentChannel|undefined, v
   if (!mode) return vi?"PayPal hiện chưa khả dụng.":"PayPal is unavailable.";
   if (mode==="sandbox") return vi?"PayPal Sandbox chỉ dùng để thử nghiệm.":"PayPal Sandbox is for testing only.";
   const brand=cardName(method);
-  if (mode==="invoice") {
+  if (mode==="me") {
     if (brand) return vi
-      ? `Trên hóa đơn PayPal, chọn trả bằng ${brand} nếu có. Shop xác nhận tiền về rồi mở link tải.`
-      : `Choose ${brand} on the PayPal invoice if available. The shop confirms payment before releasing your file.`;
-    return vi?"Trả bằng USD qua hóa đơn PayPal. Shop xác nhận tiền về rồi mở link tải."
-      :"Pay the invoice in USD on PayPal. The shop verifies payment before releasing your file.";
+      ? `Đăng nhập PayPal và chọn ${brand} nếu có. Dán mã đơn vào ghi chú để shop đối soát.`
+      : `Sign in to PayPal and choose ${brand} if available. Paste the order code in the payment note.`;
+    return vi?"PayPal mở với đúng tổng USD. Dán mã đơn vào ghi chú rồi quay lại đây để nhận file."
+      :"PayPal opens with the USD total. Paste the order code in the payment note, then return for your files.";
   }
   if (brand) return vi
     ? `Nhập thẻ ${brand} trên PayPal nếu được hỗ trợ. Link tải tự hiện sau khi PayPal xác nhận đủ tiền.`
@@ -45,7 +45,7 @@ export function PaymentLogos(props:Props) {
     <div className="grid grid-cols-12 gap-2.5 @min-[590px]:grid-cols-[1.3fr_repeat(5,minmax(0,1fr))]">
       {options.map(id=>{
         const label=id==="qr"?(vi?"Chuyển khoản VietQR":"VietQR bank transfer")
-          : id==="paypal"?(mode==="invoice"?(vi?"Hóa đơn PayPal":"PayPal invoice"):mode==="sandbox"?"PayPal Sandbox":"PayPal")
+          : id==="paypal"?(mode==="sandbox"?"PayPal Sandbox":"PayPal")
           : cards[id]+(vi?" qua PayPal":" via PayPal");
         return <label key={id} title={label}
           className={"relative min-w-0 @min-[590px]:col-span-1 "+(cardName(id)?"col-span-3":"col-span-6")}>

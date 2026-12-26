@@ -59,7 +59,11 @@ export default function Checkout() {
   useEffect(() => {
     const onStorage = () => setLang(getClientLanguage());
     window.addEventListener("storage", onStorage);
-    return () => window.removeEventListener("storage", onStorage);
+    window.addEventListener("dhlstores-language-detected",onStorage);
+    return () => {
+      window.removeEventListener("storage", onStorage);
+      window.removeEventListener("dhlstores-language-detected",onStorage);
+    };
   }, []);
   const t = translations[lang];
   const cartQuery = trpc.store.cart.useQuery();
@@ -73,7 +77,8 @@ export default function Checkout() {
   });
   const cartItems = cartQuery.data || [];
   const ppBase = digitalBase(cartItems);
-  const [payChoice,setPayChoice]=useState<FileMethod>("qr");
+  const [chosenMethod,setPayChoice]=useState<FileMethod|null>(null);
+  const payChoice:FileMethod=ppBase>0 ? (chosenMethod ?? (lang==="en" ? "paypal" : "qr")) : "qr";
   const paypal = useDigitalPayment(ppBase>0,lang==="vi");
   const update = trpc.store.updateCart.useMutation({onSuccess:async()=>{await cartQuery.refetch()},onError:e=>toast.error(e.message)});
   const hasDigitalItems = cartItems.some(item => item.product?.type === "digital");
@@ -154,7 +159,8 @@ export default function Checkout() {
   const ppWaiting = !!appliedCode && (!internationalDiscount.data || internationalDiscount.isFetching || internationalDiscount.isError);
   const international=ppBase>0 && payChoice!=="qr";
   const canPayPal=!ppWaiting && paypalReady(paypal.mode,ppCents);
-  useEffect(()=>{if (!ppBase) setPayChoice("qr")},[ppBase]);
+  useEffect(()=>setPayChoice(null),[lang]);
+  useEffect(()=>{if (!ppBase) setPayChoice(null)},[ppBase]);
   const checkoutTotal = Math.max(0, couponBase - couponDiscount) + shippingFee;
   const reviewLines = JSON.stringify(cartItems.map(i=>[i.id,i.productId,i.variantId,i.attributes,i.quantity,i.fulfillmentMode,getCartUnitPrice(i)]));
   const busy = paypal.isPending || update.isPending || removeCartItem.isPending || clearCart.isPending || wholesaleTiersQuery.isLoading || couponPending || cartItems.some(item => !item.product);

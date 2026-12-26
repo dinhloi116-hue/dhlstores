@@ -1,6 +1,7 @@
+import { processPayPalNotification } from "./paypal-notifications";
 import { reconcilePayPal, settlePayPal } from "./paypal-reconciliation";
 import { describe, expect, it, vi, afterEach } from "vitest";
-import { fileDownloadUrl, digitalBase, invoiceUrl, methodFor, paypalPrice } from "../shared/digital-payment";
+import { payPalMeUrl, fileDownloadUrl, digitalBase, invoiceUrl, methodFor, paypalPrice } from "../shared/digital-payment";
 import { appRouter } from "./routers";
 import * as db from "./db";
 import { isPayPalConfigured } from "./paypal";
@@ -17,13 +18,13 @@ vi.mock("./order-confirmation-email",()=>({sendOrderConfirmationEmail:vi.fn(asyn
 const owner=appRouter.createCaller({user:{id:1,role:"owner"}} as any).store;
 const guest=(hex:string)=>appRouter.createCaller({user:null,guestToken:hex.repeat(48),req:{get:()=>"https://dhlstores.com"}} as any).store;
 const userId=async(hex:string)=>(await db.getOrCreateGuestUser(hex.repeat(48))).id;
-const single={channel:"invoice",acceptedTerms:true,reviewedCents:400,source:{kind:"single",productId:1,quantity:1}} as const;
+const single={channel:"me",acceptedTerms:true,reviewedCents:400,source:{kind:"single",productId:1,quantity:1}} as const;
 const proof={transactionId:"TEST-0000001",cents:400,verified:true} as const;
 const invoice="https://www.paypal.com/invoice/p/INV2-ABCD-EFGH-IJKL-MNOP";
 const cartSource=async(uid:number)=>({
   kind:"cart" as const,lines:(await db.getCartItems(uid)).map(({id,productId,quantity})=>({id,productId,quantity}))
 });
-afterEach(()=>{vi.unstubAllGlobals();vi.mocked(isPayPalConfigured).mockReturnValue(false);});
+afterEach(()=>{vi.unstubAllEnvs();vi.unstubAllGlobals();vi.mocked(isPayPalConfigured).mockReturnValue(false);});
 
 describe("PayPal digital checkout",()=>{
   it("preserves existing amounts, currency and digital volume discounts",()=>{
@@ -62,10 +63,12 @@ describe("PayPal digital checkout",()=>{
     expect(await db.getCartItems(uid)).toHaveLength(2);
     expect(await db.getOrders(uid,false)).toHaveLength(0);
   });
-  it("owner attaches one invoice and verifies payment before the buyer can download",async()=>{
+  it("supports invoices already created before PayPal.Me without offering new ones",async()=>{
+    const legacy=async()=>db.createOrder(await userId("3"),{totalAmount:0,items:[{productId:1,price:0,quantity:1}],
+      paypal:{mode:"invoice",reviewedCents:400,fromCart:false}});
     const buyer=guest("3");
-    const {orderId,next}=await buyer.paypalCreateOrder(single);
-    expect(next).toBe("/international?order="+orderId);
+    const {orderId}=await legacy();
+    await expect(buyer.paypalCreateOrder({...single,channel:"invoice" as any})).rejects.toThrow();
     const order=await buyer.paymentStatus({orderId});
     expect(order.paymentStatus).toBe("pending");
     expect(await buyer.instantDownloads({orderId})).toHaveLength(0);
@@ -85,7 +88,7 @@ describe("PayPal digital checkout",()=>{
     await owner.paypalInvoicePaid({orderId,...proof});
     expect(await buyer.instantDownloads({orderId})).toMatchObject([{orderId,productId:1}]);
     expect(await guest("4").instantDownloads({orderId})).toHaveLength(0);
-    const second=await buyer.paypalCreateOrder(single);
+    const second=await legacy();
     await owner.paypalInvoiceLink({orderId:second.orderId,link:invoice+"2"});
     await expect(owner.paypalInvoicePaid({orderId:second.orderId,...proof})).rejects.toThrow();
     expect(await buyer.instantDownloads({orderId:second.orderId})).toHaveLength(0);
@@ -99,16 +102,63 @@ describe("PayPal digital checkout",()=>{
     const input={...single,source,discountCode:"PAYFILES"};
     await expect(buyer.paypalCreateOrder(input)).rejects.toThrow();
     // $4 plus $14.40, less 10% for quantity, then the 10% coupon, rounded to cents.
-    const {orderId}=await buyer.paypalCreateOrder({...input,reviewedCents:1490});
+    const {orderId,next}=await buyer.paypalCreateOrder({...input,reviewedCents:1490});
+    expect(next).toBe("https://paypal.me/QuynhNguyen260399/14.90USD");
     expect(await db.getCartItems(uid)).toHaveLength(2);
     await db.addToCart(uid,3,1);
-    await owner.paypalInvoiceLink({orderId,link:invoice+"3"});
-    const receipt={orderId,...proof,transactionId:"TEST-0000002",cents:1490};
+    await expect(owner.paypalInvoiceLink({orderId,link:invoice+"3"})).rejects.toThrow();
+    const receipt={orderId,channel:"me" as const,...proof,transactionId:"TEST-0000002",cents:1490};
+    await expect(buyer.paypalInvoicePaid(receipt)).rejects.toThrow();
+    await expect(owner.paypalInvoicePaid({...receipt,cents:1491})).rejects.toThrow();
+    await expect(owner.paypalInvoicePaid({...receipt,channel:"invoice"})).rejects.toThrow();
     await owner.paypalInvoicePaid(receipt);
     await owner.paypalInvoicePaid(receipt);
     expect((await db.getDiscountCodes()).find(d=>d.code==="PAYFILES")?.usedCount).toBe(1);
     expect(await db.getCartItems(uid)).toMatchObject([{productId:3}]);
     expect(await buyer.instantDownloads({orderId})).toHaveLength(2);
+  });
+  it("opens the merchant link for the exact server-priced order and verifies a uniquely matched IPN",async()=>{
+    const buyer=guest("d");
+    expect(payPalMeUrl(499)).toBe("https://paypal.me/QuynhNguyen260399/4.99USD");
+    expect(()=>payPalMeUrl(4.5)).toThrow();
+    const result=await buyer.paypalCreateOrder(single);
+    const {orderId,next}=result;
+    const order=await buyer.paymentStatus({orderId});
+    expect(next).toBe("https://paypal.me/QuynhNguyen260399/4USD");
+    expect(order.paymentMethod).toBe("paypal_usd_me");
+    expect(result).toMatchObject({orderCode:order.orderCode});
+    const second=await buyer.paypalCreateOrder(single);
+    const other=await buyer.paymentStatus({orderId:second.orderId});
+    expect(order.orderCode).not.toBe(other.orderCode);
+    const api=vi.fn(async (_url:string,_init:RequestInit)=>new Response("VERIFIED"));
+    vi.stubGlobal("fetch",api);
+    const message=(extra:Record<string,string>={})=>Buffer.from(new URLSearchParams({
+      txn_type:"send_money",payment_status:"Completed",receiver_email:"merchant@example.com",
+      txn_id:"EXAMPLE1234567890",mc_currency:"USD",mc_gross:"4.00",memo:order.orderCode,...extra,
+    }).toString());
+    vi.stubEnv("PAYPAL_RECEIVER_EMAIL","");
+    expect(await processPayPalNotification(message())).toBe(false);
+    vi.stubEnv("PAYPAL_RECEIVER_EMAIL","merchant@example.com");
+    const invalid:Record<string,string>[]=[{test_ipn:"1"},{mc_currency:"EUR"},{payment_status:"Pending"},{txn_type:"refund"},
+        {mc_gross:"3.52"},{mc_gross:"4.01"},{memo:""},{memo:"DHL000000000000"},{receiver_email:"someone@example.org"},
+        {transaction_subject:other.orderCode},{parent_txn_id:"PARENTNUMBER"}];
+    for(const bad of invalid) {
+      expect(await processPayPalNotification(message(bad))).toBe(false);
+    }
+    expect(await processPayPalNotification(Buffer.from(message().toString()+"&mc_gross=4.00"))).toBe(false);
+    api.mockResolvedValueOnce(new Response("INVALID"));
+    expect(await processPayPalNotification(message())).toBe(false);
+    api.mockResolvedValueOnce(new Response("",{status:503}));
+    await expect(processPayPalNotification(message())).rejects.toThrow();
+    expect(await buyer.instantDownloads({orderId})).toHaveLength(0);
+    expect(await processPayPalNotification(message())).toBe(true);
+    expect(api.mock.calls.at(-1)?.[0]).toBe("https://ipnpb.paypal.com/cgi-bin/webscr");
+    expect(String(api.mock.calls.at(-1)?.[1].body)).toBe("cmd=_notify-validate&"+message().toString());
+    expect(await processPayPalNotification(message())).toBe(false);
+    expect(await processPayPalNotification(message({memo:other.orderCode}))).toBe(false);
+    expect(await buyer.instantDownloads({orderId})).toHaveLength(1);
+    expect(await guest("1").instantDownloads({orderId})).toHaveLength(0);
+    expect(await buyer.instantDownloads({orderId:second.orderId})).toHaveLength(0);
   });
   it("binds checkout to its PayPal order and validates approval, currency, amount and completion",async()=>{
     vi.mocked(isPayPalConfigured).mockReturnValue(true);
@@ -221,9 +271,9 @@ describe("automatic file release",()=>{
     expect(api.mock.calls[1][0]).toMatch(/orders\/RECOVERCAPTURED1$/);
     expect(await db.getInstantDownloadsForOrder(uid,order.orderId)).toHaveLength(1);
   });
-  it("does not accept a card as a manual invoice when the merchant has no Live credentials",async()=>{
+  it("does not claim hosted card checkout when the merchant has no Live credentials",async()=>{
     const buyer=guest("c");
-    expect(await buyer.paypalAvailability()).toEqual({enabled:false,mode:"invoice"});
+    expect(await buyer.paypalAvailability()).toEqual({enabled:true,mode:"me"});
     await expect(buyer.paypalCreateOrder({...single,preferCard:true})).rejects.toThrow();
     expect(await db.getOrders(await userId("c"),false)).toHaveLength(0);
   });

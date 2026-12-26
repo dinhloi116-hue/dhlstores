@@ -7,6 +7,7 @@ import { readCatalogPhoto } from "./storage";
 
 export type PublicListing = {
   slug:string; name:string; price:string; description:string;
+  nameEn?:string|null; descriptionEn?:string|null;
   image:string; gallery:string[];
 };
 export type FindListing = (slug:string)=>Promise<PublicListing | undefined>;

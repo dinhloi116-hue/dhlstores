@@ -14,7 +14,9 @@ export function ProductShare({slug, name, image, gallery, vi, compact}: Props) {
   const [failedCover,setFailedCover]=useState(false);
   const [prepared,setPrepared]=useState<{path:string; file:File|null}>();
   const field = useRef<HTMLInputElement>(null);
-  const {url,original,path} = sharePreview(slug,image,gallery);
+  const [englishLink,setEnglishLink] = useState(!vi);
+  const {url:baseUrl,original,path} = sharePreview(slug,image,gallery);
+  const url=englishLink ? baseUrl+"&lang=en" : baseUrl;
   const label = vi ? "Chia sẻ" : "Share";
   const canShare = typeof navigator !== "undefined" && typeof navigator.share === "function";
   const supportsFiles = canShare && typeof navigator.canShare==="function" && !!original;
@@ -70,7 +72,7 @@ export function ProductShare({slug, name, image, gallery, vi, compact}: Props) {
   }
 
   return <Dialog open={open} onOpenChange={value=>{
-    setOpen(value);setStatus("");setFailedCover(false);
+    setOpen(value);if(value)setEnglishLink(!vi);setStatus("");setFailedCover(false);
     if(!value) setPrepared(undefined);
   }}>
     <DialogTrigger asChild>
@@ -90,6 +92,11 @@ export function ProductShare({slug, name, image, gallery, vi, compact}: Props) {
           <DialogDescription className="text-sm font-bold leading-snug text-slate-900">{name}</DialogDescription>
         </div>
       </div>
+      <label className="flex items-center gap-2 text-sm font-semibold text-slate-800">
+        <input type="checkbox" className="size-4 accent-blue-700" checked={englishLink}
+          onChange={event=>{setEnglishLink(event.target.checked);setStatus("");}}/>
+        {vi?"Link tiếng Anh cho khách quốc tế":"Open link in English"}
+      </label>
       <input ref={field} readOnly aria-label={vi ? "Link sản phẩm" : "Product link"} value={url} onFocus={e => e.currentTarget.select()}
         className="w-full min-w-0 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-600" />
       {canShare && <button type="button" onClick={share} disabled={preparing}

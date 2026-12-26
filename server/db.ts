@@ -2912,7 +2912,7 @@ export async function createOrder(userId: number, data: {
         await transaction.insert(inventoryMovements).values({ productId: claim.productId, variantId: claim.variantId, quantityBefore: quantityAfter + claim.quantity, quantityAfter, reason: inventoryReason, performedByUserId: inventoryPerformedByUserId });
       }
       const inserted = await transaction.insert(ordersTable).values({
-        userId, orderCode, totalAmount: verifiedTotal.toFixed(2), status: "pending", paymentStatus: "pending", paymentMethod: data.paypal ? methodFor(data.paypal.mode,data.paypal.fromCart) : hasPhysicalItems ? "techcombank_manual" : "sepay_vietqr",
+        userId, orderCode, paymentReference: data.paypal?.mode==="me" ? orderCode : null, totalAmount: verifiedTotal.toFixed(2), status: "pending", paymentStatus: "pending", paymentMethod: data.paypal ? methodFor(data.paypal.mode,data.paypal.fromCart) : hasPhysicalItems ? "techcombank_manual" : "sepay_vietqr",
         discountCode: discount.code, discountAmount: totalDiscountAmount.toFixed(2),
         customerEmail: data.customerEmail?.trim().toLowerCase() || null,
         shippingName: data.shipping?.name ?? null, shippingPhone: data.shipping?.phone ?? null, shippingAddress: data.shipping?.address ?? null, shippingNote: data.shipping?.note ?? null,
@@ -2941,7 +2941,7 @@ export async function createOrder(userId: number, data: {
   }
   const orderId = nextOrderId++;
   memoryOrders.unshift({
-    id: orderId, userId, orderCode, totalAmount: verifiedTotal.toString(), status: "pending", paymentStatus: "pending", paymentMethod: data.paypal ? methodFor(data.paypal.mode,data.paypal.fromCart) : hasPhysicalItems ? "techcombank_manual" : "sepay_vietqr", discountCode: discount.code, discountAmount: totalDiscountAmount.toFixed(2),
+    id: orderId, userId, orderCode, paymentReference: data.paypal?.mode==="me" ? orderCode : null, totalAmount: verifiedTotal.toString(), status: "pending", paymentStatus: "pending", paymentMethod: data.paypal ? methodFor(data.paypal.mode,data.paypal.fromCart) : hasPhysicalItems ? "techcombank_manual" : "sepay_vietqr", discountCode: discount.code, discountAmount: totalDiscountAmount.toFixed(2),
     customerEmail: data.customerEmail?.trim().toLowerCase() || null, confirmationEmailClaimedAt: null, confirmationEmailSentAt: null,
     shippingName: data.shipping?.name ?? null, shippingPhone: data.shipping?.phone ?? null, shippingAddress: data.shipping?.address ?? null, shippingNote: data.shipping?.note ?? null,
     shippingMethod: hasPhysicalItems ? shipping.code : null, shippingFee: shipping.fee.toFixed(2), shippingWeightGrams, hasPhysicalItems, hasPreorderItems, preorderDiscountAmount: preorderDiscountAmount.toFixed(2), preorderEstimatedDays: hasPreorderItems ? "7–10 ngày" : null, trackingStage: "ordered", trackingUrl: null, isDeleted: false, createdAt: new Date(),
@@ -3463,16 +3463,26 @@ export async function bindPayPalOrder(orderId: number, channel: PaymentChannel, 
   throw new Error("Đơn đã được xử lý hoặc đã có hóa đơn.");
 }
 
+// Match only codes issued by this shop. Settlement rechecks the method and amount under lock.
+export async function payPalMeOrderByCode(code:string) {
+  const connection=await getDb();
+  if (!connection && process.env.NODE_ENV==="production") throw new Error("PAYPAL_STORAGE_UNAVAILABLE");
+  if (!connection) return memoryOrders.find(o=>o.orderCode===code && !o.isDeleted);
+  const [order]=await connection.select().from(ordersTable)
+    .where(and(eq(ordersTable.orderCode,code),eq(ordersTable.isDeleted,false))).limit(1);
+  return order;
+}
+
 export async function confirmPayPalPayment(input: {
   orderId:number; paypalOrderId:string; captureId:string; amountUsd:number;
   mode:PaymentChannel; confirmedBy?:number;
 }) {
   const connection = await getDb();
   if (!connection && process.env.NODE_ENV==="production") throw new Error("PAYPAL_STORAGE_UNAVAILABLE");
-  function check(order: Pick<OrderType,"hasPhysicalItems"|"paymentMethod"|"paymentReference"|"paymentStatus"|"status"|"totalAmount"> | undefined) {
+  function check(order: Pick<OrderType,"orderCode"|"hasPhysicalItems"|"paymentMethod"|"paymentReference"|"paymentStatus"|"status"|"totalAmount"> | undefined) {
     if (!order || order.hasPhysicalItems) throw new Error("PAYPAL_ORDER_NOT_PENDING");
     const method = order.paymentMethod;
-    const legacy = input.mode !== "invoice" && method==="paypal_"+input.mode;
+    const legacy = (input.mode==="live" || input.mode==="sandbox") && method==="paypal_"+input.mode;
     if (!legacy && method!==methodFor(input.mode,true) && method!==methodFor(input.mode,false))
       throw new Error("PAYPAL_ORDER_MISMATCH");
     if (paypalUsd(method,order.totalAmount) !== input.amountUsd || !(input.amountUsd>0))
@@ -3481,6 +3491,9 @@ export async function confirmPayPalPayment(input: {
     if (order.status!=="pending" || order.paymentStatus!=="pending") throw new Error("PAYPAL_ORDER_NOT_PENDING");
     if (input.mode==="invoice") {
       if (!input.confirmedBy || !invoiceUrl(order.paymentReference)) throw new Error("PAYPAL_INVOICE_REQUIRED");
+    } else if (input.mode==="me") {
+      if (order.paymentReference!==order.orderCode || (!input.confirmedBy && input.paypalOrderId!==order.orderCode))
+        throw new Error("PAYPAL_ORDER_MISMATCH");
     } else if (!legacy && order.paymentReference !== input.paypalOrderId) throw new Error("PAYPAL_ORDER_MISMATCH");
     return true;
   }
@@ -3492,8 +3505,9 @@ export async function confirmPayPalPayment(input: {
       await tx.insert(paymentTransactions).values({
         provider:"paypal", providerTransactionId:input.captureId, orderId:order.id,
         transferAmount:input.amountUsd.toFixed(2),
-        transferContent:input.mode==="invoice" ? "PayPal Invoice "+order.paymentReference+" · owner #"+input.confirmedBy : "PayPal order "+input.paypalOrderId,
-        gateway:input.mode==="invoice"?"PayPal Invoice":input.mode==="live"?"PayPal":"PayPal Sandbox",
+        transferContent:input.mode==="me" ? "PayPal.Me "+order.orderCode+(input.confirmedBy?" · owner #"+input.confirmedBy:" · IPN")
+          :input.mode==="invoice" ? "PayPal Invoice "+order.paymentReference+" · owner #"+input.confirmedBy : "PayPal order "+input.paypalOrderId,
+        gateway:input.mode==="me"?"PayPal.Me":input.mode==="invoice"?"PayPal Invoice":input.mode==="live"?"PayPal":"PayPal Sandbox",
       });
       await tx.update(ordersTable).set({status:"completed",paymentStatus:"paid",paymentReference:input.captureId,
         paymentConfirmedAt:new Date()}).where(eq(ordersTable.id,order.id));

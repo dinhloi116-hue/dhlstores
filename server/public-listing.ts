@@ -11,10 +11,11 @@ export const findListing:FindListing=async slug=>{
   if(!db) {
     const p=await getProductBySlug(slug);
     if(!p || p.isActive===false) return;
-    return {slug:p.slug,name:p.name,price:p.price,description:p.description,image:p.image,gallery:p.gallery||[]};
+    return {slug:p.slug,name:p.name,nameEn:p.nameEn,descriptionEn:p.descriptionEn,price:p.price,description:p.description,image:p.image,gallery:p.gallery||[]};
   }
   const [record]=await db.select({
     slug:products.slug,name:products.name,price:products.price,
+    nameEn:products.nameEn,descriptionEn:products.descriptionEn,
     description:products.description,image:products.image,gallery:products.gallery,
   }).from(products).where(and(eq(products.slug,slug),eq(products.isActive,true))).limit(1);
   if(!record) return;

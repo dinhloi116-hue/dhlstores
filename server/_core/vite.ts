@@ -1,3 +1,4 @@
+import { countryFromHeaders } from "../locale";
 import { currentPatchSlug, oldPatchSlug } from "../../shared/product-share";
 import { findListing } from "../public-listing";
 import { registerProductPreviews } from "../product-preview";
@@ -64,6 +65,13 @@ export function serveStatic(app: Express) {
 
   const indexPath = path.resolve(distPath, "index.html");
   const indexHtml = fs.readFileSync(indexPath, "utf8");
+  // Give the client a regional hint before React renders. No external IP lookup.
+  function template(req:express.Request) {
+    const country=countryFromHeaders(req.headers);
+    if (!country || country==="XX") return indexHtml;
+    const region=country==="VN"?"vn":"international";
+    return indexHtml.replace("</head>",'<meta name="dhl-region" content="'+region+'" /></head>');
+  }
   app.use((req, res, next) => {
     if ((!path.extname(req.path) || req.path.endsWith(".html"))) res.set("Cache-Control","no-store");
     next();
@@ -74,17 +82,23 @@ export function serveStatic(app: Express) {
       if(req.params.slug===oldPatchSlug) return res.redirect(301,"/product/"+currentPatchSlug);
       const product = await findListing(req.params.slug);
       if (!product) { next(); return; }
-      const description = product.description.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().slice(0, 180);
-      res.type("html").send(withProductSearchMetadata(indexHtml, {
-        slug: product.slug, title: product.name, description, image: product.image,
+      const country=countryFromHeaders(req.headers);
+      const english=req.query.lang==="en" || (req.query.lang!=="vi" &&
+        (country && country!=="XX" ? country!=="VN" : /^[a-z]/i.test(req.headers["accept-language"] || "") && !/^vi(?:[-,;]|$)/i.test(req.headers["accept-language"] || "")));
+      const name=english && product.nameEn?.trim() || product.name;
+      const description = (english && product.descriptionEn?.trim() || product.description).replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().slice(0, 180);
+      res.type("html").send(withProductSearchMetadata(template(req), {
+        english, explicitEnglish:req.query.lang==="en",
+        slug: product.slug, title: name, description, image: product.image,
         gallery: product.gallery, price:product.price, share:req.query.share,
       }));
     } catch (error) { next(error); }
   });
   app.get("/products/", (req,res) => {
     const search = new URL(req.originalUrl, "https://dhlstores.com").search;
-    res.type("html").send(withCatalogMetadata(indexHtml, search));
+    res.type("html").send(withCatalogMetadata(template(req), search));
   });
+  app.get(["/", "/index.html"], (req,res)=>res.type("html").send(template(req)));
   app.use(express.static(distPath, {
     setHeaders(res, filename) {
       if (filename.includes("/catalog-images/")) res.setHeader("Cache-Control", "public, max-age=86400, stale-while-revalidate=604800");
@@ -105,7 +119,7 @@ export function serveStatic(app: Express) {
   });
   app.use("/assets", (_req,res) => { res.set("Cache-Control","no-store").sendStatus(404); });
 
-  app.use("*", (_req, res) => {
-    res.sendFile(indexPath);
+  app.use("*", (req, res) => {
+    res.type("html").send(template(req));
   });
 }
