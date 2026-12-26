@@ -1,3 +1,4 @@
+import DriveBatch from "./DriveBatch";
 import { useState } from "react";
 import { FolderOpen, Upload, ArrowRight } from "lucide-react";
 import type { inferRouterOutputs } from "@trpc/server";
@@ -47,6 +48,7 @@ export default function DriveListingImport({apply,editExisting}:{apply:(preview:
       <button className={action} disabled={preview.isPending}>{preview.isPending?"Đang đọc Drive…":"Xem trước"}</button>
     </form>
     <p className="mt-2 text-xs leading-5 text-slate-600">Xem trước chưa đăng bán. Kiểm tra khách mở được link file. Không chia sẻ công khai thư mục gốc chứa tài liệu nội bộ.</p>
+    <DriveBatch />
     {(warning||preview.error)&&<p role="alert" className="mt-2 rounded-lg bg-amber-50 p-3 text-amber-950">{warning||(preview.error!.message.startsWith("[")?"Dữ liệu không đúng mẫu. Kiểm tra lại hai link hoặc tệp nhập.":preview.error!.message)}</p>}
     {row&&<div className="mt-4 space-y-3 border-t pt-4">
       <h3 className="text-base font-bold">{row.name}</h3>

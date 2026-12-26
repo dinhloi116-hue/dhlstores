@@ -153,6 +153,23 @@ export async function drivePreview(input:DriveInput,categories:Category[]) {
     isActive:false as const,downloadName:source.download.name};
 }
 
+// Limit the number of full image buffers across simultaneous imports on the same instance.
+const slots: Array<() => void> = [];
+let freeSlots = 2;
+async function copyPhoto(url: string) {
+  if (freeSlots) freeSlots--;
+  else await new Promise<void>(resolve => slots.push(resolve));
+  try {
+    const {data,mime}=await readPublic(url,10*1024*1024,/^image\/(?:png|webp|jpeg)$/);
+    const key="catalog/drive/"+nanoid(20)+"."+(mime==="image/jpeg"?"jpg":mime.slice(6));
+    return (await storagePut(key,data,mime)).url;
+  } finally {
+    const next = slots.shift();
+    if (next) next();
+    else freeSlots++;
+  }
+}
+
 // Store only presentation images. Keep the original Drive folder out of the public catalog.
 export async function copyDriveGallery(urls:string[]) {
   const replacements=new Map<string,string>();
@@ -160,12 +177,13 @@ export async function copyDriveGallery(urls:string[]) {
   async function copy() {
     while(queue.length) {
       const url=queue.shift()!;
-      const {data,mime}=await readPublic(url,10*1024*1024,/^image\/(?:png|webp|jpeg)$/);
-      const key="catalog/drive/"+nanoid(20)+"."+(mime==="image/jpeg"?"jpg":mime.slice(6));
-      replacements.set(url,(await storagePut(key,data,mime)).url);
+      replacements.set(url,await copyPhoto(url));
     }
   }
-  try {await Promise.all([copy(),copy(),copy()]);}
-  catch {throw new Error("Chưa lưu được đủ ảnh vào kho web. Không đăng sản phẩm. Kiểm tra quyền xem ảnh hoặc tải ảnh lên thủ công.");}
+  try {await Promise.all([copy(),copy()]);}
+  catch {
+    queue.length=0;
+    throw new Error("Chưa lưu được đủ ảnh vào kho web. Không đăng sản phẩm. Kiểm tra quyền xem ảnh hoặc tải ảnh lên thủ công.");
+  }
   return urls.map(url=>replacements.get(url)??url);
 }

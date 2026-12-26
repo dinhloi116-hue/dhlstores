@@ -52,14 +52,13 @@ export async function storagePut(
   const client = getR2Client();
   const key = appendHashSuffix(normalizeKey(relKey));
 
-  await client.send(
-    new PutObjectCommand({
-      Bucket: bucket,
-      Key: key,
-      Body: data,
-      ContentType: contentType,
-    }),
-  );
+  try {
+    await client.send(new PutObjectCommand({
+      Bucket: bucket, Key: key, Body: data, ContentType: contentType,
+    }));
+  } finally {
+    client.destroy();
+  }
 
   return { key, url: `/storage/${key}` };
 }
