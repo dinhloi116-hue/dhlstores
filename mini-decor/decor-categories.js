@@ -223,5 +223,10 @@ window.decorBrowse=(()=>{
     draw();handlers.render();
     document.addEventListener("shop:catalog",()=>{draw();handlers.render()});
   }
-  return {include,matches,exact,score,card,prepareEnglish,refresh,reset,mount,acceptCatalog};
+  function groupName(product,line){
+    const item={...line,category:product?.category};
+    return labels[categoryOf(item)]||item.category||t('Khác','Other');
+  }
+  const canGroup=()=>ready&&!key&&!saved&&!model;
+  return {include,matches,exact,score,card,prepareEnglish,refresh,reset,mount,acceptCatalog,groupName,canGroup};
 })();

@@ -343,7 +343,7 @@ function mount(){
      ${contactNumber()}
      <div class="ms-between ms-support">
 
-       <a data-chat="whatsapp" href="${wa}" target="_blank" rel="noopener">WhatsApp ↗</a>
+       ${en?`<a data-chat="whatsapp" href="${wa}" target="_blank" rel="noopener">WhatsApp ↗</a>`:''}
        ${btn('copy',t('Sao chép đơn','Copy order'),'ms-text')}</div>
      <small>${t('Sao chép đơn, tìm số shop trên Zalo rồi dán đơn vào tin nhắn.','Tap WhatsApp to prepare your shipping request.')}</small>
     </div>
@@ -624,7 +624,7 @@ async function createBill(){
         ${canCopy?button('image',t('Sao chép ảnh','Copy image')):''}
         ${button('text',t('Sao chép đơn','Copy order'))}
         <a href="${billUrl}" download="${filename}">${t('Tải ảnh bill','Download bill')}</a>
-        <a class="ms-chat" href="${wa}" data-via="whatsapp" target="_blank" rel="noopener">WhatsApp ↗</a>
+       ${en?`<a class="ms-chat" href="${wa}" data-via="whatsapp" target="_blank" rel="noopener">WhatsApp ↗</a>`:''}
 
         ${btn('number',en?'+'+intl:phone,'',named(t('Sao chép số shop','Copy shop number')))}
        </div>
@@ -1450,38 +1450,42 @@ function mountThemes(){
   if(!anchor||!grid||page&&!target||!['','/en'].includes(cleanPath(location.pathname)))return;
   const section=document.createElement('section');
   section.id='season-shop';section.className='ms';
-  section.setAttribute('aria-label',t('Chủ đề theo mùa','Seasonal collections'));
-  if(qt)anchor.before(section);else anchor.after(section);
-  let manual='',today,plan,expanded=false,lastMarkup='';
+  section.setAttribute('aria-label',t('Mua theo chủ đề','Shop by occasion'));
+  if(qt){anchor.before(section);root.append(anchor)}else anchor.after(section);
+  let manual='',today,plan,lastMarkup='';
   const padCode=p=>pad(p)&&/^(TT|GX)\d\d /.test(p.model||'');
   const nameFor=p=>padCode(p)?t('Lót chuột ','Mouse pad · ')+modelName(p).replace(/^(TT|GX)\d\d /,''):
     p.title.split(' | ')[0].replace(/^\(\s*[^)]{1,50}\)\s*/,'').replace(/^set nguyên liệu làm /i,'DIY ').replace(/^nam châm tủ lạnh 3D\s*[–-]?\s*/i,'Nam châm ');
   function card(p){
     const name=nameFor(p),price=range(p),img=padCode(p)?p.image:media(product(p.parent))[0]||p.image;
     return `<div class="season-card"><button type="button" data-look="${esc(p.id)}" class="season-look" ${named(name)}>
-      <img src="${esc(previewURL(img,384))}" loading="lazy" decoding="async" width="146" height="146" alt="">
-      <span>${esc(name)}</span></button>
+      <span class="season-picture"><img src="${esc(previewURL(img,384))}" loading="lazy" decoding="async" width="192" height="192" alt=""></span>
+      <span class="season-name">${esc(name)}</span></button>
       <div><strong>${esc(price)}</strong><button type="button" class="season-add" data-put="${esc(p.id)}" ${named(t("Thêm theo chủ đề · ","Add from collection · ")+name)}>${icon("bag")}</button></div></div>`;
   }
   function draw(){
     const {active,candidates}=plan;
     section.hidden=!active;
     if(!active){section.replaceChildren();lastMarkup='';return}
-    const {picks}=active;
-    const more=picks.length>2;
-    const tabs=candidates.map(x=>`<button type="button" data-season="${x.key}" aria-pressed="${x===active}">${esc(x.name)}</button>`).join('');
-    const caption=expanded?t('Thu gọn','Show less'):t('Xem cả '+picks.length+' mẫu','All '+picks.length+' picks');
-    const html=`<div class="season-head"><h2>${t("Gợi ý theo mùa","Seasonal picks")}</h2>
-      ${more?`<button type="button" data-expand aria-controls="season-items" aria-expanded="${expanded}">${caption} <span aria-hidden="true">${expanded?"−":"›"}</span></button>`:""}</div>
-      <div class="season-tabs" role="group" aria-label="${t("Chọn dịp","Pick an occasion")}">${tabs}</div>
-      <div id="season-items" class="${expanded?"season-grid":"season-rail"}">${(expanded?picks:picks.slice(0,6)).map(card).join("")}</div>`;
+    const tabs=candidates.map(x=>
+      `<button type="button" data-season="${x.key}" aria-pressed="${x===active}" aria-controls="season-items">
+        ${esc(x.name)} <span aria-hidden="true">${x.picks.length}</span></button>`).join('');
+    const html=`<div class="season-head">
+        <h2>${t('Mua theo chủ đề','Shop by occasion')}</h2>
+        <button type="button" data-browse>${t('Danh mục','Categories')} <svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3v14m-6-6 6 6 6-6"/></svg></button>
+      </div>
+      <div class="season-tabs" role="group" aria-label="${t('Chọn dịp','Pick an occasion')}">${tabs}</div>
+      <div id="season-items" class="season-grid" role="group" aria-label="${esc(active.name+' · '+active.picks.length+t(' mẫu',' designs'))}">
+        ${active.picks.map(card).join('')}
+      </div>`;
     if(html===lastMarkup)return;
     lastMarkup=html;
     section.innerHTML=html;
   }
+
   function refresh(){
     const day=localDay();
-    if(today!==day){manual='';expanded=false;today=day}
+    if(today!==day){manual='';today=day}
     plan=seasonPlan(today,manual);
     if(plan.active?.key!==manual)manual='';
     window.shopSeasonRank=plan.rank;
@@ -1494,25 +1498,65 @@ function mountThemes(){
     else if(!en&&typeof renderProducts==='function'&&$id('sort')?.value==='season')renderProducts();
     orderDecor();
   }
-  // English cards and newly published items are appended by separate renderers.
-  // Use layout order for those cards, without moving nodes watched by legacy observers.
+  // Keep each group together in the default catalog. Preserve the original
+  // DOM nodes and listeners used by product cards, stock updates and filters.
   function orderDecor(){
     if(qt||!plan)return;
-    const enabled=(en||$id('sort')?.value==='season')&&!$id('search')?.value.trim()&&
+    const ranked=(en||$id('sort')?.value==='season')&&!$id('search')?.value.trim()&&
       !(typeof imageScores!=='undefined'&&imageScores);
+    const browse=window.decorBrowse;
+    const grouped=ranked&&browse?.canGroup?.();
+    const bands=Array.from(grid.querySelectorAll(':scope > .catalog-band'));
+    const groups=new Map();
     for(const el of grid.children){
-      const p=enabled&&findProduct((el.matches('a[href]')?el:el.querySelector('a[href]'))?.getAttribute('href'));
-      el.style.order=p?String(plan.rank(p.id)):'';
+      if(el.classList.contains('catalog-band'))continue;
+      const link=el.matches('a[href]')?el:el.querySelector('a[href]');
+      const p=ranked&&!el.hidden&&!el.matches('.ch-replaced,.empty')&&findProduct(link?.getAttribute('href'));
+      if(!grouped||!p||!el.getClientRects().length){
+        el.style.order=p?String(plan.rank(p.id)):'';
+        continue;
+      }
+      const name=browse.groupName(product(p.parent),p);
+      if(!groups.has(name))groups.set(name,[]);
+      groups.get(name).push({el,rank:plan.rank(p.id)});
     }
+    let order=0;
+    const rows=[...groups].map(([name,items])=>({name,items:items.sort((a,b)=>a.rank-b.rank)}));
+    rows.sort((a,b)=>a.items[0].rank-b.items[0].rank);
+    const show=rows.length>1;
+    for(const {name,items} of rows){
+      if(show){
+        let band=bands.shift();
+        if(!band){
+          band=document.createElement('h3');band.className='catalog-band';
+          band.append(document.createElement('span'),document.createElement('small'));
+          items[0].el.before(band);
+        }
+        band.firstChild.textContent=name;
+        band.lastChild.textContent=items.length+t(' sản phẩm',items.length===1?' product':' products');
+        band.style.order=String(order++);
+      }
+      for(const {el} of items)el.style.order=String(order++);
+    }
+    for(const band of bands)band.remove();
   }
+
   section.onclick=e=>{
     const b=e.target.closest('button');if(!b)return;
     if(b.dataset.season){
-      manual=b.dataset.season;expanded=false;refresh();
-      section.querySelector('[aria-pressed=true]')?.focus({preventScroll:true});return;
+      const before=section.getBoundingClientRect().top;
+      manual=b.dataset.season;refresh();
+      section.querySelector('[aria-pressed=true]')?.focus({preventScroll:true});
+      // Compensate for the illustration above the tabs opening or closing.
+      const shift=section.getBoundingClientRect().top-before;
+      if(Math.abs(shift)>1)window.scrollBy({top:shift,behavior:'instant'});
+      return;
     }
-    if(b.hasAttribute('data-expand')){
-      expanded=!expanded;draw();section.querySelector('[data-expand]')?.focus({preventScroll:true});return;
+    if(b.hasAttribute('data-browse')){
+      const dest=(qt?$id('catalog'):$id('v20Collections')||document.querySelector('.md-family'))||grid;
+      dest.scrollIntoView({block:'start'});
+      dest.querySelector('button[aria-pressed=true],select,button')?.focus({preventScroll:true});
+      return;
     }
     const item=byId(b.dataset.put||b.dataset.look);
     if(!item||!max(item.id)){refresh();return}
@@ -1520,7 +1564,12 @@ function mountThemes(){
     add(item);
     if(padCode(item)&&sheet.open)revealSku(item.id);
   };
-  if(!qt)new MutationObserver(orderDecor).observe(grid,{childList:true});
+  if(!qt){
+    const observer=new MutationObserver(changes=>{
+      if(changes.some(r=>r.type==='attributes'||(r.target===grid&&[...r.addedNodes,...r.removedNodes].some(n=>n.nodeType===1&&!n.classList.contains('catalog-band')))))orderDecor();
+    });
+    observer.observe(grid,{childList:true,subtree:true,attributeFilter:['hidden']});
+  }
   seasonalRefresh=refresh;
   refresh();
   document.addEventListener('shop:catalog',refresh);
@@ -1742,18 +1791,6 @@ function syncDecor(grid,rows,blocked){
   const n=grid.querySelectorAll(':scope > .v17-wrap:not([hidden]):not(.ch-replaced),:scope > .product:not([hidden]):not(.ch-replaced)').length;
   const label=$id(en?'results':'resultCount');
   if(label)label.textContent=en?n+' products':'· '+n+' mẫu';
-  const rail=document.querySelector('.v20-arrival')?.parentElement;
-  if(rail){
-    for(const node of rail.querySelectorAll('[data-catalog-item]'))node.remove();
-    const batch=document.createDocumentFragment();
-    for(const p of rows.slice(0,4)){
-      const a=miniLink(p);a.className='v20-arrival';a.dataset.catalogItem=p.id;
-      a.insertAdjacentHTML('beforeend','<b class="v19-price">'+range(first(p.id))+'</b><strong>'+esc(getName(p))+'</strong>');
-      batch.append(a);
-    }
-    rail.prepend(batch);
-    [...rail.querySelectorAll('.v20-arrival:not(.ch-replaced)')].forEach((a,i)=>a.classList.toggle('ch-past',i>=4));
-  }
 }
 function syncCards(){
   if(!qt)window.decorBrowse?.acceptCatalog?.(source);
@@ -1761,8 +1798,8 @@ function syncCards(){
   if(!grid||!source.revision)return;
   const rows=edits(),blocked=new Set([...(source.hidden||[]),...rows.map(p=>p.id)]);
   if(qt)syncHandmade(rows,blocked);
-  for(const a of document.querySelectorAll(qt?'.recent-card[href],.popular-item a[href]':'.product a[href],a.product[href],.v19-mini[href],.v20-arrival[href]')){
-    const card=a.closest('.v17-wrap')||a.closest('.product,.recent-card,.popular-item,.v19-mini,.v20-arrival');
+  for(const a of document.querySelectorAll(qt?'.recent-card[href],.recent-grid a[href]':'.product a[href],a.product[href],.v19-mini[href]')){
+    const card=a.closest('.v17-wrap')||a.closest('.product,.recent-card,.v19-mini');
     if(!card||card.hasAttribute('data-catalog-item'))continue;
     const id=originalId(a.getAttribute('href'));
     if(id)card.classList.toggle('ch-replaced',blocked.has(id));
@@ -1788,36 +1825,32 @@ function watchCards(){
   else {
     // Never react to the cards we inserted ourselves.
     const observer=new MutationObserver(changes=>{
-      if(changes.some(r=>[...r.addedNodes,...r.removedNodes].some(n=>n.nodeType===1&&!n.hasAttribute('data-catalog-item'))))syncCards();
+      if(changes.some(r=>[...r.addedNodes,...r.removedNodes].some(n=>n.nodeType===1&&!n.matches('[data-catalog-item],.catalog-band'))))syncCards();
     });
     observer.observe(grid,{childList:true});
     if(en)$id('search')?.addEventListener('input',syncCards);
-    const lateRail=new MutationObserver(()=>{
-      if(document.querySelector('.v20-arrival')){lateRail.disconnect();syncCards()}
-    });
-    if(!document.querySelector('.v20-arrival'))lateRail.observe(grid.closest('main')||body,{childList:true,subtree:true});
   }
   syncCards();
 }
 
 // Cards remember a manual choice while they are mounted. A hold only previews it.
-const previewAreas='article.card,.v17-wrap,.product,.recent-grid a,.recent-card,.v19-mini,.v20-arrival,.v9-mini-card,.v9-card,.tz-item,.new-viewer [data-action="zoom"]';
+const previewAreas='article.card,.v17-wrap,.product,.recent-grid a,.recent-card,.v19-mini,.season-look,.v9-mini-card,.v9-card,.tz-item,.new-viewer [data-action="zoom"]';
 const galleries=new WeakMap();
 function installHoldPreview(){
   let current=null,blockTap=null;
   const cards=new WeakMap(),hold=430,frameTime=1300;
   const quiet=window.matchMedia?.('(prefers-reduced-motion: reduce)');
   function resolve(node){
-    if(!node||node.closest('button:not(.tz-item):not([data-action="zoom"]),input,select,textarea,video,[data-favorite],.ms-step'))return;
+    if(!node||node.closest('button:not(.tz-item,.season-look):not([data-action="zoom"]),input,select,textarea,video,[data-favorite],.ms-step'))return;
     const area=node.closest(previewAreas);
     if(!area||area.closest('.ms-sheet,.ms-preview,.ms-zoom,.cart,.ch-replaced'))return;
     const gallery=galleries.get(area);
-    if(!gallery&&node.closest('button')&&!area.matches('.tz-item'))return;
+    if(!gallery&&node.closest('button')&&!area.matches('.tz-item,.season-look'))return;
     const img=area.querySelector('img');
     if(!img)return;
     if(gallery)return {area,img,...gallery,index:gallery.position()};
     const link=area.matches('a[href]')?area:area.querySelector('a[href]');
-    const x=first(area.dataset.tetProduct||area.dataset.catalogItem)||findProduct(link?.getAttribute('href'));
+    const x=first(area.dataset.look||area.dataset.tetProduct||area.dataset.catalogItem)||findProduct(link?.getAttribute('href'));
     if(!x)return;
     let card=cards.get(img);
     if(!card||card.images!==x.images||card.count!==x.images.length){
@@ -2141,11 +2174,6 @@ function installContact(){
     const banner=$id('tet27')||$id('season-shop');
     if(banner)banner.before(holder);
     else if(qt)anchor.before(holder);else anchor.after(holder);
-    const contact=document.querySelector(qt?'.bio-links':'.contact-priority,.contactbar');
-    if(contact&&!qt){
-      const whatsapp=contact.querySelector('a[href^="https://wa.me/"]');
-      if(whatsapp){whatsapp.className='home-wa';holder.append(whatsapp)}
-    }
   }
   document.addEventListener('click',async e=>{
     const b=e.target.closest('[data-copy-shop]');

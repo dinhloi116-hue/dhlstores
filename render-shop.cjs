@@ -16,7 +16,7 @@ function shippingPage(html) {
   return html
     // All generated product pages must load the same cart and receipt code as the homepage.
     .replace(/((?:src|href)=["']\/(?:chung\/shop|v16-international|v16-core|v17-core|v19|checkout|order-core|shopping|shop-core|bill|v8)\.js)(?:\?v=[^"']*)?(?=["'])/g,'$1?v=ship50')
-    .replace(/(\/(?:chung\/shop\.(?:css|js)|v16-international\.js))(?:\?v=[^"']*)?(?=["'])/g,'$1?v=season1')
+    .replace(/(\/(?:chung\/shop\.(?:css|js)|v16-international\.js|decor-categories\.js|v20\.js))(?:\?v=[^"']*)?(?=["'])/g,'$1?v=groups1')
     .replace('</head>',`<meta name="format-detection" content="telephone=no"><style>
       html body #contactPriority,html body .contactbar,body #v6Zalo,body #detailZalo,body #detailWa,
       body a[href*="zalo.me"],body .v14-contact-open,body #contactV10,body main>section.contact,

@@ -37,8 +37,6 @@ const quick=mk("section","v20-pricebar"),row=mk("div","v20-chips");filterStatus=
 const family=document.querySelector(".md-family");if(family){family.id="v20Collections";const h=family.querySelector("h2");if(h)h.textContent=t("Bộ sưu tập nổi bật","Featured collections");family.addEventListener("click",e=>{const a=e.target.closest("[data-md-filter]");if(!a)return;reset();mark("collection");if(a.tagName==="BUTTON"){rerender()}},true)}
 if(!en)$("favFilter")?.addEventListener("click",()=>mark(typeof favOnly!=="undefined"&&favOnly?"heart":"collection"));
 function rail(title,action,handler){const sec=mk("section","v20-arrivals"),head=mk("div","v20-section-head"),all=btn(action,"v20-text-btn"),r=mk("div","v20-arrival-rail");all.onclick=handler;head.append(mk("h2","",title),all);sec.append(head,r);return{sec,r}}
-const a=rail(t("Hàng mới về","New arrivals"),t("Xem tất cả","View all"),()=>{reset();if(!en&&$("sort"))$("sort").value="new";rerender();mark("collection");scrollCatalog()});
-for(const p of C.ordered(list.filter(p=>!p.productGroup||p.groupRepresentative)).slice(0,4)){const x=mk("a","v20-arrival");x.href=p.url;x.append(img(p.groupImage?{...p,image:p.groupImage}:p),mk("b","v19-price",p.productGroup?money(p.price)+" – "+money(p.groupPriceMax):money(p.price)),mk("strong","",p.groupTitle||MiniV19.short(p)));a.r.append(x)}(document.querySelector(en?".sticky":".v13-search-sticky")||quick).before(a.sec);
 if(videos.length){const a=rail(t("Video thực tế","Product videos"),t("Xem video","Watch videos"),()=>openVideos());for(const p of videos){const b=btn("","v20-clip-card"),pic=mk("span","v20-clip-poster");pic.append(img(p),mk("span","v20-play","▶"));b.append(pic,mk("b","v19-price",money(p.price)),mk("strong","",MiniV19.short(p)));b.onclick=()=>openVideos(p.id);a.r.append(b)}const anchor=document.querySelector(en?".card":".offers");if(anchor)anchor.before(a.sec);else grid.after(a.sec)}
 function simpleHome(){
  const main=document.querySelector("main.wrap"),family=document.querySelector(".md-family"),familyGrid=family?.querySelector(".md-family-grid"),sticky=document.querySelector(en?".sticky":".v13-search-sticky");
@@ -55,7 +53,7 @@ function simpleHome(){
  for(const sel of [".grid-switch-v12",".image-tools","#imageSearchStatus","#toolbarV9","#categories",".v17-bar"]){const n=document.querySelector(sel);if(n)inside.append(n)}
  if(en){const layout=mk("div","v21-layout");for(const id of ["cols2","cols3"]){const n=$(id);if(n)layout.append(n)}if(layout.childElementCount)inside.append(layout)}
  if(title){const h=title.querySelector("h2");if(h){if(en)h.textContent="All products";else{const result=$("resultCount");h.textContent="Tất cả sản phẩm ";if(result)h.append(result)}}}
- const more=mk("details","v21-more"),moreBody=mk("div","v21-more-body");more.append(mk("summary","",t("Khám phá thêm · Combo, video, hàng mới","Explore more · Bundles, videos, new arrivals")),moreBody);
+ const more=mk("details","v21-more"),moreBody=mk("div","v21-more-body");more.append(mk("summary","",t("Khám phá thêm · Combo và video","Explore more · Bundles and videos")),moreBody);
  const target=en?grid:(catalog||grid);target.after(more);
  // V17's selected-items summary remains outside the collapsed panel.
  const selected=main.querySelector(".v17-summary");if(selected)grid.after(selected);
