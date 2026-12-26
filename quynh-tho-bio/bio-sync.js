@@ -127,8 +127,8 @@ const bioCatalog=(()=>{
   };
   document.addEventListener('click',guard,true);
   function load(){
-    const css=document.createElement('link');css.rel='stylesheet';css.href=base+'shop.css?v=season1';document.head.append(css);
-    const script=document.createElement('script');script.src=base+'shop.js?v=season1';script.dataset.shop=shop;
+    const css=document.createElement('link');css.rel='stylesheet';css.href=base+'shop.css?v=groups1';document.head.append(css);
+    const script=document.createElement('script');script.src=base+'shop.js?v=groups1';script.dataset.shop=shop;
     script.onload=script.onerror=()=>{
       document.removeEventListener('click',guard,true);
       if(queued&&window.commonStoreMounted)queued.click();

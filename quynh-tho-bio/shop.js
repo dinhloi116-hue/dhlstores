@@ -433,15 +433,6 @@ function installQuickSearch(){
 }
 const newProductIds = ["kem-nhung","nhuy-hoa","da-lan-huong","den-hoa-lan","den-huong-duong","huong-duong"];
 let viewRank = bioCatalog.ranking();
-function renderPopular() {
-  const section=document.createElement("section");
-  section.id="new-products";
-  section.className="popular-section";
-  section.innerHTML=`<h2>${isEnglish?"New arrivals":"Sản phẩm mới"}</h2><div class="grid" id="new-product-grid"></div>`;
-  get("catalog").before(section);
-  section.querySelector("h2").insertAdjacentHTML("beforeend",'<a href="#catalog">'+(isEnglish?"All products":"Tất cả sản phẩm")+' <span>›</span></a>');
-  render();
-}
 function render() {
   qtBrowse.sync();
   const query = Boolean(search.value.trim()||qtBrowse.choice!=null);
@@ -464,7 +455,6 @@ function render() {
     return `
     <article class="card">
       ${favoriteButton(p)}
-      ${featured.includes(p.id) ? `<span class="new-card-label">${isEnglish ? "New" : "Mới"}</span>` : ""}
       ${categories[p.group] === "Trang trí Noel" || p.id === "moc" ? '<span class="noel-card-label">Quà Noel</span>' : ""}
       <a class="card-photo" href="${href}" aria-label="Xem ${p.name}"><img decoding="async" src="${(window.shopPhoto||String)(bioCatalog.pic(p.id))}" alt="${p.name}" loading="lazy"></a>
       <div class="card-body compact-product-card">
@@ -477,13 +467,26 @@ function render() {
       </div>
     </article>`;
   };
-  const newGrid=get("new-product-grid");
   if(query)get("results").textContent+=isEnglish?" · Prices for matching options":" · Giá theo phân loại phù hợp";
-  if(newGrid){
-    const filtered=Boolean(query||priceLimit||active||favoritesOnly);
-    get("new-products").hidden=filtered;
-    if(!filtered)newGrid.innerHTML=featured.map(id=>byId[id]).filter(Boolean).map(card).join("");
+  // In the complete catalog, use the same groups and localized names as the category buttons.
+  if(shown.length&&!query&&!active&&!priceLimit&&!favoritesOnly&&sort==="featured"){
+    const groups=new Map();
+    for(const p of shown){
+      if(!groups.has(p.group))groups.set(p.group,[]);
+      groups.get(p.group).push(p);
+    }
+    grid.innerHTML=Array.from(groups,([id,items])=>{
+      const heading=document.createElement("h3");
+      heading.className="catalog-band";
+      const title=document.createElement("span"),count=document.createElement("small");
+      title.textContent=qtBrowse.label(id);
+      count.textContent=items.length+(isEnglish?(items.length===1?" product":" products"):" sản phẩm");
+      heading.append(title,count);
+      return heading.outerHTML+items.map(card).join("");
+    }).join("");
+    return;
   }
+
   grid.innerHTML = shown.map(card).join("") || '<p class="empty">Chưa tìm thấy sản phẩm phù hợp. Thử đổi từ khóa hoặc chọn danh mục khác.</p>';
 }
 function showDialog(title, body) {
@@ -982,7 +985,6 @@ if (productId !== null) {
   });
   get("sort").addEventListener("change", render);
   render();
-  renderPopular();
   renderFlowerCombos();
 }
 renderRecentlyViewed();

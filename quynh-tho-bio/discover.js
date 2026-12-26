@@ -93,7 +93,7 @@ const qtBrowse=(()=>{
   function latest(){
     return [...new Set([...products.filter(p=>p.inquiry&&!positions.has(p.id)).map(p=>p.id),...recent,...newProductIds])].filter(id=>products.some(p=>p.id===id)).slice(0,6);
   }
-  return {names,init,sync,type,extra,selection,latest,reset(){choice=null},get choice(){return choice},
+  return {names,label,init,sync,type,extra,selection,latest,reset(){choice=null},get choice(){return choice},
     order:p=>positions.get(p.id)?.rank??Infinity};
 })();
 

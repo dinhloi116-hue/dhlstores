@@ -16,8 +16,9 @@ function phonePage(html) {
   body a[href*="zalo.me"],body .nav-zalo,body .qt-z,body .qt-consult,body .qt-number,
   body footer .contact-fallback,body .floating-zalo,body .zalo-help-trigger,body .number,body .zalo-help-dialog,
   body #gift-zalo,body #v18-zalo,body .product-ask[href*="zalo"],body .visual-consult-actions .qt-z{display:none!important}
-  body .bio-links{grid-template-columns:repeat(3,minmax(0,1fr))}
-  body .mobile-nav.bio-dock{grid-template-columns:repeat(4,minmax(0,1fr))}
+  body .bio-links{grid-template-columns:repeat(2,minmax(0,1fr))}
+  body .bio-w,body .mobile-nav .nav-wa,body footer .whatsapp-link{display:none!important}
+  body .mobile-nav.bio-dock{grid-template-columns:repeat(3,minmax(0,1fr))!important}
   body .qt-item .qt-dock{grid-template-columns:1fr 1.2fr}
   body .ribbon{justify-content:center}
   body .bio-number [data-bio-share]{margin-left:0}
@@ -25,8 +26,8 @@ function phonePage(html) {
   return html
     .replace(/<a class="nav-zalo"[^>]*>Zalo<\/a>/g,'')
     .replace(/<a href="https:\/\/zalo\.me\/0399865463">Nhắn Zalo<\/a>/g,'')
-    .replace(/((?:href|src)="(?:[^"]*\/)?(?:bio-sync|bio|purchase)\.js)(?:\?v=[^"]*)?"/g,'$1?v=season1"')
-    .replace(/(\/chung\/shop\.(?:js|css))(?:\?v=[^"]*)?"/g,'$1?v=season1"')
+    .replace(/((?:href|src)="(?:[^"]*\/)?(?:bio-sync|bio|purchase|discover|shop)\.js)(?:\?v=[^"]*)?"/g,'$1?v=groups1"')
+    .replace(/(\/chung\/shop\.(?:js|css))(?:\?v=[^"]*)?"/g,'$1?v=groups1"')
     .replace('</head>', '<meta name="format-detection" content="telephone=no"><style>'+css+'</style></head>');
 }
 function rewrite(dir) {
