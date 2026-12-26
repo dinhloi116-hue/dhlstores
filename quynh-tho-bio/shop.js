@@ -458,7 +458,7 @@ function render() {
       ${categories[p.group] === "Trang trí Noel" || p.id === "moc" ? '<span class="noel-card-label">Quà Noel</span>' : ""}
       <a class="card-photo" href="${href}" aria-label="Xem ${p.name}"><img decoding="async" src="${(window.shopPhoto||String)(bioCatalog.pic(p.id))}" alt="${p.name}" loading="lazy"></a>
       <div class="card-body compact-product-card">
-        <h3><a href="${href}">${p.name}</a></h3>
+        <h3><a href="${href}">${window.shopCardTitle?.(p.id,p.name)??p.name}</a></h3>
         <div class="compact-card-actions">
           <a class="price" href="${href}">${query && matches.get(p.id)?.price ? money(matches.get(p.id).price) : p.prices ? (new Set(p.prices).size===1?"":isEnglish?"From ":"Từ ") + money(match?.price??Math.min(...p.prices)) : p.listedPrice?(isEnglish?"From ":"Từ ")+money(p.listedPrice):translate("Hỏi giá")}</a>
           ${purchaseUI.quickAdd(chosen?{...p,id:chosen}:p)}
