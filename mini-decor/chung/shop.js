@@ -80,6 +80,87 @@ const magnet=p=>!qt&&/^MD00[1-8]$/.test(p.parent)&&!p.modified;
 const family=p=>p.productGroup?list.filter(x=>x.parent===p.parent):magnet(p)?list.filter(magnet):[p];
 const short=p=>p.shortName||p.name;
 const label=p=>p.variantSize?short(p):p.model==='Mặc định'?p.title:short(p);
+// Only change the display caption. Product details, search terms and receipts use the catalog title.
+const captions={
+  "Kẽm Nhung Loại 1 Lông Dày Mịn (Bó 100 Sợi) - Kẽm Lông Làm Hoa Tulip, Hướng Dương Handmade DIY":'Kẽm nhung loại 1 · Bó 100 sợi',
+  "Nhụy hoa thạch cao 1mm dài 5cm, bó 400 sợi làm hoa giấy, hoa kẽm nhung DIY | Store Miu Miu":'Nhụy thạch cao 1 mm · 400 sợi',
+  "Chậu Hoa Dạ Lan Hương Kẽm Nhung Handmade 33 Bông Quà Tặng Sinh Nhật 8/3 20/10 20/11 Tết Thỏ Handmade":'Chậu dạ lan hương · 33 bông',
+  "Đèn ngủ hoa lan kẽm nhung handmade – Quà tặng sinh nhật, 8/3, 20/10, 20/11, Valentine":'Đèn ngủ hoa lan',
+  "Đèn ngủ hoa hướng dương kẽm nhung handmade – Quà tặng sinh nhật, 8/3, 20/10, 20/11, Valentine":'Đèn ngủ hoa hướng dương',
+  "Hoa Hướng Dương Kẽm Nhung Handmade Bông Lớn Cầm Tay Kèm Nơ Tag Quà Tặng 20/11 20/10 8/3 Valentine Sinh Nhật":'Hướng dương cầm tay kèm nơ',
+  "Combo 15 Cành Hoa Đào Hoa Mai Kẽm Nhung Handmade Trang Trí Tết, Hoa Giả Cắm Bình, Làm Sẵn Hoặc DIY":'Hoa đào, hoa mai · 15 cành',
+  "Combo 30 Bông Lúa Kẽm Nhung Handmade, Lúa Vàng Tài Lộc Trang Trí Tết, Làm Sẵn Hoặc Set Nguyên Liệu":'Lúa vàng tài lộc · 30 bông',
+  "Móc Treo Vòng Hoa Noel Mini Kẽm Nhung Handmade, Móc Khóa Trang Trí Giáng Sinh, Charm Treo Túi, Set DIY":'Vòng hoa Noel mini treo túi',
+  "Combo 12 Cành Hoa Tóc Tiên Kẽm Nhung Handmade, Hoa Giả Cắm Bình Trang Trí":'Hoa tóc tiên · 12 cành',
+  "Hoa Ly Kẽm Nhung Handmade 5 Cành, Hoa Lily Trang Trí Tết, Set Nguyên Liệu DIY Hoặc Làm Sẵn":'Hoa ly · 5 cành',
+  "Móc Khóa Cây Thông Noel Kẽm Nhung Handmade, Set Nguyên Liệu DIY Giáng Sinh, Charm Treo Túi Xách":'Móc khóa cây thông Noel DIY',
+  "Gậy Pháo Hoa Cây Thông Noel Kẽm Nhung Có Đèn LED, Phụ Kiện Chụp Ảnh Giáng Sinh, Set DIY Handmade":'Gậy pháo hoa Noel có đèn LED',
+  "Giỏ Đựng Bút Hươu Cao Cổ Handmade Bằng Kẽm Nhung, Ống Cắm Bút Sắt Trang Trí Bàn Học":'Giỏ bút hươu cao cổ',
+  "Phôi chậu kẽm nhung mini – 1 phôi":'Phôi chậu mini · 1 phôi',
+  "Que Cầm Tay Trái Tim Kẽm Nhung Handmade – Set Nguyên Liệu / Làm Sẵn | Thỏ Handmade":'Que trái tim cầm tay',
+  "(Có sẵn sau 1-2 ngày đặt hàng) Combo 70 Hoa Đào/Mai Kẽm Nhung Handmade - Bông Rời 1 Sợi Cao Cấp Decor Cây Tết":'Hoa đào, mai 1 sợi · 70 bông',
+  "Chậu Nhựa Tròn Trắng (Kèm Xốp + Cỏ Len) - Chậu Cắm Hoa Kẽm Nhung, Tulip Handmade Decor Bàn Học":'Chậu nhựa trắng kèm xốp và cỏ',
+  "Cây mút xốp tròn D40 cắm hoa sáp hoa giấy nhún - phụ kiện hoa, phụ kiện hanmade, làm hoa kẽm nhung":'Mút xốp tròn D40 cắm hoa',
+  "Móc Khóa Chậu Xương Rồng Kẽm Nhung Handmade Dây Ngọc Trai, Phụ Kiện Treo Túi Balo Chìa Khóa Mini 4 Màu":'Móc khóa chậu xương rồng',
+  "combo quả hồng, quả quất kẽm nhung trang trí Tết – nguyên liệu thủ công handmade decor":'Quả hồng, quất trang trí Tết',
+  "Cốt Thân Cây Bonsai Handmade (15cm - 30cm) - Gốc Cây Làm Sẵn Uốn Dáng Nghệ Thuật Làm Đào, Mai, Quất Kẽm Nhung":'Cốt cây bonsai · 15–30 cm',
+  "( có làm sẵn) set nguyên liệu đèn lồng con sứa kẽm nhung, đèn lồng trung thu kẽm nhung":'Đèn lồng sứa kẽm nhung',
+  "( có làm sẵn ) Set nguyên liệu làm móc khóa Lá cờ Việt Nam bằng kẽm nhung ngày lễ 30/4":'Móc khóa cờ Việt Nam',
+  "( Làm sẵn) Hoa Sen khổng lồ làm bằng kẽm nhung, Hoa handmade, đầy đủ màu sắc, kích thước 25x40cm":'Hoa sen lớn · 25 × 40 cm',
+  "(Làm sẵn) Set nguyên liệu làm cây thông noel mà xanh kẽm nhung handmade, quà tặng giáng sinh":'Cây thông Noel xanh',
+  "Hoa hướng dương khổng lồ bằng kẽm nhung – hoa to 30cm, cao 50cm, decor phòng khách, studio, hoa chụp ảnh kỷ yếu":'Hướng dương lớn · Cao 50 cm',
+  "Bình chuông gốm cắm hoa siêu đẹp, cắm hoa kẽm nhung, cành đào đỏ, đa dạng màu sắc":'Bình chuông gốm cắm hoa',
+  "(Có làm sẵn) Set nguyên liệu làm bó hoa kẽm nhung để bàn trang trí ngày tết":'Bó hoa để bàn ngày Tết',
+  "(Có Nhận Làm sẵn) Set nguyên liệu làm cành quất kẽm nhung, bình hoa đào kẽm nhung, cành lựu kẽm nhung, hoa trang trí tết":'Cành quất, đào, lựu đón Tết',
+  "Set nguyên liệu làm cành đào khô bằng kẽm nhung cắm bình, decor phòng khách, cành đào để bàn":'Bộ làm cành đào khô cắm bình',
+  "Bình Hoa Nhựa Giả Gốm Decor Bắc Âu - Lọ Cắm Hoa Kẽm Nhung/Hoa Lụa Chống Vỡ, Dáng Bầu Tròn/Cao Sang Trọng (Thỏ Handmade)":'Bình hoa nhựa giả gốm Bắc Âu',
+  "Cây Kim Tiền Kẽm Nhung Handmade (Thành Phẩm/Nguyên Liệu) - Chậu Cây Phát Tài Mini Decor Bàn Làm Việc, Quà Tết":'Cây kim tiền · DIY hoặc làm sẵn',
+  "Bó Nhụy Hoa Giả Đầu Tròn 2mm (Màu Nhám/Lì) - Nhụy Làm Hoa Kẽm Nhung, Hoa Voan, Kẹp Tóc Handmade (Nhiều Màu)":'Nhụy hoa tròn 2 mm màu lì',
+  "Giỏ đựng bút kẽm nhung hài hước, đồ handmade trang trí bàn học bàn làm việc, quà tặng độc lạ":'Giỏ bút ngộ nghĩnh',
+  "12 Con giáp làm bằng kẽm nhung, con vật kẽm nhung, đồ chơi handmadee, đồ thủ công, trang trí bàn làm việc":'Bộ sưu tập 12 con giáp',
+  "(Có làm sẵn) Set nguyên liệu làm con rắn kẽm nhung, vui nhộn, cute, trang trí ngày tết":'Rắn kẽm nhung vui nhộn',
+  "Hoa kẽm nhung cắm bình để bàn, Hoa hướng dương, mẫu đơn, camellia, nón thông, hoa hồng, hoa handmade":'Hoa kẽm nhung cắm bình',
+  "Chậu Hoa Mochi Đồng Tiền Kẽm Nhung Handmade 6 Màu, Chậu Hoa Mini Trang Trí Bàn Học Bàn Làm Việc, Quà Tặng Dễ Thương":'Chậu hoa đồng tiền Mochi',
+  "Giỏ Hoa Đồng Tiền Kẽm Nhung Handmade – Quà Tặng Sinh Nhật 8/3 20/10 20/11 Valentine":'Giỏ hoa đồng tiền',
+  "Giỏ Hoa Ly Kẽm Nhung Handmade Trong Suốt – Quà Tặng Sinh Nhật 8/3 20/10 20/11 Valentine":'Giỏ hoa ly trong suốt',
+  "Túi Hoa Kẽm Nhung Handmade 20/10 Trong Suốt Mix Hoa Hướng Dương Hoa Cúc Thỏ Handmade":'Túi hoa hướng dương và cúc',
+  "Giỏ Hoa Kẽm Nhung Handmade Trong Suốt Quà Tặng Sinh Nhật 8/3 20/10 20/11 Valentine":'Giỏ hoa kẽm nhung trong suốt',
+  "Bộ Nguyên Liệu Làm Đèn Ngủ Hoa Linh Lan 2 Kẽm Nhung DIY, Đèn LED Để Bàn Cắm Điện":'Bộ làm đèn hoa linh lan 2',
+  "Combo Quả Hồng / Quất / Cam Kẽm Nhung (Hàng Thành Phẩm) - Phụ Kiện Gắn Cây Bonsai, Treo Cành Đào Mai Decor Tết":'Quả hồng, quất, cam treo cành',
+  "(Làm sẵn) Set nguyên liệu làm cây thông noel kẽm nhung handmade,  quà tặng giáng sinh, có hướng dẫn":'Cây thông Noel kẽm nhung',
+  "Dây Đèn LED chạy pin 1M, 2M Mini Chống Thấm Nước Trang Trí Đồ Decor, Quà Handmade, Hoa Kẽm Nhung":'Dây đèn LED chạy pin · 1–2 m',
+  "Chậu cây kim tiền kẽm nhung mini, nhiều màu sắc – cây phong thủy hút tài lộc, may mắn trang trí bàn làm việc":'Chậu kim tiền mini nhiều màu',
+  "Giỏ đựng bút hoa hướng dương kẽm nhung, quà tặng ngày 20/11, bó hoa xoắn, quà tặng lễ cưới":'Giỏ bút hoa hướng dương',
+  "(Làm sẵn) Cành Hoa chuông gió cắm bình kẽm nhung làm sẵn, decor, trang trí phòng khách, hoa handmade":'Cành hoa chuông gió',
+  "( Có làm sẵn ) Set nguyên liệu làm băng đô cài tóc kẽm nhung, băng đô cài tóc handmade, băng đô tự làm":'Băng đô kẽm nhung',
+  "Combo hoa kẽm nhung cắm bình để bàn ( quất, hoa hướng dương, hoa sen, hoa hồng), trang trí phòng khách":'Combo hoa cắm bình để bàn',
+  "(có làm sẵn) Hoa kẽm nhung để bàn, hoa lily, hoa hướng dương, cúc đại, tulip, chụp ảnh kỷ yếu, hoa handmade":'Hoa để bàn · Ly, cúc, tulip',
+  "(Có làm sẵn) Set nguyên liệu làm KẸP TÓC con rắn kẽm nhung cỡ 6,5cm, kẹp tóc nhiều màu sắc, kẹp tóc cute":'Kẹp tóc rắn · 6,5 cm',
+  "(Làm Sẵn) Combo 25/50/100 Hoa Đào/Mai Kẽm Nhung Handmade - Bông Rời 3 Sợi Cao Cấp Decor Cây Tết":'Đào, mai 3 sợi · 25/50/100 bông',
+  "(Có làm sẵn) Set nguyên liệu làm Móc Khóa con rắn kẽm nhung, trang trí móc khóa balo, trang trí ngày tết":'Móc khóa rắn kẽm nhung',
+  "Móc Khóa Cây Thông Giáng Sinh Kẽm Nhung Handmade (Hàng Làm Sẵn & Set Nguyên Liệu Tự Làm) - Quà Tặng Noel Cute":'Móc khóa cây thông Giáng sinh',
+  "( Làm sẵn) combo hoa cắm bình kẽm nhung kèm túi bóng kính, cành lẻ theo mẫu dùng decor phòng,góc làm việc":'Hoa cắm bình kèm túi kính',
+  "Hoa handmade, Hoa hồng khổng lồ bằng kẽm nhung, đầy đủ màu sắc, kích thước bông 25cm, cao 50cm":'Hoa hồng lớn · Cao 50 cm',
+  "Chậu hoa mini kẽm nhung nhiều mẫu (hoa hồng, tulip, hướng dương) trang trí bàn làm việc, quà tặng handmade":'Chậu hoa mini nhiều mẫu',
+  "(Có làm sẵn) Set nguyên liệu làm chậu hoa kẽm nhung để bàn mini, chậu bonsai mini kẽm nhung, đồ thủ công, handmade":'Chậu hoa và bonsai để bàn',
+  "Set nguyên liệu làm chậu hoa mini kẽm nhung, bó hoa mini DIY handmade, đồ trang trí để bàn và xe hơi":'Bộ làm chậu và bó hoa mini',
+  "giỏ đựng bút hoa kẽm nhung, giỏ đựng bút hoa tuylip, hướng dương, quà tặng 20/11":'Giỏ bút hoa tulip, hướng dương',
+  "Móc Khóa Hoạt Hình Vòng Tròn Kẽm Nhung | Thủ Công DIY | Quà Tặng Sinh Nhật Cho Bé":'Móc khóa tròn hoạt hình',
+  "Chậu Hoa Mini Kẽm Nhung Đủ Mẫu (Hồng, Tulip, Hướng Dương) | Trang Trí Decor Bàn Làm Việc":'Chậu hoa hồng, tulip, hướng dương',
+  "( Làm sẵn) Hoa huệ, hoa lily cắm bình làm bằng kẽm nhung, trang trí phòng khách, hoa handmade":'Hoa huệ, hoa lily cắm bình',
+  "Bộ Nguyên Liệu Làm Đèn Ngủ Hoa Linh Lan Nâng Cao Kẽm Nhung DIY, Đèn LED Để Bàn Cắm Điện":'Bộ làm đèn linh lan nâng cao'
+};
+function cardCaption(title){
+  if(qt&&!en&&typeof captions[title]==='string')return captions[title];
+  const name=title.replace(/\s+/g,' ').trim();
+  if(name.length<=38)return name;
+  const clean=name.split(/\s+\|\s+|\s+[-–]\s+|\s*,\s+(?=[^\d])/)[0]
+    .replace(/^\(\s*[^)]{1,50}\)\s*/,'').replace(/^set nguyên liệu làm /i,'DIY ')
+    .replace(/^nam châm tủ lạnh 3D\s*[–-]?\s*/i,'Nam châm ').trim()||name;
+  return clean.length<=42?clean:clean.slice(0,41).replace(/\s+\S*$/,'')+'…';
+}
+window.shopCardTitle=(id,title)=>{const item=product(id);return esc(cardCaption(item&&esc(getName(item))===title?getName(item):title))};
+
 function flatten(){
   list.length=0;recipes.clear();
   for(const p of source.products){
@@ -133,7 +214,8 @@ function countNow(){
   const bottom=!qt&&$id('bottomTotal');
   if(bottom){
     const rows=selection(list,entries,new Set(),unit);
-    bottom.textContent=money(rows.some(x=>byId(x.id).price==null)?null:quote(rows).total);
+    const {priced,ask}=splitOrder(rows);
+    bottom.textContent=money(ask.length&&!priced.length?null:quote(priced).total)+(ask.length&&priced.length?' + '+t('hỏi giá','quote'):'');
   }
   for(const field of document.querySelectorAll(qt?'#count,[data-qt-count]':'#cartCount,#count,#v20CartCount')){
     const text=n>99&&field.id!=='count'?'99+':String(n);
@@ -239,7 +321,7 @@ async function renderBill(items,{en=false,id='',name='',phone='',address='',dome
  y+=Math.max(12,c.height-y-310);ctx.font='28px system-ui';ctx.fillStyle='#303c2e';
  const row=(label,value)=>{ctx.textAlign='left';ctx.fillText(label,32,y,404);ctx.textAlign='right';ctx.fillText(value,688,y);ctx.textAlign='left';y+=40};
  row(tr('Tiền hàng','Merchandise'),fmt(t.subtotal,en));row(t.label||tr('Giảm giá','Discount'),domestic?(t.discount?'−':'')+fmt(t.discount,en):'—');row(tr('Phí ship SPX','Shipping'),domestic?(t.shipping?fmt(t.shipping,en):tr('Miễn phí','Free')):'To be quoted');ctx.fillStyle='#303c2e';ctx.fillRect(20,y-14,680,72);ctx.fillStyle='white';ctx.font='bold 30px system-ui';ctx.textAlign='left';ctx.fillText(tr('TỔNG THANH TOÁN',quote?'EST. SUBTOTAL':'TOTAL PAYMENT'),32,y+31);ctx.textAlign='right';ctx.fillText(t.total===null?'Pending quote':fmt(t.total,en),688,y+31);ctx.textAlign='left';y+=91;
- ctx.fillStyle='#303c2e';ctx.font='21px system-ui';ctx.fillText('Zalo / WhatsApp: +'+intl,32,y);ctx.fillText(tr('Đơn chưa xác nhận. Ảnh mang tính minh họa.','Order not confirmed. Images are illustrative.'),32,y+31);
+ ctx.fillStyle='#303c2e';ctx.font='21px system-ui';ctx.fillText(tr('Zalo: 0'+intl.slice(2),'WhatsApp: +'+intl),32,y);ctx.fillText(tr('Đơn chưa xác nhận. Ảnh mang tính minh họa.','Order not confirmed. Images are illustrative.'),32,y+31);
  return new Promise((resolve,reject)=>c.toBlob(b=>b?resolve(b):reject(Error('Image unavailable')),'image/png'));
 }
 
@@ -306,16 +388,19 @@ function stock(p){
   return !max(p.id)?t('Hết hàng','Sold out'):s?.status==='preorder'?t('Đặt trước','Preorder'):
     s?.status==='in_stock'?(max(p.id)<5?t('Còn ','Only ')+max(p.id)+t(' sản phẩm',' left'):t('Còn hàng','In stock')):t('Shop xác nhận tồn kho','Stock to be confirmed');
 }
+function cartName(p){
+  return short(p)===p.title?p.title:p.title+' · '+short(p);
+}
 function step(p){
   const k=p.id, v=values[k]||0;
-  return `<div class="ms-step" data-step="${k}">${btn('minus','−','',named(t('Giảm ','Decrease ')+short(p)))}<input type="text" inputmode="numeric" maxlength="4" value="${v}" ${named(t('Số lượng ','Quantity ')+short(p))}>${btn('plus','+','',named(t('Tăng ','Increase ')+short(p)))}</div>`;
+  return `<div class="ms-step" data-step="${k}">${btn('minus','−','',named(t('Giảm ','Decrease ')+(mode==='cart'?cartName(p):short(p))))}<input type="text" inputmode="numeric" maxlength="4" value="${v}" ${named(t('Số lượng ','Quantity ')+(mode==='cart'?cartName(p):short(p)))}>${btn('plus','+','',named(t('Tăng ','Increase ')+(mode==='cart'?cartName(p):short(p))))}</div>`;
 }
 function row(p,selectable){
   const k=p.id;
-  return `<div class="ms-row" data-item="${k}">${selectable?`<input type="checkbox" data-check="${k}" ${named(t('Chọn ','Select ')+short(p))} ${ignored.has(k)?'':'checked'}>`:''}
-    ${btn('zoom',picture(p),'ms-thumb',named(t('Phóng to ','Zoom ')+short(p)))}
-    <div class="ms-line"><strong>${esc(short(p))}</strong><small>${esc(p.sku)} · ${p.price==null?t('Hỏi giá','Ask shop'):money(unit(p))} · ${stock(p)}</small><div class="ms-between">${step(p)}<b data-line="${k}"></b></div></div>
-    ${btn('remove',icon('del'),'ms-icon',named(t('Xóa ','Remove ')+short(p)))}</div>`;
+  return `<div class="ms-row" data-item="${k}">${selectable?`<input type="checkbox" data-check="${k}" ${named(t('Chọn ','Select ')+(mode==='cart'?cartName(p):short(p)))} ${ignored.has(k)?'':'checked'}>`:''}
+    ${btn('zoom',picture(p),'ms-thumb',named(t('Phóng to ','Zoom ')+(mode==='cart'?cartName(p):short(p))))}
+    <div class="ms-line"><strong>${esc(p.title)}</strong>${short(p)===p.title?'':`<span class="ms-cart-option">${esc(short(p))}</span>`}<small>${esc(p.sku)} · ${p.price==null?t('Hỏi giá','Ask shop'):money(unit(p))} · ${stock(p)}</small><div class="ms-between">${step(p)}<b data-line="${k}"></b></div></div>
+    ${btn('remove',icon('del'),'ms-icon',named(t('Xóa ','Remove ')+(mode==='cart'?cartName(p):short(p))))}</div>`;
 }
 function cartRows(){
   const rows=allLines().filter(p=>values[p.id]);
@@ -330,6 +415,8 @@ function mount(){
    <div class="ms-scroll">
     <div class="ms-contents"></div>
     <div class="ms-checkout">
+     <div class="ms-inquiry" hidden></div>
+     <div class="ms-add-on" hidden></div>
      <div class="ms-deals"></div>
      ${en?'':`<form class="ms-code"><input type="text" aria-label="Mã giảm giá" placeholder="Nhập mã giảm giá" maxlength="32" autocapitalize="characters" autocomplete="off"><button type="submit">Áp dụng</button></form><div role="status" class="ms-response"></div>`}
      <div class="ms-breakdown"></div>
@@ -389,23 +476,52 @@ function repaint(){
   }
   refresh();
 }
+// Quote-only items remain checked, but never count towards shipping, discount tiers or the bill.
+function splitOrder(selected){
+  const priced=[],ask=[];
+  for(const line of selected)(byId(line.id)?.price==null?ask:priced).push(line);
+  return {priced,ask};
+}
+function askMessage(ask){
+  if(!validLines(ask,max))return null;
+  return {message:[t('Nhờ shop báo giá','Please quote'),...ask.map(p=>cartName(p)+' × '+p.qty)].join('\n')};
+}
+function renderInquiry(ask,mixed,checkout){
+  const panel=find('.ms-inquiry');
+  panel.hidden=!mixed||!checkout;
+  if(panel.hidden){panel.replaceChildren();return}
+  const count=ask.reduce((n,p)=>n+p.qty,0);
+  panel.innerHTML=`<strong>${t(count+' món chờ báo giá',count+' awaiting a quote')}</strong>
+    <span>${ask.map(x=>esc(cardCaption(x.title))+' × '+x.qty).join(' · ')}</span>
+    <small>${t('Các món này chưa tính vào bill và ưu đãi.','These items are excluded from your bill and offers.')}</small>
+    ${btn('request',t('Sao chép để hỏi giá','Copy quote request'),'ms-ask',checking||!validLines(ask,max)?'disabled':'')}`;
+}
 function refresh(){
   if(!find('.ms-contents'))return;
   if(coupon?.expiresAt&&coupon.expiresAt<=Date.now())coupon=null;
-  const rows=billedLines(),q=sum(rows), empty=mode==='cart'&&!Object.keys(values).length;
-  const incomplete=missingMix(),valid=validLines(rows,max)&&!incomplete,inquiry=rows.some(p=>byId(p.id).price==null);
+  const selected=billedLines(),{priced,ask}=splitOrder(selected);
+  const mixed=ask.length>0&&priced.length>0,inquiry=ask.length>0&&!priced.length;
+  const rows=inquiry?ask:priced,q=sum(priced),empty=mode==='cart'&&!Object.keys(values).length;
+  const incomplete=missingMix(),valid=validLines(rows,max)&&!incomplete;
   for(const link of sheet.querySelectorAll('[data-chat]'))link.setAttribute('aria-disabled',String(!valid||checking));
   find('.ms-foot').hidden=empty;
   const checkout=mode==='cart'||reviewing;
   find('.ms-checkout').hidden=empty||!checkout;
+  renderInquiry(ask,mixed,checkout);
+  find('.ms-code')?.toggleAttribute('hidden',inquiry);
+  find('.ms-response')?.toggleAttribute('hidden',inquiry);
+  find('[data-action="copy"]').hidden=inquiry;
+  find('[data-action="copy"]').textContent=mixed?t('Sao chép đơn đã có giá','Copy priced items'):t('Sao chép đơn','Copy order');
+  find('.ms-support+small').hidden=inquiry;
+  find('.ms-details').hidden=inquiry;
   if(mode!=='cart'){
     find('[data-action="review"]').hidden=reviewing;
     find('[data-action="review"]').disabled=!valid||checking;
   }
   const check=find('[data-all]');
   if(check){
-    check.checked=rows.length===Object.keys(values).length;
-    check.indeterminate=!!rows.length&&!check.checked;
+    check.checked=selected.length===Object.keys(values).length;
+    check.indeterminate=!!selected.length&&!check.checked;
   }
   for(const box of sheet.querySelectorAll('[data-step]')){
     const id=box.dataset.step, n=values[id]||0, field=box.querySelector('input');
@@ -439,7 +555,15 @@ function refresh(){
   suggestion.hidden=true;
   suggestion.replaceChildren();
   const offerHere=mode==='buy'&&!reviewing&&valid&&rows.length===1&&rows[0].id===focusItem.id;
-  find('.ms-deals').innerHTML=inquiry||mode==='add'?'':incentives(rows,q,offerHere?suggestion:null);
+  const hasOffer=displayAddOn(priced,q,valid&&!checking);
+  find('.ms-deals').innerHTML=inquiry||mode==='add'?'':incentives(rows,q,offerHere?suggestion:null,hasOffer);
+  if(mixed){
+    const note=document.createElement('small');
+    note.className='ms-quote-note';
+    const count=ask.reduce((n,x)=>n+x.qty,0);
+    note.textContent=t('Chưa tính '+count+' món hỏi giá',count+' awaiting a quote');
+    find('.ms-sum>div').append(note);
+  }
   if(inquiry)find('.ms-sum').innerHTML='<strong>'+t('Liên hệ shop để báo giá','Ask for a quote')+'</strong>';
   find('.ms-breakdown').innerHTML=line(t('Tiền hàng','Merchandise'),money(q.subtotal))+
     (en||!q.discount?'':line(rateName(q),'−'+money(q.discount)))+
@@ -456,11 +580,12 @@ function refresh(){
   find('.ms-breakdown').hidden=inquiry;
   find('[data-action="bill"]').hidden=inquiry||!checkout;
   if(find('.ms-request'))find('.ms-request').remove();
-  if(inquiry&&checkout)find('.ms-actions').insertAdjacentHTML('beforeend',btn('request',t('Sao chép để hỏi giá','Copy quote request'),'ms-main ms-request'));
+  if(inquiry&&checkout)find('.ms-actions').insertAdjacentHTML('beforeend',btn('request',t('Sao chép để hỏi giá','Copy quote request'),'ms-main ms-request',valid&&!checking?'':'disabled'));
 }
 function start(p,action,explicit=false){
   if(action!=='cart'&&!p)return;
   reviewing=false;selectedOnly=false;skuQuery='';
+  pickerStart=p?.id||'';
   mixIndex=0;mixParts=stemColors().map(()=>0);
   mode=action;multi=mode!=='cart'&&family(p).length>1;focusItem=p;
   if(mode==='cart'){
@@ -545,7 +670,8 @@ function expire(){
 
 let lastSignature, lastId, billUrl, busy=false;
 function order(){
-  const rows=billedLines(),q=sum(rows);
+  const {priced:rows,ask}=splitOrder(billedLines()),q=sum(rows);
+  if(!rows.length&&ask.length&&!checking)return askMessage(ask);
   if(missingMix()||!validLines(rows,max)||checking){refresh();return null}
   const input=find('[name="phone"]'), name=find('[name="name"]').value.trim(), address=find('[name="address"]').value.trim();
   const field=find('#msCountry');
@@ -571,9 +697,6 @@ function order(){
     totalName+' '+money(q.total),
     legacyOK&&!q.code?'MDORDER:'+btoa(JSON.stringify(data)):''
   ].filter(Boolean).join('\n');
-  if(rows.some(p=>byId(p.id).price==null)){
-    return {message:[t('Nhờ shop báo giá','Please quote'),...rows.map(p=>p.title+' · '+short(p)+' × '+p.qty)].join('\n')};
-  }
   return {rows,q,id,name,phone:tel,address:[address,destination].filter(Boolean).join(', '),message};
 }
 async function copyText(s,success,isOrder=false){
@@ -598,7 +721,7 @@ function copyImage(blob){
 }
 async function createBill(){
   if(busy)return;
-  const o=order();if(!o)return;
+  const o=order();if(!o?.rows)return;
   const {q,id,rows}=o, b=find('[data-action="bill"]'), original=b.innerHTML;
   busy=true;b.disabled=true;b.textContent=t('Đang tạo…','Creating…');
   try{
@@ -682,6 +805,12 @@ sheet.addEventListener('focusout',e=>{
 });
 sheet.onchange=e=>{
   const f=e.target;
+  if(f.closest('.ms-add-on')&&f.matches('select')){
+    const {priced}=splitOrder(billedLines());
+    displayAddOn(priced,sum(priced),!checking&&validLines(priced,max),f.value);
+    find('.ms-add-on select')?.focus({preventScroll:true});
+    return;
+  }
   if(f.dataset.check){
     if(f.checked)ignored.delete(f.dataset.check);else ignored.add(f.dataset.check);refresh();
   }else if(f.hasAttribute('data-all')){
@@ -707,7 +836,12 @@ sheet.onclick=e=>{
     case 'close':sheet.close();break;
     case 'zoom':enlarge(p);break;
     case 'details':if(detail.open)detail.close();moreInfo(byId(id)||focusItem,true);break;
-    case 'request':copyMessage(order());break;
+    case 'request':{
+      const o=askMessage(splitOrder(billedLines()).ask);
+      if(o&&!checking)copyText(o.message,t('Đã sao chép yêu cầu báo giá.','Quote request copied.'));
+      break;
+    }
+    case 'add-offer':applyAddOn(b);break;
     case 'pick':pick(p);break;
     case 'selected':selectedOnly=!selectedOnly;filterSkus();break;
     case 'review':
@@ -1000,7 +1134,14 @@ function moreInfo(p,preselected=false){
   let item=p,i=0,x=null,y=null;
   const returning=sheet.open&&mode!=='cart';
   const options=(line,action,exact)=>{
-    if(returning){detail.close();if(exact&&multi)revealSku(line.id);return}
+    if(returning){
+      detail.close();
+      if(multi){
+        pickerStart=line.id;focusItem=line;selectedOnly=false;skuQuery='';
+        repaint();find('.ms-scroll').scrollTop=0;
+      }
+      return;
+    }
     if(action==='add'&&!line.productGroup&&line.price!=null){add(line);return}
     start(line,action,exact);
   };
@@ -1105,7 +1246,7 @@ function range(p){
 
 // Shared storefront picker, based on the Kẽm nhung loại 1 order sheet.
 // Products supply models, formats and photos. No separate checkout for imported lines.
-let selectedOnly=false,skuQuery='',reviewing=false,mixParts=[],mixIndex=0;
+let pickerStart='',selectedOnly=false,skuQuery='',reviewing=false,mixParts=[],mixIndex=0;
 const isBundle=p=>qt&&p.parent==='kem-nhung';
 const customMix=p=>p&&isBundle(p)&&p.model.includes('mix theo');
 const stemColors=()=>list.filter(x=>isBundle(x)&&/^\d+\. /.test(x.model));
@@ -1139,7 +1280,7 @@ function billedLines(){
       else rows.push(prev);
     }
   }
-  if(quote(rows).wholesale)for(const p of rows)if(p.stem)p.price=unit({price:Math.round(policy().wholesale*(en?.9:1))});
+  if(quote(splitOrder(rows).priced).wholesale)for(const p of rows)if(p.stem&&byId(p.id)?.price!=null)p.price=unit({price:Math.round(policy().wholesale*(en?.9:1))});
   return rows;
 }
 function offerLine(){
@@ -1195,8 +1336,9 @@ function setMix(value){
 function skuPanel(p){
   const familyRows=family(p);
   const rows=isBundle(p)?modelSet(p).models.flatMap(m=>familyRows.filter(x=>design(x)===design(m))):familyRows;
-  // Keep both sizes of the chosen mouse-pad design together above the other models.
-  if(pad(p))rows.sort((a,b)=>Number(b.model===p.model)-Number(a.model===p.model));
+  const start=rows.find(item=>item.id===pickerStart)||p;
+  const rank=x=>x.id===start.id?0:x.parent===start.parent&&design(x)===design(start)?1:2;
+  rows.sort((a,b)=>rank(a)-rank(b));
   const cards=rows.map(x=>{
     const title=customMix(x)?modelLabel(x):short(x);
     const format=dim(x);
@@ -1277,7 +1419,65 @@ function updatePicker(q){
   const key=mode==='add'&&q.count>count?t('Cả giỏ sau khi thêm','Cart after adding'):t('Tổng dự kiến','Estimated total');
   find('.ms-sum').innerHTML=`<div class="ms-between"><span>${key} · ${q.count} ${t('món','items')}</span><strong>${money(q.total)}</strong></div>${count?`<small>${note}</small>`:''}`;
 }
-function incentives(rows,q,suggestion){
+// A domestic cart may qualify for free shipping by adding one real, available SKU.
+// Compare final totals with the active coupon and discounts, never just the postage.
+function shippingChoice(rows,q,preferred=''){
+  const policyNow=policy();
+  if(en||mode!=='cart'||!q.shipping||!rows.length||!inTime(policyNow))return;
+  const hidden=new Set([...(source.hidden||[]),...source.products.filter(p=>p.hidden||p.draft).map(p=>p.id)]);
+  const current=new Set(rows.map(x=>x.parent));
+  const limit=freeAbove(policyNow)-q.subtotal;
+  let best,priority=Infinity;
+  const options=[];
+  for(const item of list){
+    if(item.price<=limit||!Number.isSafeInteger(item.price)||item.price<1||
+       values[item.id]||hidden.has(item.parent)||customMix(item)||item.stock===0)continue;
+    if(!qt&&!max(item.id))continue;
+    // Prefer a different product at equal price, especially inexpensive accessories.
+    const score=item.price*2+Number(current.has(item.parent));
+    if(score<priority){best=item;priority=score}
+    options.push(item);
+  }
+  if(!best)return;
+  const variants=options.filter(x=>x.parent===best.parent&&x.price===best.price);
+  const item=variants.find(x=>x.id===preferred)||best;
+  const after=sum([...rows,{...item,qty:1,price:unit(item)}]);
+  const saving=q.total-after.total;
+  if(after.shipping||saving < -q.shipping)return;
+  return {item,after,saving,variants};
+}
+function displayAddOn(rows,q,ready,preferred=''){
+  const node=find('.ms-add-on');
+  const deal=ready&&shippingChoice(rows,q,preferred);
+  if(!deal){node.hidden=true;node.replaceChildren();return false}
+  const {item,after,saving,variants}=deal;
+  const note=saving>0?'Tiết kiệm '+money(saving):saving<0?'Chỉ trả thêm '+money(-saving):'Tổng tiền không đổi';
+  const summary=variants.length>1?`<select aria-label="Chọn mẫu mua kèm">${variants.map(x=>
+    `<option value="${esc(x.id)}" ${x.id===item.id?'selected':''}>${esc(short(x))}</option>`).join('')}</select>`:
+    (item.productGroup?`<small>${esc(short(item))}</small>`:'');
+  node.hidden=false;
+  node.innerHTML=`<div class="ms-offer-heading"><strong>Mua kèm để miễn ship</strong></div>
+    <div class="ms-offer-product"><img src="${esc(previewURL(item.image,160))}" width="54" height="54" alt="">
+      <div><b>${esc(cardCaption(item.title))}</b>${summary}</div>
+      ${btn('add-offer','+ Thêm '+money(item.price),'',`data-offer="${esc(item.id)}" data-cost="${item.price}" data-total="${after.total}"`)}</div>
+    <div class="ms-offer-total"><span>Tổng mới <b>${money(after.total)}</b></span><strong>${note}</strong></div>`;
+  return true;
+}
+function applyAddOn(button){
+  const {priced}=splitOrder(billedLines()),id=button.dataset.offer;
+  const deal=shippingChoice(priced,sum(priced),id);
+  if(checking||!deal||!validLines(priced,max)||!max(id)||deal.item.id!==id||
+     deal.item.price!==Number(button.dataset.cost)||deal.after.total!==Number(button.dataset.total)){
+    refresh();notify('Giỏ hàng đã thay đổi. Vui lòng kiểm tra lại.');return;
+  }
+  values[id]=1;ignored.delete(id);
+  writeCart(values);eventTrack('add_cart');recordInterest([deal.item]);
+  repaint();
+  notify('Đã thêm '+cardCaption(deal.item.title)+' · Miễn ship');
+}
+
+
+function incentives(rows,q,suggestion,hasOffer=false){
   if(!q.count)return '';
   if(en)return '<div class="ms-benefit">International shipping is quoted separately. Select your destination to request a quote.</div>';
   const v=policy(),last=(mode!=='cart'&&rows.find(x=>x.id===focusItem.id))||rows[0];
@@ -1285,7 +1485,7 @@ function incentives(rows,q,suggestion){
   const threshold=freeAbove(v),below=q.shipping>0,moreDiscount=v.discountPercent>q.rate&&q.count<v.discountFrom;
   const goal=below?threshold+1:moreDiscount?v.discountFrom:1;
   const progress=below?q.subtotal:moreDiscount?q.count:1;
-  const canAdd=next&&inTime(v)&&(below||moreDiscount);
+  const canAdd=!hasOffer&&next&&inTime(v)&&(below||moreDiscount);
   const after=canAdd?sum(rows.map(x=>x===next?{...x,qty:x.qty+1}:x)):null;
   if(suggestion&&after&&after.total<q.total){
     suggestion.innerHTML=`<div><strong>${after.count} món · ${money(after.total)}</strong><small>Trả ít hơn ${money(q.total-after.total)}${!after.shipping&&q.shipping?' nhờ miễn ship':''}</small></div>${btn('another','+ Thêm 1','',`data-item="${next.id}"`)}`;
@@ -1455,7 +1655,7 @@ function mountThemes(){
   let manual='',today,plan,lastMarkup='';
   const padCode=p=>pad(p)&&/^(TT|GX)\d\d /.test(p.model||'');
   const nameFor=p=>padCode(p)?t('Lót chuột ','Mouse pad · ')+modelName(p).replace(/^(TT|GX)\d\d /,''):
-    p.title.split(' | ')[0].replace(/^\(\s*[^)]{1,50}\)\s*/,'').replace(/^set nguyên liệu làm /i,'DIY ').replace(/^nam châm tủ lạnh 3D\s*[–-]?\s*/i,'Nam châm ');
+    cardCaption(p.title);
   function card(p){
     const name=nameFor(p),price=range(p),img=padCode(p)?p.image:media(product(p.parent))[0]||p.image;
     return `<div class="season-card"><button type="button" data-look="${esc(p.id)}" class="season-look" ${named(name)}>
@@ -1747,8 +1947,9 @@ function miniCard(p){
   if(!en)card.append(a,info);
   const amount=document.createElement('b'),title=document.createElement('strong');
   amount.className='v19-price';amount.textContent=range(x);
-  if(en)title.textContent=getName(p);
-  else {const link=document.createElement('a');link.href=a.href;link.textContent=getName(p);title.append(link)}
+  title.title=getName(p);
+  if(en)title.textContent=cardCaption(getName(p));
+  else {const link=document.createElement('a');link.href=a.href;link.textContent=cardCaption(getName(p));title.append(link)}
   info.append(amount,title);
   const actions=document.createElement('div');actions.className='v19-card-actions';actions.dataset.sku=x.id;
   const saved=book().includes(x.id);
@@ -2264,6 +2465,16 @@ function bridge(){
   syncStore();
   mountThemes();
   installContact();
+  if(!qt&&$id('season-shop')){
+    const search=$id('search')?.closest('.v13-search-sticky,.sticky');
+    const anchor=$id('shop-phone')||$id('tet27')||$id('season-shop');
+    if(search&&anchor){
+      search.classList.add('ms-top-search');
+      anchor.before(search);
+      const hits=document.querySelector('.ms-hits');
+      if(hits)search.after(hits);
+    }
+  }
 }
 
 

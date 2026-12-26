@@ -43,7 +43,7 @@ function simpleHome(){
  if(!main||!grid)return;
  document.body.classList.add("v21-simple-home");
  // Keep the actual controls and event handlers; only move them into collapsible groups.
- if(family&&sticky)family.before(sticky);
+ if(family&&sticky&&!sticky.classList.contains("ms-top-search"))family.before(sticky);
  if(familyGrid){const all=family.querySelector("button[data-md-filter]");if(all)familyGrid.prepend(all);const heading=family.querySelector("h2");if(heading)heading.textContent=t("Chọn bộ sưu tập","Collections")}
  const filters=mk("details","v21-filters"),summary=mk("summary","",t("Bộ lọc & sắp xếp","Filters & sorting")),inside=mk("div","v21-filter-body");filters.append(summary,inside);
  const title=document.querySelector(en?".catalog-head":".catalog-head-v12");
