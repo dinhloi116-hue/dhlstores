@@ -1,3 +1,4 @@
+import { catalogPhoto, preorderTable } from "../../shared/preorder-table";
 import { copyDriveGallery, driveInput, driveItemId, drivePreview } from "../drive-listing";
 import { fileDownloadUrl } from "../../shared/digital-payment";
 import { chartForSave, isApparel, kitVariants, legacyChart, sizeWords, keywords } from "../../shared/size-charts";
@@ -291,11 +292,27 @@ export const catalogAdminRouter = router({
       (id && p.fileUrl && driveItemId(p.fileUrl,"file")===id));
     return {...result,existingId:existing?.id,existingName:existing?.name};
   }),
-  createProduct: catalogProcedure.input(productInput.extend({kitPlan:kitInput.optional(),fromDrive:z.boolean().optional()})).mutation(async ({ input }) =>{
-    const {fromDrive,...data}=input;
-    if (fromDrive && !await db.getDb() && process.env.NODE_ENV==="production") throw new Error("Chưa kết nối được kho sản phẩm.");
+  createProduct: catalogProcedure.input(productInput.extend({kitPlan:kitInput.optional(),fromDrive:z.boolean().optional(),preorderRows:z.string().trim().min(1).max(150000).optional()})).mutation(async ({ input }) =>{
+    const {fromDrive,preorderRows,...data}=input;
+    if ((fromDrive || preorderRows) && !await db.getDb() && process.env.NODE_ENV==="production") throw new Error("Chưa kết nối được kho sản phẩm.");
     await validateFile(data,undefined,fromDrive);
     const shirt=await prepareShirt(data,data.kitPlan);
+    if (preorderRows) {
+      if (fromDrive || data.kitPlan || !data.orderOnly || !shirt.sizeChartId || data.stock !== 0 || data.price <= 0)
+        throw new Error("Chọn bảng size, giá bán và Chỉ nhận Order. Để tồn kho thực bằng 0.");
+      const chart=(await db.shirtSettings()).charts.find(c=>c.id===shirt.sizeChartId);
+      if (!chart) throw new Error("Hãy chọn bảng size.");
+      const {variants}=preorderTable(preorderRows,chart);
+      const existing=await db.getAdminProductVariants();
+      const conflict=variants.find(v=>hasVariantSkuConflict({...v,productId:-1},existing));
+      if (conflict) throw new Error("SKU đã tồn tại: "+conflict.sku);
+      const photos=[data.image,...data.gallery,...variants.map(v=>v.image)].map(catalogPhoto);
+      const copied=await copyDriveGallery(photos);
+      const initialVariants=variants.map((v,i)=>({...v,image:copied[1+data.gallery.length+i]}));
+      return db.createProduct({...data,...shirt,initialVariants,image:copied[0],
+        gallery:copied.slice(1,1+data.gallery.length),price:String(data.price),
+        priceUsd:data.priceUsd===undefined?undefined:String(data.priceUsd)});
+    }
     const [image,...gallery]=fromDrive ? await copyDriveGallery([input.image,...input.gallery]) : [input.image,...input.gallery];
     return db.createProduct({ ...data, ...shirt,image,gallery,price:String(input.price),
       priceUsd:input.priceUsd===undefined?undefined:String(input.priceUsd),fileUrl:input.fileUrl||undefined,

@@ -3,7 +3,7 @@ import { ChevronDown, Ruler } from "lucide-react";
 import { sizeKey, type SizeChart } from "../../../shared/size-charts";
 
 const english:Record<string,string>={
-  "Dài áo":"Length","Ngang ngực":"Chest width","Rộng vai":"Shoulder width","Ngực":"Chest",
+  "Dài áo":"Length","Dài quần":"Pants length","Vòng ngực":"Chest","Ngang ngực":"Chest width","Rộng vai":"Shoulder width","Ngực":"Chest",
   "Vai":"Shoulders","Eo":"Waist","Chiều cao":"Height","Cân nặng":"Weight",
   "Chiều cao mẫu":"Height","Cân nặng mẫu":"Weight",
 };

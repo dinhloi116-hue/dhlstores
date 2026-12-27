@@ -1749,7 +1749,7 @@ export type CatalogCategoryInput = {
 
 export type CatalogProductInput = {
   sizeChartId?: string;
-  initialVariants?: {size:string;stock:number;priceAdjustment:string;attributes:string}[];
+  initialVariants?: {size:string;stock:number;priceAdjustment:string;attributes:string;sku?:string;image?:string}[];
   name: string;
   nameEn?: string;
   slug: string;
@@ -1941,7 +1941,9 @@ export async function createProduct(input: CatalogProductInput) {
     if (input.initialVariants?.length) {
       const taken=await tx.select({id:productVariants.id,sku:productVariants.sku}).from(productVariants);
       const rows=input.initialVariants.map((variant,sortOrder)=>{
-        const sku=nextVariantSku(registry[String(id)],taken,sortOrder+1);
+        const sku=variant.sku || nextVariantSku(registry[String(id)],taken,sortOrder+1);
+        if (variant.sku && taken.some(v=>v.sku?.trim().toUpperCase()===sku.toUpperCase()))
+          throw new Error("Mã SKU biến thể đã tồn tại: " + sku);
         taken.push({id:-1,sku});
         return {...variant,productId:id,sku,sortOrder,isActive:true};
       });
