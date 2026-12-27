@@ -5,14 +5,14 @@ import { getPublicImageUrl } from "@/lib/image";
 import { toast } from "sonner";
 
 type Line = {name:string; option:string; image:string; price:number; qty:number};
-type Summary = {vi:boolean;lines:Line[];discount:number;delivery:number;physical:boolean};
+type Summary = {vi:boolean;vnd?:boolean;lines:Line[];discount:number;delivery:number;physical:boolean};
 export const amount=(value:number,vi:boolean)=>new Intl.NumberFormat(vi?"vi-VN":"en-US",{style:"currency",currency:vi?"VND":"USD"}).format(value);
 export function summary({lines,discount,delivery}:Summary) {
   return Math.max(0,lines.reduce((sum,line)=>sum+line.qty*line.price,0)-discount)+delivery;
 }
 async function renderBill(data:Summary) {
   const {lines,vi,discount,delivery,physical}=data;
-  const money=(v:number)=>amount(v,vi);
+  const money=(v:number)=>amount(v,data.vnd??vi);
   const canvas=document.createElement("canvas");
   const scale=Math.min(1,7900/(510+lines.length*124));
   canvas.width=Math.floor(1000*scale);
@@ -67,7 +67,7 @@ export default function CartBill(data:Summary) {
   const [busy,setBusy]=useState(false);
   const [country,setCountry]=useState("");
   useEffect(()=>()=>{if(bill)URL.revokeObjectURL(bill.url)},[bill]);
-  const message=[vi?"Tôi muốn đặt hàng":"I would like to order", ...lines.map(l=>l.name+" "+l.option+" × "+l.qty),country.trim()?(vi?"Báo phí tới ":"Please quote delivery to ")+country:amount(summary(data),vi)].join("\n");
+  const message=[vi?"Tôi muốn đặt hàng":"I would like to order", ...lines.map(l=>l.name+" "+l.option+" × "+l.qty),country.trim()?(vi?"Báo phí tới ":"Please quote delivery to ")+country:amount(summary(data),data.vnd??vi)].join("\n");
   return <>
     <button disabled={busy||!lines.length} className="min-h-12 w-full rounded-xl border border-slate-300 bg-white font-bold text-slate-900 disabled:opacity-50" type="button" onClick={async()=>{
       setBusy(true);

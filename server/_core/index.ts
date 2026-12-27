@@ -1,3 +1,4 @@
+import { updateDigitalRetailPrices } from "../migrations/digital-retail-20261227";
 import { registerCatalogImages } from "../catalog-images";
 import { registerStorePolicies } from "../store-policies";
 import { publishMu0708UclHome } from "../migrations/mu-0708-ucl-home";
@@ -140,6 +141,8 @@ async function startServer() {
     })).catch(() => console.error("Barcelona and demo EPL catalog update failed"));
   }
   await reconcileProductSkuRegistry().catch(() => console.error("Catalog SKU registry reconciliation failed"));
+  await updateDigitalRetailPrices().catch(error =>
+    console.error("Digital retail price sync failed", error instanceof Error ? error.message.slice(0,95) : "database error"));
   const app = express();
   // Independent wholesale traffic. No customer, IP, order or page data is stored.
   let counterReady = false;

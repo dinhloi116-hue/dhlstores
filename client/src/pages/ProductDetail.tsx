@@ -10,8 +10,8 @@ import { catalogPriceRange } from "../../../shared/catalog-sku";
 import { ProductCard, catalogPriceLabel } from "@/components/ProductCard";
 import { ProductSku, publicProductSku } from "@/components/ProductSku";
 import { Consent, DeliveryTerms } from "@/components/StorePolicies";
-import { getStorePromotion, orderSavings } from "@shared/store-promotions";
-import { orderUnitVnd, VND_PER_USD } from "@shared/fontPrice";
+import { euroPair, getStorePromotion, orderSavings } from "@shared/store-promotions";
+import { bankUnitVnd, VND_PER_USD } from "@shared/fontPrice";
 import { ProductShare } from "@/components/ProductShare";
 import { sharePreview, shareSize, retroSlug } from "../../../shared/product-share";
 import { RetroLS } from "@/components/RetroLS";
@@ -391,7 +391,7 @@ export default function ProductDetail() {
   const shippingWeightGrams = product?.type === "physical" ? Math.max(0, Number(selectedVariant?.weightGrams ?? product.weightGrams ?? 0)) * directPurchaseQuantity : 0;
   const estimatedSpxFee = product?.type === "physical" ? getStorePromotion(directPurchaseQuantity).shippingFee : 0;
   const directBase = Number((product?.type==="physical"?applicableWholesaleTier?.unitPrice:undefined) ?? product?.price ?? 0) + Number(selectedVariant?.priceAdjustment || 0);
-  const directSubtotal = orderUnitVnd(product, directBase, lang==="en") * directPurchaseQuantity;
+  const directSubtotal = bankUnitVnd(product, directBase, lang==="en") * directPurchaseQuantity;
   const directDiscount = orderSavings([{digital: product?.type==="digital",quantity:directPurchaseQuantity,amount:directSubtotal}]).amount;
   const directTotal = Math.max(0,directSubtotal-directDiscount)+estimatedSpxFee;
   useEffect(()=>setAcceptedOrder(false),[fileMethod,paymentDialogOpen,product?.id,selectedVariantId,inlineShipping,directPurchaseQuantity,directTotal,directCents,lang]);
@@ -672,7 +672,7 @@ export default function ProductDetail() {
       email: inlineShipping.email.trim() || undefined,
       shipping: product.type === "physical" ? { name: inlineShipping.name, phone: inlineShipping.phone, address: inlineShipping.address, note: inlineShipping.note } : undefined,
       paymentMethod: "sepay_vietqr",
-      internationalPricing: lang === "en",
+      internationalPricing: product.type === "physical" && lang === "en",
     });
   };
 
@@ -917,6 +917,10 @@ export default function ProductDetail() {
 
 
 
+            {!isOrderOnly && product.type==="digital" && euroPair.includes(product.sku ?? "") && Number(product.price)===99000 && !isInternational(fileMethod) &&
+              <p className="mb-2 text-sm font-semibold text-emerald-800">{lang==="vi"
+                ? "Thêm cả hai mẫu Pháp EURO 2024 sân nhà và sân khách vào giỏ để mua theo cặp với VietQR. Giá 159.000 ₫/cặp hoặc thấp hơn nếu đủ mức giảm số lượng."
+                : "Add France EURO 2024 Home and Away to your cart. Pay 159,000 VND per pair with VietQR, or less if your volume discount is better."}</p>}
             {!isOrderOnly && product.type==="digital" && <FilePaymentMethods key={product.id} vi={lang==="vi"} total={directTotal} cents={directCents}
               quantity={directPurchaseQuantity} changeQuantity={setRetailQuantity} priced={hasSellablePrice}
               method={fileMethod} choose={setFileMethod}

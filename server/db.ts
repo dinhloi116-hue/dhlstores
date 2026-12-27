@@ -3,7 +3,7 @@ import { buildPreviews } from "./home-previews";
 import { chartLibrary, checkChart, isApparel, legacyChart, titleWithChart, type SizeChart } from "../shared/size-charts";
 import { catalogPriceRange, CATALOG_SKU_SETTING, assertAvailableProductSku, defaultProductSku, hasVariantSkuConflict, normalizeCatalogGallery, readCatalogSkuRegistry, reconcileCatalogSkus, resolveProductSku, type CatalogSkuRegistry } from "../shared/catalog-sku";
 import { orderSavings } from "../shared/store-promotions";
-import { isFootballFont, FONT_USD, orderUnitVnd } from "../shared/fontPrice";
+import { usesLegacyFontPrice, FONT_USD, orderUnitVnd, bankUnitVnd } from "../shared/fontPrice";
 import { and, desc, eq, gte, inArray, lte, ne, sql } from "drizzle-orm";
 import { createHash, randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
 import { drizzle } from "drizzle-orm/mysql2";
@@ -606,7 +606,7 @@ function toProductType(product: typeof products.$inferSelect, categorySlug?: str
     description: product.description ?? "",
     descriptionEn: product.descriptionEn ?? undefined,
     price: String(product.price),
-    priceUsd: isFootballFont(product) ? String(FONT_USD) : product.priceUsd ?? undefined,
+    priceUsd: usesLegacyFontPrice(product) ? String(FONT_USD) : product.priceUsd ?? undefined,
     type: product.type,
     categoryId: product.categoryId,
     categorySlug,
@@ -2833,12 +2833,14 @@ export async function createOrder(userId: number, data: {
     const baseImmediatePrice = Number(wholesaleTier?.unitPrice ?? product.price) + Number(variant?.priceAdjustment ?? 0);
     if (data.paypal && (product.type !== "digital" || product.categorySlug === "si" || !(baseImmediatePrice > 0)))
       throw new Error("PayPal chỉ dành cho sản phẩm số.");
-    const immediatePrice = orderUnitVnd(product, baseImmediatePrice, data.paypal ? true : data.internationalPricing);
+    const immediatePrice = data.paypal ? orderUnitVnd(product, baseImmediatePrice, true)
+      : bankUnitVnd(product, baseImmediatePrice, !!data.internationalPricing);
     const finalPrice = immediatePrice;
     return {
       productId: product.id,
       quantity: item.quantity,
       price: finalPrice,
+      offerSku: data.paypal ? undefined : product.sku,
       preorderDiscount: immediatePrice - finalPrice,
       fulfillmentMode,
       variantId: variant?.id ?? null,
@@ -2880,7 +2882,7 @@ export async function createOrder(userId: number, data: {
   const productSubtotal = verifiedItems.reduce((sum, item) => sum + item.price * item.quantity, 0);
   const preorderDiscountAmount = verifiedItems.reduce((sum, item) => sum + item.preorderDiscount * item.quantity, 0);
   const automaticDiscountAmount = orderSavings(verifiedItems.map(item => ({
-    digital: !item.isPhysical, quantity: item.quantity, amount: item.price * item.quantity
+    digital: !item.isPhysical, quantity: item.quantity, amount: item.price * item.quantity, sku: item.offerSku
   }))).amount;
   const discount = await validateDiscountCode(data.discountCode || "", Math.max(0, productSubtotal - automaticDiscountAmount));
   const totalDiscountAmount = automaticDiscountAmount + discount.amount;

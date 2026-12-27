@@ -190,7 +190,7 @@ export default function StoreLayout({ children, hideCart = false, catalogSearch 
   const cartSavings = orderSavings(cartItems.map(({product, variant, quantity})=>{
     const base=Number(product?.price || 0)+Number(variant?.priceAdjustment || 0);
     const digital=product?.type==="digital";
-    return {digital,quantity,amount:quantity*(lang==="vi"?base:localizedPriceUsd(base,"en",digital?product?.priceUsd:undefined))};
+    return {digital,quantity,sku:lang==="vi"?product?.sku:undefined,amount:quantity*(lang==="vi"?base:localizedPriceUsd(base,"en",digital?product?.priceUsd:undefined))};
   }));
   const formatCurrency = (val: number) => {
     return formatLocalizedPrice(val, lang);
@@ -332,6 +332,7 @@ export default function StoreLayout({ children, hideCart = false, catalogSearch 
                     </div>
                     {cartSavings.digitalCount>0 && <div className="space-y-1 text-xs font-semibold text-emerald-800">
                       <div>{digitalOffer(lang==="vi")}</div>
+                      {cartSavings.pairSaving>0 && <div>Đã áp dụng combo Pháp EURO 2024 · 159.000 ₫/cặp</div>}
                       {cartSavings.amount>0 && <>
                         <div className="flex justify-between"><span>{lang==="vi"?"Giảm tự động":"Automatic discount"}</span><span>−{formatLocalizedPrice(cartSavings.amount,lang,cartSavings.amount)}</span></div>
                         <div className="flex justify-between text-base font-black"><span>{lang==="vi"?"Sau giảm":"After discount"}</span><span>{formatLocalizedPrice(cartSubtotal-cartSavings.amount,lang,cartUsd-cartSavings.amount)}</span></div>

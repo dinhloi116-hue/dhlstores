@@ -27,9 +27,10 @@ it("bounds concurrent gallery transfers across products, including after a faile
   }
 });
 
-it("charges the catalog USD price on new releases without repricing legacy fonts", () => {
+it("charges catalog USD on both old and new releases with a fallback for unpriced fonts", () => {
   const product = {type:"digital", categoryId:1, price:99000, priceUsd:"4.99", slug:"font-chelsea-2017-18-third-cup-aqua"};
   expect(orderUnitVnd(product, 99000, false)).toBe(99000);
   expect(digitalBase([{product, quantity:1}])).toBe(124750);
-  expect(digitalBase([{product:{...product, slug:"legacy"}, quantity:1}])).toBe(100000);
+  expect(digitalBase([{product:{...product, slug:"legacy"}, quantity:1}])).toBe(124750);
+  expect(digitalBase([{product:{...product, priceUsd:null}, quantity:1}])).toBe(100000);
 });
