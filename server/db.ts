@@ -1,7 +1,7 @@
 import { fileDownloadUrl, centVnd, invoiceUrl, maxPayPalCents, methodFor, paypalUsd, type PaymentChannel } from "../shared/digital-payment";
 import { buildPreviews } from "./home-previews";
 import { chartLibrary, checkChart, isApparel, legacyChart, titleWithChart, type SizeChart } from "../shared/size-charts";
-import { catalogPriceRange, CATALOG_SKU_SETTING, assertAvailableProductSku, defaultProductSku, hasVariantSkuConflict, normalizeCatalogGallery, readCatalogSkuRegistry, reconcileCatalogSkus, resolveProductSku, type CatalogSkuRegistry } from "../shared/catalog-sku";
+import { catalogPriceRange, CATALOG_SKU_SETTING, assertAvailableProductSku, defaultProductSku, hasVariantSkuConflict, normalizeCatalogGallery, readCatalogSkuRegistry, reconcileCatalogSkus, resolveProductSku, type CatalogSkuRegistry, type VariantSkuIdentity } from "../shared/catalog-sku";
 import { orderSavings } from "../shared/store-promotions";
 import { usesLegacyFontPrice, FONT_USD, orderUnitVnd, bankUnitVnd } from "../shared/fontPrice";
 import { and, desc, eq, gte, inArray, lte, ne, sql } from "drizzle-orm";
@@ -1939,15 +1939,25 @@ export async function createProduct(input: CatalogProductInput) {
     const id = row[0].id;
     if (input.sizeChartId) await tx.insert(siteSettings).values({settingKey:bindingKey(id),settingValue:input.sizeChartId});
     if (input.initialVariants?.length) {
-      const taken=await tx.select({id:productVariants.id,sku:productVariants.sku}).from(productVariants);
-      const rows=input.initialVariants.map((variant,sortOrder)=>{
-        const sku=variant.sku || nextVariantSku(registry[String(id)],taken,sortOrder+1);
-        if (variant.sku && taken.some(v=>v.sku?.trim().toUpperCase()===sku.toUpperCase()))
-          throw new Error("Mã SKU biến thể đã tồn tại: " + sku);
-        taken.push({id:-1,sku});
-        return {...variant,productId:id,sku,sortOrder,isActive:true};
-      });
-      await tx.insert(productVariants).values(rows);
+      const taken = new Set((await tx.select({sku:productVariants.sku}).from(productVariants))
+        .map(v => v.sku?.trim().toUpperCase()));
+      const prefix = registry[String(id)].slice(0,96);
+      let next = 1;
+      for (let offset = 0; offset < input.initialVariants.length; offset += variantWriteBatch) {
+        const rows = input.initialVariants.slice(offset, offset + variantWriteBatch).map((variant, i) => {
+          const sortOrder = offset + i;
+          let sku = variant.sku;
+          if (!sku) {
+            next = Math.max(next, sortOrder + 1);
+            do { sku = prefix + "-V" + next++; } while (taken.has(sku.toUpperCase()));
+          }
+          const key = sku.trim().toUpperCase();
+          if (taken.has(key)) throw new Error("Mã SKU biến thể đã tồn tại: " + sku);
+          taken.add(key);
+          return {...variant,productId:id,sku,sortOrder,isActive:true};
+        });
+        await tx.insert(productVariants).values(rows);
+      }
     }
     return {...toProductType(row[0],category[0].slug,registry),sizeChartId:input.sizeChartId};
     });
@@ -2139,6 +2149,9 @@ export async function replaceProductWholesaleTiers(input: { productId: number; t
   return getProductWholesaleTiers(input.productId);
 }
 
+// Bound each SQL statement, not the number of SKUs in a product.
+const variantWriteBatch = 250;
+
 function variantSkuCollision(code: string, rows: Array<{ id: number; sku?: string | null }>, exceptId?: number) {
   return rows.some(row => row.id !== exceptId && row.sku?.trim().toUpperCase() === code.trim().toUpperCase());
 }
@@ -2314,7 +2327,8 @@ export async function deleteProduct(productId: number) {
 
 export async function bulkUpdateProductVariants(input: { productId: number; changes: Array<{ variantId: number; stock?: number; priceAdjustment?: string; costPrice?: string; isActive?: boolean }> }) {
   const variants = await getProductVariants(input.productId, true);
-  if (!input.changes.length || input.changes.length > 1_000 || input.changes.some(change => !variants.some(variant => variant.id === change.variantId))) throw new Error("Danh sách SKU cần cập nhật không hợp lệ");
+  const ids = new Set(variants.map(v => v.id));
+  if (!input.changes.length || input.changes.some(change => !ids.has(change.variantId))) throw new Error("Danh sách SKU cần cập nhật không hợp lệ");
   const connection = await getDb();
   if (connection) {
     await connection.transaction(async transaction => {
@@ -2343,7 +2357,8 @@ export async function bulkUpdateProductVariants(input: { productId: number; chan
 
 export async function reorderProductVariants(productId: number, variantIds: number[]) {
   const variants = await getProductVariants(productId, true);
-  if (!variantIds.length || variantIds.length !== variants.length || new Set(variantIds).size !== variantIds.length || variants.some(variant => !variantIds.includes(variant.id))) throw new Error("Danh sách thứ tự SKU không hợp lệ");
+  const ids = new Set(variantIds);
+  if (!variantIds.length || variantIds.length !== variants.length || ids.size !== variantIds.length || variants.some(variant => !ids.has(variant.id))) throw new Error("Danh sách thứ tự SKU không hợp lệ");
   const connection = await getDb();
   if (connection) {
     await connection.transaction(async transaction => {
@@ -2389,24 +2404,77 @@ function skuSegment(value: string) {
   return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").toUpperCase().replace(/[^A-Z0-9]+/g, "-").replace(/(^-|-$)/g, "").slice(0, 20);
 }
 
+// Iterate lazily so the entire Cartesian product is never materialized up front.
+function* optionCombinations(groups: {values:string[]}[], prefix:string[] = []): Generator<string[]> {
+  if (prefix.length === groups.length) { yield prefix; return; }
+  for (const value of groups[prefix.length].values) yield* optionCombinations(groups, [...prefix,value]);
+}
+
 export async function generateProductVariantCombinations(input: { productId: number; skuPrefix?: string; stock: number; priceAdjustment: string }) {
-  const groups = await getProductOptionGroups(input.productId);
+  const { productId, stock, priceAdjustment } = input;
+  const groups = await getProductOptionGroups(productId);
   if (!groups.length) throw new Error("Hãy lưu ít nhất một nhóm lựa chọn trước khi tạo tổ hợp");
-  const combinations = groups.reduce<string[][]>((result, group) => result.flatMap(items => group.values.map(value => [...items, value])), [[]]);
-  if (combinations.length > 100) throw new Error("Tối đa 100 tổ hợp mỗi lần");
-  const existing = await getProductVariants(input.productId, true);
-  const created: ProductVariantType[] = [];
-  for (const values of combinations) {
-    const attributes = groups.map((group, index) => `${group.name}: ${values[index]}`).join("\n");
-    if (existing.some(variant => variant.attributes === attributes)) continue;
-    const colorIndex = groups.findIndex(group => /màu|color/i.test(group.name));
-    const sizeIndex = groups.findIndex(group => /size|kích thước/i.test(group.name));
-    const parent = await getProductById(input.productId);
-    const sku = [input.skuPrefix?.trim() || parent?.sku || `DHL-P-${input.productId}`, ...values.map(skuSegment)].filter(Boolean).join("-").slice(0, 128);
-    const variant = await createProductVariant({ productId: input.productId, color: colorIndex >= 0 ? values[colorIndex] : undefined, size: sizeIndex >= 0 ? values[sizeIndex] : undefined, attributes, sku, stock: input.stock, priceAdjustment: input.priceAdjustment, isActive: true });
-    if (variant) created.push(variant);
+  const parent = await getProductById(productId);
+  if (!parent || parent.type !== "physical") throw new Error("Chỉ hàng vật lý mới có biến thể");
+  const prefix = input.skuPrefix?.trim() || parent.sku || `DHL-P-${productId}`;
+  const colorIndex = groups.findIndex(group => /màu|color/i.test(group.name));
+  const sizeIndex = groups.findIndex(group => /size|kích thước|kích cỡ/i.test(group.name));
+  let skipped = 0;
+  function* generate(existing: ProductVariantType[]) {
+    const used = new Set(existing.map(v => v.attributes));
+    let sortOrder = existing.reduce((next,v) => Math.max(next, v.sortOrder+1),0);
+    for (const values of optionCombinations(groups)) {
+      const attributes = groups.map((group, index) => `${group.name}: ${values[index]}`).join("\n");
+      if (used.has(attributes)) { skipped++; continue; }
+      used.add(attributes);
+      const sku = [prefix,...values.map(skuSegment)].filter(Boolean).join("-").slice(0,128);
+      yield {productId, color:values[colorIndex], size:values[sizeIndex], attributes, sku,
+        stock, priceAdjustment, isActive:true, sortOrder:sortOrder++};
+    }
   }
-  return { created: created.length, skipped: combinations.length - created.length, variants: created };
+  const connection = await getDb();
+  if (connection) return withCatalogSkuRegistry(connection, async tx => {
+    const existing = (await tx.select().from(productVariants).where(eq(productVariants.productId,productId))).map(toProductVariantType);
+    const initial = new Set(existing.map(v => v.id));
+    const taken = new Map<string, VariantSkuIdentity[]>();
+    for (const v of await tx.select({sku:productVariants.sku, productId:productVariants.productId}).from(productVariants)) {
+      if (!v.sku || v.productId === productId) continue;
+      taken.set(v.sku.trim().toUpperCase(), [v]);
+    }
+    for (const v of existing) {
+      if (!v.sku) continue;
+      const key = v.sku.trim().toUpperCase();
+      taken.set(key, [...(taken.get(key) ?? []),v]);
+    }
+    let batch: (typeof productVariants.$inferInsert)[] = [];
+    for (const variant of generate(existing)) {
+      const key = variant.sku.toUpperCase();
+      const hits = taken.get(key) ?? [];
+      if (hasVariantSkuConflict(variant,hits)) throw new Error("Mã SKU biến thể đã tồn tại: " + variant.sku);
+      taken.set(key, [...hits,variant]);
+      batch.push(variant);
+      if (batch.length === variantWriteBatch) {
+        await tx.insert(productVariants).values(batch);
+        batch = [];
+      }
+    }
+    if (batch.length) await tx.insert(productVariants).values(batch);
+    const variants = (await tx.select().from(productVariants).where(eq(productVariants.productId,productId)))
+      .filter(v => !initial.has(v.id)).map(toProductVariantType).sort((a,b) => a.sortOrder-b.sortOrder);
+    return {created:variants.length, skipped, variants};
+  });
+  const start = memoryProductVariants.length;
+  const variants: ProductVariantType[] = [];
+  try {
+    for (const row of generate(await getProductVariants(productId,true))) {
+      const variant = await createProductVariant(row);
+      if (variant) variants.push(variant);
+    }
+  } catch (error) {
+    memoryProductVariants.splice(start);
+    throw error;
+  }
+  return {created:variants.length, skipped, variants};
 }
 
 export type MediaAssetInput = {

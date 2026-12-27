@@ -988,7 +988,7 @@ export default function AdminOrders() {
               {excelTemplateKey === "sku" ?
                 <Button type="button" onClick={downloadSkuTemplate} className="shrink-0 bg-emerald-700 text-white hover:bg-emerald-800">Tải mẫu SKU</Button>
                 : EXCEL_TEMPLATE_OPTIONS.find(option => option.key === excelTemplateKey)?.downloadUrl ? <a href={EXCEL_TEMPLATE_OPTIONS.find(option => option.key === excelTemplateKey)?.downloadUrl} download className="shrink-0 rounded-lg bg-emerald-600 px-3 py-2 text-xs font-black text-white hover:bg-emerald-700">Tải mẫu</a> : <span className="shrink-0 text-[11px] font-bold text-slate-400">Không có file mẫu</span>}</div></div></section>
-            <section className="overflow-hidden rounded-2xl border border-emerald-200 bg-white shadow-sm"><div className="flex flex-col gap-4 border-b border-emerald-100 bg-emerald-50/70 p-5 lg:flex-row lg:items-center lg:justify-between"><div><p className="text-[10px] font-black uppercase tracking-[0.16em] text-emerald-700">Nhập hàng loạt</p><h2 className="font-display text-2xl font-black uppercase text-slate-900">Nhập sản phẩm từ Excel</h2><p className="mt-1 max-w-3xl text-xs leading-relaxed text-slate-600">{excelTemplateKey === "common" ? "Mẫu chung gồm các tab 01_Ho so san pham, 02_Cau tao thong so, 03_Phan loai va gia, 04_Noi dung san pham và 09_Link anh." : "Điền dữ liệu vào trang đầu của tệp .xlsx, tối đa 1.000 dòng và 100 sản phẩm."} Ảnh Google Drive được sao chép khi nhập.</p>
+            <section className="overflow-hidden rounded-2xl border border-emerald-200 bg-white shadow-sm"><div className="flex flex-col gap-4 border-b border-emerald-100 bg-emerald-50/70 p-5 lg:flex-row lg:items-center lg:justify-between"><div><p className="text-[10px] font-black uppercase tracking-[0.16em] text-emerald-700">Nhập hàng loạt</p><h2 className="font-display text-2xl font-black uppercase text-slate-900">Nhập sản phẩm từ Excel</h2><p className="mt-1 max-w-3xl text-xs leading-relaxed text-slate-600">{excelTemplateKey === "common" ? "Mẫu chung gồm các tab 01_Ho so san pham, 02_Cau tao thong so, 03_Phan loai va gia, 04_Noi dung san pham và 09_Link anh." : "Điền dữ liệu vào trang đầu của tệp .xlsx, tối đa 100 sản phẩm mỗi tệp, không giới hạn số SKU mỗi sản phẩm."} Ảnh Google Drive được sao chép khi nhập.</p>
               <p className="mt-2 max-w-3xl text-sm text-slate-700">
                 <strong>Mã SKU sản phẩm</strong> dùng chung cho các dòng cùng một sản phẩm.
                 Mỗi lựa chọn dùng cột <strong>Mã SKU biến thể</strong> hoặc <strong>Mã SKU</strong> của Sapo.
@@ -1049,13 +1049,13 @@ export default function AdminOrders() {
                 {shirtForm && !editingProductId && productDraft.manual && draftChart &&
                   <div className="space-y-2 rounded-xl border border-sky-200 bg-sky-50 p-3 text-sm">
                     <label className="block font-semibold">Dán bảng SKU đặt trước
-                      <textarea value={productDraft.preorderRows || ""} rows={4} maxLength={150000}
+                      <textarea value={productDraft.preorderRows || ""} rows={4}
                         className="mt-2 block w-full whitespace-pre rounded border bg-white p-2 text-xs"
                         placeholder="SKU → Mẫu → Size → Link ảnh Drive"
                         onChange={e=>{const value=e.target.value;setProductDraft(prev=>({...prev,preorderRows:value,
                           orderOnly:value.trim()?true:prev.orderOnly}))}}/>
                     </label>
-                    <p className="text-xs">Dán 4 cột từ Excel, không lấy tiêu đề. Mỗi dòng là một SKU, dùng giá bán bên dưới. Tối đa 300 dòng. Ảnh bìa, ảnh mẫu và thư viện dùng link ảnh Drive công khai hoặc ảnh trong kho web.</p>
+                    <p className="text-xs">Dán 4 cột từ Excel, không lấy tiêu đề. Mỗi dòng là một SKU, dùng giá bán bên dưới. Không giới hạn số mẫu và SKU. Ảnh bìa, ảnh mẫu và thư viện dùng link ảnh Drive công khai hoặc ảnh trong kho web.</p>
                     {!!productDraft.preorderRows?.trim() && <p role="status" className="font-semibold">{(() => {
                       try {
                         const table=preorderTable(productDraft.preorderRows || "",draftChart,allowPrint);

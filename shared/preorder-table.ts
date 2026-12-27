@@ -11,7 +11,7 @@ export function catalogPhoto(value: string) {
 
 export function preorderTable(raw: string, chart: SizeChart, allowPrint = true) {
   const lines = raw.trim().split(/\r?\n/);
-  if (lines.length > 300 || !raw.trim()) throw new Error("Dán từ 1 đến 300 dòng SKU.");
+  if (!raw.trim()) throw new Error("Dán ít nhất một dòng SKU.");
   const used = new Set<string>();
   const choices = new Set<string>();
   const models = new Map<string, { label:string; image:string }>();
@@ -37,6 +37,5 @@ export function preorderTable(raw: string, chart: SizeChart, allowPrint = true) 
     return { sku, size, image, stock:0, priceAdjustment:"0",
       attributes:["Mẫu: " + model, allowPrint && "Kiểu in: Không in", "Size: " + size].filter(Boolean).join("\n") };
   });
-  if (models.size > 50) throw new Error("Tối đa 50 mẫu mỗi sản phẩm.");
   return { variants, models:models.size };
 }

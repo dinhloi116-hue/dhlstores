@@ -32,7 +32,7 @@ const chartInput=z.object({
   note:z.string().trim().max(500),
 });
 const kitInput=z.object({
-  models:z.array(z.string().trim().min(1).max(64)).max(50),
+  models:z.array(z.string().trim().min(1).max(64)),
   sizes:z.array(z.string().trim().min(1).max(40)).min(1).max(24),
   printPrice:z.number().int().positive().max(999999999).optional(),
   stock:z.number().int().min(0).max(999999),
@@ -131,7 +131,7 @@ const productVariantInput = z.object({
 
 const productOptionGroupsInput = z.array(z.object({
   name: z.string().trim().min(1).max(64),
-  values: z.array(z.string().trim().min(1).max(64)).min(1).max(30),
+  values: z.array(z.string().trim().min(1).max(64)).min(1),
 })).max(5);
 
 const allowedMime = /^(image\/(png|jpeg|webp|gif)|video\/(mp4|webm)|application\/(pdf|zip|x-zip-compressed))$/;
@@ -196,7 +196,15 @@ async function materializeImportedImages(product: Awaited<ReturnType<typeof read
 async function preflightExcelSkus(imported: ReturnType<typeof readExcelImport>["products"], catalog: Awaited<ReturnType<typeof db.getAdminProducts>>, isPhysical: (product: ReturnType<typeof readExcelImport>["products"][number]) => boolean) {
   const errors: Array<{ row: number; message: string }> = [];
   const parentCodes = new Set(catalog.map(product => product.sku).filter(Boolean));
-  const variants: VariantSkuIdentity[] = imported.some(isPhysical) ? await db.getAdminProductVariants() : [];
+  const variants = new Map<string, VariantSkuIdentity[]>();
+  function remember(row: VariantSkuIdentity) {
+    const key = row.sku?.trim().toUpperCase();
+    if (!key) return;
+    const hits = variants.get(key) ?? [];
+    hits.push(row);
+    variants.set(key, hits);
+  }
+  if (imported.some(isPhysical)) (await db.getAdminProductVariants()).forEach(remember);
   for (const [index, product] of Array.from(imported.entries())) {
     const line = product.sourceRow ?? index + 2;
     if (product.gallery.length > 21)
@@ -212,8 +220,8 @@ async function preflightExcelSkus(imported: ReturnType<typeof readExcelImport>["
       if (variant.sku.length > 128)
         errors.push({row: variant.sourceRow ?? line, message: `${product.name}: SKU biến thể vượt quá 128 ký tự.`});
       const candidate = { productId: -(index + 1), sku: variant.sku, size: variant.attributes.find(attribute => /size|kích\s*cỡ|kíchcỡ|kích thước/i.test(attribute.name))?.value, color: variant.attributes.find(attribute => /màu|color/i.test(attribute.name))?.value, attributes: variant.attributes.map(attribute => `${attribute.name}: ${attribute.value}`).join("\n") };
-      if (hasVariantSkuConflict(candidate, variants)) errors.push({ row: variant.sourceRow ?? line, message: `${product.name}: SKU kho ${variant.sku} đã tồn tại; kiểm tra trước khi nhập` });
-      variants.push(candidate);
+      if (hasVariantSkuConflict(candidate, variants.get(candidate.sku.trim().toUpperCase()) ?? [])) errors.push({ row: variant.sourceRow ?? line, message: `${product.name}: SKU kho ${variant.sku} đã tồn tại; kiểm tra trước khi nhập` });
+      remember(candidate);
     }
   }
   return errors;
@@ -307,7 +315,7 @@ export const catalogAdminRouter = router({
       (id && p.fileUrl && driveItemId(p.fileUrl,"file")===id));
     return {...result,existingId:existing?.id,existingName:existing?.name};
   }),
-  createProduct: catalogProcedure.input(productInput.extend({kitPlan:kitInput.optional(),fromDrive:z.boolean().optional(),preorderRows:z.string().trim().min(1).max(150000).optional()})).mutation(async ({ input }) =>{
+  createProduct: catalogProcedure.input(productInput.extend({kitPlan:kitInput.optional(),fromDrive:z.boolean().optional(),preorderRows:z.string().trim().min(1).optional()})).mutation(async ({ input }) =>{
     const {fromDrive,preorderRows,...data}=input;
     if ((fromDrive || preorderRows) && !await db.getDb() && process.env.NODE_ENV==="production") throw new Error("Chưa kết nối được kho sản phẩm.");
     await validateFile(data,undefined,fromDrive);
@@ -319,8 +327,8 @@ export const catalogAdminRouter = router({
       if (!chart) throw new Error("Hãy chọn bảng size.");
       const categorySlug=(await db.getAdminCategories()).find(c=>c.id===data.categoryId)?.slug;
       const {variants}=preorderTable(preorderRows,chart,!isTrainingWear({...data,categorySlug}));
-      const existing=await db.getAdminProductVariants();
-      const conflict=variants.find(v=>hasVariantSkuConflict({...v,productId:-1},existing));
+      const existing=new Set((await db.getAdminProductVariants()).map(v=>v.sku?.trim().toUpperCase()));
+      const conflict=variants.find(v=>existing.has(v.sku));
       if (conflict) throw new Error("SKU đã tồn tại: "+conflict.sku);
       const photos=[data.image,...data.gallery,...variants.map(v=>v.image)].map(catalogPhoto);
       const copied=await copyDriveGallery(photos);
@@ -375,13 +383,13 @@ export const catalogAdminRouter = router({
       priceAdjustment: z.coerce.number().min(-999_999_999).max(999_999_999).optional(),
       costPrice: z.coerce.number().min(0).max(999_999_999).optional(),
       isActive: z.boolean().optional(),
-    })).min(1).max(1_000),
+    })).min(1),
   })).mutation(({ input }) =>
     db.bulkUpdateProductVariants({ productId: input.productId, changes: input.changes.map(change => ({ ...change, priceAdjustment: change.priceAdjustment === undefined ? undefined : String(change.priceAdjustment), costPrice: change.costPrice === undefined ? undefined : String(change.costPrice) })) }),
   ),
   reorderProductVariants: adminProcedure.input(z.object({
     productId: z.number().int().positive(),
-    variantIds: z.array(z.number().int().positive()).min(1).max(1_000),
+    variantIds: z.array(z.number().int().positive()).min(1),
   })).mutation(({ input }) => db.reorderProductVariants(input.productId, input.variantIds)),
   productWholesaleTiers: adminProcedure.input(z.object({ productId: z.number().int().positive() })).query(({ input }) =>
     db.getProductWholesaleTiers(input.productId),

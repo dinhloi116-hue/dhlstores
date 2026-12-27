@@ -1,6 +1,6 @@
 import { CatalogImage } from "@/components/CatalogImage";
 import { SizeGuide } from "./SizeGuide";
-import type { SizeChart } from "../../../shared/size-charts";
+import { sizeWords, type SizeChart } from "../../../shared/size-charts";
 import type { ApparelChoice, PrintMode, resolveApparel } from "@/lib/retail-variant-selection";
 import React, { useState } from 'react';
 import { Check } from 'lucide-react';
@@ -94,12 +94,30 @@ export function ApparelPicker({ choice, state, onChange, vi, chart }: {
   choice: ApparelChoice; state: ReturnType<typeof resolveApparel>; onChange: (next: ApparelChoice) => void; vi: boolean;
 }) {
   const { models, finishes, offers, sizeOptions, variant, modelReady } = state;
+  const [search, setSearch] = useState("");
+  const searchable = models.length > 30;
+  const terms = sizeWords(search).split(" ").filter(Boolean);
+  const visible = searchable && terms.length
+    ? models.filter(m => terms.every(term => sizeWords(m.value).includes(term))) : models;
+  const searchLabel = vi ? "Tìm theo đội, màu hoặc mã mẫu" : "Search by team, colour or code";
   const chooseSize = modelReady && (!state.allowPrint || (!!choice.print && (finishes.length < 2 || !!choice.finish)));
   const description = finishes.length === 1 && choice.print === "printed" ? finishes[0] : "";
   return <div className="space-y-4" data-apparel-options>
     {models.length > 1 && <ChoiceRow label={vi ? "Mẫu" : "Design"}>
-      {models.map(({value, image}) => <ChoiceButton key={value} image={image} active={choice.model === value}
-        choose={() => onChange(choice.model === value ? {} : { model: value })}>{value}</ChoiceButton>)}
+      {searchable && <>
+        <input type="search" value={search} aria-label={searchLabel} placeholder={searchLabel}
+          onChange={event => setSearch(event.target.value)}
+          className="min-h-11 w-full rounded-md border border-slate-300 px-3 text-base" />
+        <span role="status" className="w-full text-xs text-slate-600">
+          {visible.length}/{models.length} {vi ? "mẫu" : "designs"}
+          {choice.model && (vi ? " · Đã chọn " : " · Selected ") + choice.model}
+        </span>
+      </>}
+      <div className={searchable ? "grid max-h-72 w-full gap-2 overflow-y-auto p-1 [&>button]:justify-start" : "contents"}>
+        {visible.map(({value, image}) => <ChoiceButton key={value} image={image} active={choice.model === value}
+          choose={() => onChange(choice.model === value ? {} : { model: value })}>{value}</ChoiceButton>)}
+        {!visible.length && <span className="text-sm">{vi ? "Không có mẫu phù hợp. Thử mã hoặc màu khác." : "No match. Try a different code or colour."}</span>}
+      </div>
     </ChoiceRow>}
     {state.allowPrint && <PrintOptions vi={vi} mode={choice.print} disabled={!modelReady} onChange={print =>
       onChange({model: choice.model, print: choice.print === print ? undefined : print})}/>}

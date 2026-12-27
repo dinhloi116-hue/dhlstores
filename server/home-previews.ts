@@ -1,5 +1,5 @@
 import { catalogPriceRange } from "../shared/catalog-sku";
-import { departments, trainingSlug, type Department } from "../shared/departments";
+import { departments, jacketSlug, trainingSlug, type Department } from "../shared/departments";
 import { isKit } from "../shared/size-charts";
 import type { ProductType } from "./db";
 
@@ -23,6 +23,7 @@ function departmentFor(p: Listing) {
   if (p.isActive === false || p.categorySlug === "si") return;
   if (p.categorySlug === "do-thanh-ly") return "sale";
   if (p.type === "physical" && p.categorySlug === trainingSlug) return "training";
+  if (p.type === "physical" && p.categorySlug === jacketSlug) return "jackets";
   if (isKit(p)) return "football";
   if (p.type === "digital") return p.categoryId === 1 ? "fonts" : "digital";
   return departments.find(d => d.id === p.categoryId && d.key !== "fonts")?.key;
