@@ -127,7 +127,6 @@ export function kitVariants(plan:KitPlan, chart:SizeChart, base:number, allowPri
       sizes.some(z=>!chart.rows.some(row=>sizeKey(row[0])===z))) throw new Error("Chọn size trong bảng, không lặp lại.");
   if (new Set(models.map(sizeWords)).size!==models.length || plan.models.some(m=>!sizeWords(m)||/[;\n]/.test(m)))
     throw new Error("Kiểm tra tên mẫu bị trống hoặc trùng.");
-  if (kitVariantCount(plan,allowPrint)>100) throw new Error("Trên 100 SKU, hãy nhập bằng Excel.");
   const styles = allowPrint ? ["Không in","Có in"] : [""];
   return models.flatMap(model=>styles.flatMap((style,i)=>plan.sizes.map(size=>({
     size, stock:plan.stock, priceAdjustment:String(i?plan.printPrice-base:0),

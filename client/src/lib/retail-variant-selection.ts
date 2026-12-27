@@ -133,9 +133,11 @@ export function resolveApparel<T extends RetailVariant>(
   // Older preorders may still carry a plain print attribute. Keep the
   // original SKU and drop only paid print options from this selection.
   if (!allowPrint) rows = rows.filter(row => row.print === "plain");
-  const models = unique(rows.map(r => r.model)).map(value => ({
-    value, image: rows.find(r => r.model === value && r.variant.image)?.variant.image,
-  }));
+  const images = new Map<string, string | undefined>();
+  for (const {model,variant} of rows) {
+    if (model && !images.get(model)) images.set(model,variant.image || undefined);
+  }
+  const models = Array.from(images, ([value,image]) => ({value,image}));
   const needModel = models.length > 1;
   const modelReady = !needModel || models.some(m => m.value === choice.model);
   const forModel = needModel && choice.model ? rows.filter(r => r.model === choice.model) : rows;

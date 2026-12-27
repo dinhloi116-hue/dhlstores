@@ -27,6 +27,7 @@ const trainingCover = "/storage/catalog/drive/hcXgkPd8djs30nbfCpHF_439cd7da.jpg"
 const covers: Record<Department, string[]> = {
   sale: ["19","13","01"].map(clearance),
   training: [trainingCover],
+  jackets: [],
   football: ["/store/27.webp","/store/17.webp","/store/24.webp"],
   print: ["/retro-ls/77.jpg","/storage/catalog/1798008888747-NoqmssWq-IMG_20261223_133850_24018a89.jpg","/retro-ls/76.jpg"],
   nameset: ["/previews/psg-a2/0.webp", "/previews/bvb-away/4.webp"],
@@ -34,10 +35,10 @@ const covers: Record<Department, string[]> = {
   fonts: ["/previews/epl-1723-full5/1.jpg", "/previews/man-city-2627-cup/1.webp"],
   digital: ["/previews/real-champions-13/1.png", "/previews/germany-legends/00.webp"],
 };
-const aisle: Exclude<Department,"sale">[] = ["football", "training", "fonts", "nameset", "patch", "print", "digital"];
+const aisle: Exclude<Department,"sale">[] = ["football", "training", "jackets", "fonts", "nameset", "patch", "print", "digital"];
 // Each display window in FootballShop.css is specific to its corresponding studio photo.
 // Unavailable covers fall back to a full product image, without the display window.
-const portraits: Record<Exclude<Department,"sale">,string> = {
+const portraits: Record<Exclude<Department,"sale" | "jackets">,string> = {
   football: "/store/27.webp",
   training: trainingCover,
   fonts: "/previews/man-city-2627-cup/1.webp",
@@ -49,7 +50,7 @@ const portraits: Record<Exclude<Department,"sale">,string> = {
 
 function DepartmentPhoto({section,slides}: {section:Exclude<Department,"sale">; slides:Slide[]}) {
   const [missing, setMissing] = useState(false);
-  const cover = portraits[section];
+  const cover = section === "jackets" ? slides[0]?.src : portraits[section];
   const alternate = [...slides.map(s=>s.src), ...covers[section]].find(src=>src!==cover);
   return <div className="department-photo" aria-hidden="true">
     <CatalogImage size={480} src={missing ? alternate : cover} alt="" loading="lazy"
@@ -253,7 +254,7 @@ export function ShopTiles({vi, previews}: {vi: boolean; previews?: HomePreviews}
       <Link href="/products">{vi ? "Xem tất cả" : "Shop all"} <ArrowRight size={17}/></Link>
     </div>
     <div className="shop-tiles">
-      {aisle.map(key => <Banner key={key} section={key} vi={vi} data={previews}/>)}
+      {aisle.filter(key => key !== "jackets" || previews?.groups.jackets?.length).map(key => <Banner key={key} section={key} vi={vi} data={previews}/>)}
     </div>
     <Wholesale vi={vi}/>
   </nav>

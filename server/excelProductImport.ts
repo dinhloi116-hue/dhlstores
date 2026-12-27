@@ -54,7 +54,7 @@ function skuFrom(row: Record<string, unknown>, names: string[], parent: boolean,
 
 export function importBasePrice(product: ImportedProduct) {
   return product.variants.length
-    ? Math.min(...product.variants.map(variant => variant.price || product.price))
+    ? product.variants.reduce((min, v) => Math.min(min, v.price || product.price), Infinity)
     : product.price;
 }
 
@@ -166,7 +166,6 @@ export function parseExcelProducts(buffer: Buffer): {sheetName:string;rowCount:n
   if (!firstSheetName) throw new Error("File Excel không có sheet dữ liệu");
   const rows = XLSX.utils.sheet_to_json<Record<string, unknown>>(workbook.Sheets[firstSheetName], { defval: "" });
   if (!rows.length) throw new Error("File Excel không có dòng sản phẩm");
-  if (rows.length > 1_000) throw new Error("Mỗi lần chỉ được nhập tối đa 1.000 dòng Excel");
   if (!Object.prototype.hasOwnProperty.call(rows[0], headers.name)) throw new Error("Không tìm thấy cột Tên sản phẩm* trong file Excel");
   const viSheet = workbook.SheetNames.find(name => /^vie?$/i.test(name));
   const enSheet = workbook.SheetNames.find(name => /^en(?:g)?$/i.test(name));
@@ -224,14 +223,15 @@ export function parseExcelProducts(buffer: Buffer): {sheetName:string;rowCount:n
 }
 
 export function toOptionGroups(product: ImportedProduct) {
-  const groups = new Map<string, string[]>();
+  const groups = new Map<string, Set<string>>();
   for (const variant of product.variants) for (const attribute of variant.attributes) {
     const name = /^kíchcỡ$/i.test(attribute.name.trim()) ? "Kích cỡ" : attribute.name;
-    groups.set(name, Array.from(new Set([...(groups.get(name) || []), attribute.value])));
+    if (!groups.has(name)) groups.set(name, new Set());
+    groups.get(name)!.add(attribute.value);
   }
   const priority = (name: string) => /^(mẫu|design|màu sắc)$/i.test(name) ? 0 :
     /^(kiểu|kiểu in|print style|style)$/i.test(name) ? 1 : /^(kích cỡ|kích thước|size)$/i.test(name) ? 2 : 3;
-  return Array.from(groups.entries()).sort(([a], [b]) => priority(a) - priority(b)).map(([name, values]) => ({ name, values: values.sort((a, b) => orderedOptionValue(name, a) - orderedOptionValue(name, b) || a.localeCompare(b, "vi")) }));
+  return Array.from(groups.entries()).sort(([a], [b]) => priority(a) - priority(b)).map(([name, values]) => ({ name, values: Array.from(values).sort((a, b) => orderedOptionValue(name, a) - orderedOptionValue(name, b) || a.localeCompare(b, "vi")) }));
 }
 
 function orderedOptionValue(name: string, value: string) {
