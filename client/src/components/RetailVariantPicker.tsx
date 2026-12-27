@@ -4,17 +4,17 @@ import type { SizeChart } from "../../../shared/size-charts";
 import type { ApparelChoice, PrintMode, resolveApparel } from "@/lib/retail-variant-selection";
 import React, { useState } from 'react';
 import { Check } from 'lucide-react';
-import { buildRetailVariantMatrix, chooseRetailOption, exactRetailVariant, fixedRetailChoices, matchingRetailRows, type RetailVariant, type Selection } from '@/lib/retail-variant-selection';
+import { buildRetailVariantMatrix, chooseRetailOption, exactRetailVariant, fixedRetailChoices, matchingRetailRows, retailPreviewImage, type RetailVariant, type Selection } from '@/lib/retail-variant-selection';
 import { getPublicImageUrl, getStoragePreviewFallback } from '@/lib/image';
 import type { Language } from '@/lib/i18n';
 
 const aliases:Record<string,string>={'Kiểu':'Style','Kiểu in':'Print style','Loại':'Type','Màu sắc':'Colour','Kích cỡ':'Size','Phiên bản':'Variant','Lựa chọn':'Option'};
-export function RetailVariantPicker<T extends RetailVariant>({variants,selectedId,onSelect,lang,coverImage}: { variants:T[]; selectedId:number|null; onSelect:(variant:T|undefined)=>void; lang:Language; coverImage:string }) {
+export function RetailVariantPicker<T extends RetailVariant>({variants,selectedId,onSelect,lang,coverImage}: { variants:T[]; selectedId:number|null; onSelect:(variant:T|undefined, preview?:string)=>void; lang:Language; coverImage:string }) {
   const matrix=buildRetailVariantMatrix(variants);
   const vi=lang==='vi';
   const [selection,setSelection]=useState<Selection>(()=>matrix.rows.find(row=>row.variant.id===selectedId)?.choices || fixedRetailChoices(matrix));
   const chosen=exactRetailVariant(matrix,selection);
-  const commit=(next:Selection)=>{setSelection(next);onSelect(exactRetailVariant(matrix,next));};
+  const commit=(next:Selection)=>{setSelection(next);onSelect(exactRetailVariant(matrix,next),retailPreviewImage(matrix,next));};
   return <div className="space-y-4" data-retail-variant-picker>
     {matrix.groups.map(group=><div className="grid min-w-0 gap-2 sm:grid-cols-[6.5rem_minmax(0,1fr)] sm:items-start" key={group.name}>
       <span className="pt-1 text-sm font-semibold text-slate-600 sm:pt-3">{vi?group.name:(aliases[group.name]||group.name)}</span>
@@ -94,15 +94,15 @@ export function ApparelPicker({ choice, state, onChange, vi, chart }: {
   choice: ApparelChoice; state: ReturnType<typeof resolveApparel>; onChange: (next: ApparelChoice) => void; vi: boolean;
 }) {
   const { models, finishes, offers, sizeOptions, variant, modelReady } = state;
-  const chooseSize = !!choice.print && (finishes.length < 2 || !!choice.finish);
+  const chooseSize = modelReady && (!state.allowPrint || (!!choice.print && (finishes.length < 2 || !!choice.finish)));
   const description = finishes.length === 1 && choice.print === "printed" ? finishes[0] : "";
   return <div className="space-y-4" data-apparel-options>
     {models.length > 1 && <ChoiceRow label={vi ? "Mẫu" : "Design"}>
       {models.map(({value, image}) => <ChoiceButton key={value} image={image} active={choice.model === value}
         choose={() => onChange(choice.model === value ? {} : { model: value })}>{value}</ChoiceButton>)}
     </ChoiceRow>}
-    <PrintOptions vi={vi} mode={choice.print} disabled={!modelReady} onChange={print =>
-      onChange({model: choice.model, print: choice.print === print ? undefined : print})}/>
+    {state.allowPrint && <PrintOptions vi={vi} mode={choice.print} disabled={!modelReady} onChange={print =>
+      onChange({model: choice.model, print: choice.print === print ? undefined : print})}/>}
     {finishes.length > 1 && <ChoiceRow label={vi ? "Bản in" : "Print details"}>
       {finishes.map(finish => <ChoiceButton key={finish} active={choice.finish === finish}
         choose={() => onChange({model: choice.model, print: choice.print, finish})}>{finish}</ChoiceButton>)}
@@ -129,7 +129,7 @@ export function ApparelPicker({ choice, state, onChange, vi, chart }: {
         </p>}
         {!modelReady && (vi ? "Chọn mẫu áo trước." : "Choose a design first.")}
       </div>
-      {(choice.model || choice.print) && <button className="shrink-0 text-xs underline underline-offset-2" type="button" onClick={() => onChange({})}>
+      {(choice.model || choice.print || choice.size) && <button className="shrink-0 text-xs underline underline-offset-2" type="button" onClick={() => onChange({})}>
         {vi ? "Bỏ chọn" : "Clear"}
       </button>}
     </div>

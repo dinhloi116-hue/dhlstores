@@ -48,6 +48,13 @@ export function fixedRetailChoices(matrix:VariantMatrix): Selection {
 export function matchingRetailRows<T extends RetailVariant>(matrix:VariantMatrix<T>,selection:Selection) {
   return matrix.rows.filter(row=>Object.entries(selection).every(([name,value])=>row.choices[name]===value));
 }
+// A colour or design can have one photo across several sizes. Previewing
+// that photo never selects a sellable variant on the customer's behalf.
+export function retailPreviewImage(matrix: VariantMatrix, selection: Selection) {
+  if (!matrix.groups.some(g => g.values.length > 1 && selection[g.name])) return;
+  const images = new Set(matchingRetailRows(matrix, selection).map(row => row.variant.image).filter(Boolean));
+  return images.size === 1 ? images.values().next().value ?? undefined : undefined;
+}
 export function exactRetailVariant<T extends RetailVariant>(matrix:VariantMatrix<T>,selection:Selection): T|undefined {
   if(!matrix.groups.every(group=>Object.hasOwn(selection,group.name))) return undefined;
   const matches=matchingRetailRows(matrix,selection);
@@ -121,20 +128,23 @@ export function apparelRows<T extends RetailVariant>(variants: T[], printed = fa
 }
 
 export function resolveApparel<T extends RetailVariant>(
-  rows: ReturnType<typeof apparelRows<T>>, choice: ApparelChoice, chartSizes?:string[]
+  rows: ReturnType<typeof apparelRows<T>>, choice: ApparelChoice, chartSizes?:string[], allowPrint = true
 ) {
+  // Older preorders may still carry a plain print attribute. Keep the
+  // original SKU and drop only paid print options from this selection.
+  if (!allowPrint) rows = rows.filter(row => row.print === "plain");
   const models = unique(rows.map(r => r.model)).map(value => ({
     value, image: rows.find(r => r.model === value && r.variant.image)?.variant.image,
   }));
   const needModel = models.length > 1;
   const modelReady = !needModel || models.some(m => m.value === choice.model);
   const forModel = needModel && choice.model ? rows.filter(r => r.model === choice.model) : rows;
-  const matching = forModel.filter(r => !choice.print || r.print === choice.print);
+  const matching = forModel.filter(r => !allowPrint || !choice.print || r.print === choice.print);
   // A print service without its own SKU is a request only. Its base sizes
   // remain selectable, but it can never fall back to a different priced SKU.
-  const quote = modelReady && !!choice.print && !matching.length;
+  const quote = allowPrint && modelReady && !!choice.print && !matching.length;
   const choices = quote ? forModel : matching;
-  const finishes = choice.print && !quote ? unique(choices.map(r => r.finish)) : [];
+  const finishes = allowPrint && choice.print && !quote ? unique(choices.map(r => r.finish)) : [];
   const withFinish = finishes.length > 1 && choice.finish ? choices.filter(r => r.finish === choice.finish) : choices;
   const sizes = unique(withFinish.map(r => r.size)).sort((a,b) => sizeRank(a)-sizeRank(b) || a.localeCompare(b,"vi",{numeric:true}));
   const requestSize = sizes.length === 0;
@@ -142,14 +152,14 @@ export function resolveApparel<T extends RetailVariant>(
   const bySize = withFinish.filter(r => requestSize || r.size === choice.size);
   const offers = unique(bySize.map(r => r.offer));
   const matches = offers.length > 1 ? bySize.filter(r => r.offer === choice.offer) : bySize;
-  const complete = modelReady && !!choice.print && (finishes.length < 2 || finishes.includes(choice.finish || "")) &&
+  const complete = modelReady && (!allowPrint || !!choice.print) && (finishes.length < 2 || finishes.includes(choice.finish || "")) &&
     sizeOptions.includes(choice.size || "") && (offers.length < 2 || offers.includes(choice.offer || ""));
   const candidate = complete && matches.length === 1 ? matches[0].variant : undefined;
   const inquiry = quote || requestSize || (complete && !candidate);
   const preview = candidate?.image || ((choice.model || choice.print) && modelReady
     ? withFinish.find(r => r.variant.image)?.variant.image : undefined);
   return {
-    models: needModel ? models : [], modelReady, finishes, sizeOptions, offers, complete, inquiry, preview,
+    models: needModel ? models : [], modelReady, allowPrint, finishes, sizeOptions, offers, complete, inquiry, preview,
     requestSize, quote, candidate, variant: inquiry ? undefined : candidate,
     prices: withFinish.map(r => r.variant),
   };

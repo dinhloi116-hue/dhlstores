@@ -7,10 +7,17 @@ export function isKit(p: { type: string; categorySlug?: string | null; slug: str
 }
 
 export type Item = { type: string; slug: string; categoryId?: number; categorySlug?: string | null };
+// Identify physical jackets and training gear even when an older listing
+// was filed under football shirts. Never infer this from a size chart.
+export function isTrainingWear(item: {categorySlug?:string|null; slug?:string; name?:string|null; nameEn?:string|null}) {
+  if (item.categorySlug === trainingSlug) return true;
+  return [item.categorySlug, item.slug, item.name, item.nameEn].some(value =>
+    !!value && /^(?:ao khoac|bo ao khoac|bo tap|bo do tap|do tap|ao tap|quan ao tap|bo quan ao tap|training (?:sets?|kits?|wear|suits?|tops?)|tracksuits?|jackets?|windbreakers?)(?: |$)/.test(sizeWords(value)));
+}
 export function isApparel(product: Item) {
   return product.type === "physical" && product.categorySlug !== "si" &&
-    (isKit(product) || product.categoryId === 11070079 ||
-      [trainingSlug, "shop-ao-in", "do-thanh-ly"].includes(product.categorySlug || ""));
+    (isKit(product) || isTrainingWear(product) || product.categoryId === 11070079 ||
+      ["shop-ao-in", "do-thanh-ly"].includes(product.categorySlug || ""));
 }
 
 // Labels are stored with units, e.g. chest circumference and flat chest width are different measurements.
@@ -107,19 +114,24 @@ export function chartForSave(item:ShirtTitle, charts:SizeChart[], selected?:stri
 }
 
 export type KitPlan = { models:string[]; sizes:string[]; printPrice:number; stock:number };
-export function kitVariants(plan:KitPlan, chart:SizeChart, base:number) {
+export function kitVariantCount(plan: KitPlan, allowPrint: boolean) {
+  return Math.max(1, plan.models.length) * plan.sizes.length * (allowPrint ? 2 : 1);
+}
+export function kitVariants(plan:KitPlan, chart:SizeChart, base:number, allowPrint = true) {
   const models=plan.models.length?plan.models:[""];
   const sizes=plan.sizes.map(sizeKey);
-  if (!Number.isInteger(base)||base<=0||!Number.isInteger(plan.printPrice)||plan.printPrice<base)
+  if (!Number.isInteger(base)||base<=0) throw new Error("Nhập giá bán hợp lệ.");
+  if (allowPrint && (!Number.isInteger(plan.printPrice)||plan.printPrice<base))
     throw new Error("Nhập giá không in và giá có in hợp lệ.");
   if (new Set(sizes).size!==sizes.length || !sizes.length ||
       sizes.some(z=>!chart.rows.some(row=>sizeKey(row[0])===z))) throw new Error("Chọn size trong bảng, không lặp lại.");
   if (new Set(models.map(sizeWords)).size!==models.length || plan.models.some(m=>!sizeWords(m)||/[;\n]/.test(m)))
     throw new Error("Kiểm tra tên mẫu bị trống hoặc trùng.");
-  if (sizes.length*models.length*2>100) throw new Error("Trên 100 SKU, hãy nhập bằng Excel.");
-  return models.flatMap(model=>["Không in","Có in"].flatMap((style,i)=>plan.sizes.map(size=>({
+  if (kitVariantCount(plan,allowPrint)>100) throw new Error("Trên 100 SKU, hãy nhập bằng Excel.");
+  const styles = allowPrint ? ["Không in","Có in"] : [""];
+  return models.flatMap(model=>styles.flatMap((style,i)=>plan.sizes.map(size=>({
     size, stock:plan.stock, priceAdjustment:String(i?plan.printPrice-base:0),
-    attributes:[model&&"Mẫu: "+model,"Kiểu in: "+style,"Size: "+size].filter(Boolean).join("\n"),
+    attributes:[model&&"Mẫu: "+model,style&&"Kiểu in: "+style,"Size: "+size].filter(Boolean).join("\n"),
   }))));
 }
 

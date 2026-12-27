@@ -1,7 +1,7 @@
 import { catalogPhoto, preorderTable } from "../../shared/preorder-table";
 import { copyDriveGallery, driveInput, driveItemId, drivePreview } from "../drive-listing";
 import { fileDownloadUrl } from "../../shared/digital-payment";
-import { chartForSave, isApparel, kitVariants, legacyChart, sizeWords, keywords } from "../../shared/size-charts";
+import { chartForSave, isApparel, isTrainingWear, kitVariants, legacyChart, sizeWords, keywords } from "../../shared/size-charts";
 import { catalogPriceRange, normalizeProductSku, validProductSku, hasVariantSkuConflict, type VariantSkuIdentity } from "../../shared/catalog-sku";
 import { nanoid } from "nanoid";
 import { z } from "zod";
@@ -34,7 +34,7 @@ const chartInput=z.object({
 const kitInput=z.object({
   models:z.array(z.string().trim().min(1).max(64)).max(50),
   sizes:z.array(z.string().trim().min(1).max(40)).min(1).max(24),
-  printPrice:z.number().int().positive().max(999999999),
+  printPrice:z.number().int().positive().max(999999999).optional(),
   stock:z.number().int().min(0).max(999999),
 });
 const productInput = z.object({
@@ -96,8 +96,23 @@ async function prepareShirt(input:z.infer<typeof productInput>,plan?:z.infer<typ
   const choice=input.sizeChartId || legacyChart(title,charts)?.id;
   const assignment=chartForSave(title,charts,choice);
   const chart=charts.find(c=>c.id===assignment.sizeChartId)!;
-  const initialVariants=plan ? kitVariants(plan,chart,input.price) : undefined;
-  return {...assignment,initialVariants};
+  const allowPrint = !isTrainingWear(title);
+  const initialVariants=plan ? kitVariants({...plan, printPrice:plan.printPrice ?? 0},chart,input.price,allowPrint) : undefined;
+  const stock = initialVariants && !allowPrint ? {stock:initialVariants.reduce((sum, v)=>sum+v.stock,0)} : {};
+  return {...assignment, initialVariants, ...stock};
+}
+
+// Old saved templates may still have both print options even after the
+// category changes. Do not generate an extra combination for each size.
+async function generateVariants(input:{productId:number; skuPrefix?:string; stock:number; priceAdjustment:number}) {
+  const product = await db.getProductById(input.productId);
+  if (product && isTrainingWear(product)) {
+    const groups = await db.getProductOptionGroups(input.productId);
+    if (groups.some(g => /^(kieu in|in ao|hinh thuc in|in|printing|print|print style)$/.test(sizeWords(g.name)) ||
+        g.values.some(v => /^(co in|khong in|no print|with print)$/.test(sizeWords(v)))))
+      throw new Error("Áo khoác và đồ tập dùng mẫu và size. Bỏ nhóm in rồi lưu lại trước khi tạo SKU.");
+  }
+  return db.generateProductVariantCombinations({ ...input, priceAdjustment: String(input.priceAdjustment) });
 }
 
 const productVariantInput = z.object({
@@ -302,7 +317,8 @@ export const catalogAdminRouter = router({
         throw new Error("Chọn bảng size, giá bán và Chỉ nhận Order. Để tồn kho thực bằng 0.");
       const chart=(await db.shirtSettings()).charts.find(c=>c.id===shirt.sizeChartId);
       if (!chart) throw new Error("Hãy chọn bảng size.");
-      const {variants}=preorderTable(preorderRows,chart);
+      const categorySlug=(await db.getAdminCategories()).find(c=>c.id===data.categoryId)?.slug;
+      const {variants}=preorderTable(preorderRows,chart,!isTrainingWear({...data,categorySlug}));
       const existing=await db.getAdminProductVariants();
       const conflict=variants.find(v=>hasVariantSkuConflict({...v,productId:-1},existing));
       if (conflict) throw new Error("SKU đã tồn tại: "+conflict.sku);
@@ -383,7 +399,7 @@ export const catalogAdminRouter = router({
     db.replaceProductOptionGroups(input),
   ),
   generateProductVariantCombinations: adminProcedure.input(z.object({ productId: z.number().int().positive(), skuPrefix: z.string().trim().max(48).optional(), stock: z.coerce.number().int().min(0).max(999_999), priceAdjustment: z.coerce.number().min(-999_999_999).max(999_999_999).default(0) })).mutation(({ input }) =>
-    db.generateProductVariantCombinations({ ...input, priceAdjustment: String(input.priceAdjustment) }),
+    generateVariants(input),
   ),
   previewExcelImport: adminProcedure.input(excelImportInput.extend({ ...excelImportOptions, categoryId: excelImportOptions.categoryId.optional() })).mutation(async ({ input }) => {
     const { parsed, category, duplicates, errors, pending, isPhysical } = await prepareExcelImport(input);

@@ -9,7 +9,7 @@ export function catalogPhoto(value: string) {
   return "https://lh3.googleusercontent.com/d/" + match[1] + "=w1600";
 }
 
-export function preorderTable(raw: string, chart: SizeChart) {
+export function preorderTable(raw: string, chart: SizeChart, allowPrint = true) {
   const lines = raw.trim().split(/\r?\n/);
   if (lines.length > 300 || !raw.trim()) throw new Error("Dán từ 1 đến 300 dòng SKU.");
   const used = new Set<string>();
@@ -35,7 +35,7 @@ export function preorderTable(raw: string, chart: SizeChart) {
       throw new Error(error + "Tên hoặc ảnh của cùng một mẫu không khớp.");
     models.set(key, { label:model, image });
     return { sku, size, image, stock:0, priceAdjustment:"0",
-      attributes:["Mẫu: " + model, "Kiểu in: Không in", "Size: " + size].join("\n") };
+      attributes:["Mẫu: " + model, allowPrint && "Kiểu in: Không in", "Size: " + size].filter(Boolean).join("\n") };
   });
   if (models.size > 50) throw new Error("Tối đa 50 mẫu mỗi sản phẩm.");
   return { variants, models:models.size };
