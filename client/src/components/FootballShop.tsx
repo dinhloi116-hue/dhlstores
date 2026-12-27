@@ -23,8 +23,10 @@ export function ShopSign({ logo, home }: { logo: string; home: string }) {
 
 export const wholesaleUrl = "https://si.dhlstores.com/";
 const clearance = (id: string) => "/clearance/2026-12-18/" + id + ".webp";
+const trainingCover = "/storage/catalog/drive/hcXgkPd8djs30nbfCpHF_439cd7da.jpg";
 const covers: Record<Department, string[]> = {
   sale: ["19","13","01"].map(clearance),
+  training: [trainingCover],
   football: ["/store/27.webp","/store/17.webp","/store/24.webp"],
   print: ["/retro-ls/77.jpg","/storage/catalog/1798008888747-NoqmssWq-IMG_20261223_133850_24018a89.jpg","/retro-ls/76.jpg"],
   nameset: ["/previews/psg-a2/0.webp", "/previews/bvb-away/4.webp"],
@@ -32,11 +34,12 @@ const covers: Record<Department, string[]> = {
   fonts: ["/previews/epl-1723-full5/1.jpg", "/previews/man-city-2627-cup/1.webp"],
   digital: ["/previews/real-champions-13/1.png", "/previews/germany-legends/00.webp"],
 };
-const aisle: Exclude<Department,"sale">[] = ["football", "fonts", "nameset", "patch", "print", "digital"];
+const aisle: Exclude<Department,"sale">[] = ["football", "training", "fonts", "nameset", "patch", "print", "digital"];
 // Each display window in FootballShop.css is specific to its corresponding studio photo.
 // Unavailable covers fall back to a full product image, without the display window.
 const portraits: Record<Exclude<Department,"sale">,string> = {
   football: "/store/27.webp",
+  training: trainingCover,
   fonts: "/previews/man-city-2627-cup/1.webp",
   nameset: "/previews/psg-a2/6.webp",
   patch: "/store/12.webp",

@@ -1,3 +1,5 @@
+import { trainingSlug } from "./departments";
+
 export const kitCategories = new Set(["quan-ao-bong-da", "quan-ao-bong-da-hd", "ao-player-clb", "ao-player-doi-tuyen-quoc-gia", "player-dai-tay-retro"]);
 export function isKit(p: { type: string; categorySlug?: string | null; slug: string }) {
   // Legacy clipart listing was assigned to the club jersey category.
@@ -8,7 +10,7 @@ export type Item = { type: string; slug: string; categoryId?: number; categorySl
 export function isApparel(product: Item) {
   return product.type === "physical" && product.categorySlug !== "si" &&
     (isKit(product) || product.categoryId === 11070079 ||
-      ["shop-ao-in", "do-thanh-ly"].includes(product.categorySlug || ""));
+      [trainingSlug, "shop-ao-in", "do-thanh-ly"].includes(product.categorySlug || ""));
 }
 
 // Labels are stored with units, e.g. chest circumference and flat chest width are different measurements.

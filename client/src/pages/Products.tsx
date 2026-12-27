@@ -4,7 +4,7 @@ import { ProductSku } from "@/components/ProductSku";
 import { catalogSeo } from "../../../shared/catalog-seo";
 import { digitalOffer } from "../../../shared/store-promotions";
 import { useCatalogTabs, CatalogToolbar } from "@/components/CatalogTabs";
-import { departments, kitCategories, isKit, isApparel } from "@/lib/departments";
+import { departments, trainingSlug, kitCategories, isKit, isApparel } from "@/lib/departments";
 import { useState, useEffect, useMemo } from "react";
 import { toast } from "sonner";
 import StoreLayout from "@/components/StoreLayout";
@@ -52,9 +52,15 @@ export default function Products({ wholesaleOnly = false }: any) {
     }
   },[routeSearch,lang,wholesaleOnly]);
   const searchParams = new URLSearchParams(routeSearch);
-  const department = wholesaleOnly ? undefined : departments.find(d => (d.id || d.key === "football") && d.key === searchParams.get("department"));
+  const department = wholesaleOnly ? undefined : departments.find(d => (d.id || d.key === "football" || d.key === "training") && d.key === searchParams.get("department"));
   const football = department?.key === "football";
-  const initialCategory = department?.id ?? ( searchParams.get("categoryId") ? Number(searchParams.get("categoryId")) : undefined);
+  const training = department?.key === "training";
+  const categoriesQuery = trpc.store.categories.useQuery();
+  // Resolve the managed category by slug so its database ID can vary between stores.
+  const departmentId = training
+    ? categoriesQuery.data?.find(c => c.slug === trainingSlug && c.type === "physical")?.id
+    : department?.id;
+  const initialCategory = training ? undefined : departmentId ?? ( searchParams.get("categoryId") ? Number(searchParams.get("categoryId")) : undefined);
   const initialType = searchParams.get("type");
   const isPhysicalCatalog = wholesaleOnly || (department ? department.key !== "fonts" : initialType === "physical");
   const isDigitalCatalog = department?.key === "fonts" || initialType === "digital";
@@ -86,7 +92,7 @@ export default function Products({ wholesaleOnly = false }: any) {
     return () => window.clearTimeout(timer);
   }, [searchQuery]);
   const clearCatalogFilters = () => {
-    setSelectedCategory(department?.id);
+    setSelectedCategory(departmentId);
     setSearchQuery("");
     setDebouncedSearchQuery("");
     groups.reset();
@@ -96,10 +102,10 @@ export default function Products({ wholesaleOnly = false }: any) {
     setCatalogQuickFilter("all");
   };
 
-  const categoriesQuery = trpc.store.categories.useQuery();
-  const facetsQuery = trpc.store.productVariantFacets.useQuery(isPhysicalCatalog ? { categoryId: department?.id ?? selectedCategory } : undefined, { enabled: isPhysicalCatalog });
+  const categoryId = training ? departmentId : departmentId ?? selectedCategory;
+  const facetsQuery = trpc.store.productVariantFacets.useQuery(isPhysicalCatalog ? { categoryId } : undefined, { enabled: isPhysicalCatalog });
   const productsQuery = trpc.store.products.useQuery({
-    categoryId: department?.id ?? selectedCategory,
+    categoryId,
     search: debouncedSearchQuery || undefined,
     type: isTypeScoped ? (isPhysicalCatalog ? "physical" : "digital") : undefined,
     minPrice: lang === "vi" && minPrice ? Number(minPrice) : undefined,
@@ -110,6 +116,7 @@ export default function Products({ wholesaleOnly = false }: any) {
   const categories = (categoriesQuery.data || []).filter(category => {
     if (wholesaleOnly) return category.slug === "si";
     if (isDigitalCatalog && !department && category.id === 1 && initialCategory !== 1) return false;
+    if (training) return category.slug === trainingSlug;
     if (football) return kitCategories.has(category.slug);
     if (category.slug === "si") return false;
     return !isTypeScoped || category.type === (isPhysicalCatalog ? "physical" : "digital");
@@ -117,6 +124,7 @@ export default function Products({ wholesaleOnly = false }: any) {
   let products = (productsQuery.data || []).filter(product => {
     if (wholesaleOnly) return product.categorySlug === "si";
     if (isDigitalCatalog && !department && product.categoryId === 1 && initialCategory !== 1) return false;
+    if (training) return product.type === "physical" && product.categorySlug === trainingSlug;
     if (football) return isKit(product);
     if (department?.id) return product.categoryId === department.id;
     if (product.categorySlug === "si") return false;
@@ -154,7 +162,7 @@ export default function Products({ wholesaleOnly = false }: any) {
 
   const vi=lang==="vi";
   const title = department ? (lang === "vi" ? department.vi : department.en) : wholesaleOnly ? (lang === "vi" ? "Sản phẩm sỉ" : "Wholesale products") : isPrintShop ? (lang === "vi" ? "Áo in hình" : "Printed T-shirts") : isPhysicalCatalog ? (lang === "vi" ? "Áo bóng đá & phụ kiện" : "Football kits & accessories") : isDigitalCatalog ? (lang === "vi" ? "File thiết kế" : "Design files") : (lang === "vi" ? "Tất cả sản phẩm" : "All products");
-  const category = !department?.id && categories.find(c=>c.id===selectedCategory);
+  const category = !training && !departmentId && categories.find(c=>c.id===selectedCategory);
   const selected = [...groups.selected, category && catalogName(category,lang),
     catalogQuickFilter!=="all" && (catalogQuickFilter==="digital"?(vi?"File số":"Digital"):(vi?"Hàng vật lý":"Physical")),
     colorFilter, minPrice && (vi?"Từ "+Number(minPrice).toLocaleString("vi-VN")+" ₫":"From $"+minPrice),
@@ -170,7 +178,7 @@ export default function Products({ wholesaleOnly = false }: any) {
               <button type="button" className="facet-choice" key={key} onClick={()=>{setCatalogQuickFilter(key);setSelectedCategory(undefined);groups.reset()}}
                 aria-pressed={catalogQuickFilter===key}>{(vi?["Tất cả","Hàng vật lý","File số"]:["All","Physical","Digital"])[i]}</button>)}</div>
           </fieldset>}
-          {!department?.id && <label>{vi?"Danh mục":"Category"}
+          {!training && !departmentId && <label>{vi?"Danh mục":"Category"}
             <select value={selectedCategory??""} onChange={event=>{setSelectedCategory(event.target.value?Number(event.target.value):undefined);groups.reset()}}>
               <option value="">{vi?"Tất cả danh mục":"All categories"}</option>
               {categories.filter(c=>catalogQuickFilter==="all" || c.type===catalogQuickFilter).map(c=>
