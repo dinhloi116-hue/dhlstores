@@ -6,6 +6,7 @@ import { nanoid } from "nanoid";
 import { z } from "zod";
 import * as db from "../db";
 import { storagePut } from "../storage";
+import { gumroadKey, gumroadSetting } from "../../shared/gumroad";
 import { adminProcedure, catalogProcedure, ownerProcedure, router } from "../_core/trpc";
 import { parseExcelProducts, toOptionGroups, importBasePrice, type ImportedProduct } from "../excelProductImport";
 import { isNationalTeamPlayerProduct, isPlayerProduct, CLUB_PLAYER_CATEGORY, NATIONAL_TEAM_PLAYER_CATEGORY } from "../catalogAutoCategorization";
@@ -258,6 +259,20 @@ export const catalogAdminRouter = router({
   updateCategory: ownerProcedure.input(z.object({ categoryId: z.number().int().positive(), data: categoryInput })).mutation(({ input }) =>
     db.updateCategory(input.categoryId, input.data),
   ),
+
+  saveGumroad: ownerProcedure.input(z.object({
+    productId: z.number().int().positive(),
+    sku: z.string().trim().min(1).max(128),
+    slug: z.string().min(1).max(512),
+    link: z.string().trim().max(1024),
+    cents: z.number().int().nonnegative().max(1_000_000),
+  })).mutation(async ({input,ctx}) => {
+    const p = await db.getProductById(input.productId);
+    if (!p || p.sku !== input.sku || p.slug !== input.slug)
+      throw new Error("Sản phẩm đã thay đổi. Vui lòng tải lại trước khi gắn link.");
+    const value = gumroadSetting(p, await db.getSiteSettings(), input.link, input.cents);
+    return db.saveSiteSettings({[gumroadKey(p.id)]:value}, ctx.user!.id);
+  }),
 
   sizeCharts: catalogProcedure.query(async ()=>(await db.shirtSettings()).charts),
   saveSizeChart: adminProcedure.input(chartInput).mutation(({input,ctx})=>{

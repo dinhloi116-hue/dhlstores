@@ -1,4 +1,6 @@
 import { CatalogImage } from "@/components/CatalogImage";
+import { GumroadCheckout, GumroadSwitch } from "./GumroadCheckout";
+import type { GumroadOffer } from "@shared/gumroad";
 import React from "react";
 import { ArrowRight, Download, Minus, Plus, ShoppingBag } from "lucide-react";
 import { Link } from "wouter";
@@ -38,11 +40,12 @@ export function FileQuantity({vi,quantity,changeQuantity,disabled}:QuantityProps
 type Props = QuantityProps & {
   total:number; cents:number; paypal?:PaymentChannel; ready:boolean; priced:boolean;
   adding:boolean; add:()=>void;
+  gumroad?: GumroadOffer | null; useShop?: boolean; resetMethod?: () => void;
   method:FileMethod; choose:(method:FileMethod)=>void; select:(method:FileMethod)=>void;
 };
 
 export function FilePaymentMethods({vi,total,cents,paypal,ready,priced,disabled,adding,
-  add,method,choose,select,quantity,changeQuantity}:Props) {
+  add,method,choose,select,quantity,changeQuantity,gumroad,useShop,resetMethod}:Props) {
   const t=(a:string,b:string)=>vi?a:b;
   const canPayPal=paypalReady(paypal,cents);
   const international=isInternational(method);
@@ -51,7 +54,22 @@ export function FilePaymentMethods({vi,total,cents,paypal,ready,priced,disabled,
   const hint=paymentGuide(method,canPayPal?paypal:undefined,vi);
   const action=t("Tiếp tục với ","Continue with ")+(method==="qr"?"VietQR":cardName(method)??"PayPal");
   const rate=digitalRate(quantity);
+  if (gumroad && !useShop && !vi && priced && quantity===1) {
+    return <section aria-label="Digital checkout" className="file-buy min-w-0 text-left text-slate-950">
+      <GumroadCheckout offer={gumroad} disabled={disabled || adding} choose={choose}>
+        <FileQuantity vi={vi} quantity={quantity} changeQuantity={changeQuantity} disabled={disabled}/>
+      </GumroadCheckout>
+      <div className="mt-3 flex flex-wrap items-center gap-3">
+        <button type="button" disabled={blocked||adding} onClick={add}
+          className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-slate-300 px-4 text-sm font-semibold hover:bg-slate-50 disabled:opacity-50">
+          <ShoppingBag className="size-4" aria-hidden="true"/>{adding?"Adding…":"Add to cart"}
+        </button>
+        <span className="min-w-40 flex-1 text-xs leading-5 text-slate-600">Add more files to get volume discounts at DHL Stores.</span>
+      </div>
+    </section>;
+  }
   return <section aria-label={t("Thanh toán file số","Digital checkout")} className="file-buy min-w-0 text-left text-slate-950">
+    {gumroad && !vi && resetMethod && <GumroadSwitch onClick={resetMethod} disabled={disabled || adding}/>}
     <div className="file-price flex flex-wrap items-center justify-between gap-2">
       <div aria-live="polite" aria-atomic="true" className="flex flex-wrap items-baseline gap-2">
         <strong className="text-[1.75rem] leading-tight font-bold tracking-tight tabular-nums sm:text-[2rem]">

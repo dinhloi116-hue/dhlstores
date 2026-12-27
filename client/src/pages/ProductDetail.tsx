@@ -1,4 +1,5 @@
 import { CatalogImage } from "@/components/CatalogImage";
+import { useGumroadOffer } from "@/components/GumroadCheckout";
 import { isInternational, cardName, type FileMethod } from "@/components/PaymentLogos";
 import { FilePaymentMethods, FileReview, FileTransfer, paypalReady, PaidFiles, vnd } from "@/components/FilePaymentMethods";
 import { DigitalPayPal, useDigitalPayment } from "@/components/DigitalPayPal";
@@ -323,6 +324,7 @@ export default function ProductDetail() {
   const wholesaleQuantity = product?.type === "physical" && product.purchaseLayout === "marketplace" ? selectedSkuTotal : directPurchaseQuantity;
   const applicableWholesaleTier = [...wholesaleTiers].filter(tier => wholesaleQuantity >= tier.minQuantity).sort((a, b) => b.minQuantity - a.minQuantity)[0];
   const unitPrice = Number(applicableWholesaleTier?.unitPrice ?? product?.price ?? 0) + Number(selectedVariant?.priceAdjustment || 0);
+  const gumroad = useGumroadOffer(product, directPurchaseQuantity, lang==="en");
   const directCents = Math.round(digitalBase([{product,quantity:directPurchaseQuantity}])/centVnd);
   const previewVariant = variants.find(variant => variant.id === previewVariantId);
   const hoveredVariant = variants.find(variant => variant.id === hoveredPreview?.variantId);
@@ -923,7 +925,7 @@ export default function ProductDetail() {
                 : "Add France EURO 2024 Home and Away to your cart. Pay 159,000 VND per pair with VietQR, or less if your volume discount is better."}</p>}
             {!isOrderOnly && product.type==="digital" && <FilePaymentMethods key={product.id} vi={lang==="vi"} total={directTotal} cents={directCents}
               quantity={directPurchaseQuantity} changeQuantity={setRetailQuantity} priced={hasSellablePrice}
-              method={fileMethod} choose={setFileMethod}
+              method={fileMethod} choose={setFileMethod} gumroad={gumroad} useShop={chosenMethod!==null} resetMethod={()=>setFileMethod(null)}
               paypal={paypalCreateOrderMutation.mode} ready={product.downloadReady}
               adding={adding} add={handleAddToCart} disabled={adding||buyNowLoading||variantLookupPending||!hasSellablePrice||directPurchaseQuantity>99}
               select={handleBuyNow}/>}
