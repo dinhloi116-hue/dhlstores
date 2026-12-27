@@ -31,7 +31,7 @@ export function paymentGuide(method:FileMethod, mode:PaymentChannel|undefined, v
 }
 
 type Props = {
-  vi:boolean; mode?:PaymentChannel; hint:string; disabled?:boolean;
+  hidePayPal?:boolean; vi:boolean; mode?:PaymentChannel; hint:string; disabled?:boolean;
   method:FileMethod; choose:(id:FileMethod)=>void;
 };
 
@@ -39,7 +39,7 @@ type Props = {
 export function PaymentLogos(props:Props) {
   const {vi,mode,hint,method,disabled}=props;
   const group=React.useId();
-  const options:FileMethod[]=["qr","paypal",...Object.keys(cards) as Card[]];
+  const options:FileMethod[]=props.hidePayPal?["qr"]:["qr","paypal",...Object.keys(cards) as Card[]];
   return <fieldset className="payment-grid @container min-w-0" disabled={disabled} aria-describedby={group+"-hint"}>
     <legend className="mb-3 text-[15px] font-semibold">{vi?"Thanh toán bằng":"Pay with"}</legend>
     <div className="grid grid-cols-12 gap-2.5 @min-[590px]:grid-cols-[1.3fr_repeat(5,minmax(0,1fr))]">

@@ -58,7 +58,8 @@ export function useDigitalPayment(enabled:boolean, vi:boolean) {
       toast.error(vi?"Chưa tạo được đơn PayPal. Hãy kiểm tra giá và giỏ hàng rồi thử lại.":"Could not start PayPal. Review your prices and cart, then try again.");
     }
   });
-  return {mode:enabled?mode.data?.mode:undefined,mutate:create.mutate,isPending:create.isPending||leaving};
+  return {hidden:mode.isLoading || mode.isError || mode.data?.hidden===true,studio:mode.data?.studio,
+    mode:enabled && !mode.data?.hidden?mode.data?.mode:undefined,mutate:create.mutate,isPending:create.isPending||leaving};
 }
 
 type Props = {

@@ -26,6 +26,7 @@ import net from "net";
 import { createExpressMiddleware } from "@trpc/server/adapters/express";
 import { registerOAuthRoutes } from "./oauth";
 import { registerStorageProxy } from "./storageProxy";
+import { registerDodoWebhook } from "../dodo/runtime";
 import { registerPayPalNotifications } from "../paypal-notifications";
 import { registerSePayWebhook } from "../sepay";
 import { handleSapoInventoryHeartbeat } from "../sapo-scheduled";
@@ -191,6 +192,7 @@ async function startServer() {
   });
 
   const server = createServer(app);
+  registerDodoWebhook(app); // Raw body must precede JSON parsing.
   registerPayPalNotifications(app); // must precede the form body parser
   // Configure body parser with larger size limit for file uploads
   app.use(express.json({ limit: "50mb" }));

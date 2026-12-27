@@ -12,7 +12,8 @@ export function useGumroadOffer(product: GumroadProduct | undefined | null, quan
   return enabled && !settings.isError ? gumroadCheckout(product, quantity, settings.data) : null;
 }
 
-export function GumroadCheckout({ offer, disabled, choose, children }: {
+export function GumroadCheckout({ offer, disabled, choose, children, hidePayPal }: {
+  hidePayPal?:boolean;
   offer: GumroadOffer; disabled: boolean; choose: (method: "paypal" | "qr") => void; children?: React.ReactNode;
 }) {
   return <div className="space-y-3">
@@ -37,8 +38,8 @@ export function GumroadCheckout({ offer, disabled, choose, children }: {
           className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-slate-300 px-3 font-semibold hover:bg-slate-50">
           <QrCode aria-hidden="true" className="size-4"/> VietQR
         </button>
-        <button type="button" disabled={disabled} onClick={()=>choose("paypal")}
-          className="min-h-10 rounded-lg border border-slate-300 px-3 font-semibold text-blue-900 hover:bg-slate-50">PayPal</button>
+        {!hidePayPal && <button type="button" disabled={disabled} onClick={()=>choose("paypal")}
+          className="min-h-10 rounded-lg border border-slate-300 px-3 font-semibold text-blue-900 hover:bg-slate-50">PayPal</button>}
       </div>
     </div>
   </div>;

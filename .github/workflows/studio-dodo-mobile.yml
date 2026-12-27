@@ -1,0 +1,35 @@
+name: Studio checkout mobile test
+on:
+  push:
+    branches: ["test/dodo-studio-digital-20261227"]
+    paths:
+      - "client/src/components/DodoCheckout.tsx"
+      - "client/src/components/dodo.css"
+      - "scripts/dodo-mobile.mjs"
+      - ".github/workflows/studio-dodo-mobile.yml"
+permissions:
+  contents: read
+jobs:
+  layout:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            client/src/components
+            shared
+            scripts
+      - name: Check the offline payment form and receipt at phone widths
+        env:
+          CHROMIUM_BIN: google-chrome
+        run: |
+          dir="$RUNNER_TEMP/studio-mobile"
+          mkdir -p "$dir/client/src/components" "$dir/scripts"
+          cp -r shared "$dir/"
+          cp client/src/components/{DodoCheckout.tsx,StorePolicies.tsx,dodo.css} "$dir/client/src/components/"
+          cp scripts/dodo-mobile.mjs "$dir/scripts/"
+          cd "$dir"
+          npm install --no-audit --no-fund --ignore-scripts --no-save --prefix "$dir" esbuild@0.25.12 react@19.2.3 react-dom@19.2.3
+          node scripts/dodo-mobile.mjs

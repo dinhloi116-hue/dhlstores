@@ -267,7 +267,6 @@ export default function ProductDetail() {
   const [inlinePayment, setInlinePayment] = useState<InlinePayment | null>(null);
   const [inlinePaymentExpired, setInlinePaymentExpired] = useState(false);
   const [chosenMethod,setFileMethod]=useState<FileMethod|null>(null);
-  const fileMethod:FileMethod=chosenMethod ?? (lang==="en" ? "paypal" : "qr");
   useEffect(()=>setFileMethod(null),[lang]);
   const [paypalCaptureStarted, setPaypalCaptureStarted] = useState(false);
   const [inlineShipping, setInlineShipping] = useState({ email: "", name: "", phone: "", address: "", note: "" });
@@ -324,8 +323,10 @@ export default function ProductDetail() {
   const wholesaleQuantity = product?.type === "physical" && product.purchaseLayout === "marketplace" ? selectedSkuTotal : directPurchaseQuantity;
   const applicableWholesaleTier = [...wholesaleTiers].filter(tier => wholesaleQuantity >= tier.minQuantity).sort((a, b) => b.minQuantity - a.minQuantity)[0];
   const unitPrice = Number(applicableWholesaleTier?.unitPrice ?? product?.price ?? 0) + Number(selectedVariant?.priceAdjustment || 0);
-  const gumroad = useGumroadOffer(product, directPurchaseQuantity, lang==="en");
   const directCents = Math.round(digitalBase([{product,quantity:directPurchaseQuantity}])/centVnd);
+  const paypalCreateOrderMutation = useDigitalPayment(directCents>0,lang==="vi");
+  const fileMethod:FileMethod=paypalCreateOrderMutation.hidden ? "qr" : chosenMethod ?? (lang==="en" ? "paypal" : "qr");
+  const gumroad = useGumroadOffer(product, directPurchaseQuantity, lang==="en");
   const previewVariant = variants.find(variant => variant.id === previewVariantId);
   const hoveredVariant = variants.find(variant => variant.id === hoveredPreview?.variantId);
   const previewImage = selectedVariant?.image || apparel?.preview;
@@ -533,7 +534,6 @@ export default function ProductDetail() {
     },
     onError: error => { setAcceptedOrder(false); toast.error(error.message || "Không thể tạo đơn thanh toán"); },
   });
-  const paypalCreateOrderMutation = useDigitalPayment(directCents>0,lang==="vi");
   useEffect(()=>setAcceptedOrder(false),[paypalCreateOrderMutation.mode]);
   const paypalCaptureOrderMutation = trpc.store.paypalCaptureOrder.useMutation({
     onSuccess: result => {
@@ -925,6 +925,8 @@ export default function ProductDetail() {
                 : "Add France EURO 2024 Home and Away to your cart. Pay 159,000 VND per pair with VietQR, or less if your volume discount is better."}</p>}
             {!isOrderOnly && product.type==="digital" && <FilePaymentMethods key={product.id} vi={lang==="vi"} total={directTotal} cents={directCents}
               quantity={directPurchaseQuantity} changeQuantity={setRetailQuantity} priced={hasSellablePrice}
+              hidePayPal={paypalCreateOrderMutation.hidden}
+              studioEligible={paypalCreateOrderMutation.studio?.some(s=>s.sku===product.sku && s.slug===product.slug)}
               method={fileMethod} choose={setFileMethod} gumroad={gumroad} useShop={chosenMethod!==null} resetMethod={()=>setFileMethod(null)}
               paypal={paypalCreateOrderMutation.mode} ready={product.downloadReady}
               adding={adding} add={handleAddToCart} disabled={adding||buyNowLoading||variantLookupPending||!hasSellablePrice||directPurchaseQuantity>99}

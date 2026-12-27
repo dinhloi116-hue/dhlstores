@@ -1,3 +1,5 @@
+import { studio, paypalHidden } from "./dodo/runtime";
+import { checkoutInput } from "./dodo/protocol";
 import { customerAuth, publicUser } from "./customer-auth";
 import { havePayPalDownloads, settlePayPal, startPayPalRecovery } from "./paypal-reconciliation";
 import { loadPublicMerchant, registrationSchema } from "./store-policies";
@@ -595,10 +597,40 @@ export const appRouter = router({
       return {configured:true,...await verifyPayPalConnection()};
     }),
 
+    studioStart: publicProcedure.input(checkoutInput).mutation(async ({ctx,input})=>{
+      const user=await resolveStoreUser(ctx);
+      const service=studio();
+      if (!service) throw new TRPCError({code:"NOT_FOUND"});
+      try { return await service.start(user.id,await db.getCartItems(user.id),input); }
+      catch { throw new TRPCError({code:"CONFLICT",message:"DODO_REVIEW_CART"}); }
+    }),
+    studioReceipt: publicProcedure.input(z.object({id:z.string().uuid()})).query(async ({ctx,input})=>{
+      const user=await resolveStoreUser(ctx);
+      ctx.res.setHeader("Cache-Control","private, no-store");
+      const service=studio();
+      if (!service) throw new TRPCError({code:"NOT_FOUND"});
+      try { return service.receipt(user.id,input.id); }
+      catch { throw new TRPCError({code:"NOT_FOUND"}); }
+    }),
+    studioZip: publicProcedure.input(z.object({id:z.string().uuid(),sku:z.string().regex(/^[a-zA-Z0-9_-]{1,120}$/)}))
+      .mutation(async ({ctx,input})=>{
+        const user=await resolveStoreUser(ctx);
+        ctx.res.setHeader("Cache-Control","private, no-store");
+        const service=studio();
+        if (!service) throw new TRPCError({code:"NOT_FOUND"});
+        try { return await service.download(user.id,input.id,input.sku); }
+        catch { throw new TRPCError({code:"NOT_FOUND"}); }
+      }),
+
     paypalAvailability: publicProcedure.query(async () => {
-      if (!isPayPalConfigured()) return {enabled:true,mode:"me"} as const;
+      const flags:{hidden?:boolean;studio?:{sku:string;slug:string}[]}={};
+      const sandbox=studio();
+      if (sandbox) flags.studio=sandbox.publicCatalog();
+      if (paypalHidden()) flags.hidden=true;
+      if (flags.hidden) return {...flags,enabled:false,mode:undefined} as const;
+      if (!isPayPalConfigured()) return {...flags,enabled:true,mode:"me"} as const;
       const enabled=await payPalCheckoutReady();
-      return {enabled,mode:enabled?paypalMode:undefined} as const;
+      return {...flags,enabled,mode:enabled?paypalMode:undefined} as const;
     }),
 
     paypalCreateOrder: publicProcedure.input(z.object({
@@ -615,6 +647,7 @@ export const appRouter = router({
       email:z.string().trim().email().max(254).optional(),discountCode:z.string().trim().max(64).optional(),
     })).mutation(async ({ctx,input})=>{
       const user=await resolveStoreUser(ctx);
+      if (paypalHidden()) throw new TRPCError({code:"PRECONDITION_FAILED",message:"PAYPAL_PAUSED"});
       const mode=isPayPalConfigured()?paypalMode:"me";
       if(input.channel!==mode || (mode==="me" && input.preferCard)) throw new TRPCError({code:"CONFLICT",message:"Hãy tải lại để kiểm tra phương thức thanh toán."});
       const {source}=input;
@@ -804,7 +837,7 @@ export const appRouter = router({
         const user = await resolveStoreUser(ctx);
         const order = await db.getOrderPaymentForUser(user.id, input.orderId);
         if (!order) throw new TRPCError({ code: "NOT_FOUND", message: "Không tìm thấy đơn hàng" });
-        return order;
+        return {...order,paypalHidden:paypalHidden()};
       }),
 
     downloads: protectedProcedure.query(async ({ ctx }) => {

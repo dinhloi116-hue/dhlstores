@@ -40,12 +40,13 @@ export function FileQuantity({vi,quantity,changeQuantity,disabled}:QuantityProps
 type Props = QuantityProps & {
   total:number; cents:number; paypal?:PaymentChannel; ready:boolean; priced:boolean;
   adding:boolean; add:()=>void;
+  hidePayPal?:boolean; studioEligible?:boolean;
   gumroad?: GumroadOffer | null; useShop?: boolean; resetMethod?: () => void;
   method:FileMethod; choose:(method:FileMethod)=>void; select:(method:FileMethod)=>void;
 };
 
 export function FilePaymentMethods({vi,total,cents,paypal,ready,priced,disabled,adding,
-  add,method,choose,select,quantity,changeQuantity,gumroad,useShop,resetMethod}:Props) {
+  add,method,choose,select,quantity,changeQuantity,gumroad,useShop,resetMethod,hidePayPal,studioEligible}:Props) {
   const t=(a:string,b:string)=>vi?a:b;
   const canPayPal=paypalReady(paypal,cents);
   const international=isInternational(method);
@@ -56,7 +57,7 @@ export function FilePaymentMethods({vi,total,cents,paypal,ready,priced,disabled,
   const rate=digitalRate(quantity);
   if (gumroad && !useShop && !vi && priced && quantity===1) {
     return <section aria-label="Digital checkout" className="file-buy min-w-0 text-left text-slate-950">
-      <GumroadCheckout offer={gumroad} disabled={disabled || adding} choose={choose}>
+      <GumroadCheckout hidePayPal={hidePayPal} offer={gumroad} disabled={disabled || adding} choose={choose}>
         <FileQuantity vi={vi} quantity={quantity} changeQuantity={changeQuantity} disabled={disabled}/>
       </GumroadCheckout>
       <div className="mt-3 flex flex-wrap items-center gap-3">
@@ -80,8 +81,9 @@ export function FilePaymentMethods({vi,total,cents,paypal,ready,priced,disabled,
       <FileQuantity vi={vi} quantity={quantity} changeQuantity={changeQuantity} disabled={disabled}/>
     </div>
     <p className="file-offer">{digitalOffer(vi)}</p>
+    {!vi && studioEligible && <p className="mt-2 text-sm">Add to cart for Dodo Payments (test only).</p>}
     <div className="mt-4 border-t border-slate-200 pt-4">
-      <PaymentLogos vi={vi} mode={paypal} method={method} choose={choose} hint={hint} disabled={adding}/>
+      <PaymentLogos hidePayPal={hidePayPal} vi={vi} mode={paypal} method={method} choose={choose} hint={hint} disabled={adding}/>
       <div className="file-actions mt-3 grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-2 sm:gap-3">
         <button type="button" disabled={blocked||adding} onClick={add}
           className="inline-flex min-h-12 items-center justify-center gap-1.5 rounded-lg border border-slate-300 px-1 text-[13px] font-semibold transition-colors hover:bg-slate-50 disabled:opacity-50 sm:text-sm">

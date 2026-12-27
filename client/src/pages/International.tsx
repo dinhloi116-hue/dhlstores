@@ -37,7 +37,7 @@ export default function International() {
   const direct = !!order && isPayPalMe(order.paymentMethod);
   const needsCopy = window.location.hash==="#copy";
   const [copyStatus,setCopyStatus]=useState<"ok"|"manual"|null>(null);
-  const payLink = direct && pending ? payPalMeUrl(Math.round(Number(order.totalAmount)/centVnd)) : null;
+  const payLink = direct && pending && !order?.paypalHidden ? payPalMeUrl(Math.round(Number(order.totalAmount)/centVnd)) : null;
   // Consume the one-shot intent only for a new, pending order in the same tab.
   // A reload, a shared URL, or Back from PayPal must never start a new checkout.
   useEffect(()=>{
@@ -48,7 +48,7 @@ export default function International() {
       window.location.assign(payLink);
     } catch { /* the payment link is still visible on this page */ }
   },[orderId,payLink]);
-  const link = invoice && pending ? invoiceUrl(order?.paymentReference) : null;
+  const link = invoice && pending && !order?.paypalHidden ? invoiceUrl(order?.paymentReference) : null;
   const downloads = trpc.store.instantDownloads.useQuery({orderId},{enabled:paid, retry:1});
   const capture = trpc.store.paypalCaptureOrder.useMutation({
     onSuccess:()=>{void query.refetch();},
@@ -103,7 +103,10 @@ export default function International() {
               {!downloads.isLoading && (downloads.isError || !downloads.data?.length || downloads.data.some(f=>!fileDownloadUrl(f.driveUrl))) &&
                 <button className="font-medium text-blue-800 underline" onClick={()=>void downloads.refetch()}>{vi?"Lấy lại link tải":"Retry downloads"}</button>}
             </> : !pending ? <h1 className="text-lg font-bold">{vi?"Đơn đã đóng":"Order closed"}</h1> :
-              direct && payLink ? <>
+              order.paypalHidden && (direct || invoice) ? <p role="status">
+                {vi?"Tạm dừng nhận thanh toán PayPal. Nếu đã trả tiền, vui lòng chờ xác nhận và không thanh toán lại."
+                  :"PayPal is paused. If you have already paid, wait for confirmation and do not pay again."}
+              </p> : direct && payLink ? <>
                 <h1 className="flex items-center gap-2 text-xl font-extrabold"><Clock3 className="size-5 text-amber-600"/>
                   {needsCopy?(vi?"Sao chép mã để thanh toán":"Copy your order code first"):(vi?"Chờ xác nhận thanh toán":"Waiting for payment confirmation")}</h1>
                 {needsCopy && <p>{vi?"Trình duyệt chặn sao chép tự động. Hãy sao chép mã đơn bên dưới rồi mở PayPal.":"Your browser blocked automatic copy. Copy the code below, then open PayPal."}</p>}
