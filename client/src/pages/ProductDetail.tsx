@@ -4,7 +4,7 @@ import { isInternational, cardName, type FileMethod } from "@/components/Payment
 import { FilePaymentMethods, FileReview, FileTransfer, paypalReady, PaidFiles, vnd } from "@/components/FilePaymentMethods";
 import { DigitalPayPal, useDigitalPayment } from "@/components/DigitalPayPal";
 import { digitalBase, centVnd } from "@shared/digital-payment";
-import { isApparel, soldPrinted } from "@/lib/departments";
+import { isApparel, soldPrinted, trainingSlug } from "@/lib/departments";
 import { apparelRows, resolveApparel, type ApparelChoice } from "@/lib/retail-variant-selection";
 import { ApparelPicker, printLabel, RetailVariantPicker, RetailQuantity } from "@/components/RetailVariantPicker";
 import { catalogPriceRange } from "../../../shared/catalog-sku";
@@ -812,7 +812,7 @@ export default function ProductDetail() {
     <StoreLayout hideCart={isFanRetroProduct}>
       <div className="product-page" data-kind={product.type}>
         <div className="product-path">
-        <Link href={product.categorySlug==='font-chu-the-thao'?'/products?department=fonts':product.categorySlug==='nameset-chong-nhiem'?'/products?department=nameset':product.categorySlug==='patch-tay'?'/products?department=patch':product.categorySlug==='do-thanh-ly'?'/product/thanh-ly':product.categorySlug==='shop-ao-in'?'/products?department=print':product.type==='physical'?'/products?department=football':'/products?type=digital'} className="inline-flex min-h-10 items-center gap-1.5 text-xs font-bold text-slate-500 transition-colors hover:text-sky-600">
+        <Link href={product.categorySlug==='font-chu-the-thao'?'/products?department=fonts':product.categorySlug==='nameset-chong-nhiem'?'/products?department=nameset':product.categorySlug==='patch-tay'?'/products?department=patch':product.categorySlug==='do-thanh-ly'?'/product/thanh-ly':product.categorySlug==='shop-ao-in'?'/products?department=print':product.categorySlug===trainingSlug?'/products?department=training':product.type==='physical'?'/products?department=football':'/products?type=digital'} className="inline-flex min-h-10 items-center gap-1.5 text-xs font-bold text-slate-500 transition-colors hover:text-sky-600">
           <ArrowLeft className="w-4 h-4" /> {lang === 'vi' ? 'Về danh mục' : 'Back to catalog'}
         </Link>
         <div className="photo-tools">

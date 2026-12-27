@@ -1,4 +1,6 @@
-type Item = { name:string; slug:string; nameEn?:string|null };
+import { trainingSlug } from "../../../shared/departments";
+
+type Item = { categorySlug?:string|null; name:string; slug:string; nameEn?:string|null };
 type Team = [string,string,string,RegExp];
 const teams:Team[] = [
   ["bayern","Bayern Munich","Bayern Munich",/bayern/],
@@ -40,12 +42,26 @@ export function seasonOf(item:Item) {
   if (/\b(?:20)?26\s*[-–—/]\s*(?:20)?27\b/.test(text)) return "2026/27";
   return text.match(/\b20(?:[12][0-9])\b/)?.[0] || "";
 }
+function seasonsOf(item:Item) {
+  if (item.categorySlug === trainingSlug) {
+    // A single listing can carry several seasons. Keep it once in each applicable filter.
+    const seasons = new Set<string>();
+    for (const name of [item.name, item.nameEn ?? ""]) {
+      for (const [,start,end] of name.matchAll(/\b(20\d{2})\s*[-–—/]\s*(?:20)?(\d{2})\b/g)) {
+        if ((Number(start) + 1) % 100 === Number(end)) seasons.add(start + "/" + end);
+      }
+    }
+    if (seasons.size) return [...seasons];
+  }
+  const year = seasonOf(item);
+  return year ? [year] : [];
+}
 export function filterTeams<T extends Item>(items:T[], team:string, season:string) {
-  const rows=items.map(item=>({item,id:teamInfo(item)?.[0],year:seasonOf(item)}));
+  const rows=items.map(item=>({item,id:teamInfo(item)?.[0],years:seasonsOf(item)}));
   const options=teams.filter(([id])=>rows.some(r=>r.id===id));
   const active=options.some(t=>t[0]===team)?team:"";
   const scoped=rows.filter(r=>!active||r.id===active);
-  const seasons=Array.from(new Set(scoped.map(r=>r.year).filter(Boolean))).sort((a,b)=>a==="Retro"?1:b==="Retro"?-1:b.localeCompare(a));
+  const seasons=Array.from(new Set(scoped.flatMap(r=>r.years))).sort((a,b)=>a==="Retro"?1:b==="Retro"?-1:b.localeCompare(a));
   const year=seasons.includes(season)?season:"";
-  return {options,seasons,active,year,items:scoped.filter(r=>!year||r.year===year).map(r=>r.item)};
+  return {options,seasons,active,year,items:scoped.filter(r=>!year||r.years.includes(year)).map(r=>r.item)};
 }
