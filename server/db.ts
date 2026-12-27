@@ -2638,16 +2638,23 @@ export async function getProductById(id: number) {
   return product && withMemorySku(product);
 }
 
+// Availability is a property of the current listing, not a client-supplied option.
+function listingMode(product?: Pick<ProductType, "type" | "orderOnly">) {
+  return product?.type === "physical" && product.orderOnly ? "preorder" as const : "in_stock" as const;
+}
+
 export async function getCartItems(userId: number) {
   const connection = await getDb();
   const items = connection
     ? await connection.select().from(cartItems).where(eq(cartItems.userId, userId))
     : memoryCart.filter(item => item.userId === userId);
-  return Promise.all(items.map(async item => ({
-    ...item,
-    product: await getProductById(item.productId),
-    variant: item.variantId ? (await getProductVariants(item.productId, true)).find(variant => variant.id === item.variantId) : undefined,
-  })));
+  return Promise.all(items.map(async item => {
+    const product = await getProductById(item.productId);
+    return {
+      ...item, product, fulfillmentMode: listingMode(product),
+      variant: item.variantId ? (await getProductVariants(item.productId, true)).find(variant => variant.id === item.variantId) : undefined,
+    };
+  }));
 }
 
 function assertMinimumOrderQuantity(product: ProductType, quantity: number) {
@@ -2661,6 +2668,7 @@ export async function addToCart(userId: number, productId: number, quantity: num
   const product = await getProductById(productId);
   if (!product || product.isActive === false) throw new Error("Sản phẩm hiện không khả dụng");
   if (fulfillmentMode === 'preorder' && product.type !== 'physical') throw new Error("Order trước chỉ áp dụng cho hàng vật lý");
+  fulfillmentMode = listingMode(product);
   let variant: ProductVariantType | undefined;
   if (product.type === "physical") {
     const variants = await getProductVariants(productId);
@@ -2670,17 +2678,18 @@ export async function addToCart(userId: number, productId: number, quantity: num
   const connection = await getDb();
   if (connection) {
     const current = await connection.select().from(cartItems).where(eq(cartItems.userId, userId));
-    const existing = current.find(item => item.productId === productId && (item.variantId ?? null) === (variantId ?? null) && (item.attributes ?? undefined) === attributes && item.fulfillmentMode === fulfillmentMode);
+    const existing = current.find(item => item.productId === productId && (item.variantId ?? null) === (variantId ?? null) && (item.attributes ?? undefined) === attributes);
     const nextQuantity = (existing?.quantity ?? 0) + quantity;
     assertMinimumOrderQuantity(product, nextQuantity);
-    if (existing) await connection.update(cartItems).set({ quantity: nextQuantity }).where(eq(cartItems.id, existing.id));
+    if (existing) await connection.update(cartItems).set({ quantity: nextQuantity, fulfillmentMode }).where(eq(cartItems.id, existing.id));
     else await connection.insert(cartItems).values({ userId, productId, variantId: variantId ?? null, quantity, fulfillmentMode, attributes: attributes ?? null });
     return { success: true };
   }
-  const existing = memoryCart.find(i => i.userId === userId && i.productId === productId && (i.variantId ?? null) === (variantId ?? null) && i.attributes === attributes && i.fulfillmentMode === fulfillmentMode);
+  const existing = memoryCart.find(i => i.userId === userId && i.productId === productId && (i.variantId ?? null) === (variantId ?? null) && i.attributes === attributes);
   assertMinimumOrderQuantity(product, (existing?.quantity ?? 0) + quantity);
   if (existing) {
     existing.quantity += quantity;
+    existing.fulfillmentMode = fulfillmentMode;
   } else {
     memoryCart.push({
       id: nextCartId++,
@@ -2710,6 +2719,7 @@ export async function addManyToCart(userId: number, productId: number, requested
   const product = await getProductById(productId);
   if (!product || product.isActive === false) throw new Error("Sản phẩm hiện không khả dụng");
   if (fulfillmentMode === 'preorder' && product.type !== 'physical') throw new Error("Order trước chỉ áp dụng cho hàng vật lý");
+  fulfillmentMode = listingMode(product);
   assertMinimumOrderQuantity(product, items.reduce((total, item) => total + item.quantity, 0));
   const variants = product.type === "physical" ? await getProductVariants(productId) : [];
   const variantsById = new Map(variants.map(variant => [variant.id, variant]));
@@ -2725,8 +2735,8 @@ export async function addManyToCart(userId: number, productId: number, requested
     return connection.transaction(async transaction => {
       const current = await transaction.select().from(cartItems).where(eq(cartItems.userId, userId));
       for (const item of items) {
-        const existing = current.find(row => row.productId === productId && (row.variantId ?? null) === (item.variantId ?? null) && (row.attributes ?? undefined) === item.attributes && row.fulfillmentMode === fulfillmentMode);
-        if (existing) await transaction.update(cartItems).set({ quantity: existing.quantity + item.quantity }).where(eq(cartItems.id, existing.id));
+        const existing = current.find(row => row.productId === productId && (row.variantId ?? null) === (item.variantId ?? null) && (row.attributes ?? undefined) === item.attributes);
+        if (existing) await transaction.update(cartItems).set({ quantity: existing.quantity + item.quantity, fulfillmentMode }).where(eq(cartItems.id, existing.id));
         else await transaction.insert(cartItems).values({ userId, productId, variantId: item.variantId ?? null, quantity: item.quantity, fulfillmentMode, attributes: item.attributes ?? null });
       }
       return { success: true, addedCount: items.length };
@@ -2735,9 +2745,11 @@ export async function addManyToCart(userId: number, productId: number, requested
 
   const current = memoryCart.filter(item => item.userId === userId);
   for (const item of items) {
-    const existing = memoryCart.find(row => row.userId === userId && row.productId === productId && (row.variantId ?? null) === (item.variantId ?? null) && row.attributes === item.attributes && row.fulfillmentMode === fulfillmentMode);
-    if (existing) existing.quantity += item.quantity;
-    else memoryCart.push({ id: nextCartId++, userId, productId, variantId: item.variantId ?? null, quantity: item.quantity, fulfillmentMode, attributes: item.attributes });
+    const existing = memoryCart.find(row => row.userId === userId && row.productId === productId && (row.variantId ?? null) === (item.variantId ?? null) && row.attributes === item.attributes);
+    if (existing) {
+      existing.quantity += item.quantity;
+      existing.fulfillmentMode = fulfillmentMode;
+    } else memoryCart.push({ id: nextCartId++, userId, productId, variantId: item.variantId ?? null, quantity: item.quantity, fulfillmentMode, attributes: item.attributes });
   }
   return { success: true, addedCount: items.length };
 }
@@ -2754,7 +2766,7 @@ export async function updateCartItem(userId: number, cartItemId: number, quantit
     }
     const product = await getProductById(item.productId);
     if (!product || product.isActive === false) throw new Error("Sản phẩm hiện không khả dụng");
-    const nextFulfillmentMode = 'in_stock' as const;
+    const nextFulfillmentMode = listingMode(product);
     assertMinimumOrderQuantity(product, quantity);
     const variant = item.variantId ? (await getProductVariants(item.productId)).find(candidate => candidate.id === item.variantId) : undefined;
     if (product.type === "physical" && item.variantId && !variant) throw new Error("Biến thể sản phẩm hiện không khả dụng");
@@ -2767,7 +2779,7 @@ export async function updateCartItem(userId: number, cartItemId: number, quantit
       memoryCart = memoryCart.filter(i => i.id !== cartItemId || i.userId !== userId);
     } else {
       const product = await getProductById(item.productId);
-      const nextFulfillmentMode = 'in_stock' as const;
+      const nextFulfillmentMode = listingMode(product);
       if (!product || product.isActive === false) throw new Error("Sản phẩm hiện không khả dụng");
         assertMinimumOrderQuantity(product, quantity);
       const variant = item.variantId ? (await getProductVariants(item.productId)).find(candidate => candidate.id === item.variantId) : undefined;
@@ -2827,7 +2839,10 @@ export async function createOrder(userId: number, data: {
     const variants = product.type === "physical" ? await getProductVariants(product.id) : [];
     const variant = item.variantId ? variants.find(candidate => candidate.id === item.variantId) : undefined;
     if (product.type === "physical" && variants.length > 0 && !variant) throw new Error("Hãy chọn biến thể hợp lệ cho hàng vật lý");
-    const fulfillmentMode = 'in_stock' as const;
+    const fulfillmentMode = listingMode(product);
+    if (!data.inventoryPerformedByUserId && item.fulfillmentMode && item.fulfillmentMode !== fulfillmentMode) {
+      throw new Error("Trạng thái đặt trước đã thay đổi. Hãy tải lại và kiểm tra đơn hàng.");
+    }
     assertMinimumOrderQuantity(product, quantityByProduct.get(product.id) ?? item.quantity);
     const wholesaleTier = product.type === "physical" ? selectWholesaleTier(await getProductWholesaleTiers(product.id), quantityByProduct.get(product.id) ?? item.quantity) : undefined;
     const baseImmediatePrice = Number(wholesaleTier?.unitPrice ?? product.price) + Number(variant?.priceAdjustment ?? 0);
@@ -2873,7 +2888,7 @@ export async function createOrder(userId: number, data: {
   }
   const hasPhysicalItems = verifiedItems.some(item => item.isPhysical);
   const hasDigitalItems = verifiedItems.some(item => !item.isPhysical);
-  const hasPreorderItems = false;
+  const hasPreorderItems = verifiedItems.some(item => item.fulfillmentMode === "preorder");
   if (hasPhysicalItems && (!data.shipping?.name || !data.shipping.phone || !data.shipping.address)) throw new Error("Vui lòng điền đủ thông tin nhận hàng");
   const shippingWeightGrams = verifiedItems.reduce((sum, item) => sum + (item.isPhysical ? item.weightGrams * item.quantity : 0), 0);
   const totalQuantity = verifiedItems.reduce((sum, item) => sum + item.quantity, 0);
