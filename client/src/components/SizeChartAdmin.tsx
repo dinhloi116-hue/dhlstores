@@ -2,7 +2,7 @@ import React, {useState} from "react";
 import { X } from "lucide-react";
 import { toast } from "sonner";
 import { trpc } from "@/lib/trpc";
-import { chartForSave, checkChart, resolveChart, sizeWords, type KitPlan, type ShirtTitle, type SizeChart } from "../../../shared/size-charts";
+import { chartForSave, checkChart, resolveChart, sizeWords, kitVariantCount, type KitPlan, type ShirtTitle, type SizeChart } from "../../../shared/size-charts";
 import { SizeTable } from "./SizeGuide";
 
 const field="mt-1 block w-full rounded-md border border-slate-300 bg-white px-2 py-2 text-sm font-normal text-slate-900";
@@ -113,7 +113,8 @@ export function ChartSelect({value,charts,onSelect,label="Bảng size"}:{
   </label>;
 }
 
-export function ShirtSetup({draft,charts,editing,change,manage}:{
+export function ShirtSetup({draft,charts,editing,change,manage,allowPrint=true}:{
+  allowPrint?:boolean;
   draft:ShirtDraft & ShirtTitle;charts:SizeChart[];editing:boolean;change:(updates:ShirtDraft)=>void;manage:()=>void
 }) {
   const chart=resolveChart(draft,charts,draft.sizeChartId);
@@ -138,16 +139,16 @@ export function ShirtSetup({draft,charts,editing,change,manage}:{
       {!draft.manual && <>
         <label className="block">Mẫu áo <span className="text-slate-500">· Bỏ trống nếu chỉ có một mẫu</span>
           <textarea rows={2} className={field} value={draft.modelText||""} placeholder="Sân nhà, Sân khách" onChange={e=>change({modelText:e.target.value})}/></label>
-        <p>Không in · Dùng giá bán bên dưới</p>
+        {allowPrint && <p>Không in · Dùng giá bán bên dưới</p>}
         <div className="grid gap-2 sm:grid-cols-2">
-          <label>Giá có in (đ)<input className={field} required type="number" min="1" value={draft.printPrice||""} placeholder="Giá sau khi in" onChange={e=>change({printPrice:e.target.value})}/></label>
+          {allowPrint && <label>Giá có in (đ)<input className={field} required type="number" min="1" value={draft.printPrice||""} placeholder="Giá sau khi in" onChange={e=>change({printPrice:e.target.value})}/></label>}
           <label>Tồn mỗi SKU<input className={field} type="number" min="0" max="999999" value={draft.units||""} placeholder="0" onChange={e=>change({units:e.target.value})}/></label>
         </div>
         <p className="font-semibold">Size bán</p>
         <div className="flex flex-wrap gap-2">{sizes.map(size=><button key={size} className={action+" aria-pressed:border-blue-700 aria-pressed:text-blue-800"}
           type="button" aria-pressed={plan.sizes.includes(size)} onClick={()=>change({sizes:sizes.filter(z=>z===size?!plan.sizes.includes(z):plan.sizes.includes(z))})}>
           {plan.sizes.includes(size)?"✓ ":""}{size}</button>)}</div>
-        <p className="text-xs text-slate-600">{plan.models.length>1?"Mẫu → ":""}Không in / Có in → Size · {Math.max(1,plan.models.length)*2*plan.sizes.length} SKU</p>
+        <p className="text-xs text-slate-600">{plan.models.length>1?"Mẫu → ":""}{allowPrint && "Không in / Có in → "}Size · {kitVariantCount(plan,allowPrint)} SKU</p>
       </>}
     </>}
   </section>;

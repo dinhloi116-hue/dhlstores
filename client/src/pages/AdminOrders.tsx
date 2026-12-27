@@ -5,7 +5,7 @@ import PayPalConnection from "@/components/PayPalConnection";
 import { isInvoice, isPayPalMe, paypalPrice } from "@shared/digital-payment";
 import PayPalInvoiceAdmin from "@/components/PayPalInvoiceAdmin";
 import { ChartAdmin, ChartSelect, ShirtSetup, salePlan, type ShirtDraft } from "@/components/SizeChartAdmin";
-import { chartForSave, chartLibrary, titleWithChart, legacyChart, resolveChart, kitVariants, type KitPlan } from "../../../shared/size-charts";
+import { chartForSave, chartLibrary, titleWithChart, legacyChart, resolveChart, kitVariants, isTrainingWear, kitVariantCount, type KitPlan } from "../../../shared/size-charts";
 import { isApparel } from "@/lib/departments";
 import { printMode } from "@/lib/retail-variant-selection";
 import { ChangeEvent, FormEvent, useEffect, useRef, useState, useId } from "react";
@@ -344,6 +344,7 @@ export default function AdminOrders() {
   const excelCategory=categories.find(c=>c.id===excelCategoryId);
   const excelShirts=!!excelCategory && isApparel({type:excelCategory.type,categorySlug:excelCategory.slug,categoryId:excelCategory.id,slug:""});
   const draftTitle={...productDraft,categorySlug:selectedProductCategory?.slug};
+  const allowPrint = !isTrainingWear(draftTitle);
   const draftChart=shirtForm ? resolveChart(draftTitle,charts,productDraft.sizeChartId) : undefined;
   const createShirt=!!draftChart?.rows.length && !editingProductId && !productDraft.manual;
   const catalogSearchTerm = catalogSearch.trim().toLocaleLowerCase("vi");
@@ -792,7 +793,7 @@ export default function AdminOrders() {
     if (preorderRows) {
       if (!draftChart || !productDraft.manual || !productDraft.orderOnly || editingProductId)
         return toast.error("Hãy kiểm tra bảng size và chế độ đặt trước.");
-      try { preorderTable(preorderRows,draftChart); }
+      try { preorderTable(preorderRows,draftChart,allowPrint); }
       catch(error) {return toast.error((error as Error).message)}
     }
     if(shirtForm) {
@@ -801,7 +802,8 @@ export default function AdminOrders() {
         chartForSave(draftTitle,charts,productDraft.sizeChartId);
         if (createShirt && draftChart) {
           kitPlan=salePlan(productDraft,draftChart);
-          kitVariants(kitPlan,draftChart,Number(productDraft.price));
+          if (!allowPrint) kitPlan.printPrice = Number(productDraft.price);
+          kitVariants(kitPlan,draftChart,Number(productDraft.price),allowPrint);
         }
       } catch(error){return toast.error((error as Error).message)}
     }
@@ -814,7 +816,7 @@ export default function AdminOrders() {
       price: Number(productDraft.price),
       priceUsd: productDraft.priceUsd.trim() ? Number(productDraft.priceUsd) : undefined,
       gallery,
-      stock: kitPlan ? kitPlan.stock*kitPlan.sizes.length*Math.max(kitPlan.models.length,1)*2 : Number(productDraft.stock || 0),
+      stock: kitPlan ? kitPlan.stock*kitVariantCount(kitPlan,allowPrint) : Number(productDraft.stock || 0),
       weightGrams: Number(productDraft.weightGrams || 0),
       minimumOrderQuantity: selectedCategory?.slug === "si" ? minimumOrderQuantity : 1,
     };
@@ -914,7 +916,10 @@ export default function AdminOrders() {
     legacyChart({...variantProduct,categorySlug:categories.find(c=>c.id===variantProduct.categoryId)?.slug},charts)) : undefined;
   const variantSizes=variantChart?.rows.map(row=>row[0])||[];
   const presetSizes=variantSizes.join(", ");
-  const shirtFields = shirtDraft && <ShirtFields draft={variantDraft} update={setVariantDraft} sizes={variantSizes} />;
+  const variantPrint = !variantProduct || !isTrainingWear({...variantProduct,
+    categorySlug: categories.find(c=>c.id===variantProduct.categoryId)?.slug});
+  const sizePreset = (variantPrint ? "Kiểu in: Không in, Có in\n" : "") + "Size: " + presetSizes;
+  const shirtFields = shirtDraft && <ShirtFields allowPrint={variantPrint} draft={variantDraft} update={setVariantDraft} sizes={variantSizes} />;
   const galleryImageUrls = buildProductImageUrls(productDraft.image, productDraft.gallery, variants);
   const draftPreview = {
     id: selectedProduct?.id ?? 0, slug: productDraft.slug, name: draftChart && productDraft.name.trim() ? titleWithChart(productDraft.name,draftChart) : productDraft.name.trim(),
@@ -1039,7 +1044,7 @@ export default function AdminOrders() {
                   </div>
                 </section>
                 <div className="flex flex-col gap-2 sm:flex-row"><select className="flex h-10 min-w-0 flex-1 rounded-md border border-slate-200 bg-white px-3 text-sm" value={productDraft.categoryId} onChange={event => setProductDraft(prev => ({ ...prev, categoryId: Number(event.target.value),sizeChartId:undefined,sizes:undefined,preorderRows:undefined }))} required><option value={0}>Chọn danh mục</option>{categories.map(category => <option key={category.id} value={category.id}>{category.name}{category.nameEn ? ` · ${category.nameEn}` : ""}</option>)}</select><Button type="button" variant="outline" className="shrink-0 border-sky-300 bg-sky-50 text-sky-800 hover:bg-sky-100" onClick={() => { setEditingCategoryId(null); setCategoryDraft(emptyCategory); setActiveTab("categories"); }}><Plus className="mr-1.5 h-4 w-4" />Tạo danh mục mới</Button></div>
-                {shirtForm && <ShirtSetup draft={draftTitle} charts={charts} editing={!!editingProductId}
+                {shirtForm && <ShirtSetup allowPrint={allowPrint} draft={draftTitle} charts={charts} editing={!!editingProductId}
                   manage={()=>setActiveTab("sizes")} change={part=>setProductDraft(prev=>({...prev,...part,preorderRows:part.manual===false?undefined:prev.preorderRows}))}/>}
                 {shirtForm && !editingProductId && productDraft.manual && draftChart &&
                   <div className="space-y-2 rounded-xl border border-sky-200 bg-sky-50 p-3 text-sm">
@@ -1050,16 +1055,16 @@ export default function AdminOrders() {
                         onChange={e=>{const value=e.target.value;setProductDraft(prev=>({...prev,preorderRows:value,
                           orderOnly:value.trim()?true:prev.orderOnly}))}}/>
                     </label>
-                    <p className="text-xs">Dán 4 cột từ Excel, không lấy tiêu đề. Mỗi dòng là một SKU không in, dùng giá bán bên dưới. Tối đa 300 dòng. Ảnh bìa, ảnh mẫu và thư viện dùng link ảnh Drive công khai hoặc ảnh trong kho web.</p>
+                    <p className="text-xs">Dán 4 cột từ Excel, không lấy tiêu đề. Mỗi dòng là một SKU, dùng giá bán bên dưới. Tối đa 300 dòng. Ảnh bìa, ảnh mẫu và thư viện dùng link ảnh Drive công khai hoặc ảnh trong kho web.</p>
                     {!!productDraft.preorderRows?.trim() && <p role="status" className="font-semibold">{(() => {
                       try {
-                        const table=preorderTable(productDraft.preorderRows || "",draftChart);
+                        const table=preorderTable(productDraft.preorderRows || "",draftChart,allowPrint);
                         return table.models+" mẫu · "+table.variants.length+" SKU · Chỉ nhận đặt trước";
                       } catch(error) { return (error as Error).message; }
                     })()}</p>}
                   </div>}
                 {selectedProductCategory?.slug === "si" && <label className="block rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs font-black uppercase tracking-wide text-amber-900">MOQ — số lượng đặt tối thiểu<Input type="number" min="1" step="1" value={productDraft.minimumOrderQuantity} onChange={event => setProductDraft(prev => ({ ...prev, minimumOrderQuantity: event.target.value }))} placeholder="Ví dụ: 10" required className="mt-2 bg-white" /><span className="mt-1 block text-[11px] font-medium normal-case tracking-normal text-amber-800">Áp dụng cho sản phẩm thuộc danh mục Sỉ; khách phải đặt ít nhất số lượng này.</span></label>}
-                <div className="grid gap-3 sm:grid-cols-3"><label className="block text-xs font-black uppercase tracking-wide text-slate-700">{createShirt?"Giá không in (VND)":"Giá bán (VND)"}<span className="mt-1 block text-[10px] font-medium normal-case tracking-normal text-slate-500">Giá cơ bản của sản phẩm; có thể cộng chênh lệch theo SKU.</span><Input type="number" min="0" value={productDraft.price} onChange={event => setProductDraft(prev => ({ ...prev, price: event.target.value }))} placeholder="Ví dụ: 211700" required className="mt-2" /></label><label className="block text-xs font-black uppercase tracking-wide text-slate-700">Giá quốc tế (USD)<span className="mt-1 block text-[10px] font-medium normal-case tracking-normal text-slate-500">Dùng riêng cho locale English; để trống để tự quy đổi.</span><Input type="number" min="0" step="0.01" value={productDraft.priceUsd} onChange={event => setProductDraft(prev => ({ ...prev, priceUsd: event.target.value }))} placeholder="Ví dụ: 4" className="mt-2" /></label>{!createShirt && selectedProductCategory?.type === "physical" && <label className="block text-xs font-black uppercase tracking-wide text-slate-700">Tồn kho tổng<span className="mt-1 block text-[10px] font-medium normal-case tracking-normal text-slate-500">Chỉ dùng khi sản phẩm chưa có SKU; nếu có SKU, tồn thực tế lấy từ từng biến thể.</span><Input type="number" min="0" value={productDraft.stock} onChange={event => setProductDraft(prev => ({ ...prev, stock: event.target.value }))} placeholder="Ví dụ: 0" required className="mt-2" /></label>}</div>
+                <div className="grid gap-3 sm:grid-cols-3"><label className="block text-xs font-black uppercase tracking-wide text-slate-700">{createShirt && allowPrint?"Giá không in (VND)":"Giá bán (VND)"}<span className="mt-1 block text-[10px] font-medium normal-case tracking-normal text-slate-500">Giá cơ bản của sản phẩm; có thể cộng chênh lệch theo SKU.</span><Input type="number" min="0" value={productDraft.price} onChange={event => setProductDraft(prev => ({ ...prev, price: event.target.value }))} placeholder="Ví dụ: 211700" required className="mt-2" /></label><label className="block text-xs font-black uppercase tracking-wide text-slate-700">Giá quốc tế (USD)<span className="mt-1 block text-[10px] font-medium normal-case tracking-normal text-slate-500">Dùng riêng cho locale English; để trống để tự quy đổi.</span><Input type="number" min="0" step="0.01" value={productDraft.priceUsd} onChange={event => setProductDraft(prev => ({ ...prev, priceUsd: event.target.value }))} placeholder="Ví dụ: 4" className="mt-2" /></label>{!createShirt && selectedProductCategory?.type === "physical" && <label className="block text-xs font-black uppercase tracking-wide text-slate-700">Tồn kho tổng<span className="mt-1 block text-[10px] font-medium normal-case tracking-normal text-slate-500">Chỉ dùng khi sản phẩm chưa có SKU; nếu có SKU, tồn thực tế lấy từ từng biến thể.</span><Input type="number" min="0" value={productDraft.stock} onChange={event => setProductDraft(prev => ({ ...prev, stock: event.target.value }))} placeholder="Ví dụ: 0" required className="mt-2" /></label>}</div>
                 {selectedProductCategory?.type === "physical" && <div className="rounded-xl border border-sky-200 bg-sky-50/60 p-3"><label className="text-xs font-black uppercase tracking-wide text-sky-900">Khối lượng mặc định (gram)<Input type="number" min="0" value={productDraft.weightGrams} onChange={event => setProductDraft(prev => ({ ...prev, weightGrams: event.target.value }))} placeholder="Ví dụ: 450" className="mt-2 bg-white" /></label><p className="mt-2 text-[11px] leading-relaxed text-sky-800">Dùng để tính giao SPX: đến 1 kg 20.000đ, sau đó thêm 10.000đ cho mỗi kg hoặc phần kg. SKU có thể ghi đè nếu nặng khác nhau.</p></div>}
                 {selectedProductCategory?.type === "physical" && <div className="rounded-xl border border-sky-200 bg-sky-50/70 p-3"><p className="text-xs font-black uppercase tracking-wide text-sky-900">Giao diện mua hàng</p><p className="mt-1 text-[11px] leading-relaxed text-sky-800">Chọn cách khách chọn SKU trên trang sản phẩm. Bạn có thể đổi lại bất cứ lúc nào.</p><div className="mt-3 grid gap-2 sm:grid-cols-2"><label className={`cursor-pointer rounded-xl border p-3 text-xs transition ${productDraft.purchaseLayout === "classic" ? "border-sky-500 bg-white ring-2 ring-sky-100" : "border-sky-200 bg-sky-50 hover:border-sky-400"}`}><input type="radio" name="purchase-layout" value="classic" checked={productDraft.purchaseLayout === "classic"} onChange={() => setProductDraft(prev => ({ ...prev, purchaseLayout: "classic" }))} className="sr-only" /><span className="block font-black text-slate-900">Giao diện cũ</span><span className="mt-1 block text-slate-600">Chọn màu/size trước, sau đó mua một SKU.</span></label><label className={`cursor-pointer rounded-xl border p-3 text-xs transition ${productDraft.purchaseLayout === "marketplace" ? "border-sky-500 bg-white ring-2 ring-sky-100" : "border-sky-200 bg-sky-50 hover:border-sky-400"}`}><input type="radio" name="purchase-layout" value="marketplace" checked={productDraft.purchaseLayout === "marketplace"} onChange={() => setProductDraft(prev => ({ ...prev, purchaseLayout: "marketplace" }))} className="sr-only" /><span className="block font-black text-slate-900">Giao diện bảng marketplace</span><span className="mt-1 block text-slate-600">Hiện từng SKU, ảnh, giá, tồn kho và số lượng để thêm nhiều SKU cùng lúc.</span></label></div></div>}
                 {selectedProduct?.type === "physical" && <div className="space-y-3 rounded-xl border border-emerald-200 bg-emerald-50/60 p-3"><div><p className="text-xs font-black uppercase tracking-wide text-emerald-900">Giá sỉ theo số lượng</p><p className="mt-1 text-[11px] leading-relaxed text-emerald-800">Đơn giá áp dụng khi khách mua đủ số lượng của cùng sản phẩm. Giá riêng của SKU vẫn cộng thêm phần chênh giá SKU.</p></div>{wholesaleTierDrafts.map((tier, index) => <div key={`${tier.minQuantity}-${index}`} className="grid grid-cols-[1fr_1.3fr_auto] gap-2"><Input type="number" min="2" value={tier.minQuantity} onChange={event => setWholesaleTierDrafts(current => current.map((item, itemIndex) => itemIndex === index ? { ...item, minQuantity: event.target.value } : item))} placeholder="Mốc SL" /><Input type="number" min="0" value={tier.unitPrice} onChange={event => setWholesaleTierDrafts(current => current.map((item, itemIndex) => itemIndex === index ? { ...item, unitPrice: event.target.value } : item))} placeholder="Giá / cái" /><Button type="button" size="icon" variant="ghost" className="h-10 w-10 text-rose-600 hover:bg-rose-100" onClick={() => setWholesaleTierDrafts(current => current.filter((_, itemIndex) => itemIndex !== index))} aria-label="Xóa mốc giá sỉ"><Trash2 className="h-4 w-4" /></Button></div>)}<div className="grid grid-cols-2 gap-2"><Button type="button" variant="outline" className="border-emerald-200 text-emerald-800" onClick={() => setWholesaleTierDrafts(current => [...current, { minQuantity: "", unitPrice: "" }])}><Plus className="mr-1 h-4 w-4" />Thêm mốc</Button><Button type="button" className="bg-emerald-600 font-black text-white hover:bg-emerald-700" disabled={saveWholesaleTiers.isPending} onClick={() => { if (!selectedProduct) return; const tiers = wholesaleTierDrafts.map(tier => ({ minQuantity: Number(tier.minQuantity), unitPrice: Number(tier.unitPrice) })); if (tiers.some(tier => !Number.isInteger(tier.minQuantity) || tier.minQuantity < 2 || !Number.isFinite(tier.unitPrice) || tier.unitPrice < 0)) return toast.error("Mỗi mốc giá sỉ cần số lượng từ 2 và giá hợp lệ"); saveWholesaleTiers.mutate({ productId: selectedProduct.id, tiers }); }}><Check className="mr-1 h-4 w-4" />Lưu giá sỉ</Button></div></div>}
@@ -1096,12 +1101,12 @@ export default function AdminOrders() {
             <form onSubmit={handleVariantSubmit} className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
               <div className="flex items-center justify-between"><div><h2 className="font-display text-2xl font-black uppercase text-slate-900">{editingVariantId ? "Sửa biến thể" : "Thêm biến thể"}</h2><p className="mt-1 text-xs text-slate-500">Mỗi biến thể có tồn kho riêng.</p></div>{editingVariantId && <Button type="button" size="sm" variant="ghost" onClick={() => { setEditingVariantId(null); setVariantDraft(emptyVariant); }}>Tạo mới</Button>}</div>
               <div className="space-y-3 rounded-xl border border-blue-200 bg-blue-50/70 p-4"><div><p className="text-xs font-black uppercase tracking-wide text-blue-900">Tạo tổ hợp nhanh</p>{shirtDraft ? <>
-                <p className="my-2 text-xs">Mỗi dòng là một nhóm. Bỏ dòng Mẫu nếu áo chỉ có một mẫu. Kiểm tra giá in và tồn kho từng SKU trước khi bán.</p>
+                <p className="my-2 text-xs">Mỗi dòng là một nhóm. Bỏ dòng Mẫu nếu áo chỉ có một mẫu. Kiểm tra giá và tồn kho từng SKU trước khi bán.</p>
                 <button type="button" className="mr-3 text-sm underline disabled:opacity-50" disabled={!!optionGroupsDraft.trim() || !variantSizes.length}
-                  onClick={()=>setOptionGroupsDraft("Kiểu in: Không in, Có in\nSize: "+presetSizes)}>Áo một mẫu</button>
+                  onClick={()=>setOptionGroupsDraft(sizePreset)}>Áo một mẫu</button>
                 <button type="button" className="text-sm underline disabled:opacity-50" disabled={!!optionGroupsDraft.trim() || !variantSizes.length}
-                  onClick={()=>setOptionGroupsDraft("Mẫu: 01, 02\nKiểu in: Không in, Có in\nSize: "+presetSizes)}>Áo nhiều mẫu</button>
-              </> : <p className="mt-1 text-[11px] leading-relaxed text-blue-800">Mỗi dòng là một nhóm. Ví dụ: <strong>Màu sắc: Đỏ, Xanh</strong> hoặc <strong>Kiểu: Sân nhà, Sân khách</strong>. Lưu nhóm trước, rồi hệ thống sẽ tạo mọi tổ hợp cùng SKU và tồn kho mặc định.</p>}</div><Textarea value={optionGroupsDraft} onChange={event => setOptionGroupsDraft(event.target.value)} placeholder={shirtDraft ? "Mẫu: 01, 02\nKiểu in: Không in, Có in\nSize: "+presetSizes : "Màu sắc: Đỏ, Xanh\nKiểu: Sân nhà, Sân khách\nKích thước: M, L"} disabled={!selectedVariantProductId} /><div className="grid grid-cols-3 gap-2"><Input value={combinationDefaults.skuPrefix} onChange={event => setCombinationDefaults(current => ({ ...current, skuPrefix: event.target.value }))} placeholder={selectedProduct?.sku || "Mã SKU sản phẩm"} disabled={!selectedVariantProductId} /><Input type="number" min="0" value={combinationDefaults.stock} onChange={event => setCombinationDefaults(current => ({ ...current, stock: event.target.value }))} placeholder="Tồn mỗi SKU" disabled={!selectedVariantProductId} /><Input type="number" value={combinationDefaults.priceAdjustment} onChange={event => setCombinationDefaults(current => ({ ...current, priceAdjustment: event.target.value }))} placeholder="Chênh giá" disabled={!selectedVariantProductId} /></div><div className="grid grid-cols-2 gap-2"><Button type="button" variant="outline" disabled={!selectedVariantProductId || saveProductOptionGroups.isPending} onClick={() => { const groups = optionGroupsDraft.split("\n").map(line => { const [name, ...values] = line.split(":"); return { name: name.trim(), values: values.join(":").split(",").map(value => value.trim()).filter(Boolean) }; }).filter(group => group.name && group.values.length); if (!groups.length) return toast.error("Hãy nhập ít nhất một nhóm, ví dụ: Màu sắc: Đỏ, Xanh"); saveProductOptionGroups.mutate({ productId: selectedVariantProductId!, groups }); }}>Lưu nhóm lựa chọn</Button><Button type="button" disabled={!selectedVariantProductId || generateProductVariantCombinations.isPending} onClick={() => generateProductVariantCombinations.mutate({ productId: selectedVariantProductId!, skuPrefix: combinationDefaults.skuPrefix || undefined, stock: Number(combinationDefaults.stock || 0), priceAdjustment: Number(combinationDefaults.priceAdjustment || 0) })} className="bg-blue-600 text-white hover:bg-blue-700">Tạo tổ hợp biến thể</Button></div></div>
+                  onClick={()=>setOptionGroupsDraft("Mẫu: 01, 02\n"+sizePreset)}>Áo nhiều mẫu</button>
+              </> : <p className="mt-1 text-[11px] leading-relaxed text-blue-800">Mỗi dòng là một nhóm. Ví dụ: <strong>Màu sắc: Đỏ, Xanh</strong> hoặc <strong>Kiểu: Sân nhà, Sân khách</strong>. Lưu nhóm trước, rồi hệ thống sẽ tạo mọi tổ hợp cùng SKU và tồn kho mặc định.</p>}</div><Textarea value={optionGroupsDraft} onChange={event => setOptionGroupsDraft(event.target.value)} placeholder={shirtDraft ? "Mẫu: 01, 02\n"+sizePreset : "Màu sắc: Đỏ, Xanh\nKiểu: Sân nhà, Sân khách\nKích thước: M, L"} disabled={!selectedVariantProductId} /><div className="grid grid-cols-3 gap-2"><Input value={combinationDefaults.skuPrefix} onChange={event => setCombinationDefaults(current => ({ ...current, skuPrefix: event.target.value }))} placeholder={selectedProduct?.sku || "Mã SKU sản phẩm"} disabled={!selectedVariantProductId} /><Input type="number" min="0" value={combinationDefaults.stock} onChange={event => setCombinationDefaults(current => ({ ...current, stock: event.target.value }))} placeholder="Tồn mỗi SKU" disabled={!selectedVariantProductId} /><Input type="number" value={combinationDefaults.priceAdjustment} onChange={event => setCombinationDefaults(current => ({ ...current, priceAdjustment: event.target.value }))} placeholder="Chênh giá" disabled={!selectedVariantProductId} /></div><div className="grid grid-cols-2 gap-2"><Button type="button" variant="outline" disabled={!selectedVariantProductId || saveProductOptionGroups.isPending} onClick={() => { const groups = optionGroupsDraft.split("\n").map(line => { const [name, ...values] = line.split(":"); return { name: name.trim(), values: values.join(":").split(",").map(value => value.trim()).filter(Boolean) }; }).filter(group => group.name && group.values.length); if (!groups.length) return toast.error("Hãy nhập ít nhất một nhóm, ví dụ: Màu sắc: Đỏ, Xanh"); saveProductOptionGroups.mutate({ productId: selectedVariantProductId!, groups }); }}>Lưu nhóm lựa chọn</Button><Button type="button" disabled={!selectedVariantProductId || generateProductVariantCombinations.isPending} onClick={() => generateProductVariantCombinations.mutate({ productId: selectedVariantProductId!, skuPrefix: combinationDefaults.skuPrefix || undefined, stock: Number(combinationDefaults.stock || 0), priceAdjustment: Number(combinationDefaults.priceAdjustment || 0) })} className="bg-blue-600 text-white hover:bg-blue-700">Tạo tổ hợp biến thể</Button></div></div>
               {shirtFields || <>
               <Input value={variantDraft.size} onChange={event => setVariantDraft(prev => ({ ...prev, size: event.target.value }))} placeholder="Kích thước, ví dụ: L" disabled={!selectedVariantProductId} />
               <Input value={variantDraft.color} onChange={event => setVariantDraft(prev => ({ ...prev, color: event.target.value }))} placeholder="Màu sắc, ví dụ: Đỏ" disabled={!selectedVariantProductId} />
@@ -1152,7 +1157,7 @@ export default function AdminOrders() {
   );
 }
 // Edit only the chosen attribute. Preserve legacy finish names, other metadata and the existing SKU.
-function ShirtFields({ draft, update, sizes }: { sizes:string[]; draft: VariantDraft; update: (next: VariantDraft) => void }) {
+function ShirtFields({ draft, update, sizes, allowPrint }: { allowPrint:boolean; sizes:string[]; draft: VariantDraft; update: (next: VariantDraft) => void }) {
   const sizeList = "shirt-sizes-"+useId();
   const entries = draft.attributes.split(/[;\n]/).filter(x => x.trim());
   const key = (entry:string) => entry.split(":")[0].trim();
@@ -1174,14 +1179,14 @@ function ShirtFields({ draft, update, sizes }: { sizes:string[]; draft: VariantD
       <Input value={model ? val(model) : draft.color} placeholder="01, sân nhà…"
         onChange={e=> legacyColor ? updateColor(e.target.value) : change(model,"Mẫu",e.target.value)} />
     </label>
-    <label>Kiểu in
+    {allowPrint && <label>Kiểu in
       <select className="mt-1 block h-10 w-full rounded border bg-white px-2" value={style}
         onChange={e=>change(printing,"Kiểu in",e.target.value)}>
         <option value="" disabled>Chọn kiểu in</option>
         <option>Không in</option><option>Có in</option>
         {style && !["Không in","Có in"].includes(style) && <option>{style}</option>}
       </select>
-    </label>
+    </label>}
     <label>Size<Input list={sizeList} value={draft.size || (size && val(size)) || ""} placeholder="M"
       onChange={e=>change(size,"Size",size ? e.target.value : "",{size:e.target.value})}/></label>
     <datalist id={sizeList}>{sizes.map(z=><option key={z} value={z}/>)}</datalist>

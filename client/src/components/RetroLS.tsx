@@ -83,7 +83,7 @@ export function RetroLS({vi,price,totalPrice,product,variants}:{variants:RetailV
  <ProductShare slug={retroSlug} vi={vi} name={productName} image={product?.image}/>
  </div>
  <div className="mt-4 grid gap-5 md:grid-cols-[2fr_3fr]">
- <div className="min-w-0 self-start md:sticky md:top-24"><a href={m.pics[pic]} target="_blank" rel="noopener noreferrer"><CatalogImage size={hover?480:960} loading="eager" fetchPriority="high" className="aspect-square max-h-[38vh] md:max-h-none w-full rounded-2xl bg-slate-50 object-contain" src={hover?hover.pics[0]:m.pics[pic]} alt={preview.name}/></a>
+ <div className="min-w-0 self-start md:sticky md:top-24"><a href={m.pics[pic]} target="_blank" rel="noopener noreferrer"><CatalogImage size={hover?480:960} instantPreview loading="eager" fetchPriority="high" className="aspect-square max-h-[38vh] md:max-h-none w-full rounded-2xl bg-slate-50 object-contain" src={hover?hover.pics[0]:m.pics[pic]} alt={preview.name}/></a>
  {m.pics.length>1 && <div className="mt-2 flex gap-2">{m.pics.map((src,i)=><button key={src} onClick={()=>setPic(i)}><CatalogImage size={160} className="size-14 rounded-lg object-cover" src={src} alt={"#"+m.id+" · "+(i+1)}/></button>)}</div>}</div>
  <section className="min-w-0 space-y-3">
  <h1 className="text-2xl font-black">{productName}</h1>

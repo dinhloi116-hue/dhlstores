@@ -128,7 +128,7 @@ export default function NamesetOrder({ variants, base, vi }: {
       <button className="rounded-xl bg-blue-600 px-4 py-3 font-bold text-white disabled:bg-slate-400" onClick={preview} disabled={busy||!count}>{busy?"…":vi?"Xem ảnh bill":"View bill"}</button>
       {!bill && note && <p role="alert">{note}</p>}
     </div>
-    <Dialog open={!!photo} onOpenChange={o=>{if(!o)setPhoto(undefined)}}><DialogContent><DialogTitle>{photo?.name}</DialogTitle><img className="max-h-[75vh] w-full object-contain" src={photo?.image} alt={photo?.name}/></DialogContent></Dialog>
+    <Dialog open={!!photo} onOpenChange={o=>{if(!o)setPhoto(undefined)}}><DialogContent><DialogTitle>{photo?.name}</DialogTitle><CatalogImage size={960} instantPreview loading="eager" className="max-h-[75vh] w-full object-contain" src={photo?.image} alt={photo?.name}/></DialogContent></Dialog>
     <Dialog open={!!bill} onOpenChange={o=>{if(!o){setBill(undefined);setNote("")}}}><DialogContent className="max-h-[95dvh] overflow-y-auto bg-white p-4 text-slate-950">
       <DialogTitle>{vi?"Ảnh bill đặt trước":"Preorder bill"}</DialogTitle>
       {bill && <>

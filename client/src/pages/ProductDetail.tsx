@@ -4,6 +4,7 @@ import { isInternational, cardName, type FileMethod } from "@/components/Payment
 import { FilePaymentMethods, FileReview, FileTransfer, paypalReady, PaidFiles, vnd } from "@/components/FilePaymentMethods";
 import { DigitalPayPal, useDigitalPayment } from "@/components/DigitalPayPal";
 import { digitalBase, centVnd } from "@shared/digital-payment";
+import { isTrainingWear } from "@shared/size-charts";
 import { isApparel, soldPrinted, trainingSlug } from "@/lib/departments";
 import { apparelRows, resolveApparel, type ApparelChoice } from "@/lib/retail-variant-selection";
 import { ApparelPicker, printLabel, RetailVariantPicker, RetailQuantity } from "@/components/RetailVariantPicker";
@@ -26,7 +27,7 @@ import { chivasListing, chivasSlug } from "@shared/chivas-2627-ddm-listing";
 import { epl1723Listing, epl1723Slug } from "@shared/epl-1723-full5-listing";
 import { franceListing, franceSlug } from "@shared/france-wc26-listing";
 import { germanyLegendsListing, germanyLegendsPlayers, germanyLegendsSlug, germanyLegendsUrl } from "@shared/germany-legends-listing";
-import { useEffect, useMemo, useState, useRef } from "react";
+import { useEffect, useLayoutEffect, useMemo, useState, useRef } from "react";
 import vietnamAdminData from "@/data/vietnam-admin-2025.json";
 import StoreLayout from "@/components/StoreLayout";
 import AssetVisual from "@/components/AssetVisual";
@@ -254,6 +255,7 @@ export default function ProductDetail() {
   const buyLabel = isPreorder ? availabilityLabel : (lang === "vi" ? "Mua ngay" : "Buy now");
   const [skuSort, setSkuSort] = useState<"default" | "price_asc" | "price_desc">("default");
   const [hoveredPreview, setHoveredPreview] = useState<{ variantId: number; x: number; y: number } | null>(null);
+  const [retailPreview, setRetailPreview] = useState<string>();
   const [previewVariantId, setPreviewVariantId] = useState<number | null>(null);
   const [galleryIndex, setGalleryIndex] = useState(0);
   const photoStart = useRef<{x:number;y:number}|null>(null);
@@ -299,7 +301,8 @@ export default function ProductDetail() {
   const toggleFavoriteMutation = trpc.store.toggleFavorite.useMutation({ onSuccess: result => { void utils.store.favorites.invalidate(); toast.success(result.isFavorite ? "Đã lưu vào Yêu thích" : "Đã bỏ khỏi Yêu thích"); }, onError: error => toast.error(error.message) });
   const [choice, setChoice] = useState<ApparelChoice>({});
   const clothing = !!product && isApparel(product);
-  const printed = !!product && soldPrinted(product);
+  const allowPrint = !product || !isTrainingWear(product);
+  const printed = allowPrint && !!product && soldPrinted(product);
   const clearance = product?.categorySlug === "do-thanh-ly";
   const clearanceSizes = clearance ? productsQuery.data?.find(item => item.id === product?.id)?.clearanceSizes : undefined;
   const shirts = useMemo(() => {
@@ -308,7 +311,7 @@ export default function ProductDetail() {
     return clearance ? rows.filter(row => (clearanceSizes?.[row.size.toUpperCase()] ?? 0) > 0) : rows;
   }, [clothing, product?.slug, variants, printed, clearance, clearanceSizes]);
   const chartSizes = product?.sizeChart?.rows.map(row=>row[0]);
-  const apparel = clothing ? resolveApparel(shirts, choice, chartSizes) : undefined;
+  const apparel = clothing ? resolveApparel(shirts, choice, chartSizes, allowPrint) : undefined;
   const remaining = clearanceSizes?.[choice.size?.toUpperCase() || ""];
   const selectedVariant = apparel ? apparel.variant : variants.find(variant => variant.id === selectedVariantId);
   const isFavorite = Boolean(product && (favoritesQuery.data || []).some(item => item.productId === product.id));
@@ -333,7 +336,7 @@ export default function ProductDetail() {
   const directCents = Math.round(digitalBase([{product,quantity:directPurchaseQuantity}])/centVnd);
   const previewVariant = variants.find(variant => variant.id === previewVariantId);
   const hoveredVariant = variants.find(variant => variant.id === hoveredPreview?.variantId);
-  const previewImage = selectedVariant?.image || apparel?.preview;
+  const previewImage = selectedVariant?.image || apparel?.preview || retailPreview;
   const galleryImages = useMemo(() => {
     const images = [product?.image, ...(product?.gallery || []), selectedVariant?.image];
     if (previewImage) images.push(previewImage);
@@ -357,7 +360,7 @@ export default function ProductDetail() {
   const orderMessage = lang === "vi" ? `Xin chào shop, tôi quan tâm đến ${productName}` : `Hi, I am interested in ${productName}`;
   const shirtOptions = apparel && [
     choice.model && (lang === "vi" ? "Mẫu " : "Design ") + choice.model,
-    choice.print && printLabel(choice.print, lang === "vi"),
+    allowPrint && choice.print && printLabel(choice.print, lang === "vi"),
     choice.finish || (apparel.finishes.length === 1 && apparel.finishes[0] !== "Không in" && apparel.finishes[0] !== "Có in" && apparel.finishes[0]),
     choice.size && "Size " + choice.size, choice.offer,
     (lang === "vi" ? "Số lượng " : "Quantity ") + quantity,
@@ -373,7 +376,7 @@ export default function ProductDetail() {
   // explicitly selected bulk mode keep the existing multi-SKU workflow.
   const canUseRetailPicker = product?.type === "physical" && !isWholesale && !isOrderOnly;
   const useRetailPicker = canUseRetailPicker && !bulkSelection;
-  useEffect(() => { setFileMethod(null); setChoice({}); setBulkSelection(false); setSelectedVariantId(null); setVariantQuantities({}); setQuantity(1); }, [lookupSlug]);
+  useEffect(() => { setFileMethod(null); setChoice({}); setRetailPreview(undefined); setBulkSelection(false); setSelectedVariantId(null); setVariantQuantities({}); setQuantity(1); }, [lookupSlug]);
   useEffect(() => {
     if (!isWholesale) return;
     setQuantity(current => current > 0 && current < minimumOrderQuantity ? minimumOrderQuantity : current);
@@ -430,7 +433,8 @@ export default function ProductDetail() {
     }
   },[filePaid,inlinePayment?.orderId,isAuthenticated]);
 
-  useEffect(() => {
+  // Resolve the gallery position before the browser paints the selected option.
+  useLayoutEffect(() => {
     setPrimaryImageFailed(false);
     setZoomPoint(null);
     setMobileZoomOpen(false);
@@ -760,14 +764,15 @@ export default function ProductDetail() {
     </section>
   ) : null;
 
-  const pickRetailVariant = (variant: (typeof variants)[number] | undefined) => {
+  const pickRetailVariant = (variant: (typeof variants)[number] | undefined, preview?: string) => {
+    setRetailPreview(preview);
     setSelectedVariantId(variant?.id ?? null);
     setVariantQuantities(variant ? { [variant.id]: Math.max(1, Math.min(99, quantity)) } : {});
   };
   const selectShirt = (next: ApparelChoice) => {
     const cap = clearanceSizes?.[next.size?.toUpperCase() || ""] ?? 99;
     const amount = Math.min(quantity, cap);
-    const selected = resolveApparel(shirts, next, chartSizes).variant;
+    const selected = resolveApparel(shirts, next, chartSizes, allowPrint).variant;
     setChoice(next);
     setQuantity(amount);
     setSelectedVariantId(selected?.id ?? null);
@@ -780,6 +785,7 @@ export default function ProductDetail() {
     if (selectedVariantId && useRetailPicker) setVariantQuantities({ [selectedVariantId]: safe });
   };
   const toggleBulkSelection = () => {
+    setRetailPreview(undefined);
     if (bulkSelection) { setSelectedVariantId(null); setVariantQuantities({}); setQuantity(1); }
     setBulkSelection(current => !current);
   };
@@ -860,7 +866,7 @@ export default function ProductDetail() {
                 onPointerCancel={() => setZoomPoint(null)}
                 onClick={() => { if (primaryImageUrl && !primaryImageFailed) { setZoomPoint(null); setMobileZoomOpen(true); } }}
               >
-                {primaryImageUrl && !primaryImageFailed ? <CatalogImage size={960} keepWhileLoading fetchPriority="high" data-product-primary-image src={primaryImageUrl} alt={fontPage?.alts[galleryIndex] ?? (selectedVariant ? `${productName} · ${formatVariantOptions(selectedVariant)}` : productName)} loading="eager" decoding="async" onError={event => { const fallback = getStoragePreviewFallback(primaryImageUrl); if (fallback && event.currentTarget.src !== fallback) event.currentTarget.src = fallback; else { setPrimaryImageFailed(true); setZoomPoint(null); } }} className="h-full w-full object-contain" /> : <AssetVisual categoryId={product.categoryId} title={productName} fileSize={product.fileSize} />}
+                {primaryImageUrl && !primaryImageFailed ? <CatalogImage size={960} instantPreview={!!previewImage && primaryImageUrl === getPublicImageUrl(previewImage)} keepWhileLoading={product.type === "digital"} fetchPriority="high" data-product-primary-image src={primaryImageUrl} alt={fontPage?.alts[galleryIndex] ?? (selectedVariant ? `${productName} · ${formatVariantOptions(selectedVariant)}` : productName)} loading="eager" decoding="async" onError={event => { const fallback = getStoragePreviewFallback(primaryImageUrl); if (fallback && event.currentTarget.src !== fallback) event.currentTarget.src = fallback; else { setPrimaryImageFailed(true); setZoomPoint(null); } }} className="h-full w-full object-contain" /> : <AssetVisual categoryId={product.categoryId} title={productName} fileSize={product.fileSize} />}
                 {zoomPoint && <span aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden bg-white">
                   <img alt="" src={getPublicImageUrl(primaryImageUrl)} className="h-full w-full object-contain"
                     style={{ transform: "scale(4)", transformOrigin: zoomPoint.x + "% " + zoomPoint.y + "%" }}
@@ -1067,8 +1073,8 @@ export default function ProductDetail() {
         {!isHdFootballProduct && recommendedProducts.length > 0 && <section id="related-products" className="mt-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm" aria-label={lang === 'vi' ? 'Sản phẩm liên quan' : 'Related products'}><div className="flex items-center justify-between gap-3"><div><p className="text-[10px] font-black uppercase tracking-[0.16em] text-blue-700">{lang === 'vi' ? 'Có thể bạn cũng thích' : 'You may also like'}</p><h2 className="mt-1 text-xl font-black text-slate-900">{lang === 'vi' ? 'Sản phẩm liên quan' : 'Related products'}</h2><p className="mt-1 text-xs text-slate-500">{lang === 'vi' ? 'Các sản phẩm cùng loại hoặc phù hợp với lựa chọn hiện tại.' : 'Products in the same category or a good fit for your selection.'}</p></div><Sparkles className="h-5 w-5 text-blue-600" /></div><div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">{recommendedProducts.map(related => <ProductCard key={`related-${related.id}`} product={related} lang={lang} />)}</div></section>}
       </div>
       {paypalCaptureOrderMutation.isPending && <div role="status" className="fixed inset-x-3 top-20 z-50 mx-auto max-w-md rounded-xl bg-slate-950 p-4 text-center text-white">{lang==="vi"?"Đang xác nhận PayPal…":"Confirming PayPal payment…"}</div>}
-      {hoveredPreview && hoveredVariant?.image && <div className="pointer-events-none fixed z-[90] hidden w-44 rounded-xl border border-slate-200 bg-white p-2 shadow-2xl md:block" style={{ left: hoveredPreview.x, top: hoveredPreview.y }}><CatalogImage size={480} loading="eager" src={hoveredVariant.image} alt={formatVariantOptions(hoveredVariant)} className="aspect-square w-full rounded-lg object-contain" /><p className="mt-1.5 truncate px-0.5 text-[10px] font-bold text-slate-700">{formatVariantOptions(hoveredVariant)}</p></div>}
-      <Dialog open={previewVariantId !== null} onOpenChange={open => { if (!open) setPreviewVariantId(null); }}><DialogContent className="max-w-sm border-slate-200 bg-white"><DialogHeader><DialogTitle className="text-left text-base font-black text-slate-900">Ảnh SKU</DialogTitle><DialogDescription className="text-left text-xs text-slate-500">{previewVariant ? formatVariantOptions(previewVariant) : ""}</DialogDescription></DialogHeader>{previewVariant?.image && <img src={previewVariant.image} alt={formatVariantOptions(previewVariant)} className="aspect-square w-full rounded-xl border border-slate-200 bg-slate-50 object-contain" />}</DialogContent></Dialog>
+      {hoveredPreview && hoveredVariant?.image && <div className="pointer-events-none fixed z-[90] hidden w-44 rounded-xl border border-slate-200 bg-white p-2 shadow-2xl md:block" style={{ left: hoveredPreview.x, top: hoveredPreview.y }}><CatalogImage size={480} instantPreview loading="eager" src={hoveredVariant.image} alt={formatVariantOptions(hoveredVariant)} className="aspect-square w-full rounded-lg object-contain" /><p className="mt-1.5 truncate px-0.5 text-[10px] font-bold text-slate-700">{formatVariantOptions(hoveredVariant)}</p></div>}
+      <Dialog open={previewVariantId !== null} onOpenChange={open => { if (!open) setPreviewVariantId(null); }}><DialogContent className="max-w-sm border-slate-200 bg-white"><DialogHeader><DialogTitle className="text-left text-base font-black text-slate-900">Ảnh SKU</DialogTitle><DialogDescription className="text-left text-xs text-slate-500">{previewVariant ? formatVariantOptions(previewVariant) : ""}</DialogDescription></DialogHeader>{previewVariant?.image && <CatalogImage size={960} instantPreview loading="eager" src={previewVariant.image} alt={formatVariantOptions(previewVariant)} className="aspect-square w-full rounded-xl border border-slate-200 bg-slate-50 object-contain" />}</DialogContent></Dialog>
       <Dialog open={paymentDialogOpen} onOpenChange={open => {
         if(!open && (quickCheckoutMutation.isPending||paypalCreateOrderMutation.isPending))return;
         if (!open && inlinePayment && inlinePayment.paymentStatus !== "paid" && inlinePaymentStatus.data?.paymentStatus !== "paid") cancelInlineOrder.mutate({ orderId: inlinePayment.orderId });
