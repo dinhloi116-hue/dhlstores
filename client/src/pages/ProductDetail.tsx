@@ -1,3 +1,4 @@
+import { PhotoChoiceGrid, showProductPhoto } from "@/components/PhotoChoiceGrid";
 import { CatalogImage } from "@/components/CatalogImage";
 import { useGumroadOffer } from "@/components/GumroadCheckout";
 import { isInternational, cardName, type FileMethod } from "@/components/PaymentLogos";
@@ -260,11 +261,14 @@ export default function ProductDetail() {
   const [galleryIndex, setGalleryIndex] = useState(0);
   const photoStart = useRef<{x:number;y:number}|null>(null);
   const thumbnails = useRef<HTMLDivElement>(null);
-  const photoStage = useRef<HTMLDivElement>(null);
+  const [galleryPicked,setGalleryPicked] = useState(false);
   useEffect(()=>{
     const row = thumbnails.current;
     const selected = row?.querySelector<HTMLElement>('button[aria-pressed="true"]');
     if (!row || !selected) return;
+    if (row.scrollHeight > row.clientHeight && (selected.offsetTop < row.scrollTop ||
+        selected.offsetTop + selected.offsetHeight > row.scrollTop + row.clientHeight))
+      row.scrollTop = selected.offsetTop - (row.clientHeight - selected.offsetHeight) / 2;
     const pos = selected.offsetLeft;
     if (pos < row.scrollLeft || pos + selected.offsetWidth > row.scrollLeft + row.clientWidth)
       row.scrollLeft = pos - (row.clientWidth - selected.offsetWidth) / 2;
@@ -337,7 +341,7 @@ export default function ProductDetail() {
   const directCents = Math.round(digitalBase([{product,quantity:directPurchaseQuantity}])/centVnd);
   const previewVariant = variants.find(variant => variant.id === previewVariantId);
   const hoveredVariant = variants.find(variant => variant.id === hoveredPreview?.variantId);
-  const previewImage = selectedVariant?.image || apparel?.preview || retailPreview;
+  const previewImage = retailPreview || selectedVariant?.image || apparel?.preview;
   const galleryImages = useMemo(() => {
     const images = [product?.image, ...(product?.gallery || []), selectedVariant?.image];
     if (previewImage) images.push(previewImage);
@@ -377,7 +381,7 @@ export default function ProductDetail() {
   // explicitly selected bulk mode keep the existing multi-SKU workflow.
   const canUseRetailPicker = product?.type === "physical" && !isWholesale && !isOrderOnly;
   const useRetailPicker = canUseRetailPicker && !bulkSelection;
-  useEffect(() => { setFileMethod(null); setChoice({}); setRetailPreview(undefined); setBulkSelection(false); setSelectedVariantId(null); setVariantQuantities({}); setQuantity(1); }, [lookupSlug]);
+  useEffect(() => { setFileMethod(null); setGalleryPicked(false); setChoice({}); setRetailPreview(undefined); setBulkSelection(false); setSelectedVariantId(null); setVariantQuantities({}); setQuantity(1); }, [lookupSlug]);
   useEffect(() => {
     if (!isWholesale) return;
     setQuantity(current => current > 0 && current < minimumOrderQuantity ? minimumOrderQuantity : current);
@@ -724,7 +728,7 @@ export default function ProductDetail() {
     const currentQuantity = variantQuantities[variantId] ?? 0;
     if (currentQuantity > 0 && nextQuantity === 0 && typeof window !== "undefined" && !window.confirm(`Đưa số lượng “${formatVariantOptions(variant)}” về 0 và bỏ SKU này khỏi giỏ dự kiến?`)) return;
     setVariantQuantities(current => ({ ...current, [variantId]: nextQuantity }));
-    if (nextQuantity > 0) setSelectedVariantId(variantId);
+    if (nextQuantity > 0) { setRetailPreview(undefined); setSelectedVariantId(variantId); }
     setQuantityUpdatingVariantId(variantId);
     setQuantityUpdatedVariantId(null);
     window.setTimeout(() => {
@@ -750,7 +754,7 @@ export default function ProductDetail() {
             const rowQuantity = variantQuantities[variant.id] ?? 0;
 
             const rowUnitPrice = Number(applicableWholesaleTier?.unitPrice ?? product.price) + Number(variant.priceAdjustment || 0);
-            return <div key={variant.id} data-sku-preview-variant={variant.image ? variant.id : undefined} onPointerEnter={event => { if (variant.image) updateHoveredPreview(variant.id, event.clientX, event.clientY); }} onPointerMove={event => { if (variant.image) updateHoveredPreview(variant.id, event.clientX, event.clientY); }} onPointerLeave={() => setHoveredPreview(null)} onClick={() => setSelectedVariantId(variant.id)} className={`grid min-w-0 cursor-pointer grid-cols-[3.5rem_minmax(0,1fr)] items-center gap-3 rounded-xl border px-3 py-3 transition-all duration-200 lg:grid-cols-[4.5rem_minmax(0,1fr)_8rem_11rem] lg:rounded-none lg:border-0 lg:px-4 lg:py-4 ${quantityUpdatedVariantId === variant.id ? "animate-[pulse_0.45s_ease-out]" : ""} ${rowQuantity > 0 ? "border-sky-200 bg-sky-50 ring-1 ring-inset ring-sky-200" : selectedVariantId === variant.id ? "border-sky-100 bg-sky-50/70" : "border-slate-200 bg-white hover:border-sky-200 hover:bg-sky-50/30"}`}>
+            return <div key={variant.id} data-sku-preview-variant={variant.image ? variant.id : undefined} onPointerEnter={event => { if (variant.image) updateHoveredPreview(variant.id, event.clientX, event.clientY); }} onPointerMove={event => { if (variant.image) updateHoveredPreview(variant.id, event.clientX, event.clientY); }} onPointerLeave={() => setHoveredPreview(null)} onClick={() => {setRetailPreview(undefined);setSelectedVariantId(variant.id)}} className={`grid min-w-0 cursor-pointer grid-cols-[3.5rem_minmax(0,1fr)] items-center gap-3 rounded-xl border px-3 py-3 transition-all duration-200 lg:grid-cols-[4.5rem_minmax(0,1fr)_8rem_11rem] lg:rounded-none lg:border-0 lg:px-4 lg:py-4 ${quantityUpdatedVariantId === variant.id ? "animate-[pulse_0.45s_ease-out]" : ""} ${rowQuantity > 0 ? "border-sky-200 bg-sky-50 ring-1 ring-inset ring-sky-200" : selectedVariantId === variant.id ? "border-sky-100 bg-sky-50/70" : "border-slate-200 bg-white hover:border-sky-200 hover:bg-sky-50/30"}`}>
               <button type="button" aria-label={variant.image ? `Mở ảnh ${formatVariantOptions(variant)}` : "SKU không có ảnh"} onClick={event => { event.stopPropagation(); if (variant.image) setPreviewVariantId(variant.id); }} className={`h-11 w-11 overflow-hidden rounded-lg border border-slate-200 bg-slate-50 ${variant.image ? "cursor-zoom-in" : "cursor-default"}`}>{variant.image ? <CatalogImage size={160} src={variant.image} alt={formatVariantOptions(variant)} className="h-full w-full object-contain" /> : <span className="grid h-full place-items-center text-[9px] font-black text-slate-400">SKU</span>}</button>
               <div className="min-w-[8.5rem] overflow-hidden"><button type="button" disabled={!variant.image} onClick={event => { event.stopPropagation(); if (variant.image) setPreviewVariantId(variant.id); }} className="line-clamp-2 w-full whitespace-normal text-left text-xs font-black leading-relaxed text-slate-900 transition hover:text-[#0875e1] disabled:cursor-default disabled:hover:text-slate-900">{formatVariantOptions(variant)}{variant.image && <span className="ml-1 text-[9px] font-bold text-slate-400">Xem ảnh</span>}</button><p className="mt-1 break-all text-[10px] font-mono text-slate-500">{lang === "vi" ? "SKU biến thể" : "Variant SKU"}: {variant.sku || "—"}</p><p className="mt-1 text-[11px] font-black text-[#0875e1] sm:hidden">{false ? <><span className="mr-1 text-[10px] font-bold text-slate-400 line-through">{formatCurrency(rowUnitPrice)}</span>{formatCurrency(rowUnitPrice * 0.9)}</> : formatCurrency(rowUnitPrice)} · {availabilityLabel}</p></div>
               <p className="hidden text-right text-xs font-black text-[#0875e1] lg:block">{formatCurrency(rowUnitPrice)}</p>
@@ -767,6 +771,7 @@ export default function ProductDetail() {
 
   const pickRetailVariant = (variant: (typeof variants)[number] | undefined, preview?: string) => {
     setRetailPreview(preview);
+    if (preview) restorePhoto(preview);
     setSelectedVariantId(variant?.id ?? null);
     setVariantQuantities(variant ? { [variant.id]: Math.max(1, Math.min(99, quantity)) } : {});
   };
@@ -779,24 +784,32 @@ export default function ProductDetail() {
     setSelectedVariantId(selected?.id ?? null);
     setVariantQuantities(selected ? { [selected.id]: amount } : {});
   };
-  const jacketGrid = product?.categorySlug === jacketSlug;
-  const selectJacket = (model: string) => {
+  const restorePhoto = (image?:string|null) => {
+    if (!image) return;
+    const index = galleryImages.indexOf(getPublicImageUrl(image));
+    if (index >= 0) { setGalleryIndex(index); setPrimaryImageFailed(false); }
+  };
+  const selectModel = (model:string) => {
+    if (model === choice.model) { restorePhoto(previewImage); return; }
     const next: ApparelChoice = {model};
-    if (choice.size && shirts.some(row => row.model === model && row.size === choice.size && row.print === "plain"))
+    // Printing choices and fees can differ between designs. Ask for them again.
+    if (!allowPrint && choice.size && shirts.some(row => row.model === model && row.size === choice.size && row.print === "plain"))
       next.size = choice.size;
     selectShirt(next);
-    // A second tap returns to this design after browsing other gallery photos.
-    if (model === choice.model && previewImage) {
-      setGalleryIndex(Math.max(0, galleryImages.indexOf(getPublicImageUrl(previewImage))));
-      setPrimaryImageFailed(false);
-    }
-    const stage = photoStage.current;
-    if (stage && window.matchMedia("(max-width: 767px)").matches) {
-      const rect = stage.getBoundingClientRect();
-      if (rect.top + rect.height / 3 < 60)
-        stage.scrollIntoView({block:"start",behavior:"instant"});
-    }
   };
+  const browsePhoto = (image?:string) => { setRetailPreview(image); restorePhoto(image); };
+  const bulkPhotos = new Map<string, {value:string; image:string; label:string; keywords:string; caption:string}>();
+  if (!useRetailPicker && !isOrderOnly && product?.type === "physical") {
+    for (const v of sortedVariants) {
+      if (!v.image) continue;
+      const entry = bulkPhotos.get(v.image);
+      if (entry) { entry.keywords += " " + (v.sku || ""); continue; }
+      const name = getVariantOptions(v).find(o=>/^(mẫu|model|design|màu sắc|color)$/i.test(o.name))?.value;
+      bulkPhotos.set(v.image, {value:v.image, image:v.image, keywords:v.sku || "",
+        label:name || v.sku || (lang==="vi"?"Ảnh ":"Photo ")+(bulkPhotos.size+1),
+        caption:String(bulkPhotos.size+1).padStart(2,"0")});
+    }
+  }
   const contactOnly = isFanRetroProduct || (!variantLookupPending && !!apparel?.inquiry);
   const setRetailQuantity = (next: number) => {
     const safe = Math.min(remaining ?? 99, 99, Math.max(1, next));
@@ -822,7 +835,7 @@ export default function ProductDetail() {
           const isSelected = variant.id === selectedVariantId;
                     const rowQuantity = variantQuantities[variant.id] ?? 0;
           const rowUnitPrice = Number(applicableWholesaleTier?.unitPrice ?? product.price) + Number(variant.priceAdjustment || 0);
-          return <div key={variant.id} role="button" tabIndex={0} data-sku-preview-variant={variant.image ? variant.id : undefined} onClick={() => setSelectedVariantId(variant.id)} onKeyDown={event => { if (event.key === "Enter" || event.key === " ") setSelectedVariantId(variant.id); }} className={`grid w-full grid-cols-[3.5rem_minmax(0,1fr)] items-start gap-3 border-t border-slate-100 px-3 py-3 text-left text-xs transition-colors lg:grid-cols-[4.5rem_minmax(0,1fr)_8rem_11rem] ${quantityUpdatedVariantId === variant.id ? "animate-[pulse_0.45s_ease-out]" : ""} ${isSelected ? "bg-emerald-50" : "hover:bg-slate-50"} `}>
+          return <div key={variant.id} role="button" tabIndex={0} data-sku-preview-variant={variant.image ? variant.id : undefined} onClick={() => {setRetailPreview(undefined);setSelectedVariantId(variant.id)}} onKeyDown={event => { if (event.key === "Enter" || event.key === " ") setSelectedVariantId(variant.id); }} className={`grid w-full grid-cols-[3.5rem_minmax(0,1fr)] items-start gap-3 border-t border-slate-100 px-3 py-3 text-left text-xs transition-colors lg:grid-cols-[4.5rem_minmax(0,1fr)_8rem_11rem] ${quantityUpdatedVariantId === variant.id ? "animate-[pulse_0.45s_ease-out]" : ""} ${isSelected ? "bg-emerald-50" : "hover:bg-slate-50"} `}>
             <span className="relative flex h-11 w-11 shrink-0 items-center justify-center" aria-label={variant.image ? `Xem ảnh lớn ${formatVariantOptions(variant)}` : undefined} onClick={event => { if (variant.image) { event.stopPropagation(); setPreviewVariantId(variant.id); } }}><span className={`block h-11 w-11 overflow-hidden rounded-md border border-slate-200 bg-slate-50 ${variant.image ? "cursor-zoom-in" : ""}`}>{variant.image ? <CatalogImage size={160} src={variant.image} alt={formatVariantOptions(variant)} className="h-full w-full object-contain" /> : <span className="flex h-full items-center justify-center text-[9px] font-bold text-slate-400">SKU</span>}</span></span>
             <span className="min-w-0"><span className="block truncate font-bold text-slate-800">{formatVariantOptions(variant)}</span><span className="mt-0.5 block truncate text-[10px] font-mono text-slate-500" title={variant.sku || "—"}>{lang === "vi" ? "SKU biến thể" : "Variant SKU"}: {variant.sku || "—"}</span>{isSelected && <span className="mt-1 block text-[10px] font-black text-emerald-700">Đang chọn</span>}<span className="mt-1 block text-[11px] font-black text-[#0875e1] lg:hidden">{formatCurrency(rowUnitPrice)}</span></span>
             <span className="hidden text-right text-xs font-black text-[#0875e1] lg:block">{formatCurrency(rowUnitPrice)}</span><span className="col-span-2 min-w-0 flex w-full flex-col items-stretch justify-end gap-1 lg:col-span-1 lg:items-end" onClick={event => event.stopPropagation()}><span className="mb-1 inline-flex flex-col items-end rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[9px] font-black shadow-sm sm:mb-1"><span className="text-emerald-800">{availabilityLabel}</span></span><span className="flex items-center overflow-hidden rounded-xl border-2 border-sky-300 bg-gradient-to-b from-sky-50 to-sky-100 shadow-[0_4px_12px_rgba(234,88,12,0.18)] ring-1 ring-sky-200/70 transition-all hover:border-sky-400 hover:shadow-[0_6px_16px_rgba(234,88,12,0.28)]"><button type="button" aria-label={`Giảm số lượng ${formatVariantOptions(variant)}`} disabled={rowQuantity <= 0} onClick={() => updateVariantQuantity(variant.id, rowQuantity - 1)} className="grid h-12 w-11 place-items-center bg-sky-100/80 text-2xl font-black text-sky-800 transition hover:bg-sky-200 active:scale-95 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-300 sm:h-9 sm:w-8 sm:text-lg">−</button><input aria-label={`Số lượng ${formatVariantOptions(variant)}`} inputMode="numeric" value={rowQuantity} onChange={event => updateVariantQuantity(variant.id, Number(event.target.value.replace(/\D/g, "")) || 0)} className={`h-12 w-14 border-x-2 border-sky-200 bg-white text-center text-base font-black text-slate-950 outline-none focus:bg-sky-50 sm:h-9 sm:w-10 sm:text-sm ${quantityShakeVariantId === variant.id ? "animate-[dhl-shake_0.35s_ease-in-out]" : ""}`} /><button type="button" aria-label={`Tăng số lượng ${formatVariantOptions(variant)}`}  onClick={() => updateVariantQuantity(variant.id, rowQuantity + 1)} className="grid h-12 w-11 place-items-center bg-sky-100/80 text-2xl font-black text-sky-800 transition hover:bg-sky-200 active:scale-95 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-300 sm:h-9 sm:w-8 sm:text-lg">+</button></span>{quantityStatus(variant.id)}{quantityWarnings[variant.id] && <p className="mt-1 max-w-[7rem] text-right text-[9px] font-black leading-tight text-rose-700">{quantityWarnings[variant.id]}</p>}<button type="button"  onClick={() => { setSelectedVariantId(variant.id); updateVariantQuantity(variant.id, Math.max(1, rowQuantity)); window.setTimeout(() => handleBuyNow(), 0); }} className="mt-1 inline-flex min-h-7 w-full items-center justify-center gap-1 rounded-md bg-[#0875e1] px-2 text-[9px] font-black text-white shadow-sm transition hover:bg-[#0759b8] active:scale-95 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500">{buyLabel}</button><button type="button" aria-label={isFavorite ? "Bỏ lưu sản phẩm" : "Lưu sản phẩm để mua sau"} onClick={event => { event.stopPropagation(); if (!isAuthenticated) { startLogin("signin",product.id); return; } toggleFavoriteMutation.mutate({ productId: product.id }); }} className={`mt-1 inline-flex items-center gap-1 text-[9px] font-black ${isFavorite ? "text-rose-700" : "text-slate-500 hover:text-rose-700"}`}><Heart className={`h-3 w-3 ${isFavorite ? "fill-current" : ""}`} />{isFavorite ? "Đã lưu" : "Lưu mua sau"}</button></span>
@@ -846,10 +859,10 @@ export default function ProductDetail() {
         </div>
         </div>
 
-        <div className="product-layout" data-jackets={jacketGrid || undefined}>
+        <div className="product-layout" data-photo-page>
           <div className="product-media">
             <div>
-              <div ref={photoStage} className="photo-stage group"
+              <div data-design-stage className="photo-stage group"
                 onTouchStart={event=>{
                   const touch=event.touches[0];
                   photoStart.current=event.touches.length===1 && galleryImages.length>1 ? {x:touch.clientX,y:touch.clientY}:null;
@@ -885,7 +898,7 @@ export default function ProductDetail() {
                 onPointerCancel={() => setZoomPoint(null)}
                 onClick={() => { if (primaryImageUrl && !primaryImageFailed) { setZoomPoint(null); setMobileZoomOpen(true); } }}
               >
-                {primaryImageUrl && !primaryImageFailed ? <CatalogImage size={960} instantPreview={!!previewImage && primaryImageUrl === getPublicImageUrl(previewImage)} keepWhileLoading={product.type === "digital"} fetchPriority="high" data-product-primary-image src={primaryImageUrl} alt={fontPage?.alts[galleryIndex] ?? (selectedVariant ? `${productName} · ${formatVariantOptions(selectedVariant)}` : productName)} loading="eager" decoding="async" onError={event => { const fallback = getStoragePreviewFallback(primaryImageUrl); if (fallback && event.currentTarget.src !== fallback) event.currentTarget.src = fallback; else { setPrimaryImageFailed(true); setZoomPoint(null); } }} className="h-full w-full object-contain" /> : <AssetVisual categoryId={product.categoryId} title={productName} fileSize={product.fileSize} />}
+                {primaryImageUrl && !primaryImageFailed ? <CatalogImage size={960} instantPreview={galleryPicked || (!!previewImage && primaryImageUrl === getPublicImageUrl(previewImage))} keepWhileLoading={product.type === "digital"} fetchPriority="high" data-product-primary-image src={primaryImageUrl} alt={fontPage?.alts[galleryIndex] ?? (selectedVariant ? `${productName} · ${formatVariantOptions(selectedVariant)}` : productName)} loading="eager" decoding="async" onError={event => { const fallback = getStoragePreviewFallback(primaryImageUrl); if (fallback && event.currentTarget.src !== fallback) event.currentTarget.src = fallback; else { setPrimaryImageFailed(true); setZoomPoint(null); } }} className="h-full w-full object-contain" /> : <AssetVisual categoryId={product.categoryId} title={productName} fileSize={product.fileSize} />}
                 {zoomPoint && <span aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden bg-white">
                   <img alt="" src={getPublicImageUrl(primaryImageUrl)} className="h-full w-full object-contain"
                     style={{ transform: "scale(4)", transformOrigin: zoomPoint.x + "% " + zoomPoint.y + "%" }}
@@ -897,7 +910,7 @@ export default function ProductDetail() {
                   aria-label={lang==="vi"?"Phóng to ảnh":"Zoom photo"}><ZoomIn className="h-3 w-3" />{zoomPoint ? (lang === 'vi' ? 'Phóng to 4×' : '4× zoom') : (lang === 'vi' ? 'Chạm để phóng to' : 'Tap to zoom')}</button>
               </div>
             </div>
-                {galleryImages.length > 1 && <div className="thumb-wrap"><div ref={thumbnails} className="photo-thumbs" aria-label={lang === 'vi' ? 'Thư viện ảnh sản phẩm' : 'Product image gallery'}>{galleryImages.map((image, index) => <button key={`${image}-${index}`} type="button" onClick={() => { setGalleryIndex(index); setPrimaryImageFailed(false); }} aria-pressed={galleryIndex === index} aria-label={lang === 'vi' ? `Xem ảnh ${index + 1}` : `View image ${index + 1}`} className={`h-14 w-14 shrink-0 snap-start overflow-hidden rounded-sm border-2 bg-white transition sm:h-20 sm:w-20 ${galleryIndex === index ? "border-[#0875e1] ring-2 ring-sky-100" : "border-slate-200 hover:border-sky-300"}`}><CatalogImage size={160} fetchPriority="low" src={image} alt={fontPage?.alts[index] ?? (lang === 'vi' ? `Ảnh sản phẩm ${index + 1}` : `Product image ${index + 1}`)} loading="lazy" decoding="async" onError={event => { const fallback = getStoragePreviewFallback(image); if (fallback && event.currentTarget.src !== fallback) event.currentTarget.src = fallback; else event.currentTarget.style.opacity = "0.35"; }} className="h-full w-full object-contain p-0.5" /></button>)}</div></div>}
+                {galleryImages.length > 1 && <div className="thumb-wrap"><div ref={thumbnails} className="photo-thumbs" aria-label={lang === 'vi' ? 'Thư viện ảnh sản phẩm' : 'Product image gallery'}>{galleryImages.map((image, index) => <button key={`${image}-${index}`} type="button" onClick={event => { showProductPhoto(event.currentTarget); setGalleryPicked(true); setGalleryIndex(index); setPrimaryImageFailed(false); }} aria-pressed={galleryIndex === index} aria-label={lang === 'vi' ? `Xem ảnh ${index + 1}` : `View image ${index + 1}`} className={`h-14 w-14 shrink-0 snap-start overflow-hidden rounded-sm border-2 bg-white transition sm:h-20 sm:w-20 ${galleryIndex === index ? "border-[#0875e1] ring-2 ring-sky-100" : "border-slate-200 hover:border-sky-300"}`}><CatalogImage size={160} fetchPriority="low" src={image} alt={fontPage?.alts[index] ?? (lang === 'vi' ? `Ảnh sản phẩm ${index + 1}` : `Product image ${index + 1}`)} loading="lazy" decoding="async" onError={event => { const fallback = getStoragePreviewFallback(image); if (fallback && event.currentTarget.src !== fallback) event.currentTarget.src = fallback; else event.currentTarget.style.opacity = "0.35"; }} className="h-full w-full object-contain p-0.5" /></button>)}</div></div>}
             <Dialog open={mobileZoomOpen} onOpenChange={setMobileZoomOpen}><DialogContent className="max-w-[calc(100vw-2rem)] border-slate-200 bg-white p-3 sm:max-w-4xl"><DialogHeader><DialogTitle>{productName}</DialogTitle><DialogDescription>{product.type === "digital" ? (lang === 'vi' ? 'Lightbox preview có watermark DHL Stores' : 'Watermarked DHL Stores preview lightbox') : (lang === 'vi' ? 'Ảnh phóng to của sản phẩm' : 'Zoomed product image')}</DialogDescription></DialogHeader><div className="relative flex min-h-[18rem] items-center justify-center overflow-hidden rounded-xl bg-slate-50 p-2 sm:min-h-[30rem]"><span className="pointer-events-none absolute left-3 top-3 z-10 rounded-full bg-slate-950/75 px-2.5 py-1 text-[10px] font-black text-white">{product.type === "digital" ? (lang === 'vi' ? 'Preview có watermark' : 'Watermarked preview') : (lang === 'vi' ? 'Ảnh sản phẩm' : 'Product image')}</span>{primaryImageUrl && !primaryImageFailed ? <img data-watermarked-lightbox={product.type === "digital" ? true : undefined} src={primaryImageUrl} alt={fontPage?.alts[galleryIndex] ?? productName} className="max-h-[72vh] w-full object-contain" /> : <AssetVisual categoryId={product.categoryId} title={productName} fileSize={product.fileSize} />}{galleryImages.length > 1 && <><button type="button" aria-label={lang === 'vi' ? 'Ảnh trước' : 'Previous image'} onClick={() => { setGalleryIndex((galleryIndex - 1 + galleryImages.length) % galleryImages.length); setPrimaryImageFailed(false); }} className="absolute left-2 top-1/2 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-full bg-slate-950/75 text-white shadow-lg transition hover:bg-slate-950 active:scale-95"><ChevronLeft className="h-5 w-5" /></button><button type="button" aria-label={lang === 'vi' ? 'Ảnh tiếp theo' : 'Next image'} onClick={() => { setGalleryIndex((galleryIndex + 1) % galleryImages.length); setPrimaryImageFailed(false); }} className="absolute right-2 top-1/2 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-full bg-slate-950/75 text-white shadow-lg transition hover:bg-slate-950 active:scale-95"><ChevronRight className="h-5 w-5" /></button></>}</div><p className="mt-2 text-center text-[10px] font-semibold text-slate-500">{galleryImages.length > 1 ? `${galleryIndex + 1}/${galleryImages.length} · ` : ""}{product.type === "digital" ? (lang === 'vi' ? 'Ảnh xem trước có watermark; file chất lượng cao mở sau khi thanh toán.' : 'Watermarked preview; the high-quality files unlock after payment.') : (lang === 'vi' ? 'Bấm ngoài khung hoặc nút đóng để quay lại sản phẩm.' : 'Close the lightbox to return to the product.')}</p></DialogContent></Dialog>
           </div>
 
@@ -919,17 +932,19 @@ export default function ProductDetail() {
             {product.type === "physical" && !isHdFootballProduct && wholesaleTiers.length > 0 && <section id="wholesale-price-table" className="rounded-xl border border-amber-200 bg-amber-50/70 p-4"><div className="flex items-start justify-between gap-3"><div><p className="text-xs font-black uppercase tracking-wide text-amber-900">{lang === 'vi' ? 'Bảng giá Sỉ' : 'Wholesale price table'}</p><p className="mt-1 text-[11px] leading-relaxed text-amber-800">{lang === 'vi' ? 'Giá áp dụng theo tổng số lượng các SKU được chọn bên dưới.' : 'Prices apply to the combined quantity selected across the SKUs below.'}</p></div>{applicableWholesaleTier && <Badge className="bg-amber-600 text-white">{lang === 'vi' ? `Đang áp dụng mốc ${applicableWholesaleTier.minQuantity}` : `Tier ${applicableWholesaleTier.minQuantity} applied`}</Badge>}</div><div className="mt-3 overflow-hidden rounded-lg border border-amber-200 bg-white"><table className="w-full text-left text-xs"><thead className="bg-amber-100/80 text-amber-900"><tr><th className="px-3 py-2 font-black">{lang === 'vi' ? 'Từ số lượng' : 'Minimum quantity'}</th><th className="px-3 py-2 text-right font-black">{lang === 'vi' ? 'Đơn giá' : 'Unit price'}</th></tr></thead><tbody className="divide-y divide-amber-100">{wholesaleTiers.map(tier => <tr key={tier.id} className={applicableWholesaleTier?.id === tier.id ? "bg-amber-50 font-black" : ""}><td className="px-3 py-2">{tier.minQuantity} {lang === 'vi' ? 'cái' : 'units'}</td><td className="px-3 py-2 text-right font-black text-amber-800">{formatCurrency(Number(tier.unitPrice) + Number(selectedVariant?.priceAdjustment || 0))}</td></tr>)}</tbody></table></div></section>}
 
 
-            {isOrderOnly && <NamesetOrder key={product.id+lang+sortedVariants.length} base={Number(product.price)} variants={sortedVariants} vi={lang==="vi"} />}
+            {isOrderOnly && <NamesetOrder key={product.id+lang+sortedVariants.length} base={Number(product.price)} variants={sortedVariants} vi={lang==="vi"} onPreview={browsePhoto} />}
             {!clothing && !isOrderOnly && canUseRetailPicker && variants.length > 1 && !isHdFootballProduct && <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-3 pb-2 sm:px-0"><span className="text-xs font-semibold text-slate-500">{lang === "vi" ? "Cách chọn sản phẩm" : "Selection mode"}</span><button type="button" onClick={toggleBulkSelection} className="rounded-sm border border-slate-300 px-3 py-2 text-xs font-bold text-[#0875e1] hover:border-[#0875e1]">{bulkSelection ? (lang === "vi" ? "Mua một phân loại (bỏ chọn nhiều)" : "Choose one variant (clear bulk selection)") : (lang === "vi" ? "Chọn nhiều SKU cùng lúc" : "Choose multiple SKUs")}</button></div>}
             {!isOrderOnly && variantLookupPending && <p role="status" className="px-3 text-sm text-slate-600 sm:px-0">{variantsQuery.isError ? (lang === "vi" ? "Chưa tải được phân loại. Vui lòng tải lại trang." : "Could not load options. Please refresh.") : (lang === "vi" ? "Đang tải phân loại…" : "Loading variants…")}</p>}
             {!isOrderOnly && !variantLookupPending && ((useRetailPicker && variants.length > 0) || apparel) && <section id="retail-variant-options" className="space-y-4 border-y border-slate-100 bg-white px-3 py-4 sm:px-0" aria-label={lang === "vi" ? "Chọn phân loại và số lượng" : "Choose variant and quantity"}>
-              {apparel ? <ApparelPicker key={product.id} onPhotoPick={jacketGrid ? selectJacket : undefined} chart={product.sizeChart} vi={lang === "vi"} choice={choice} state={apparel} onChange={selectShirt}/> :
+              {apparel ? <ApparelPicker key={product.id} onPhotoPick={selectModel} chart={product.sizeChart} vi={lang === "vi"} choice={choice} state={apparel} onChange={selectShirt}/> :
                 <RetailVariantPicker key={`${product.id}-${variants.length}`} variants={sortedVariants} selectedId={selectedVariantId} onSelect={pickRetailVariant} coverImage={product.image} lang={lang}/>}
               <RetailQuantity quantity={quantity} onChange={setRetailQuantity} disabled={apparel ? !apparel.complete : !selectedVariantId} max={remaining} lang={lang}/>
               {remaining != null && <p className="text-xs text-slate-600">{lang==="vi" ? "Còn " + remaining + " áo size " + choice.size : remaining + " left in size " + choice.size}</p>}
               {selectedVariant && <div className="grid gap-2 rounded-sm bg-slate-50 p-3 text-sm sm:grid-cols-[6.5rem_1fr]"><span className="font-semibold text-slate-600">{lang === "vi" ? "Tạm tính" : "Subtotal"}</span><span className="font-bold text-[#0875e1]">{formatCurrency(Math.max(0,directSubtotal-directDiscount),Math.max(0,directSubtotal-directDiscount)/VND_PER_USD)}{directDiscount > 0 && <span className="ml-2 text-xs text-emerald-700">{lang === "vi" ? "Đã giảm giá" : "Discount applied"}</span>}</span></div>}
             </section>}
             {product.type==="physical" && !clothing && !isOrderOnly && !variantLookupPending && variants.length === 0 && <section className="space-y-3 border-y border-slate-100 px-3 py-4 sm:px-0"><RetailQuantity quantity={quantity} onChange={setRetailQuantity} lang={lang}/>{quantity > 1 && <div className="grid gap-2 rounded-sm bg-slate-50 p-3 text-sm sm:grid-cols-[6.5rem_1fr]"><span className="font-semibold text-slate-600">{lang === "vi" ? "Tạm tính" : "Subtotal"}</span><span className="font-bold text-[#0875e1]">{formatCurrency(Math.max(0,directSubtotal-directDiscount),Math.max(0,directSubtotal-directDiscount)/VND_PER_USD)}{directDiscount > 0 && <span className="ml-2 text-xs text-emerald-700">{lang === "vi" ? "Đã giảm giá" : "Discount applied"}</span>}</span></div>}</section>}
+            {bulkPhotos.size > 1 && <PhotoChoiceGrid key={product.id} vi={lang==="vi"} label={lang==="vi"?"Xem mẫu":"Preview"}
+              options={Array.from(bulkPhotos.values())} selected={previewImage || undefined} onPick={browsePhoto}/>}
             {!isOrderOnly && !useRetailPicker && product.type === "physical" && variants.length > 0 && (
               <section className="space-y-4 rounded-md border border-sky-200 bg-sky-50/60 p-4">
                 <div>

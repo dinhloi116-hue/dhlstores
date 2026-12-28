@@ -410,9 +410,9 @@
 .product-price > p,.file-price strong {color:#bd2336;font-size:clamp(26px,2.5vw,34px);font-weight:800;letter-spacing:-.025em}
 .product-config #retail-variant-options {padding:18px 0;border-color:var(--seam)}
 [data-apparel-options] > div > span {color:var(--ink);font-weight:750}
-.product-config #retail-variant-options button[aria-pressed] {border-radius:7px;border-color:#cbd3dd;padding-inline:15px;min-height:44px;font-weight:650}
-.product-config #retail-variant-options button[aria-pressed=true] {background:#f0f5fc;color:#112d54;border-color:#183b6a;box-shadow:inset 0 0 0 1px #183b6a}
-.product-config #retail-variant-options button[aria-pressed=true] > span[aria-hidden=true] {background:#183b6a}
+.product-config #retail-variant-options button:not(.design-grid button)[aria-pressed] {border-radius:7px;border-color:#cbd3dd;padding-inline:15px;min-height:44px;font-weight:650}
+.product-config #retail-variant-options button:not(.design-grid button)[aria-pressed=true] {background:#f0f5fc;color:#112d54;border-color:#183b6a;box-shadow:inset 0 0 0 1px #183b6a}
+.product-config #retail-variant-options button:not(.design-grid button)[aria-pressed=true] > span[aria-hidden=true] {background:#183b6a}
 .product-config #retail-variant-options details {border-radius:8px}
 
 /* Photo swatches use the full width of the buy panel. */
@@ -429,35 +429,43 @@
   scrollbar-width:thin;scrollbar-color:#aeb9c7 transparent;scroll-padding-block:4px;
 }
 .design-grid > p {grid-column:1/-1;font-size:14px;padding:12px 0}
-.product-config #retail-variant-options .design-grid button[aria-pressed] {
-  display:flex;flex-direction:column;align-items:stretch;position:relative;min-width:0;
+.shop-v3 .design-picker .design-grid button[aria-pressed] {
+  display:flex;flex-direction:column;align-items:stretch;position:relative;min-width:0;min-height:44px;
   border:1px solid #d6dce4;border-radius:5px;background:white;padding:2px;overflow:hidden;
   cursor:pointer;box-shadow:none;color:#334155;
 }
 .design-grid img {display:block;width:100%;height:auto;aspect-ratio:1;object-fit:contain;border-radius:3px}
+.design-grid img[hidden] {display:none}
+.design-grid [data-text-only] {justify-content:center}
+.design-grid .design-code[data-wrap] {white-space:normal;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-height:14px;padding:3px 0}
+.design-grid .design-count {position:absolute;left:2px;top:2px;background:#17375e;color:white;padding:1px 4px;font-size:11px;border-radius:4px}
+.shop-v3 .design-picker .design-grid button[aria-pressed][data-incompatible] {border-style:dashed}
 .design-code {display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center;font:700 11px/18px Manrope,Arial,sans-serif}
-.product-config #retail-variant-options .design-grid button[aria-pressed]:is(:hover,:focus-visible) {border-color:#e14a26}
+.shop-v3 .design-picker .design-grid button[aria-pressed]:is(:hover,:focus-visible) {border-color:#e14a26}
 .design-grid button:focus-visible {outline:2px solid #183b6a;outline-offset:0}
-.product-config #retail-variant-options .design-grid button[aria-pressed=true] {
+.shop-v3 .design-picker .design-grid button[aria-pressed=true] {
   border-color:#e14621;box-shadow:inset 0 0 0 1px #e14621;color:#b02f0e;background:#fff5f1;
 }
-.product-config #retail-variant-options .design-grid button[aria-pressed=true] > .design-tick {
+.shop-v3 .design-picker .design-grid button[aria-pressed=true] > .design-tick {
   position:absolute;right:0;top:0;display:grid;place-items:center;width:18px;height:18px;
   border-radius:0 0 0 5px;color:white;background:#e14621;
 }
 @media(min-width:768px) {
-  .product-layout[data-jackets] .product-media {position:sticky;top:90px}
-  .product-layout[data-jackets] .photo-stage {width:100%;max-height:calc(100svh - 120px)}
+  .product-layout:has(.design-grid) .product-media {position:sticky;top:90px}
+  .product-layout:has(.design-grid) .photo-stage {width:100%;max-height:calc(100svh - 120px)}
 }
 @media(max-width:767px) {
   /* Keep the gallery and the actual picker next to one another on a phone. */
-  .product-layout[data-jackets] .product-config {display:contents}
-  .product-layout[data-jackets] .product-heading {order:-3;width:100%}
-  .product-layout[data-jackets] .product-heading + p {order:-2;margin:0;width:100%}
-  .product-layout[data-jackets] .product-media {order:-1}
-  .product-layout[data-jackets] .photo-stage {max-height:34svh;scroll-margin-top:65px}
-  .product-layout[data-jackets] .product-config > * {width:100%;min-width:0;margin-top:0}
-  .product-layout[data-jackets] #retail-variant-options {padding-inline:0}
+  .product-layout:has(.design-grid) .product-config {display:contents}
+  .product-layout:has(.design-grid) .product-heading {order:-3;width:100%}
+  .product-layout:has(.design-grid) .product-heading + p {order:-2;margin:0;width:100%}
+  .product-layout:has(.design-grid) .product-media {order:-1}
+  .product-layout:has(.design-grid) .photo-stage {max-height:34svh;scroll-margin-top:65px}
+  .product-layout:has(.design-grid) .product-config > * {width:100%;min-width:0;margin-top:0}
+  .product-layout:has(.design-grid) #retail-variant-options {padding-inline:0}
+  .retro-layout > section {display:contents}
+  .retro-layout > section > .retro-heading {order:-1}
+  .retro-layout [data-design-stage] {scroll-margin-top:65px}
   .design-grid {grid-template-columns:repeat(auto-fill,minmax(54px,1fr));gap:5px;max-height:clamp(170px,32svh,310px)}
   .design-toolbar input[type=search] {font-size:16px}
   .design-caption {font-size:12px;line-height:17px;min-height:34px;margin:4px 0}
@@ -516,7 +524,7 @@
   .payment-guide,.file-release {font-size:13px}
   .file-actions button {font-size:13px}
   .product-config #retail-variant-options {padding-block:12px}
-  .product-config #retail-variant-options button[aria-pressed] {padding-inline:13px}
+  .product-config #retail-variant-options button:not(.design-grid button)[aria-pressed] {padding-inline:13px}
   .product-config #retail-variant-options [data-apparel-options] > div > span {font-size:14px;padding:0}
   .product-page #product-reviews {padding-inline:13px}
   .shop-v3:has(#product-purchase-actions:not(.bill-bar)) > nav.club-dock {display:none}
@@ -528,3 +536,11 @@
   .file-actions button {padding-inline:3px}
   .file-actions button svg {display:none}
 }
+
+.product-layout:not(:has(.design-grid)) .photo-thumbs {
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(54px,1fr));gap:6px;
+  max-height:160px;overflow-y:auto;scrollbar-width:thin;padding:2px;
+}
+.product-layout:not(:has(.design-grid)) .photo-thumbs button {width:100%;height:auto;aspect-ratio:1}
+.product-layout:not(:has(.design-grid)) .photo-thumbs button[aria-pressed=true] {border-color:#e14621}
+.product-layout:not(:has(.design-grid)) .photo-thumbs img {aspect-ratio:1}

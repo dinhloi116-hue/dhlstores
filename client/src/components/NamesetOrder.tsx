@@ -1,3 +1,4 @@
+import { PhotoChoiceGrid } from "./PhotoChoiceGrid";
 import { CatalogImage } from "@/components/CatalogImage";
 import { formatLocalizedPrice } from "@/lib/pricing";
 import { ShopContacts } from "@/components/ShopContacts";
@@ -51,9 +52,9 @@ export async function billImage(rows: Row[], vi: boolean, bvb = false) {
   return new Promise<File>((resolve,reject)=>canvas.toBlob(blob => blob ? resolve(new File([blob], (bvb?"DHL-BVB-":"DHL-PSG-")+Date.now()+".png", {type:"image/png"})) : reject(), "image/png"));
 }
 
-export default function NamesetOrder({ variants, base, vi }: {
+export default function NamesetOrder({ variants, base, vi, onPreview }: {
   variants: {id:number; attributes?:string|null; image?:string|null; priceAdjustment?:string|number|null; sku?:string|null}[];
-  base: number; vi: boolean;
+  base: number; vi: boolean; onPreview?: (image?:string)=>void;
 }) {
   const money = currency(vi);
   const bvb = variants.some(v=>v.sku?.startsWith("BVB-2627-AWAY-YELLOW-"));
@@ -67,12 +68,17 @@ export default function NamesetOrder({ variants, base, vi }: {
   useEffect(()=>{try{localStorage.setItem(key,JSON.stringify(counts))}catch{}},[counts]);
   const [onlySelected,setOnlySelected]=useState(false);
   const [photo,setPhoto] = useState<Row>();
+  const [focusId,setFocusId] = useState<number>();
   const [bill,setBill] = useState<{file:File;url:string}>();
   const [busy,setBusy] = useState(false);
   const [note,setNote] = useState("");
   useEffect(()=>()=>{ if(bill) URL.revokeObjectURL(bill.url); },[bill]);
   const rows = variants.map(v=>({id:v.id,sku:v.sku?.trim(),name:v.attributes?.replace(/^Mẫu: /,"").replace(/^Số lớn /i,vi?"Số lớn ":"Large digit ").replace(/^Số (?:lẻ )?/i,vi?"Số ":"Digit ") || v.sku || "",image:v.image || "",price:base+Number(v.priceAdjustment || 0),quantity:counts[v.id] || 0}));
   const selected = rows.filter(r=>r.quantity);
+  const useGrid = rows.length > 1 && rows.some(row=>row.image);
+  const focusRow = rows.find(r=>r.id===focusId);
+  const showingSelected = onlySelected && selected.length>0;
+  const shown = showingSelected ? selected : useGrid ? (focusRow ? [focusRow] : []) : rows;
   const count = selected.reduce((n,r)=>n+r.quantity,0);
   const message = [bvb ? (vi?"Đặt nameset BVB 2026/27 sân khách vàng":"BVB 2026/27 Away Yellow nameset order") : vi ? "Đặt trước nameset PSG 2026/27 C1" : "PSG 2026/27 UCL nameset preorder", ...selected.map(r=>r.name+" × "+r.quantity),(vi ? "Tạm tính " : "Subtotal ")+money(total(selected)),location.origin+location.pathname].join("\n");
   async function preview() {
@@ -100,12 +106,23 @@ export default function NamesetOrder({ variants, base, vi }: {
   return <section className="rounded-xl border border-slate-200 bg-white text-slate-950">
     <h2 className="px-3 pt-3 text-base font-bold">{vi?"Chọn mẫu và số lượng":"Designs and quantities"}</h2>
     <p className="px-3 pb-2 text-xs text-slate-500">{vi?"Hàng đặt trước · Chạm vào ảnh để xem lớn":"Preorder · Tap an image to enlarge"}</p>
+    {useGrid && <div className="px-3 pb-2"><PhotoChoiceGrid label={vi?"Mẫu":"Design"} vi={vi}
+      options={rows.map(r=>({value:String(r.id),label:r.name,keywords:r.sku,image:r.image,quantity:r.quantity}))}
+      selected={focusId===undefined?undefined:String(focusId)}
+      onPick={id=>{
+        const row=rows.find(r=>String(r.id)===id);
+        if (!row) return;
+        setFocusId(row.id);
+        setOnlySelected(false);
+        if(onPreview) onPreview(row.image || undefined);
+        else if(row.image) setPhoto(row);
+      }}/></div>}
     <div className="divide-y divide-slate-100 lg:max-h-[56vh] lg:overflow-y-auto">
       {count>0 && <div className="flex items-center justify-between gap-2 p-3 text-sm font-bold">
-        <button className="text-blue-700" onClick={()=>setOnlySelected(v=>!v)}>{onlySelected?(vi?"Hiện tất cả":"Show all"):(vi?"Xem đã chọn":"Selected")+" ("+selected.length+")"}</button>
+        <button className="text-blue-700" onClick={()=>setOnlySelected(v=>!v)}>{onlySelected?(vi?"Chọn thêm mẫu":"Choose more designs"):(vi?"Xem đã chọn":"Selected")+" ("+selected.length+")"}</button>
         <button className="text-rose-700" onClick={()=>{if(confirm(vi?"Xóa các mẫu đã chọn?":"Clear selection?")){setCounts({});setOnlySelected(false)}}}>{vi?"Xóa chọn":"Clear"}</button>
       </div>}
-      {(onlySelected&&count?selected:rows).map(r=>{
+      {shown.map(r=>{
         const change = (n:number)=>setCounts(old=>({...old,[r.id]:Math.max(0,Math.min(9999,Math.floor(n)||0))}));
         return <div key={r.id} className={`flex items-center gap-2 p-2 ${r.quantity?"bg-sky-50":""}`}>
           <button onClick={()=>setPhoto(r)}><CatalogImage size={160} className="size-12 rounded-md object-contain" src={r.image} alt={r.name} loading="lazy"/></button>
