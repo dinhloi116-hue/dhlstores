@@ -72,3 +72,24 @@ it("generates, reorders and edits large sets, and skips existing combinations", 
   expect(first).toMatchObject({id:variantIds[0],stock:1});
   expect(await admin.generateProductVariantCombinations({productId,stock:0})).toMatchObject({created:0,skipped:1020});
 });
+
+it("renders one compact photo button per design with its full accessible name", () => {
+  const options = models.flatMap((_, i) => sizes.map((size,j) => ({
+    id:i*sizes.length+j+1, size, attributes:"Mẫu: JK"+i+" · Club "+i+" · Blue\nSize: "+size,
+    image:"/storage/catalog/drive/jacket"+i+"_12345678.jpg",
+  })));
+  const choice = {model:"JK65 · Club 65 · Blue"};
+  const state = resolveApparel(apparelRows(options),choice,undefined,false);
+  const html = renderToStaticMarkup(createElement(ApparelPicker,{
+    choice,state,vi:true,onChange:()=>{},onPhotoPick:()=>{},
+  }));
+  expect(html).toContain('class="design-grid"');
+  expect(html.match(/class="design-code"/g)).toHaveLength(66);
+  expect(html.match(/<img /g)).toHaveLength(66);
+  expect(html.match(/class="design-tick"/g)).toHaveLength(1);
+  expect(html).toContain('aria-label="JK65 · Club 65 · Blue"');
+  expect(html).toContain('src="/catalog-images/v1/160/storage/catalog/drive/jacket65_12345678.jpg.webp"');
+  expect(html).not.toMatch(/Có in|Không in/);
+  const fallback = renderToStaticMarkup(createElement(ApparelPicker,{choice,state,vi:true,onChange:()=>{}}));
+  expect(fallback).not.toContain('class="design-grid"');
+});

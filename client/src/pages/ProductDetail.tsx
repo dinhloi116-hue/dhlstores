@@ -260,6 +260,7 @@ export default function ProductDetail() {
   const [galleryIndex, setGalleryIndex] = useState(0);
   const photoStart = useRef<{x:number;y:number}|null>(null);
   const thumbnails = useRef<HTMLDivElement>(null);
+  const photoStage = useRef<HTMLDivElement>(null);
   useEffect(()=>{
     const row = thumbnails.current;
     const selected = row?.querySelector<HTMLElement>('button[aria-pressed="true"]');
@@ -353,7 +354,7 @@ export default function ProductDetail() {
   }, [product, productsQuery.data]);
   const featuredProducts = useMemo(() => (productsQuery.data || []).filter(candidate => candidate.id !== product?.id && candidate.featured).slice(0, 4), [product?.id, productsQuery.data]);
   const normalizeOptionName = (name: string) => /kích\s*(cỡ|thước)|size/i.test(name) ? "Kích cỡ" : name.trim();
-  const optionGroups = Array.from(new Set(sortedVariants.flatMap(variant => getVariantOptions(variant)).map(option => normalizeOptionName(option.name)))).map(name => ({ name, values: Array.from(new Set(sortedVariants.flatMap(variant => getVariantOptions(variant)).filter(option => normalizeOptionName(option.name) === name).map(option => option.value))) }));
+  const optionGroups = clothing ? [] : Array.from(new Set(sortedVariants.flatMap(variant => getVariantOptions(variant)).map(option => normalizeOptionName(option.name)))).map(name => ({ name, values: Array.from(new Set(sortedVariants.flatMap(variant => getVariantOptions(variant)).filter(option => normalizeOptionName(option.name) === name).map(option => option.value))) }));
   const selectedOptionValues = new Map(getVariantOptions(selectedVariant || {}).map(option => [normalizeOptionName(option.name), option.value]));
   const selectedProductOptions = selectedVariant ? formatVariantOptions(selectedVariant) : (lang === "vi" ? "Chưa chọn kích thước/màu sắc" : "Size/color not selected");
   const isOrderOnly = product?.type==="physical" && (product.slug === "nameset-bvb-dortmund-2026-2027-san-khach-vang" || product.slug === "nameset-psg-2026-2027-c1-san-khach-2-vang-vien-do-xanh");
@@ -778,6 +779,24 @@ export default function ProductDetail() {
     setSelectedVariantId(selected?.id ?? null);
     setVariantQuantities(selected ? { [selected.id]: amount } : {});
   };
+  const jacketGrid = product?.categorySlug === jacketSlug;
+  const selectJacket = (model: string) => {
+    const next: ApparelChoice = {model};
+    if (choice.size && shirts.some(row => row.model === model && row.size === choice.size && row.print === "plain"))
+      next.size = choice.size;
+    selectShirt(next);
+    // A second tap returns to this design after browsing other gallery photos.
+    if (model === choice.model && previewImage) {
+      setGalleryIndex(Math.max(0, galleryImages.indexOf(getPublicImageUrl(previewImage))));
+      setPrimaryImageFailed(false);
+    }
+    const stage = photoStage.current;
+    if (stage && window.matchMedia("(max-width: 767px)").matches) {
+      const rect = stage.getBoundingClientRect();
+      if (rect.top + rect.height / 3 < 60)
+        stage.scrollIntoView({block:"start",behavior:"instant"});
+    }
+  };
   const contactOnly = isFanRetroProduct || (!variantLookupPending && !!apparel?.inquiry);
   const setRetailQuantity = (next: number) => {
     const safe = Math.min(remaining ?? 99, 99, Math.max(1, next));
@@ -827,10 +846,10 @@ export default function ProductDetail() {
         </div>
         </div>
 
-        <div className="product-layout">
+        <div className="product-layout" data-jackets={jacketGrid || undefined}>
           <div className="product-media">
             <div>
-              <div className="photo-stage group"
+              <div ref={photoStage} className="photo-stage group"
                 onTouchStart={event=>{
                   const touch=event.touches[0];
                   photoStart.current=event.touches.length===1 && galleryImages.length>1 ? {x:touch.clientX,y:touch.clientY}:null;
@@ -904,7 +923,7 @@ export default function ProductDetail() {
             {!clothing && !isOrderOnly && canUseRetailPicker && variants.length > 1 && !isHdFootballProduct && <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-3 pb-2 sm:px-0"><span className="text-xs font-semibold text-slate-500">{lang === "vi" ? "Cách chọn sản phẩm" : "Selection mode"}</span><button type="button" onClick={toggleBulkSelection} className="rounded-sm border border-slate-300 px-3 py-2 text-xs font-bold text-[#0875e1] hover:border-[#0875e1]">{bulkSelection ? (lang === "vi" ? "Mua một phân loại (bỏ chọn nhiều)" : "Choose one variant (clear bulk selection)") : (lang === "vi" ? "Chọn nhiều SKU cùng lúc" : "Choose multiple SKUs")}</button></div>}
             {!isOrderOnly && variantLookupPending && <p role="status" className="px-3 text-sm text-slate-600 sm:px-0">{variantsQuery.isError ? (lang === "vi" ? "Chưa tải được phân loại. Vui lòng tải lại trang." : "Could not load options. Please refresh.") : (lang === "vi" ? "Đang tải phân loại…" : "Loading variants…")}</p>}
             {!isOrderOnly && !variantLookupPending && ((useRetailPicker && variants.length > 0) || apparel) && <section id="retail-variant-options" className="space-y-4 border-y border-slate-100 bg-white px-3 py-4 sm:px-0" aria-label={lang === "vi" ? "Chọn phân loại và số lượng" : "Choose variant and quantity"}>
-              {apparel ? <ApparelPicker chart={product.sizeChart} vi={lang === "vi"} choice={choice} state={apparel} onChange={selectShirt}/> :
+              {apparel ? <ApparelPicker key={product.id} onPhotoPick={jacketGrid ? selectJacket : undefined} chart={product.sizeChart} vi={lang === "vi"} choice={choice} state={apparel} onChange={selectShirt}/> :
                 <RetailVariantPicker key={`${product.id}-${variants.length}`} variants={sortedVariants} selectedId={selectedVariantId} onSelect={pickRetailVariant} coverImage={product.image} lang={lang}/>}
               <RetailQuantity quantity={quantity} onChange={setRetailQuantity} disabled={apparel ? !apparel.complete : !selectedVariantId} max={remaining} lang={lang}/>
               {remaining != null && <p className="text-xs text-slate-600">{lang==="vi" ? "Còn " + remaining + " áo size " + choice.size : remaining + " left in size " + choice.size}</p>}
