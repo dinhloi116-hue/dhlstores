@@ -1,3 +1,4 @@
+import { PhotoChoiceGrid } from "./PhotoChoiceGrid";
 import { CatalogImage } from "@/components/CatalogImage";
 import { SizeGuide } from "./SizeGuide";
 import type { SizeChart } from "../../../shared/size-charts";
@@ -13,7 +14,7 @@ const models=[{"id":"01","name":"Barcelona - Ronaldinho 10 - 2005/06 Home UCL","
 const chart=[["S"],["M"],["L"],["XL"],["XXL"]] as const;
 export function RetroLS({vi,price,totalPrice,product,variants}:{variants:RetailVariant[];vi:boolean;price:string;totalPrice:(n:number)=>string;product?:{sizeChart?:SizeChart;slug:string;sku?:string|null;name:string;nameEn?:string|null;image:string}}){
  const productName = product ? catalogName(product,vi?"vi":"en") : vi?"Áo bóng đá Retro dài tay in tên số":"Long sleeve retro football shirts";
- const [m,setM]=useState(models[0]), [qty,setQty]=useState<Record<string,number>>({}), [pic,setPic]=useState(0), [q,setQ]=useState("");
+ const [m,setM]=useState(models[0]), [qty,setQty]=useState<Record<string,number>>({}), [pic,setPic]=useState(0);
  const [hover,setHover]=useState<typeof m|null>(null), [pages,setPages]=useState<File[]>([]), [busy,setBusy]=useState(false), [error,setError]=useState("");
  const dialog=useRef<HTMLDialogElement>(null);
  const [mode,setMode]=useState<PrintMode>();
@@ -28,7 +29,7 @@ export function RetroLS({vi,price,totalPrice,product,variants}:{variants:RetailV
  const [urls,setUrls]=useState<string[]>([]);
  useEffect(()=>{const links=pages.map(f=>URL.createObjectURL(f));setUrls(links);return ()=>links.forEach(u=>URL.revokeObjectURL(u))},[pages]);
  const preview=hover||m;
- const match=models.filter(x=>(x.id+" "+x.name).toLowerCase().includes(q.trim().toLowerCase()));
+
  const rows=models.flatMap(x=>chart.map(([z])=>({x,z,n:qty[x.id+"-"+z]||0}))).filter(r=>r.n);
  const count=rows.reduce((sum,r)=>sum+r.n,0);
  const message=printed && count
@@ -82,25 +83,22 @@ export function RetroLS({vi,price,totalPrice,product,variants}:{variants:RetailV
  <a href="/products?department=football" className="text-sm font-bold text-blue-700">← {vi?"Áo bóng đá":"Football shirts"} / Retro</a>
  <ProductShare slug={retroSlug} vi={vi} name={productName} image={product?.image}/>
  </div>
- <div className="mt-4 grid gap-5 md:grid-cols-[2fr_3fr]">
- <div className="min-w-0 self-start md:sticky md:top-24"><a href={m.pics[pic]} target="_blank" rel="noopener noreferrer"><CatalogImage size={hover?480:960} instantPreview loading="eager" fetchPriority="high" className="aspect-square max-h-[38vh] md:max-h-none w-full rounded-2xl bg-slate-50 object-contain" src={hover?hover.pics[0]:m.pics[pic]} alt={preview.name}/></a>
+ <div className="retro-layout mt-4 grid gap-4 md:grid-cols-[2fr_3fr]" data-photo-page>
+ <div data-design-stage className="min-w-0 self-start md:sticky md:top-24"><a href={m.pics[pic]} target="_blank" rel="noopener noreferrer"><CatalogImage size={hover?480:960} instantPreview loading="eager" fetchPriority="high" className="aspect-square max-h-[38vh] md:max-h-none w-full rounded-2xl bg-slate-50 object-contain" src={hover?hover.pics[0]:m.pics[pic]} alt={preview.name}/></a>
  {m.pics.length>1 && <div className="mt-2 flex gap-2">{m.pics.map((src,i)=><button key={src} onClick={()=>setPic(i)}><CatalogImage size={160} className="size-14 rounded-lg object-cover" src={src} alt={"#"+m.id+" · "+(i+1)}/></button>)}</div>}</div>
  <section className="min-w-0 space-y-3">
- <h1 className="text-2xl font-black">{productName}</h1>
+ <div className="retro-heading space-y-2"><h1 className="text-2xl font-black">{productName}</h1>
  {product && <ProductSku product={product} lang={vi?"vi":"en"} />}
  <strong className="block text-2xl text-red-700">{mode==="plain" ? (vi?"Liên hệ báo giá":"Request price") : price}</strong>
  <p className="text-sm">{vi?"Hàng đặt trước · In tên số theo ảnh. Nhắn shop xác nhận mẫu, size và thời gian giao.":"Pre-order · Printed as shown. Contact us to confirm size and delivery."}</p>
- <h2 className="text-sm font-semibold text-slate-600">{vi?"Mẫu":"Design"}</h2>
- <input type="search" className="w-full rounded-xl border p-3" value={q} onChange={e=>setQ(e.target.value)} placeholder={vi?"Tìm trong 76 mẫu theo mã, đội, cầu thủ":"Search 76 designs by code, team or player"}/>
- <div role="group" aria-label={vi?"Mẫu":"Design"} className="flex max-h-40 flex-wrap gap-2 overflow-y-auto p-1 md:max-h-52">
- {match.map(x=>{
- const selected=m.id===x.id;
- const n=rows.filter(r=>r.x.id===x.id).reduce((a,r)=>a+r.n,0);
- return <button key={x.id} aria-pressed={selected} onPointerEnter={e=>{if(e.pointerType==="mouse")setHover(x)}} onPointerLeave={()=>setHover(null)} onPointerCancel={()=>setHover(null)} onFocus={e=>{if(e.currentTarget.matches(":focus-visible"))setHover(x)}} onBlur={()=>setHover(null)} onClick={()=>changeModel(x)} className={"flex w-full min-w-0 items-center gap-2 rounded-md border pr-2 text-left text-[13px] leading-tight sm:w-auto sm:max-w-[22rem] "+(selected?"border-red-600 bg-red-50 ring-1 ring-red-600":"border-slate-200 hover:border-slate-500")}>
- <CatalogImage size={160} loading="lazy" className="size-11 shrink-0 rounded-l-md object-contain" src={x.pics[0]} alt=""/>
- <span><span className="text-slate-500">#{x.id}</span> {x.name}</span>{n>0&&<b className="ml-auto text-red-700">×{n}</b>}</button>})}
- {!match.length&&<p>{vi?"Không tìm thấy mẫu":"No matches"}</p>}</div>
- <div className="flex items-center gap-2"><CatalogImage size={160} className="size-12 rounded-md object-contain md:hidden" src={m.pics[0]} alt=""/><h2 className="text-sm font-bold">#{m.id} · {m.name}</h2></div>
+ </div>
+ <PhotoChoiceGrid vi={vi} label={vi?"Mẫu":"Design"} selected={m.id}
+   searchLabel={vi?"Tìm trong 76 mẫu theo mã, đội, cầu thủ":"Search 76 designs by code, team or player"}
+   placeholder={vi?"Tìm đội, cầu thủ, mã áo":"Team, player or code"}
+   options={models.map(x=>({value:x.id,label:"#"+x.id+" · "+x.name,caption:"#"+x.id,image:x.pics[0],
+     quantity:rows.filter(r=>r.x.id===x.id).reduce((a,r)=>a+r.n,0)}))}
+   onHover={id=>setHover(models.find(x=>x.id===id)??null)}
+   onPick={id=>{const x=models.find(item=>item.id===id); if(x) changeModel(x)}}/>
  <PrintOptions vi={vi} mode={mode} onChange={next=>{setMode(next);setSize("");setRequestQty(1)}}/>
  <ChoiceRow label="Size">
    {chart.map(([z])=><ChoiceButton key={z} active={size===z} disabled={!mode}
@@ -118,7 +116,7 @@ export function RetroLS({vi,price,totalPrice,product,variants}:{variants:RetailV
  {printed && count>0 && <>
  <p className="text-sm text-slate-600">{vi?"Áo có in đã chọn. Bạn có thể chọn thêm mẫu hoặc size.":"Printed shirts selected. Choose another design or size to add it."}</p>
  <div className="flex flex-wrap gap-2">{rows.map(({x,z,n})=><div key={x.id+z} className="flex rounded border text-sm">
-   <button onClick={()=>{setM(x);setSize(z);setPic(0);setQ("")}} className="p-2">#{x.id} · {z} × {n}</button>
+   <button onClick={()=>{setM(x);setSize(z);setPic(0)}} className="p-2">#{x.id} · {z} × {n}</button>
    <button type="button" className="px-3 text-red-700" aria-label={(vi?"Bỏ ":"Remove ")+x.id+" "+z}
      onClick={()=>{setQty(old=>({...old,[x.id+"-"+z]:0}));if(x.id===m.id&&z===size)setSize("")}}>×</button>
  </div>)}</div>

@@ -1,30 +1,43 @@
+import { PhotoChoiceGrid } from "./PhotoChoiceGrid";
 import { CatalogImage } from "@/components/CatalogImage";
 import { SizeGuide } from "./SizeGuide";
 import { sizeWords, type SizeChart } from "../../../shared/size-charts";
 import type { ApparelChoice, PrintMode, resolveApparel } from "@/lib/retail-variant-selection";
 import React, { useState } from 'react';
-import { Check, Search } from 'lucide-react';
+import { Check } from 'lucide-react';
 import { buildRetailVariantMatrix, chooseRetailOption, exactRetailVariant, fixedRetailChoices, matchingRetailRows, retailPreviewImage, type RetailVariant, type Selection } from '@/lib/retail-variant-selection';
 import { getPublicImageUrl, getStoragePreviewFallback } from '@/lib/image';
 import type { Language } from '@/lib/i18n';
 
-const aliases:Record<string,string>={'Kiểu':'Style','Kiểu in':'Print style','Loại':'Type','Màu sắc':'Colour','Kích cỡ':'Size','Phiên bản':'Variant','Lựa chọn':'Option'};
+const aliases:Record<string,string>={'Mẫu':'Design','Kiểu':'Style','Kiểu in':'Print style','Loại':'Type','Màu sắc':'Colour','Kích cỡ':'Size','Phiên bản':'Variant','Lựa chọn':'Option'};
 export function RetailVariantPicker<T extends RetailVariant>({variants,selectedId,onSelect,lang,coverImage}: { variants:T[]; selectedId:number|null; onSelect:(variant:T|undefined, preview?:string)=>void; lang:Language; coverImage:string }) {
-  const matrix=buildRetailVariantMatrix(variants);
+  const matrix=React.useMemo(()=>buildRetailVariantMatrix(variants),[variants]);
   const vi=lang==='vi';
   const [selection,setSelection]=useState<Selection>(()=>matrix.rows.find(row=>row.variant.id===selectedId)?.choices || fixedRetailChoices(matrix));
   const chosen=exactRetailVariant(matrix,selection);
   const commit=(next:Selection)=>{setSelection(next);onSelect(exactRetailVariant(matrix,next),retailPreviewImage(matrix,next));};
   return <div className="space-y-4" data-retail-variant-picker>
-    {matrix.groups.map(group=><div className="grid min-w-0 gap-2 sm:grid-cols-[6.5rem_minmax(0,1fr)] sm:items-start" key={group.name}>
-      <span className="pt-1 text-sm font-semibold text-slate-600 sm:pt-3">{vi?group.name:(aliases[group.name]||group.name)}</span>
-      <div role="group" aria-label={vi?group.name:(aliases[group.name]||group.name)} className="flex min-w-0 flex-wrap gap-2">
-        {group.values.map(value=>{
+    {matrix.groups.map(group=>{
+      const label=vi?group.name:(aliases[group.name]||group.name);
+      const isSize=/^(size|kích cỡ|kích thước)$/i.test(group.name);
+      const options=group.values.map(value=>{
+        const relative={...selection,[group.name]:value};
+        const compatible=matchingRetailRows(matrix,relative);
+        const candidates=compatible.length ? compatible : matchingRetailRows(matrix,{[group.name]:value});
+        const images=new Set(candidates.map(row=>row.variant.image).filter(Boolean));
+        const image=!isSize && images.size===1 ? images.values().next().value : undefined;
+        return {value,label:value==='—'?(vi?'Không áp dụng':'Not applicable'):value,
+          incompatible:!compatible.length,image};
+      });
+      if(options.length>1 && options.some(o=>o.image)) {
+        return <PhotoChoiceGrid key={group.name} label={label} options={options} vi={vi}
+          selected={selection[group.name]} onPick={value=>commit(chooseRetailOption(matrix,selection,group.name,value))}/>;
+      }
+      return <div className="grid min-w-0 gap-2 sm:grid-cols-[6.5rem_minmax(0,1fr)] sm:items-start" key={group.name}>
+      <span className="pt-1 text-sm font-semibold text-slate-600 sm:pt-3">{label}</span>
+      <div role="group" aria-label={label} className="flex min-w-0 flex-wrap gap-2">
+        {options.map(({value,image,incompatible})=>{
           const active=selection[group.name]===value;
-          const relative={...selection,[group.name]:value};
-          const compatible=matchingRetailRows(matrix,relative);const incompatible=!compatible.length;
-          const images=Array.from(new Set((compatible.length?compatible:matchingRetailRows(matrix,{[group.name]:value})).map(row=>row.variant.image).filter((x):x is string=>Boolean(x))));
-          const image=(group.name==='Màu sắc'||group.name==='Kiểu'||group.name==='Kiểu in'||group.name.startsWith('Phiên bản'))&&images.length===1 ? images[0] : undefined;
           return <button type="button" key={value} aria-pressed={active} title={incompatible?(vi?'Đổi lựa chọn; thuộc tính không phù hợp sẽ bỏ chọn':'Change option; incompatible choices will be cleared'):undefined} onClick={()=>commit(chooseRetailOption(matrix,selection,group.name,value))} className={`relative flex min-h-11 min-w-12 max-w-full items-center gap-2 overflow-hidden rounded-sm border bg-white px-3 py-2 text-left text-sm font-medium shadow-none outline-offset-2 transition hover:border-[#0875e1] hover:text-[#0875e1] focus-visible:outline-2 focus-visible:outline-[#0875e1] ${active?'border-[#0875e1] text-[#0875e1] ring-1 ring-[#0875e1]':'border-slate-300 text-slate-800'} ${incompatible?'border-dashed':''}`}>
             {image&&<CatalogImage size={160} src={image} alt="" width={34} height={34} loading="lazy" className="h-8 w-8 shrink-0 rounded-sm object-contain" onError={event=>{const fallback=getStoragePreviewFallback(image)||getPublicImageUrl(coverImage);if(fallback&&event.currentTarget.getAttribute('src')!==fallback)event.currentTarget.src=fallback;else event.currentTarget.hidden=true;}}/>}
             <span className="min-w-0 break-words pr-1">{value==='—'?(vi?'Không áp dụng':'Not applicable'):value}</span>
@@ -32,7 +45,7 @@ export function RetailVariantPicker<T extends RetailVariant>({variants,selectedI
           </button>;
         })}
       </div>
-    </div>)}
+    </div>})}
     <div aria-live="polite" className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
       <div className="min-w-0 space-y-1 break-words text-sm">
         {chosen ? <>
@@ -96,44 +109,23 @@ export function ApparelPicker({ choice, state, onChange, vi, chart, onPhotoPick 
 }) {
   const { models, finishes, offers, sizeOptions, variant, modelReady } = state;
   const [search, setSearch] = useState("");
-  const photoGrid = !!onPhotoPick && models.length > 1 && models.every(m => m.image);
-  const searchable = models.length > 30 || photoGrid;
+  const photoGrid = !!onPhotoPick && models.length > 1 && models.some(m => m.image);
+  const searchable = !photoGrid && models.length > 30;
   const terms = sizeWords(search).split(" ").filter(Boolean);
   const visible = searchable && terms.length
     ? models.filter(m => terms.every(term => sizeWords(m.value).includes(term))) : models;
   const searchLabel = vi ? "Tìm theo đội, màu hoặc mã mẫu" : "Search by team, colour or code";
   const modelLabel = vi ? "Mẫu" : "Design";
   const searchField = <input type="search" value={search} aria-label={searchLabel}
-    placeholder={photoGrid ? (vi ? "Tìm đội, màu, mã áo" : "Team, colour, code") : searchLabel}
+    placeholder={searchLabel}
     onChange={event => setSearch(event.target.value)}
     className="min-h-11 w-full rounded-md border border-slate-300 px-3 text-base" />;
   const noMatch = vi ? "Không có mẫu phù hợp. Thử mã hoặc màu khác." : "No match. Try a different code or colour.";
   const chooseSize = modelReady && (!state.allowPrint || (!!choice.print && (finishes.length < 2 || !!choice.finish)));
   const description = finishes.length === 1 && choice.print === "printed" ? finishes[0] : "";
   return <div className="space-y-4" data-apparel-options>
-    {photoGrid && <div className="design-picker" role="group" aria-label={modelLabel}>
-      <div className="design-toolbar">
-        <strong>{modelLabel} <small>{search ? visible.length + "/" : ""}{models.length}</small></strong>
-        <div><Search size={16} aria-hidden="true"/>{searchField}</div>
-      </div>
-      <p role="status" className="design-caption">
-        {choice.model || (vi ? "Chọn mẫu để xem ảnh lớn" : "Select a design to preview it")}
-      </p>
-      <div className="design-grid">
-        {visible.map(({value,image},i) => {
-          const active = choice.model === value;
-          const code = value.split(" · ")[0];
-          return <button type="button" key={value} aria-label={value} title={value} aria-pressed={active}
-            onClick={() => onPhotoPick(value)}>
-            <CatalogImage size={160} src={image} width={80} height={80} alt=""
-              loading={i < 80 ? "eager" : "lazy"} fetchPriority={i < 24 ? "auto" : "low"} />
-            <span className="design-code">{code}</span>
-            {active && <span className="design-tick" aria-hidden="true"><Check size={12} strokeWidth={3.5}/></span>}
-          </button>;
-        })}
-        {!visible.length && <p role="status">{noMatch}</p>}
-      </div>
-    </div>}
+    {photoGrid && <PhotoChoiceGrid label={modelLabel} vi={vi} options={models} selected={choice.model}
+      onPick={onPhotoPick} searchLabel={searchLabel} placeholder={vi ? "Tìm đội, màu, mã áo" : "Team, colour, code"}/>}
     {!photoGrid && models.length > 1 && <ChoiceRow label={modelLabel}>
       {searchable && <>
         {searchField}
