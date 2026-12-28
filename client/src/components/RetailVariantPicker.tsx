@@ -11,7 +11,18 @@ import type { Language } from '@/lib/i18n';
 
 const aliases:Record<string,string>={'Mẫu':'Design','Kiểu':'Style','Kiểu in':'Print style','Loại':'Type','Màu sắc':'Colour','Kích cỡ':'Size','Phiên bản':'Variant','Lựa chọn':'Option'};
 export function RetailVariantPicker<T extends RetailVariant>({variants,selectedId,onSelect,lang,coverImage}: { variants:T[]; selectedId:number|null; onSelect:(variant:T|undefined, preview?:string)=>void; lang:Language; coverImage:string }) {
-  const matrix=React.useMemo(()=>buildRetailVariantMatrix(variants),[variants]);
+  const matrix=React.useMemo(()=>{
+    const result=buildRetailVariantMatrix(variants);
+    // Some accessory imports store the design twice, also in the legacy size column.
+    // Remove the duplicate dimension only when every row agrees, never for apparel.
+    const size=result.groups.find(g=>g.name==="Kích cỡ");
+    if (size && size.values.length>1 && result.groups.some(g=>g!==size &&
+      result.rows.every(row=>row.choices[g.name]===row.choices[size.name] && row.choices[g.name]!=="—"))) {
+      result.groups=result.groups.filter(g=>g!==size);
+      for (const row of result.rows) delete row.choices[size.name];
+    }
+    return result;
+  },[variants]);
   const vi=lang==='vi';
   const [selection,setSelection]=useState<Selection>(()=>matrix.rows.find(row=>row.variant.id===selectedId)?.choices || fixedRetailChoices(matrix));
   const chosen=exactRetailVariant(matrix,selection);
@@ -20,19 +31,23 @@ export function RetailVariantPicker<T extends RetailVariant>({variants,selectedI
     {matrix.groups.map(group=>{
       const label=vi?group.name:(aliases[group.name]||group.name);
       const isSize=/^(size|kích cỡ|kích thước)$/i.test(group.name);
+      const onlyChoice=matrix.groups.filter(g=>g.values.length>1).length===1;
       const options=group.values.map(value=>{
         const relative={...selection,[group.name]:value};
         const compatible=matchingRetailRows(matrix,relative);
         const candidates=compatible.length ? compatible : matchingRetailRows(matrix,{[group.name]:value});
         const images=new Set(candidates.map(row=>row.variant.image).filter(Boolean));
-        const image=!isSize && images.size===1 ? images.values().next().value : undefined;
+        const image=group.values.length>1 && (!isSize || onlyChoice) && images.size===1 ? images.values().next().value : undefined;
         return {value,label:value==='—'?(vi?'Không áp dụng':'Not applicable'):value,
           incompatible:!compatible.length,image};
       });
-      if(options.length>1 && options.some(o=>o.image)) {
+      if(options.some(o=>o.image) && (!isSize || new Set(options.map(o=>o.image).filter(Boolean)).size>1)) {
         return <PhotoChoiceGrid key={group.name} label={label} options={options} vi={vi}
           selected={selection[group.name]} onPick={value=>commit(chooseRetailOption(matrix,selection,group.name,value))}/>;
       }
+      if (options.length===1) return <p key={group.name} className="flex flex-wrap gap-x-3 text-sm">
+        <span className="text-slate-600">{label}</span><strong>{options[0].label}</strong>
+      </p>;
       return <div className="grid min-w-0 gap-2 sm:grid-cols-[6.5rem_minmax(0,1fr)] sm:items-start" key={group.name}>
       <span className="pt-1 text-sm font-semibold text-slate-600 sm:pt-3">{label}</span>
       <div role="group" aria-label={label} className="flex min-w-0 flex-wrap gap-2">

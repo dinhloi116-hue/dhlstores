@@ -45,3 +45,22 @@ it("keeps model, print and size in order for printed shirts and omits print for 
     } else expect(markup).not.toMatch(/Không in|Có in/);
   }
 });
+
+it("removes only a size column that repeats the design on every row",()=>{
+  const rows=["5 lần","6 lần"].map((value,i)=>({id:i+1,size:value,attributes:"Số lần vô địch: "+value,image:i?second:first}));
+  const draw=(items:typeof rows)=>renderToStaticMarkup(createElement(RetailVariantPicker,{
+    variants:items,selectedId:1,lang:"vi",coverImage:first,onSelect:()=>{},
+  }));
+  expect(draw(rows)).toContain('aria-label="Số lần vô địch"');
+  expect(draw(rows)).not.toContain('aria-label="Kích cỡ"');
+  expect(draw([{...rows[0],size:"6 lần"},{...rows[1],size:"5 lần"}])).toContain('aria-label="Kích cỡ"');
+});
+
+it("keeps a single accessory's fixed properties readable without repeating the picture",()=>{
+  const markup=renderToStaticMarkup(createElement(RetailVariantPicker,{
+    variants:[{id:1,sku:"A",image:first,attributes:"Loại: B\nMàu: Blue"}],selectedId:1,lang:"vi",coverImage:first,onSelect:()=>{},
+  }));
+  expect(markup).toContain("Blue");
+  expect(markup).not.toContain("<img");
+  expect(markup).toContain('data-variant-sku="A"');
+});
