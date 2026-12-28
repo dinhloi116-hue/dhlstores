@@ -3,7 +3,7 @@ import { SizeGuide } from "./SizeGuide";
 import { sizeWords, type SizeChart } from "../../../shared/size-charts";
 import type { ApparelChoice, PrintMode, resolveApparel } from "@/lib/retail-variant-selection";
 import React, { useState } from 'react';
-import { Check } from 'lucide-react';
+import { Check, Search } from 'lucide-react';
 import { buildRetailVariantMatrix, chooseRetailOption, exactRetailVariant, fixedRetailChoices, matchingRetailRows, retailPreviewImage, type RetailVariant, type Selection } from '@/lib/retail-variant-selection';
 import { getPublicImageUrl, getStoragePreviewFallback } from '@/lib/image';
 import type { Language } from '@/lib/i18n';
@@ -89,25 +89,54 @@ export function PrintOptions({ mode, onChange, vi, disabled }: {
   </ChoiceRow>;
 }
 
-export function ApparelPicker({ choice, state, onChange, vi, chart }: {
+export function ApparelPicker({ choice, state, onChange, vi, chart, onPhotoPick }: {
   chart?: SizeChart;
+  onPhotoPick?: (model: string) => void;
   choice: ApparelChoice; state: ReturnType<typeof resolveApparel>; onChange: (next: ApparelChoice) => void; vi: boolean;
 }) {
   const { models, finishes, offers, sizeOptions, variant, modelReady } = state;
   const [search, setSearch] = useState("");
-  const searchable = models.length > 30;
+  const photoGrid = !!onPhotoPick && models.length > 1 && models.every(m => m.image);
+  const searchable = models.length > 30 || photoGrid;
   const terms = sizeWords(search).split(" ").filter(Boolean);
   const visible = searchable && terms.length
     ? models.filter(m => terms.every(term => sizeWords(m.value).includes(term))) : models;
   const searchLabel = vi ? "Tìm theo đội, màu hoặc mã mẫu" : "Search by team, colour or code";
+  const modelLabel = vi ? "Mẫu" : "Design";
+  const searchField = <input type="search" value={search} aria-label={searchLabel}
+    placeholder={photoGrid ? (vi ? "Tìm đội, màu, mã áo" : "Team, colour, code") : searchLabel}
+    onChange={event => setSearch(event.target.value)}
+    className="min-h-11 w-full rounded-md border border-slate-300 px-3 text-base" />;
+  const noMatch = vi ? "Không có mẫu phù hợp. Thử mã hoặc màu khác." : "No match. Try a different code or colour.";
   const chooseSize = modelReady && (!state.allowPrint || (!!choice.print && (finishes.length < 2 || !!choice.finish)));
   const description = finishes.length === 1 && choice.print === "printed" ? finishes[0] : "";
   return <div className="space-y-4" data-apparel-options>
-    {models.length > 1 && <ChoiceRow label={vi ? "Mẫu" : "Design"}>
+    {photoGrid && <div className="design-picker" role="group" aria-label={modelLabel}>
+      <div className="design-toolbar">
+        <strong>{modelLabel} <small>{search ? visible.length + "/" : ""}{models.length}</small></strong>
+        <div><Search size={16} aria-hidden="true"/>{searchField}</div>
+      </div>
+      <p role="status" className="design-caption">
+        {choice.model || (vi ? "Chọn mẫu để xem ảnh lớn" : "Select a design to preview it")}
+      </p>
+      <div className="design-grid">
+        {visible.map(({value,image},i) => {
+          const active = choice.model === value;
+          const code = value.split(" · ")[0];
+          return <button type="button" key={value} aria-label={value} title={value} aria-pressed={active}
+            onClick={() => onPhotoPick(value)}>
+            <CatalogImage size={160} src={image} width={80} height={80} alt=""
+              loading={i < 80 ? "eager" : "lazy"} fetchPriority={i < 24 ? "auto" : "low"} />
+            <span className="design-code">{code}</span>
+            {active && <span className="design-tick" aria-hidden="true"><Check size={12} strokeWidth={3.5}/></span>}
+          </button>;
+        })}
+        {!visible.length && <p role="status">{noMatch}</p>}
+      </div>
+    </div>}
+    {!photoGrid && models.length > 1 && <ChoiceRow label={modelLabel}>
       {searchable && <>
-        <input type="search" value={search} aria-label={searchLabel} placeholder={searchLabel}
-          onChange={event => setSearch(event.target.value)}
-          className="min-h-11 w-full rounded-md border border-slate-300 px-3 text-base" />
+        {searchField}
         <span role="status" className="w-full text-xs text-slate-600">
           {visible.length}/{models.length} {vi ? "mẫu" : "designs"}
           {choice.model && (vi ? " · Đã chọn " : " · Selected ") + choice.model}
@@ -116,7 +145,7 @@ export function ApparelPicker({ choice, state, onChange, vi, chart }: {
       <div className={searchable ? "grid max-h-72 w-full gap-2 overflow-y-auto p-1 [&>button]:justify-start" : "contents"}>
         {visible.map(({value, image}) => <ChoiceButton key={value} image={image} active={choice.model === value}
           choose={() => onChange(choice.model === value ? {} : { model: value })}>{value}</ChoiceButton>)}
-        {!visible.length && <span className="text-sm">{vi ? "Không có mẫu phù hợp. Thử mã hoặc màu khác." : "No match. Try a different code or colour."}</span>}
+        {!visible.length && <span className="text-sm">{noMatch}</span>}
       </div>
     </ChoiceRow>}
     {state.allowPrint && <PrintOptions vi={vi} mode={choice.print} disabled={!modelReady} onChange={print =>
