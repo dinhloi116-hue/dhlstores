@@ -177,8 +177,8 @@ export default function ProductDetail() {
     : product?.slug === franceSlug ? franceListing[lang] : product?.slug === romaSlug ? romaListing[lang] : product?.slug === manCityCupSlug ? manCityCupListing[lang] : product?.slug === mu0708Slug ? mu0708Listing[lang] : chivasPage;
   const germanyListing = product?.slug === germanyLegendsSlug ? germanyLegendsListing[lang] : undefined;
   const productDescription = product?.artCount && product.artCount>1 ? (lang==="vi"
-    ? "Bộ sưu tập có "+product.artCount+" hình bán lẻ. Chọn hình theo số hoặc mua trọn bộ. "+(product.sku?.includes("PATCH")?"Mỗi hình có riêng một ZIP gồm SVG, PDF và EPS.":"Chỉ nhận file của các hình đã chọn.")+" Sản phẩm số, không giao hàng vật lý."
-    : "Choose from "+product.artCount+" individual designs or buy the full set. "+(product.sku?.includes("PATCH")?"Each design includes SVG, PDF and EPS in one ZIP.":"Only selected files are included.")+" Digital download only.") : product ? catalogDescription(product, lang).replace("qua Zalo.", "qua Zalo hoặc WhatsApp.").replace("via Zalo.", "via Zalo or WhatsApp.") : "";
+    ? "Bộ sưu tập có "+product.artCount+" hình bán lẻ. Chọn hình theo số hoặc mua trọn bộ. "+(product.sku?.includes("PATCH")?"Mỗi hình có liên kết tải SVG, PDF và EPS riêng.":"Chỉ nhận file của các hình đã chọn.")+" Sản phẩm số, không giao hàng vật lý."
+    : "Choose from "+product.artCount+" individual designs or buy the full set. "+(product.sku?.includes("PATCH")?"Each design includes individual SVG, PDF and EPS downloads.":"Only selected files are included.")+" Digital download only.") : product ? catalogDescription(product, lang).replace("qua Zalo.", "qua Zalo hoặc WhatsApp.").replace("via Zalo.", "via Zalo or WhatsApp.") : "";
   const productSpecs = product?.artCount && product.sku?.includes("PATCH") ?
     (lang==="vi"?"SVG · PDF · EPS mỗi hình. Không bán lại hoặc chia sẻ file gốc.":"SVG · PDF · EPS per design. Do not redistribute or resell the original files.") : product ? (lang === "en" ? englishPrices(product.specsEn || product.specs || "") : product.specs) : "";
   const youtubeVideo = parseYouTubeUrl(product?.videoUrl);

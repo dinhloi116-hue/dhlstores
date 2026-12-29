@@ -1,3 +1,4 @@
+import { designDeliveryUrl } from "./design-files";
 import { artSets, validateDesign, artKey } from "./art-sets";
 import { fileDownloadUrl, centVnd, invoiceUrl, maxPayPalCents, methodFor, paypalUsd, type PaymentChannel } from "../shared/digital-payment";
 import { buildPreviews } from "./home-previews";
@@ -3445,7 +3446,7 @@ export async function getPaidDownloadsForUser(userId: number, now = Date.now()) 
       orderId:order.id, productId:item.productId, variantId:item.variantId,
       productName:item.variantId ? (item.variantLabel || "Digital design") : item.product?.name ?? "Digital resource",
       fileSize:item.variantId ? null : item.product?.fileSize ?? null,
-      driveUrl:item.variantId ? (matched ? fileDownloadUrl(asset.url) : null) : linkMap.get(item.productId) ?? item.product?.fileUrl ?? null,
+      driveUrl:item.variantId ? (matched ? designDeliveryUrl(item.productId,item.variantId,asset) : null) : linkMap.get(item.productId) ?? item.product?.fileUrl ?? null,
       expiresAt:(order.paymentConfirmedAt?.getTime()??0)+DOWNLOAD_ACCESS_WINDOW_MS,
     };
   }));
