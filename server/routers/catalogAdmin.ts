@@ -305,6 +305,15 @@ export const catalogAdminRouter = router({
     if (input.id==="auto") throw new Error("Mã bảng không hợp lệ.");
     return db.saveSizeChart(input,ctx.user!.id);
   }),
+  // A deliberate owner action, separate from the public catalog and the product editor.
+  designDelivery: ownerProcedure.input(z.object({productId:z.number().int().positive()})).mutation(async({ctx,input})=>{
+    ctx.res.setHeader("Cache-Control","private, no-store");
+    const pack=(await artSets(await db.getDb(),[input.productId])).get(input.productId);
+    if(!pack) throw new Error("Chưa có hình bán lẻ.");
+    return Object.values(pack.files).map(({sku,name,url})=>({
+      sku,name,url:fileDownloadUrl(url)
+    })).sort((a,b)=>a.sku.localeCompare(b.sku));
+  }),
   importDesigns: ownerProcedure.input(artInput).mutation(({input})=>importDesigns(input)),
   products: catalogProcedure.query(async () => {
     const products=await db.getAdminProducts();
