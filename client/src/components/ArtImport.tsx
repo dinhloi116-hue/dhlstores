@@ -6,6 +6,7 @@ export default function ArtImport({products,refresh}:{products:Product[];refresh
   const [id,pick]=useState(0), [num,count]=useState(0), [source,setSource]=useState("");
   const [busy,lock]=useState(false),[report,log]=useState<string[]>([]);
   const utils=trpc.useUtils();
+  const delivery=trpc.catalogAdmin.designDelivery.useMutation({retry:false,gcTime:0});
   const save=trpc.catalogAdmin.importDesigns.useMutation({retry:false});
   const eligible=products.filter(p=>p.type==="digital" && p.isActive && p.sku && !p.artCount &&
     (p.artKind.count || !/font|nameset|ttf|otf/i.test(p.name))).sort((a,b)=>b.artKind.count-a.artKind.count);
@@ -71,6 +72,23 @@ export default function ArtImport({products,refresh}:{products:Product[];refresh
         <button type="button" disabled={!size || (links && !source)} className="w-fit rounded bg-blue-700 px-3 py-2 font-bold text-white" onClick={()=>run([current])}>Tạo {size} SKU và áp giá lẻ</button>
       </div>}
     </fieldset>
+    <div className="mt-4 border-t pt-3">
+      <label className="font-medium">Tệp giao riêng cho từng SKU
+        <select aria-label="Xem tệp giao theo bộ" className="ml-2 max-w-full rounded border p-2" disabled={delivery.isPending}
+          value={delivery.variables?.productId||0}
+          onChange={e=>{delivery.reset(); if(+e.target.value) delivery.mutate({productId:+e.target.value});}}>
+          <option value={0}>Ẩn liên kết tải</option>
+          {products.filter(p=>p.artCount).map(p=><option key={p.id} value={p.id}>{p.sku} · {p.artCount} hình</option>)}
+        </select>
+      </label>
+      {delivery.isError && <p role="alert">{delivery.error.message}</p>}
+      {delivery.data && <div>
+        <p className="my-2 text-amber-900">Chỉ dùng trong phần giao tệp sau thanh toán. Giữ kín các liên kết này.</p>
+        <textarea aria-label="Tệp giao cho khách" className="w-full border p-2 text-xs" rows={6} readOnly
+          value={delivery.data.map(d=>[d.sku,d.name,d.url].join("\t")).join("\n")}/>
+        <button type="button" className="underline" onClick={()=>delivery.reset()}>Ẩn liên kết tải</button>
+      </div>}
+    </div>
     <div role="status" className="mt-2 whitespace-pre-wrap break-words">{report.join("\n")}</div>
   </details>
 }
