@@ -618,7 +618,7 @@ export const appRouter = router({
       const mode=isPayPalConfigured()?paypalMode:"me";
       if(input.channel!==mode || (mode==="me" && input.preferCard)) throw new TRPCError({code:"CONFLICT",message:"Hãy tải lại để kiểm tra phương thức thanh toán."});
       const {source}=input;
-      let items:Array<{productId:number;quantity:number;price:number;attributes?:string}>;
+      let items:Array<{productId:number;quantity:number;price:number;variantId?:number;attributes?:string}>;
       if (source.kind==="cart") {
         const cart=await db.getCartItems(user.id);
         const snapshot=new Map(source.lines.map(line=>[line.id,line]));
@@ -626,7 +626,7 @@ export const appRouter = router({
           cart.some(row=>row.product?.type!=="digital" || snapshot.get(row.id)?.productId!==row.productId ||
             snapshot.get(row.id)?.quantity!==row.quantity))
           throw new TRPCError({code:"CONFLICT",message:"Giỏ hàng đã đổi hoặc có hàng vật lý. Hãy kiểm tra lại."});
-        items=cart.map(row=>({productId:row.productId,quantity:row.quantity,price:0,attributes:row.attributes || undefined}));
+        items=cart.map(row=>({productId:row.productId,variantId:row.variantId??undefined,quantity:row.quantity,price:0,attributes:row.attributes || undefined}));
       } else items=[{productId:source.productId,quantity:source.quantity,price:0}];
       if(!(await havePayPalDownloads(items.map(item=>item.productId))))
         throw new TRPCError({code:"PRECONDITION_FAILED",message:"PAYPAL_DOWNLOAD_MISSING"});

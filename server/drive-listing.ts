@@ -45,7 +45,7 @@ export function publicEntries(html:string) {
   return Array.from(entries.values());
 }
 
-async function readPublic(url:string,limit:number,content:RegExp) {
+export async function readPublic(url:string,limit:number,content:RegExp) {
   // Hosts and paths are constructed here. Never request a URL supplied by the client.
   const signal=AbortSignal.timeout(12000);
   for (let hop=0;hop<4;hop++) {

@@ -1,3 +1,4 @@
+import { artSets, validateDesign, artKey } from "./art-sets";
 import { fileDownloadUrl, centVnd, invoiceUrl, maxPayPalCents, methodFor, paypalUsd, type PaymentChannel } from "../shared/digital-payment";
 import { buildPreviews } from "./home-previews";
 import { chartLibrary, checkChart, isApparel, legacyChart, titleWithChart, type SizeChart } from "../shared/size-charts";
@@ -35,6 +36,7 @@ export async function getDb() {
 }
 
 export interface ProductType {
+  artCount?: number;
   sizeChartId?: string;
   sizeChart?: SizeChart;
   clearanceSizes?: Record<string, number>;
@@ -438,7 +440,7 @@ const memoryProducts: ProductType[] = [
     categoryId: 10,
     image: "/products/halloween-cute-cover.svg",
     gallery: ["/products/halloween-cute-cover.svg"],
-    fileUrl: "https://drive.google.com/drive/folders/1b6-T1uPrvB3JQNCmarOFrqnY9FG8ti4X",
+    fileUrl: process.env.HALLOWEEN_BUNDLE_URL,
     fileSize: "20 PNG · transparent background · high resolution",
     stock: 9999,
     specs: "20 file PNG nền trong suốt, mã M01–M20. Phù hợp in DTF/DTG và các sản phẩm thủ công. Giấy phép: dùng cá nhân và thành phẩm vật lý quy mô nhỏ; không bán lại hoặc phân phối file digital.",
@@ -531,7 +533,7 @@ async function ensureDefaultCatalog(connection: NonNullable<Awaited<ReturnType<t
   const categorySlugByLegacyId = new Map(memoryCategories.map(category => [category.id, category.slug]));
   const existingProduct = await connection.select({ id: products.id }).from(products).limit(1);
   if (existingProduct.length === 0) {
-    await connection.insert(products).values(memoryProducts.map(product => ({
+    await connection.insert(products).values(memoryProducts.filter(p=>p.slug!=="halloween-cute-png-bundle-20-mau").map(product => ({
       name: product.name,
       slug: product.slug,
       description: product.description,
@@ -549,7 +551,7 @@ async function ensureDefaultCatalog(connection: NonNullable<Awaited<ReturnType<t
     }))).onDuplicateKeyUpdate({ set: { name: sql`VALUES(name)` } });
   }
 
-  // Sản phẩm được quản lý bằng mã nguồn để bản deploy mới tự đồng bộ vào DB hiện hữu.
+  // Chỉ tạo dữ liệu mẫu lần đầu. Giữ nguyên giá và link quản trị đã lưu.
   const halloweenCuteSlug = "halloween-cute-png-bundle-20-mau";
   const halloweenCuteValues = {
     name: "Halloween Cute PNG Bundle 20 Mẫu — File Digital Nền Trong Suốt",
@@ -562,8 +564,8 @@ async function ensureDefaultCatalog(connection: NonNullable<Awaited<ReturnType<t
     type: "digital" as const,
     categoryId: idBySlug.get("combo-design-bundle") ?? 1,
     image: "/products/halloween-cute-cover.svg",
-    gallery: JSON.stringify(["https://lh3.googleusercontent.com/d/1MLc_TqA3Y1XM4cP9yEOkzdK33HRihtFf=w1600","https://lh3.googleusercontent.com/d/1Gha3fhnBCuQOsdhFD8sJb1vU6E00A1BP=w1600","https://lh3.googleusercontent.com/d/1ykGBWGJlPq0pY0o8nRR0fIYFav3FFM2R=w1600","https://lh3.googleusercontent.com/d/16qmcVUlFHceapmtVEInmjBPcPv_Lj5_h=w1600","https://lh3.googleusercontent.com/d/1rehs4rN_j3civNvg0HSiS0juiFes9BwI=w1600","https://lh3.googleusercontent.com/d/1k_LXZwJeRzXpyygHuoqAFtFgfzM0-FOA=w1600","https://lh3.googleusercontent.com/d/1NwK2ToCWqT2njWtXUT1vq9-3-bCYUz-0=w1600","https://lh3.googleusercontent.com/d/1jxGszkxkuBXPpdyqSFCq2r-Rb-RrlPyj=w1600","https://lh3.googleusercontent.com/d/10AiKexZ0kO2uOxWATvOx2hFseB7x9gLO=w1600","https://lh3.googleusercontent.com/d/1bE6sCB6pFT5BMAEkVzTJjIxo0L5a8WVZ=w1600","https://lh3.googleusercontent.com/d/1RTYZsVD25fRf7zNEpY2b-kM_S_9IhRnV=w1600","https://lh3.googleusercontent.com/d/1ULewDuMjzEFR9bGRWjNcDtN22hsVYuNp=w1600","https://lh3.googleusercontent.com/d/1XhDgGyC3_LNp0yBP6aBJzod8EjoKMkSx=w1600","https://lh3.googleusercontent.com/d/1KYK_kQmTKRPq3xZsCoukCfrhrIO2zo35=w1600","https://lh3.googleusercontent.com/d/1dKXDDrYomWGNztQ6bCW1odOlAjUbbi6l=w1600","https://lh3.googleusercontent.com/d/1LDgHLa0AqpjPxpaFJYak8P8Zd-YRLWft=w1600","https://lh3.googleusercontent.com/d/1YJ6qNApbt9RyfRsNeQsRFYfOZtB6EwDy=w1600","https://lh3.googleusercontent.com/d/1i1CqY074YcF-cc1Wl_ZUoSr1mt6powmC=w1600","https://lh3.googleusercontent.com/d/1p_wtNagPlqovWnbQd9rq1FRz7h8tGQHW=w1600","https://lh3.googleusercontent.com/d/1Ot5JftTCt_FYZXQJBHhhV2ZhmaFFOu8V=w1600"]),
-    fileUrl: "https://drive.google.com/drive/folders/1b6-T1uPrvB3JQNCmarOFrqnY9FG8ti4X",
+    gallery: JSON.stringify(["/products/halloween-cute-cover.svg"]),
+    fileUrl: process.env.HALLOWEEN_BUNDLE_URL,
     fileSize: "20 PNG · transparent background · high resolution",
     stock: 9999,
     weightGrams: 0,
@@ -574,9 +576,7 @@ async function ensureDefaultCatalog(connection: NonNullable<Awaited<ReturnType<t
     isActive: true,
   };
   const halloweenCuteExisting = await connection.select({ id: products.id }).from(products).where(eq(products.slug, halloweenCuteSlug)).limit(1);
-  if (halloweenCuteExisting[0]) {
-    await connection.update(products).set(halloweenCuteValues).where(eq(products.id, halloweenCuteExisting[0].id));
-  } else {
+  if (!halloweenCuteExisting[0] && halloweenCuteValues.fileUrl) {
     await connection.insert(products).values(halloweenCuteValues);
   }
 }
@@ -1669,10 +1669,11 @@ async function withShirtGuides(items:ProductType[], detailed=false) {
 export async function getSiteSettings() {
   const connection = await getDb();
   const rows = connection ? await connection.select().from(siteSettings) : Array.from(memorySiteSettings.entries()).map(([settingKey, settingValue]) => ({ settingKey, settingValue }));
-  return Object.fromEntries(rows.filter(row => row.settingKey !== CATALOG_SKU_SETTING && !row.settingKey.startsWith("kit-size:")).map(row => [row.settingKey, row.settingValue]));
+  return Object.fromEntries(rows.filter(row => !row.settingKey.startsWith("private-art:") && row.settingKey !== CATALOG_SKU_SETTING && !row.settingKey.startsWith("kit-size:")).map(row => [row.settingKey, row.settingValue]));
 }
 
 export async function saveSiteSettings(entries: Record<string, string>, updatedByUserId: number) {
+  if (Object.keys(entries).some(k=>k.startsWith("private-art:"))) throw new Error("Dữ liệu SKU riêng.");
   if (Object.keys(entries).some(k=>k.startsWith("kit-size:"))) throw new Error("Dùng mục bảng size để cập nhật.");
   if (Object.hasOwn(entries, CATALOG_SKU_SETTING)) throw new Error("Dùng biểu mẫu SKU sản phẩm để cập nhật mã.");
   const connection = await getDb();
@@ -1846,7 +1847,7 @@ function withMemorySku(product: ProductType): ProductType {
 }
 // Reuse the existing settings table; no risky production ALTER TABLE is required.
 // A single row locks SKU allocation and product writes together.
-async function withCatalogSkuRegistry<T>(connection: CatalogConnection, run: (tx: Parameters<Parameters<CatalogConnection["transaction"]>[0]>[0], registry: CatalogSkuRegistry) => Promise<T>): Promise<T> {
+export async function withCatalogSkuRegistry<T>(connection: CatalogConnection, run: (tx: Parameters<Parameters<CatalogConnection["transaction"]>[0]>[0], registry: CatalogSkuRegistry) => Promise<T>): Promise<T> {
   return connection.transaction(async tx => {
     await tx.insert(siteSettings).values({ settingKey: CATALOG_SKU_SETTING, settingValue: "{}" }).onDuplicateKeyUpdate({ set: { settingValue: sql`${siteSettings.settingValue}` } });
     const [row] = await tx.select({ id: siteSettings.id, value: siteSettings.settingValue }).from(siteSettings).where(eq(siteSettings.settingKey, CATALOG_SKU_SETTING)).for("update");
@@ -2660,10 +2661,12 @@ export async function getProducts(filter?: {
     list = list.filter((_, index) => matchingProducts[index]);
   }
 
+  const designs = await artSets(connection,list.filter(p=>p.type==="digital").map(p=>p.id));
+  for (const p of list) p.artCount=designs.get(p.id)?.count;
   // Reuse the active stock rows. Do not expose variant records or wholesale prices.
   list = await Promise.all(list.map(async product => {
     const variants = await getProductVariants(product.id);
-    if (!variants.length) return product;
+    if (!variants.length || product.artCount) return product;
     const stock = variants.reduce((sum, variant) => sum + Math.max(0, Number(variant.stock) || 0), 0);
     const retailPriceRange = product.type === "physical" && product.categorySlug !== "si"
       ? catalogPriceRange(product.price, variants) : undefined;
@@ -2689,7 +2692,9 @@ export async function getProductBySlug(slug: string) {
     const product = await connection.select().from(products).where(eq(products.slug, slug)).limit(1);
     if (!product[0] || !product[0].isActive) return undefined;
     const category = await connection.select({ slug: categories.slug }).from(categories).where(eq(categories.id, product[0].categoryId)).limit(1);
-    return (await withShirtGuides([toProductType(product[0], category[0]?.slug, await loadProductSkus(connection))],true))[0];
+    const entry = (await withShirtGuides([toProductType(product[0], category[0]?.slug, await loadProductSkus(connection))],true))[0];
+    if (entry?.type==="digital") entry.artCount=(await artSets(connection,[entry.id])).get(entry.id)?.count;
+    return entry;
   }
   const product = memoryProducts.find(p => p.slug === slug);
   return product && product.isActive!==false ? (await withShirtGuides([withMemorySku(product)],true))[0] : undefined;
@@ -2718,11 +2723,19 @@ export async function getCartItems(userId: number) {
   const items = connection
     ? await connection.select().from(cartItems).where(eq(cartItems.userId, userId))
     : memoryCart.filter(item => item.userId === userId);
+  const sets=await artSets(connection, items.map(i=>i.productId));
+  const parents=new Map<number,ReturnType<typeof getProductById>>();
+  const choices=new Map<number,ReturnType<typeof getProductVariants>>();
+  for(const i of items) {
+    if(!parents.has(i.productId)) parents.set(i.productId,getProductById(i.productId));
+    if(i.variantId && !choices.has(i.productId)) choices.set(i.productId,getProductVariants(i.productId,true));
+  }
   return Promise.all(items.map(async item => {
-    const product = await getProductById(item.productId);
+    const product = await parents.get(item.productId);
+    if (product?.type==="digital") product.artCount=sets.get(product.id)?.count;
     return {
       ...item, product, fulfillmentMode: listingMode(product),
-      variant: item.variantId ? (await getProductVariants(item.productId, true)).find(variant => variant.id === item.variantId) : undefined,
+      variant: item.variantId ? (await choices.get(item.productId))?.find(variant => variant.id === item.variantId) : undefined,
     };
   }));
 }
@@ -2739,6 +2752,7 @@ export async function addToCart(userId: number, productId: number, quantity: num
   if (!product || product.isActive === false) throw new Error("Sản phẩm hiện không khả dụng");
   if (fulfillmentMode === 'preorder' && product.type !== 'physical') throw new Error("Order trước chỉ áp dụng cho hàng vật lý");
   fulfillmentMode = listingMode(product);
+  if (product.type==="digital") return addManyToCart(userId,productId,[{quantity,variantId,attributes}],fulfillmentMode);
   let variant: ProductVariantType | undefined;
   if (product.type === "physical") {
     const variants = await getProductVariants(productId);
@@ -2791,7 +2805,11 @@ export async function addManyToCart(userId: number, productId: number, requested
   if (fulfillmentMode === 'preorder' && product.type !== 'physical') throw new Error("Order trước chỉ áp dụng cho hàng vật lý");
   fulfillmentMode = listingMode(product);
   assertMinimumOrderQuantity(product, items.reduce((total, item) => total + item.quantity, 0));
-  const variants = product.type === "physical" ? await getProductVariants(productId) : [];
+  const connection = await getDb();
+  const set=product.type==="digital" ? (await artSets(connection,[productId])).get(productId) : undefined;
+  const variants = product.type === "physical" || set ? await getProductVariants(productId) : [];
+  if(set && new Set(items.map(item=>item.variantId)).size!==items.length) throw Error("Hình trùng trong giỏ.");
+  if(product.type==="digital") for(const item of items) validateDesign(set,product,item,variants);
   const variantsById = new Map(variants.map(variant => [variant.id, variant]));
 
   for (const item of items) {
@@ -2800,13 +2818,12 @@ export async function addManyToCart(userId: number, productId: number, requested
     if (item.variantId && !variantsById.has(item.variantId)) throw new Error("SKU đã chọn không còn khả dụng");
   }
 
-  const connection = await getDb();
   if (connection) {
     return connection.transaction(async transaction => {
-      const current = await transaction.select().from(cartItems).where(eq(cartItems.userId, userId));
+      const current = await transaction.select().from(cartItems).where(eq(cartItems.userId, userId)).for("update");
       for (const item of items) {
         const existing = current.find(row => row.productId === productId && (row.variantId ?? null) === (item.variantId ?? null) && (row.attributes ?? undefined) === item.attributes);
-        if (existing) await transaction.update(cartItems).set({ quantity: existing.quantity + item.quantity, fulfillmentMode }).where(eq(cartItems.id, existing.id));
+        if (existing) await transaction.update(cartItems).set({ quantity: set ? 1 : existing.quantity + item.quantity, fulfillmentMode }).where(eq(cartItems.id, existing.id));
         else await transaction.insert(cartItems).values({ userId, productId, variantId: item.variantId ?? null, quantity: item.quantity, fulfillmentMode, attributes: item.attributes ?? null });
       }
       return { success: true, addedCount: items.length };
@@ -2836,6 +2853,7 @@ export async function updateCartItem(userId: number, cartItemId: number, quantit
     }
     const product = await getProductById(item.productId);
     if (!product || product.isActive === false) throw new Error("Sản phẩm hiện không khả dụng");
+    if (product.type==="digital" && item.variantId && quantity!==1) throw new Error("Mỗi hình chỉ mua một lần.");
     const nextFulfillmentMode = listingMode(product);
     assertMinimumOrderQuantity(product, quantity);
     const variant = item.variantId ? (await getProductVariants(item.productId)).find(candidate => candidate.id === item.variantId) : undefined;
@@ -2902,11 +2920,23 @@ export async function createOrder(userId: number, data: {
   data.items.forEach(item => quantityByProduct.set(item.productId, (quantityByProduct.get(item.productId) ?? 0) + item.quantity));
   if (data.items.some(i=>!Number.isSafeInteger(i.quantity) || i.quantity < 1)) throw new Error("Số lượng không hợp lệ");
   const files = new Map<number,string|undefined>();
+  const sets=await artSets(await getDb(),data.items.map(i=>i.productId));
+  const seenDesigns=new Set<number>();
+  const validation=new Map<number,ReturnType<typeof getProductVariants>>();
+  const productReads=new Map<number,ReturnType<typeof getProductById>>();
   const verifiedItems = await Promise.all(data.items.map(async item => {
-    const product = await getProductById(item.productId);
+    if(!productReads.has(item.productId)) productReads.set(item.productId,getProductById(item.productId));
+    const product = await productReads.get(item.productId);
     if (!product || product.isActive === false) throw new Error("Một sản phẩm trong giỏ hiện không khả dụng");
-    if (data.requireDownloads && product.type==="digital") files.set(product.id,product.fileUrl);
-    const variants = product.type === "physical" ? await getProductVariants(product.id) : [];
+    const set=product.type==="digital" ? sets.get(product.id) : undefined;
+    if (!set && data.requireDownloads && product.type==="digital") files.set(product.id,product.fileUrl);
+    if ((set || product.type==="physical") && !validation.has(product.id)) validation.set(product.id,getProductVariants(product.id));
+    const variants = (await validation.get(product.id)) ?? [];
+    const design=product.type==="digital" ? validateDesign(set,product,item,variants) : undefined;
+    if (design && item.variantId) {
+      if (seenDesigns.has(item.variantId)) throw new Error("Hình trùng trong đơn.");
+      seenDesigns.add(item.variantId);
+    }
     const variant = item.variantId ? variants.find(candidate => candidate.id === item.variantId) : undefined;
     if (product.type === "physical" && variants.length > 0 && !variant) throw new Error("Hãy chọn biến thể hợp lệ cho hàng vật lý");
     const fulfillmentMode = listingMode(product);
@@ -2929,7 +2959,8 @@ export async function createOrder(userId: number, data: {
       preorderDiscount: immediatePrice - finalPrice,
       fulfillmentMode,
       variantId: variant?.id ?? null,
-      variantLabel: variant ? [variant.size, variant.color].filter(Boolean).join(" · ") || null : null,
+      artCount: set?.count,
+      variantLabel: design ? design.sku+" · "+design.name : variant ? [variant.size, variant.color].filter(Boolean).join(" · ") || null : null,
       isPhysical: product.type === "physical",
       weightGrams: product.type === "physical" ? Math.max(0, variant?.weightGrams ?? product.weightGrams ?? 0) : 0,
       availableStock: STOREFRONT_STOCK,
@@ -2967,7 +2998,8 @@ export async function createOrder(userId: number, data: {
   const productSubtotal = verifiedItems.reduce((sum, item) => sum + item.price * item.quantity, 0);
   const preorderDiscountAmount = verifiedItems.reduce((sum, item) => sum + item.preorderDiscount * item.quantity, 0);
   const automaticDiscountAmount = orderSavings(verifiedItems.map(item => ({
-    digital: !item.isPhysical, quantity: item.quantity, amount: item.price * item.quantity, sku: item.offerSku
+    digital: !item.isPhysical, quantity: item.quantity, amount: item.price * item.quantity, sku: item.offerSku,
+    productId:item.productId, variantId:item.variantId, artCount:item.artCount
   }))).amount;
   const discount = await validateDiscountCode(data.discountCode || "", Math.max(0, productSubtotal - automaticDiscountAmount));
   const totalDiscountAmount = automaticDiscountAmount + discount.amount;
@@ -2987,6 +3019,15 @@ export async function createOrder(userId: number, data: {
   if (data.paypal && !connection && process.env.NODE_ENV==="production") throw new Error("PAYPAL_STORAGE_UNAVAILABLE");
   if (connection) {
     return connection.transaction(async transaction => {
+      // Detect a bundle split between price validation and order insertion.
+      const digitalIds=[...new Set(verifiedItems.filter(i=>!i.isPhysical).map(i=>i.productId))];
+      if(digitalIds.length) {
+        await transaction.select({id:products.id}).from(products).where(inArray(products.id,digitalIds)).for("update");
+        const keys=await transaction.select({key:siteSettings.settingKey}).from(siteSettings)
+          .where(inArray(siteSettings.settingKey,digitalIds.map(artKey)));
+        if(digitalIds.some(id=>sets.has(id)!==keys.some(k=>k.key===artKey(id))))
+          throw Error("Sản phẩm vừa thay đổi. Hãy chọn lại hình.");
+      }
       for (const claim of Array.from(inventoryClaims.values())) {
         const updated = claim.variantId
           ? await transaction.update(productVariants).set({ stock: sql`${productVariants.stock} - ${claim.quantity}` }).where(and(eq(productVariants.id, claim.variantId), gte(productVariants.stock, claim.quantity)))
@@ -3215,11 +3256,13 @@ export async function confirmManualPayment(orderId: number, confirmedByUserId: n
 export async function getOrders(userId?: number, isAdmin?: boolean) {
   const connection = await getDb();
   if (connection) {
+    const orderProducts=new Map<number, ReturnType<typeof getProductById>>();
     const orderRows = isAdmin
       ? await connection.select().from(ordersTable).orderBy(desc(ordersTable.createdAt))
       : await connection.select().from(ordersTable).where(eq(ordersTable.userId, userId!)).orderBy(desc(ordersTable.createdAt));
     return Promise.all(orderRows.filter(order => !order.isDeleted).map(async order => {
       const itemRows = await connection.select().from(orderItemsTable).where(eq(orderItemsTable.orderId, order.id));
+      for(const item of itemRows) if(!orderProducts.has(item.productId)) orderProducts.set(item.productId,getProductById(item.productId));
       return {
         ...order,
         totalAmount: String(order.totalAmount),
@@ -3229,7 +3272,7 @@ export async function getOrders(userId?: number, isAdmin?: boolean) {
           ...item,
           price: String(item.price),
           costPrice: String(item.costPrice ?? "0"),
-          product: await getProductById(item.productId),
+          product: await orderProducts.get(item.productId),
         }))),
       };
     }));
@@ -3391,16 +3434,21 @@ export async function getPaidDownloadsForUser(userId: number, now = Date.now()) 
   const userOrders = await getOrders(userId, false);
   const links = await listDownloadLinks();
   const linkMap = new Map(links.map(link => [link.productId, link.driveUrl]));
-  return userOrders
-    .filter(order => order.paymentStatus === "paid" && isDownloadAccessActive(order.paymentConfirmedAt, now))
-    .flatMap(order => (order.items ?? []).filter(item => item.product?.type === "digital").map(item => ({
-      orderId: order.id,
-      productId: item.productId,
-      productName: item.product?.name ?? "Digital resource",
-      fileSize: item.product?.fileSize ?? null,
-      driveUrl: linkMap.get(item.productId) ?? item.product?.fileUrl ?? null,
-      expiresAt: (order.paymentConfirmedAt?.getTime() ?? 0) + DOWNLOAD_ACCESS_WINDOW_MS,
-    })));
+  const active=userOrders.filter(order=>order.paymentStatus==="paid" && isDownloadAccessActive(order.paymentConfirmedAt,now));
+  const sets=await artSets(await getDb(),active.flatMap(order=>(order.items??[]).filter(item=>item.variantId).map(item=>item.productId)));
+  return active.flatMap(order=>(order.items??[]).filter(item=>item.product?.type==="digital").map(item=>{
+    // Orders placed before a product was split retain the original bundle.
+    // A design order must never fall back to the parent file.
+    const asset=item.variantId ? sets.get(item.productId)?.files[String(item.variantId)] : undefined;
+    const matched=asset && item.variantLabel?.startsWith(asset.sku+" · ");
+    return {
+      orderId:order.id, productId:item.productId, variantId:item.variantId,
+      productName:item.variantId ? (item.variantLabel || "Digital design") : item.product?.name ?? "Digital resource",
+      fileSize:item.variantId ? null : item.product?.fileSize ?? null,
+      driveUrl:item.variantId ? (matched ? fileDownloadUrl(asset.url) : null) : linkMap.get(item.productId) ?? item.product?.fileUrl ?? null,
+      expiresAt:(order.paymentConfirmedAt?.getTime()??0)+DOWNLOAD_ACCESS_WINDOW_MS,
+    };
+  }));
 }
 
 export async function getInstantDownloadsForOrder(userId: number, orderId: number, now = Date.now()) {
@@ -3603,7 +3651,7 @@ export async function confirmPayPalPayment(input: {
         const lines=await tx.select().from(orderItemsTable).where(eq(orderItemsTable.orderId, order.id));
         for (const line of lines) await tx.delete(cartItems).where(and(
           eq(cartItems.userId,order.userId),eq(cartItems.productId,line.productId),eq(cartItems.quantity,line.quantity),
-          lte(cartItems.createdAt,order.createdAt),sql`${cartItems.variantId} IS NULL`,
+          lte(cartItems.createdAt,order.createdAt),line.variantId ? eq(cartItems.variantId,line.variantId) : sql`${cartItems.variantId} IS NULL`,
           sql`COALESCE(${cartItems.attributes}, '') = ${line.attributes || ""}`));
       }
     });
@@ -3617,7 +3665,7 @@ export async function confirmPayPalPayment(input: {
       const discount=memoryDiscountCodes.find(d=>d.code===order.discountCode);
       if(discount) discount.usedCount++;
       if(order.paymentMethod===methodFor(input.mode,true)) memoryCart=memoryCart.filter(c=>c.userId!==order.userId ||
-        !memoryOrderItems.some(l=>l.orderId===order.id && l.productId===c.productId && l.quantity===c.quantity && (l.attributes||"")===(c.attributes||"")));
+        !memoryOrderItems.some(l=>l.orderId===order.id && l.productId===c.productId && (l.variantId??null)===(c.variantId??null) && l.quantity===c.quantity && (l.attributes||"")===(c.attributes||"")));
     }
   }
   await safeNotifyOrderPaidEmail(input.orderId);

@@ -1,3 +1,4 @@
+import ArtPicker from "@/components/ArtPicker";
 import { PhotoChoiceGrid, showProductPhoto } from "@/components/PhotoChoiceGrid";
 import { CatalogImage } from "@/components/CatalogImage";
 import { useGumroadOffer } from "@/components/GumroadCheckout";
@@ -175,8 +176,11 @@ export default function ProductDetail() {
   const fontPage = product?.slug === epl1723Slug ? epl1723Listing[lang]
     : product?.slug === franceSlug ? franceListing[lang] : product?.slug === romaSlug ? romaListing[lang] : product?.slug === manCityCupSlug ? manCityCupListing[lang] : product?.slug === mu0708Slug ? mu0708Listing[lang] : chivasPage;
   const germanyListing = product?.slug === germanyLegendsSlug ? germanyLegendsListing[lang] : undefined;
-  const productDescription = product ? catalogDescription(product, lang).replace("qua Zalo.", "qua Zalo hoặc WhatsApp.").replace("via Zalo.", "via Zalo or WhatsApp.") : "";
-  const productSpecs = product ? (lang === "en" ? englishPrices(product.specsEn || product.specs || "") : product.specs) : "";
+  const productDescription = product?.artCount && product.artCount>1 ? (lang==="vi"
+    ? "Bộ sưu tập có "+product.artCount+" hình bán lẻ. Chọn hình theo số hoặc mua trọn bộ. "+(product.sku?.includes("PATCH")?"Mỗi hình có riêng một ZIP gồm SVG, PDF và EPS.":"Chỉ nhận file của các hình đã chọn.")+" Sản phẩm số, không giao hàng vật lý."
+    : "Choose from "+product.artCount+" individual designs or buy the full set. "+(product.sku?.includes("PATCH")?"Each design includes SVG, PDF and EPS in one ZIP.":"Only selected files are included.")+" Digital download only.") : product ? catalogDescription(product, lang).replace("qua Zalo.", "qua Zalo hoặc WhatsApp.").replace("via Zalo.", "via Zalo or WhatsApp.") : "";
+  const productSpecs = product?.artCount && product.sku?.includes("PATCH") ?
+    (lang==="vi"?"SVG · PDF · EPS mỗi hình. Không bán lại hoặc chia sẻ file gốc.":"SVG · PDF · EPS per design. Do not redistribute or resell the original files.") : product ? (lang === "en" ? englishPrices(product.specsEn || product.specs || "") : product.specs) : "";
   const youtubeVideo = parseYouTubeUrl(product?.videoUrl);
   const sizeGuideRows = Array.from((productSpecs || "").matchAll(/\b(S|M|L|XL|XXL)\s+(\d+cm)\/([^/]+)\/([^.;]+kg)/gi)).map(match => ({ size: match[1].toUpperCase(), length: match[2], height: match[3], weight: match[4] }));
   useEffect(() => {
@@ -972,7 +976,12 @@ export default function ProductDetail() {
               <p className="mb-2 text-sm font-semibold text-emerald-800">{lang==="vi"
                 ? "Thêm cả hai mẫu Pháp EURO 2024 sân nhà và sân khách vào giỏ để mua theo cặp với VietQR. Giá 159.000 ₫/cặp hoặc thấp hơn nếu đủ mức giảm số lượng."
                 : "Add France EURO 2024 Home and Away to your cart. Pay 159,000 VND per pair with VietQR, or less if your volume discount is better."}</p>}
-            {!isOrderOnly && product.type==="digital" && <FilePaymentMethods key={product.id} vi={lang==="vi"} total={directTotal} cents={directCents}
+            {!isOrderOnly && product.type==="digital" && !!product.artCount && <ArtPicker key={product.id}
+              variants={variants} count={product.artCount} vi={lang==="vi"} busy={addManyToCartMutation.isPending || !hasSellablePrice}
+              onPhoto={src=>{setRetailPreview(src);setPrimaryImageFailed(false);}}
+              onAdd={(ids,buy)=>addManyToCartMutation.mutate({productId:product.id,items:ids.map(variantId=>({variantId,quantity:1}))},
+                {onSuccess:async()=>{if(buy){await utils.store.cart.invalidate();setLocation("/checkout");}}})} />}
+            {!isOrderOnly && !product.artCount && product.type==="digital" && <FilePaymentMethods key={product.id} vi={lang==="vi"} total={directTotal} cents={directCents}
               quantity={directPurchaseQuantity} changeQuantity={setRetailQuantity} priced={hasSellablePrice}
               method={fileMethod} choose={setFileMethod} gumroad={gumroad} useShop={chosenMethod!==null} resetMethod={()=>setFileMethod(null)}
               paypal={paypalCreateOrderMutation.mode} ready={product.downloadReady}

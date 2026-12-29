@@ -36,7 +36,7 @@ export default function Products({ wholesaleOnly = false }: any) {
   });
   const [, navigate] = useLocation();
   const handleQuickAdd = (product: (typeof products)[number]) => {
-    if (isApparel(product)) return navigate("/product/" + product.slug);
+    if (product.artCount || isApparel(product)) return navigate("/product/" + product.slug);
     if (!Number(product.price) || Number(product.price) <= 0) { toast.error(lang === 'vi' ? 'Sản phẩm chưa có giá bán' : 'This product has no active price'); return; }
     addToCartMutation.mutate({ productId: product.id, quantity: 1 }, { onSuccess: () => { dispatchFirstCartAdd({ productName: catalogName(product, lang), itemCount: 1 }); toast.success(lang === 'vi' ? 'Đã thêm nhanh vào giỏ hàng' : 'Added to cart', { icon: <CatalogImage size={160} src={product.image} alt="" className="h-8 w-8 rounded object-cover" /> }); } });
   };
@@ -235,9 +235,9 @@ export default function Products({ wholesaleOnly = false }: any) {
                   <Eye size={16}/><span>{vi?"Xem nhanh":"Quick view"}</span>
                 </button>
                 <button type="button" disabled={addToCartMutation.isPending} onClick={()=>handleQuickAdd(p)}
-                  aria-label={(isApparel(p)?(vi?"Chọn size ":"Select size "):(vi?"Thêm vào giỏ ":"Add to cart "))+catalogName(p,lang)}>
+                  aria-label={(p.artCount?(vi?"Chọn hình ":"Select designs "):isApparel(p)?(vi?"Chọn size ":"Select size "):(vi?"Thêm vào giỏ ":"Add to cart "))+catalogName(p,lang)}>
                   {isApparel(p)?<Shirt size={17}/>:<ShoppingBag size={17}/>}
-                  <span>{isApparel(p)?(vi?"Chọn size":"Select size"):(vi?"Thêm giỏ":"Add to cart")}</span>
+                  <span>{p.artCount?(vi?"Chọn hình":"Select designs"):isApparel(p)?(vi?"Chọn size":"Select size"):(vi?"Thêm giỏ":"Add to cart")}</span>
                 </button>
               </>} />)}
           </div>

@@ -1,3 +1,5 @@
+import { artInput, artKind, importDesigns } from "../art-import";
+import { artSets } from "../art-sets";
 import { catalogPhoto, preorderTable } from "../../shared/preorder-table";
 import { copyDriveGallery, driveInput, driveItemId, drivePreview } from "../drive-listing";
 import { fileDownloadUrl } from "../../shared/digital-payment";
@@ -303,10 +305,12 @@ export const catalogAdminRouter = router({
     if (input.id==="auto") throw new Error("Mã bảng không hợp lệ.");
     return db.saveSizeChart(input,ctx.user!.id);
   }),
+  importDesigns: ownerProcedure.input(artInput).mutation(({input})=>importDesigns(input)),
   products: catalogProcedure.query(async () => {
     const products=await db.getAdminProducts();
     const settings=await db.shirtSettings(products.filter(p=>p.type==="physical").map(p=>p.id));
-    return products.map(p=>({...p,sizeChartId:settings.assigned(p.id)}));
+    const sets=await artSets(await db.getDb(),products.filter(p=>p.type==="digital").map(p=>p.id));
+    return products.map(p=>({...p,artCount:sets.get(p.id)?.count,artKind:artKind(p.sku||""),sizeChartId:settings.assigned(p.id)}));
   }),
   previewDrive: catalogProcedure.input(driveInput).mutation(async ({input})=>{
     const result=await drivePreview(input,await db.getAdminCategories());

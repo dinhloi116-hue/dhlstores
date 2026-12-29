@@ -1,0 +1,76 @@
+import { useState } from "react";
+import { trpc } from "@/lib/trpc";
+
+type Product={id:number;sku?:string;name:string;type:string;isActive?:boolean;artCount?:number;artKind:{mode:string;count:number}};
+export default function ArtImport({products,refresh}:{products:Product[];refresh:()=>void}) {
+  const [id,pick]=useState(0), [num,count]=useState(0), [source,setSource]=useState("");
+  const [busy,lock]=useState(false),[report,log]=useState<string[]>([]);
+  const utils=trpc.useUtils();
+  const save=trpc.catalogAdmin.importDesigns.useMutation({retry:false});
+  const eligible=products.filter(p=>p.type==="digital" && p.isActive && p.sku && !p.artCount &&
+    (p.artKind.count || !/font|nameset|ttf|otf/i.test(p.name))).sort((a,b)=>b.artKind.count-a.artKind.count);
+  const [manifest,setManifest]=useState("");
+  const list=new Map<string,{count:number;digest:string;url?:string}>();
+  for(const line of manifest.trim().split(/\r?\n/)) {
+    const [sku,n,digest,url]=line.split("\t");
+    if(/^[a-f0-9]{64}$/.test(digest) && +n>0 && +n<=50) list.set(sku,{count:+n,digest,url});
+  }
+  const batch=eligible.filter(p=>p.artKind.mode==="zip" && p.sku && list.has(p.sku));
+  const current=eligible.find(p=>p.id===id);
+  const links=current?.artKind.mode==="links";
+  const size=current?.artKind.count || list.get(current?.sku||"")?.count || num;
+  async function run(selected:Product[],multi=false) {
+    if(busy) return;
+    lock(true);
+    const results:string[]=[];
+    try {
+      for(const p of selected) {
+        log([...results,"Đang xử lý "+p.sku]);
+        try {
+          const check=list.get(p.sku!);
+          const r=await save.mutateAsync({productId:p.id,sku:p.sku!,expected:p.artKind.count||check?.count||num,
+            digest:check?.digest,source:multi?check?.url:source.trim()||check?.url});
+          results.push("✓ "+r.sku+" · "+r.count+" hình");
+        } catch(e) {results.push("× "+p.sku+" · "+(e instanceof Error?e.message:"Chưa cập nhật"));}
+      }
+      log(results);
+      setSource("");
+      pick(0);
+      save.reset();
+      utils.store.productVariants.invalidate();
+      refresh();
+    } finally {lock(false);}
+  }
+  return <details className="my-3 rounded-xl border border-slate-200 bg-white p-4 text-sm">
+    <summary className="cursor-pointer font-bold">Tách SKU hình digital · {products.filter(p=>p.artCount).length} sản phẩm đang bán lẻ</summary>
+    <p className="my-3">25.000 ₫ / $1.50 mỗi hình. Chọn từ 2 hình trong cùng sản phẩm giảm 10%. Trọn bộ từ 2 hình giảm 30%. Mỗi định dạng của cùng hình vào chung một SKU.</p>
+    <fieldset disabled={busy} className="grid gap-3 disabled:opacity-60">
+      <textarea className="max-w-full rounded border p-2" aria-label="Bảng đối chiếu ZIP" rows={2}
+        placeholder="Dán bảng đối chiếu để tách nhiều bộ. Mỗi dòng gồm SKU, số hình, SHA-256 và link Drive tùy chọn, phân cách bằng Tab."
+        spellCheck={false} value={manifest} onChange={e=>setManifest(e.target.value)}/>
+      {!!batch.length && <button type="button" onClick={()=>run(batch,true)} className="w-fit rounded-lg bg-slate-800 px-4 py-2 text-white">Tách {batch.length} bộ patch đã đối chiếu và áp giá lẻ</button>}
+      <select aria-label="Sản phẩm tách hình" value={id} className="min-w-0 max-w-full rounded border p-2" onChange={e=>{pick(+e.target.value);setSource("");count(0)}}>
+        <option value={0}>Chọn sản phẩm digital để tách riêng</option>
+        {eligible.map(p=><option key={p.id} value={p.id}>{p.sku} · {p.name}</option>)}
+      </select>
+      {current && <div key={current.id} className="grid gap-2">
+        {!current.artKind.count && !list.has(current.sku||"") && <label>Số hình trong ZIP <input aria-label="Số hình" type="number" min={1} max={50} className="w-24 rounded border p-1" onChange={e=>count(+e.target.value)}/></label>}
+        {current.artKind.mode!=="single" && <>
+          {!links && <label>ZIP gốc có file đánh số 01, 02… Bỏ trống để đọc từ Drive. <input type="file" accept=".zip" onChange={async e=>{
+            const f=e.target.files?.[0];
+            if(!f) return;
+            if(f.size>18000000){setSource("");log(["ZIP vượt 18 MB"]);return}
+            const reader=new FileReader();
+            reader.onload=()=>setSource(String(reader.result).split(",")[1]);
+            reader.readAsDataURL(f);
+          }}/></label>}
+          <textarea aria-label="Nguồn tách hình" className="max-w-full rounded border p-2" rows={links?6:2} spellCheck={false}
+            placeholder={links?"M01 - Tên hình, phím Tab, link Drive riêng của hình. Mỗi hình một dòng.":"Link Drive của ZIP hoặc nội dung ZIP dạng Base64"}
+            value={source} onChange={e=>setSource(e.target.value)} />
+        </>}
+        <button type="button" disabled={!size || (links && !source)} className="w-fit rounded bg-blue-700 px-3 py-2 font-bold text-white" onClick={()=>run([current])}>Tạo {size} SKU và áp giá lẻ</button>
+      </div>}
+    </fieldset>
+    <div role="status" className="mt-2 whitespace-pre-wrap break-words">{report.join("\n")}</div>
+  </details>
+}

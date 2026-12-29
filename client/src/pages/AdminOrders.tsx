@@ -1,3 +1,4 @@
+import ArtImport from "@/components/ArtImport";
 import { preorderTable } from "../../../shared/preorder-table";
 import DriveListingImport from "@/components/DriveListingImport";
 import { GumroadEditor } from "@/components/GumroadEditor";
@@ -969,6 +970,7 @@ export default function AdminOrders() {
           </TabsContent>
           <TabsContent value="products" className="catalog-products space-y-6">
             <style>{`.catalog-products > section:nth-of-type(3) { display: none; }`}</style>
+            <ArtImport products={products} refresh={refreshCatalog}/>
             <DriveListingImport
               editExisting={id=>{
                 const existing=products.find(p=>p.id===id);
