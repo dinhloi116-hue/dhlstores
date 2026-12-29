@@ -37,3 +37,12 @@ it("keeps formats together and separates numbered designs",()=>{
   expect(files.map(f=>Object.keys(unzipSync(f.zip)))).toEqual([["01_A.svg","01_A.eps"],["02_B.svg"]]);
   expect(()=>splitArtwork(zipSync({"01_A.svg":file,"01_B.eps":file}))).toThrow();
 });
+
+it("allows one design per matching folder and rejects ambiguous layouts",()=>{
+  const a=strToU8("<svg/>");
+  const parts=splitArtwork(zipSync({"Club/Club.svg":a,"Club/Club.pdf":a,"Badge/Badge.svg":a,"README.txt":a}));
+  expect(parts.map(p=>p.name)).toEqual(["Badge","Club"]);
+  expect(Object.keys(unzipSync(parts[1].zip))).toEqual(["02_Club.svg","02_Club.pdf"]);
+  expect(()=>splitArtwork(zipSync({"A/B.svg":a}))).toThrow();
+  expect(()=>splitArtwork(zipSync({"A/A.svg":a,"01_C.svg":a}))).toThrow();
+});

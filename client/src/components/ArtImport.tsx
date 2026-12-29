@@ -57,7 +57,7 @@ export default function ArtImport({products,refresh}:{products:Product[];refresh
       {current && <div key={current.id} className="grid gap-2">
         {!current.artKind.count && !list.has(current.sku||"") && <label>Số hình trong ZIP <input aria-label="Số hình" type="number" min={1} max={50} className="w-24 rounded border p-1" onChange={e=>count(+e.target.value)}/></label>}
         {current.artKind.mode!=="single" && <>
-          {!links && <label>ZIP gốc có file đánh số 01, 02… Bỏ trống để đọc từ Drive. <input type="file" accept=".zip" onChange={async e=>{
+          {!links && <label>ZIP chứa file đánh số 01, 02… hoặc một thư mục cùng tên cho mỗi hình. Bỏ trống để đọc từ Drive. <input type="file" accept=".zip" onChange={async e=>{
             const f=e.target.files?.[0];
             if(!f) return;
             if(f.size>18000000){setSource("");log(["ZIP vượt 18 MB"]);return}
