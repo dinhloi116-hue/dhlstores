@@ -3,11 +3,11 @@ export const VND_PER_USD = 25_000;
 
 type ProductPrice = {type:string;categoryId:number;slug?:string;priceUsd?:number|string|null};
 
-// Respect the USD price entered in the editor. The one unrevised Barcelona
-// listing retains its published legacy rate. Unpriced fonts default to $4.
+// Use an explicit catalog price for every font, including older listings.
+// Only unpriced fonts need the legacy fallback.
 export function usesLegacyFontPrice(p?:ProductPrice|null) {
   return p?.type==="digital" && p.categoryId===1 &&
-    (p.slug==="barcelona-uefa-home-2026-27-font-viet-hoa" || !(Number(p.priceUsd)>0));
+    !(Number(p.priceUsd)>0);
 }
 
 export function orderUnitVnd(p:ProductPrice|null|undefined,base:number,international?:boolean) {
