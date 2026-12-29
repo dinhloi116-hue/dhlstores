@@ -140,7 +140,7 @@ export default function Checkout() {
   const totalQuantity = cartItems.reduce((sum, item) => sum + item.quantity, 0);
   const promotion = getStorePromotion(totalQuantity);
   const savingsFor = (price: typeof getCartUnitPrice, decimals: number) => orderSavings(cartItems.map(item=>({
-    digital: item.product?.type === "digital", sku:item.product?.sku, quantity:item.quantity, amount:item.product ? price(item)*item.quantity : 0
+    digital: item.product?.type === "digital", productId:item.productId, variantId:item.variantId, artCount:item.product?.artCount, sku:item.product?.sku, quantity:item.quantity, amount:item.product ? price(item)*item.quantity : 0
   })),decimals);
   const savings = savingsFor(getCartUnitPrice, 2);
   const automaticDiscount = savings.amount;
@@ -274,12 +274,20 @@ export default function Checkout() {
             </button>}
             {cartItems.length > 0 && <div className="flex items-center justify-between gap-3 rounded-xl border border-rose-100 bg-rose-50/60 px-3 py-2"><p className="text-xs font-bold text-rose-800">{cartItems.length} {lang==="vi"?"mẫu trong giỏ":"items in cart"}</p><button type="button" disabled={clearCart.isPending} onClick={() => { if (window.confirm(lang==="vi"?"Xóa toàn bộ sản phẩm khỏi giỏ hàng?":"Clear your cart?")) clearCart.mutate(); }} className="inline-flex items-center gap-1 text-xs font-black text-rose-700 hover:text-rose-900 disabled:opacity-50"><Trash2 className="h-3.5 w-3.5" />{clearCart.isPending ? "…" : lang==="vi"?"Xóa toàn bộ":"Clear cart"}</button></div>}
             <div className="space-y-3">{cartItems.map(item => { if (!item.product) return null; const quantity = cartQuantityByProduct.get(item.productId) || item.quantity; const tier = (wholesaleTiersByProduct.get(item.productId) || []).filter(candidate => quantity >= candidate.minQuantity).sort((a, b) => b.minQuantity - a.minQuantity)[0]; const unitPrice = getCartUnitPrice(item); const itemWeight = item.product.type === "physical" ? Math.max(0, item.variant?.weightGrams ?? item.product.weightGrams ?? 0) * item.quantity : 0; return <div key={item.id} className="grid grid-cols-[3.5rem_minmax(0,1fr)] gap-x-3 gap-y-1 items-start sm:flex sm:items-center"><CatalogImage size={160} src={item.variant?.image||item.product.image} alt={item.product.name} className="w-14 h-14 object-cover rounded-lg border border-slate-200" /><div className="flex-1 min-w-0"><p className="text-sm font-bold text-slate-900 break-words">{catalogName(item.product,lang)}</p><p className="text-xs text-slate-500">{item.variant ? `${[item.variant.size && `Size: ${item.variant.size}`, item.variant.color && `Màu: ${item.variant.color}`, ...(item.variant.attributes || "").split(/\n|;/).map(value => value.trim()).filter(Boolean)].filter(Boolean).join(" · ")} · ` : ""}× {item.quantity}{itemWeight > 0 ? ` · ${itemWeight.toLocaleString("vi-VN")} g` : ""}</p>{tier && <p className="mt-1 text-[10px] font-black text-emerald-700">Giá sỉ từ {tier.minQuantity} sản phẩm: {formatCurrency(unitPrice)}/cái</p>}{item.fulfillmentMode === 'preorder' && <p className="mt-1 inline-flex rounded-full bg-rose-100 px-2 py-0.5 text-[10px] font-black text-rose-700">{lang === "vi" ? "Đặt trước · Dự kiến 7–10 ngày" : "Pre-order · Estimated 7–10 days"}</p>}</div><div className="col-start-2 sm:text-right"><p className="text-sm font-black text-slate-900">{formatCurrency(unitPrice * item.quantity, lineUsd(item) * item.quantity)}</p><div className="my-1 flex items-center justify-end gap-2 text-sm">
-              {[ -1,1 ].map(delta=><React.Fragment key={delta}>
+              {!item.product.artCount && [ -1,1 ].map(delta=><React.Fragment key={delta}>
                 {delta===1 && <strong>{item.quantity}</strong>}
                 <button type="button" aria-label={(delta===1?"+ ":"− ")+item.product?.name} disabled={update.isPending||checkoutMutation.isPending||item.quantity+delta<1||item.quantity+delta>99}
                   onClick={()=>update.mutate({cartItemId:item.id,quantity:item.quantity+delta})} className="size-9 rounded-lg bg-slate-100 text-lg disabled:opacity-30">{delta===1?"+":"−"}</button>
               </React.Fragment>)}
             </div><button type="button" disabled={removeCartItem.isPending} onClick={() => { if (window.confirm(lang==="vi"?"Xóa sản phẩm này khỏi giỏ hàng?":"Remove this item?")) removeCartItem.mutate({ cartItemId: item.id }); }} className="mt-1 inline-flex items-center gap-1 text-[11px] font-bold text-rose-600 hover:text-rose-800 disabled:opacity-50"><Trash2 className="h-3 w-3" />{lang==="vi"?"Xóa":"Remove"}</button></div></div>; })}</div>
+            {savings.designGroups.map(group=>{
+              const p=cartItems.find(i=>i.productId===group.productId)?.product;
+              if(!p)return null;
+              return <div key={p.id} className="rounded-lg bg-emerald-50 px-3 py-2 text-sm font-bold text-emerald-900">
+                {catalogName(p,lang)} · {group.selected}/{group.count} {lang==="vi"?"hình":"designs"}{group.percent>0?" · −"+group.percent+"%":""}
+                {cartItems.some(i=>i.productId===p.id && !i.variantId) && <a className="ml-2 text-red-700 underline" href={"/product/"+p.slug}>{lang==="vi"?"Xóa dòng cũ và chọn lại hình":"Remove the old item and choose your designs"}</a>}
+              </div>
+            })}
             {!gumroad && savings.digitalCount>0 && <div className="text-sm font-bold text-emerald-800">{digitalOffer(lang==="vi")}</div>}
         {!international && savings.pairSaving>0 && <p className="text-sm font-semibold text-emerald-800">{lang==="vi"?"Đã áp dụng combo Pháp EURO 2024 · 159.000 ₫/cặp":"France EURO 2024 pair applied · 159,000 VND per pair"}</p>}
         {!gumroad && <CartBill vnd={!displayUsd} key={lang+payChoice+JSON.stringify(cartItems.map(i=>[i.id,i.quantity]))} vi={lang==="vi"} physical={hasPhysicalItems}
@@ -313,7 +321,7 @@ export default function Checkout() {
               <h3 className="font-bold">{lang==="vi"?"Rà soát trước khi đặt hàng":"Review your order"}</h3>
               {international ? <>
                 <div className="flex justify-between">
-                  <span>{lang==="vi"?"Giá quốc tế":"International price"}{digitalRate(totalQuantity)>0 && (lang==="vi"?" sau giảm ":" after discount ")+Math.round(digitalRate(totalQuantity)*100)+"%"}</span>
+                  <span>{lang==="vi"?"Giá quốc tế":"International price"}{!savings.designGroups.length && digitalRate(totalQuantity)>0 && (lang==="vi"?" sau giảm ":" after discount ")+Math.round(digitalRate(totalQuantity)*100)+"%"}</span>
                   <span>{usd(Math.round(ppBase/centVnd))}</span>
                 </div>
                 {appliedCode && canPayPal && <div className="flex justify-between text-emerald-800">
