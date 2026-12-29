@@ -1,3 +1,4 @@
+import { designDeliveryUrl } from "../design-files";
 import { artInput, artKind, importDesigns } from "../art-import";
 import { artSets } from "../art-sets";
 import { catalogPhoto, preorderTable } from "../../shared/preorder-table";
@@ -310,8 +311,8 @@ export const catalogAdminRouter = router({
     ctx.res.setHeader("Cache-Control","private, no-store");
     const pack=(await artSets(await db.getDb(),[input.productId])).get(input.productId);
     if(!pack) throw new Error("Chưa có hình bán lẻ.");
-    return Object.values(pack.files).map(({sku,name,url})=>({
-      sku,name,url:fileDownloadUrl(url)
+    return Object.entries(pack.files).map(([variantId,asset])=>({
+      sku:asset.sku,name:asset.name,url:designDeliveryUrl(input.productId,Number(variantId),asset)
     })).sort((a,b)=>a.sku.localeCompare(b.sku));
   }),
   importDesigns: ownerProcedure.input(artInput).mutation(({input})=>importDesigns(input)),

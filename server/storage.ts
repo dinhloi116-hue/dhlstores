@@ -97,3 +97,18 @@ export async function readCatalogPhoto(source: string): Promise<Buffer> {
     client.destroy();
   }
 }
+
+// Called only after matching the stored owner mapping and the single-design delivery key.
+export async function readDesignObject(key:string) {
+  if (!/^digital-art\/[a-f0-9-]{36}\/[A-Z0-9-]+_[a-f0-9]{8}\.zip$/.test(key)) throw Error("Unsupported design");
+  const client=getR2Client();
+  try {
+    const file=await client.send(new GetObjectCommand({Bucket:getR2Config().bucket,Key:key}),
+      {abortSignal:AbortSignal.timeout(14000)});
+    if(!file.Body || !file.ContentLength || file.ContentLength>24_000_000){
+      if(file.Body && "destroy" in file.Body)file.Body.destroy();
+      throw Error("Invalid file size");
+    }
+    return await file.Body.transformToByteArray();
+  } finally {client.destroy()}
+}

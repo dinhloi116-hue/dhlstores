@@ -1,3 +1,4 @@
+import { registerDesignFiles } from "../design-download";
 import { updateDigitalRetailPrices } from "../migrations/digital-retail-20261227";
 import { registerCatalogImages } from "../catalog-images";
 import { registerStorePolicies } from "../store-policies";
@@ -195,6 +196,7 @@ async function startServer() {
   // Configure body parser with larger size limit for file uploads
   app.use(express.json({ limit: "50mb" }));
   app.use(express.urlencoded({ limit: "50mb", extended: true }));
+  registerDesignFiles(app);
   registerStorageProxy(app);
   registerCatalogImages(app);
   registerOAuthRoutes(app);
