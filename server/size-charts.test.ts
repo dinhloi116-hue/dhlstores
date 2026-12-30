@@ -3,8 +3,8 @@ import {createElement} from "react";
 import {renderToStaticMarkup} from "react-dom/server";
 import * as XLSX from "xlsx";
 import {appRouter} from "./routers";
-import {createProduct, getProductVariants, getSiteSettings} from "./db";
-import {chartForSave, chartLibrary, checkChart, defaultCharts, legacyChart, resolveChart, sizeKey, titleWithChart} from "../shared/size-charts";
+import {createCategory, createProduct, getCategories, getProductVariants, getSiteSettings} from "./db";
+import {chartForSave, chartLibrary, checkChart, defaultCharts, isApparel, isKit, isVolleyballApparel, legacyChart, resolveChart, sizeKey, titleWithChart} from "../shared/size-charts";
 import {apparelRows,resolveApparel} from "../client/src/lib/retail-variant-selection";
 import {ApparelPicker} from "../client/src/components/RetailVariantPicker";
 import {SizeTable} from "../client/src/components/SizeGuide";
@@ -116,6 +116,27 @@ describe("football size guides",()=>{
     expect(()=>checkChart({...newChart,aliases:["Player"]},charts)).toThrow();
     expect(()=>checkChart({...newChart,rows:[["M","1"]]},charts)).toThrow();
     expect(()=>checkChart({...newChart,rows:[["XXL","1","2"],["2XL","3","4"]]},charts)).toThrow();
+  });
+  it("uses the same AMAC chart for volleyball apparel, without classifying it as a football kit",async()=>{
+    const categorySlug="quan-ao-bong-chuyen";
+    const category=(await getCategories()).find(c=>c.slug===categorySlug) || await createCategory({name:"Quần Áo Bóng Chuyền",nameEn:"Volleyball Apparel",slug:categorySlug,type:"physical",isActive:true});
+    const title="Bộ bóng chuyền AMAC FLUX – 6 màu, size S–6XL";
+    const volleyball={type:"physical",categorySlug,slug:"test-amac-volleyball",name:title};
+    expect(isApparel(volleyball)).toBe(true);
+    expect(isVolleyballApparel(volleyball)).toBe(true);
+    expect(isKit(volleyball)).toBe(false);
+    expect(isVolleyballApparel({...volleyball,type:"digital"})).toBe(false);
+    expect(isApparel({type:"physical",slug:"bong-chuyen-thang-long",categorySlug:"phu-kien"})).toBe(false);
+    const legacy=await createProduct({...item,categoryId:category!.id,name:title,slug:volleyball.slug,price:"180000",
+      initialVariants:[{size:"S",stock:0,priceAdjustment:"0",attributes:"Màu sắc: Navy",sku:"FLUX-GUIDE-TEST-S"},{size:"M",stock:0,priceAdjustment:"0",attributes:"Màu sắc: Đỏ",sku:"FLUX-GUIDE-TEST-M"}]});
+    const before=await getProductVariants(legacy!.id);
+    expect(before).toHaveLength(2);
+    const page=await store.productBySlug({slug:volleyball.slug});
+    expect(page.name).toBe(title);
+    expect(page.categorySlug).toBe(categorySlug);
+    expect(page.sizeChart).toEqual(charts.find(c=>c.id==="brand-amac"));
+    expect(page.sizeChart?.rows.map(row=>row[0])).toEqual(["XS","S","M","L","XL","2XL","3XL","4XL","5XL","6XL"]);
+    expect(await getProductVariants(legacy!.id)).toEqual(before);
   });
   it("applies Fan to legacy unmarked shirts, leaving non-clothing unchanged",async()=>{
     await createProduct({...item,slug:"legacy-scotland",price:"120000"});
