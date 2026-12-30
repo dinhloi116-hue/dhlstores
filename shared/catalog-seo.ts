@@ -1,3 +1,4 @@
+import { amacFootballSlug } from "./departments";
 import { collections, selectedCollection } from "./digital-collections";
 const sections = [
   ["", "Tất cả sản phẩm", "All products", "Khám phá áo bóng đá, tên số, patch tay và tài nguyên thiết kế thể thao.", "Explore jerseys, namesets, sleeve patches and sports design files."],
@@ -12,12 +13,19 @@ const sections = [
   ["department=patch", "Patch tay áo bóng đá", "Football sleeve patches", "Xem các mẫu huy hiệu và patch giải đấu dùng để ép tay áo bóng đá.", "Browse competition badges and sleeve patches for football shirts."],
   ["department=print", "Áo in hình thể thao", "Printed sports shirts", "Xem mẫu áo in hình thể thao, kích cỡ và giá bán.", "Browse printed sports shirts, sizes and prices."]
 ];
+const amacPath="/products/?department=football&category="+amacFootballSlug;
 export const catalogPaths = [
   ...sections.map(([q]) => "/products/" + (q ? "?" + q : "")),
+  amacPath,
   ...Object.values(collections).map(item=>item.href)
 ];
 export function catalogSeo(search: string, english = false) {
   const params = new URLSearchParams(search);
+  if(params.get("department")==="football" && params.get("category")===amacFootballSlug) return {
+    title:(english?"AMAC Football Apparel":"Áo bóng đá AMAC")+" | DHL Stores",
+    description:english?"Browse AMAC football kits by colour and size, including team orders.":"Chọn áo bóng đá AMAC theo màu, kích cỡ và nhu cầu đồng phục đội bóng.",
+    canonical:"https://dhlstores.com"+amacPath,
+  };
   const collection=selectedCollection(params);
   if (collection) {
     const entry=collections[collection];
