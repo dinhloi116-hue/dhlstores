@@ -1,3 +1,4 @@
+import { retailSearchAvailability } from "../../shared/retail-copy";
 import {articleParts} from "../../shared/guide-display";
 import { policies } from "../../shared/policies";
 import { mu0708Listing, mu0708Slug } from "../../shared/mu-0708-ucl-home-listing";
@@ -58,7 +59,7 @@ export function withProductSearchMetadata(html: string, product: {slug: string; 
     inLanguage:lang,url:cover.canonical,image:cover.original?[cover.image]:undefined,
     brand:{"@type":"Brand",name:"DHL SPORTS"},
     offers:Number(product.price)>0?{"@type":"Offer",url:cover.canonical,priceCurrency:product.english?"USD":"VND",price:product.price,
-      availability:product.orderOnly?"https://schema.org/PreOrder":"https://schema.org/InStock"}:undefined
+      availability:retailSearchAvailability(product.orderOnly)}:undefined
   };
   page=page.replace("</head>",()=>`<script id="dhl-product-jsonld" type="application/ld+json">${JSON.stringify(schema).replaceAll("<", "\\u003c")}</script></head>`);
   if (!cover.original) return page;
