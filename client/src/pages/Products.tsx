@@ -6,7 +6,7 @@ import { ProductSku } from "@/components/ProductSku";
 import { catalogSeo } from "../../../shared/catalog-seo";
 import { digitalOffer } from "../../../shared/store-promotions";
 import { useCatalogTabs, CatalogToolbar } from "@/components/CatalogTabs";
-import { departments, jacketSlug, trainingSlug, volleyballSlug, kitCategories, isKit, isApparel } from "@/lib/departments";
+import { departments, jacketSlug, trainingSlug, volleyballSlug, amacFootballSlug, amacFootballHref, kitCategories, isKit, isApparel } from "@/lib/departments";
 import { useState, useEffect, useMemo } from "react";
 import { toast } from "sonner";
 import StoreLayout from "@/components/StoreLayout";
@@ -56,7 +56,9 @@ export default function Products({ wholesaleOnly = false }: any) {
   const searchParams = new URLSearchParams(routeSearch);
   const department = wholesaleOnly ? undefined : departments.find(d => (d.id || d.key === "football" || d.key === "training" || d.key === "jackets" || d.key === "volleyball") && d.key === searchParams.get("department"));
   const football = department?.key === "football";
-  const apparelSlug = department?.key === "training" ? trainingSlug
+  const amacFootball = football && searchParams.get("category") === amacFootballSlug;
+  const apparelSlug = amacFootball ? amacFootballSlug
+    : department?.key === "training" ? trainingSlug
     : department?.key === "jackets" ? jacketSlug
     : department?.key === "volleyball" ? volleyballSlug : undefined;
   const categoriesQuery = trpc.store.categories.useQuery();
@@ -176,7 +178,7 @@ export default function Products({ wholesaleOnly = false }: any) {
         error={productsQuery.isError} retry={()=>productsQuery.refetch()} search={searchQuery} change={setSearchQuery}/>
     </StoreLayout>
   }
-  const title = department ? (lang === "vi" ? department.vi : department.en) : wholesaleOnly ? (lang === "vi" ? "Sản phẩm sỉ" : "Wholesale products") : isPrintShop ? (lang === "vi" ? "Áo in hình" : "Printed T-shirts") : isPhysicalCatalog ? (lang === "vi" ? "Áo bóng đá & phụ kiện" : "Football kits & accessories") : isDigitalCatalog ? (lang === "vi" ? "File thiết kế" : "Design files") : (lang === "vi" ? "Tất cả sản phẩm" : "All products");
+  const title = amacFootball ? (lang === "vi" ? "Áo bóng đá AMAC" : "AMAC Football Apparel") : department ? (lang === "vi" ? department.vi : department.en) : wholesaleOnly ? (lang === "vi" ? "Sản phẩm sỉ" : "Wholesale products") : isPrintShop ? (lang === "vi" ? "Áo in hình" : "Printed T-shirts") : isPhysicalCatalog ? (lang === "vi" ? "Áo bóng đá & phụ kiện" : "Football kits & accessories") : isDigitalCatalog ? (lang === "vi" ? "File thiết kế" : "Design files") : (lang === "vi" ? "Tất cả sản phẩm" : "All products");
   const category = !apparelSlug && !departmentId && categories.find(c=>c.id===selectedCategory);
   const selected = [...groups.selected, category && catalogName(category,lang),
     catalogQuickFilter!=="all" && (catalogQuickFilter==="digital"?(vi?"File số":"Digital"):(vi?"Hàng vật lý":"Physical")),
@@ -186,6 +188,10 @@ export default function Products({ wholesaleOnly = false }: any) {
   return (
     <StoreLayout catalogSearch={{value:searchQuery,change:setSearchQuery}}>
       <div className="catalog-page">
+        {football && <nav aria-label={vi?"Danh mục áo bóng đá":"Football apparel categories"} className="mb-3 flex flex-wrap gap-2">
+          <Link href="/products?department=football" aria-current={!amacFootball?"page":undefined} className={`rounded-md border px-3 py-2 text-sm font-semibold ${!amacFootball?"border-sky-700 bg-sky-50 text-sky-800":"border-slate-200 text-slate-700"}`}>{vi?"Tất cả áo bóng đá":"All football kits"}</Link>
+          <Link href={amacFootballHref} aria-current={amacFootball?"page":undefined} className={`rounded-md border px-3 py-2 text-sm font-semibold ${amacFootball?"border-sky-700 bg-sky-50 text-sky-800":"border-slate-200 text-slate-700"}`}>{vi?"Áo bóng đá AMAC":"AMAC Football Apparel"}</Link>
+        </nav>}
         <CatalogToolbar vi={vi} busy={isCatalogLoading} count={products.length} title={title}
           sort={{value:sortBy,change:setSortBy}} reset={clearCatalogFilters} quickTeams={groups.quickTeams} selected={selected}>
           {!isTypeScoped && <fieldset><legend>{vi?"Loại sản phẩm":"Product type"}</legend>
