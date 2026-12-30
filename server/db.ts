@@ -2956,7 +2956,7 @@ export async function createOrder(userId: number, data: {
       productId: product.id,
       quantity: item.quantity,
       price: finalPrice,
-      offerSku: data.paypal ? undefined : product.sku,
+      offerSku: data.paypal && !set ? undefined : product.sku,
       preorderDiscount: immediatePrice - finalPrice,
       fulfillmentMode,
       variantId: variant?.id ?? null,

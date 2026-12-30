@@ -1,3 +1,6 @@
+import {guideFor} from "../product-guide";
+import {productSummary} from "../../shared/guide-display";
+import {VND_PER_USD} from "../../shared/fontPrice";
 import { countryFromHeaders } from "../locale";
 import { currentPatchSlug, oldPatchSlug } from "../../shared/product-share";
 import { findListing } from "../public-listing";
@@ -86,11 +89,16 @@ export function serveStatic(app: Express) {
       const english=req.query.lang==="en" || (req.query.lang!=="vi" &&
         (country && country!=="XX" ? country!=="VN" : /^[a-z]/i.test(req.headers["accept-language"] || "") && !/^vi(?:[-,;]|$)/i.test(req.headers["accept-language"] || "")));
       const name=english && product.nameEn?.trim() || product.name;
-      const description = (english && product.descriptionEn?.trim() || product.description).replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().slice(0, 180);
+      const copy=guideFor(product);
+      const body=english?copy.descriptionEn:copy.description;
+      const description=productSummary(body);
+      const price=product.categorySlug==="si"?undefined:english?
+        (product.type==="digital" && Number(product.priceUsd)>0?String(product.priceUsd):(Number(product.price)*2/VND_PER_USD).toFixed(2)):product.price;
       res.type("html").send(withProductSearchMetadata(template(req), {
+        body,orderOnly:product.orderOnly,
         english, explicitEnglish:req.query.lang==="en",
         slug: product.slug, title: name, description, image: product.image,
-        gallery: product.gallery, price:product.price, share:req.query.share,
+        gallery: product.gallery, price, share:req.query.share,
       }));
     } catch (error) { next(error); }
   });

@@ -25,7 +25,7 @@ export function paypalPrice(method: string, amount: string | number) {
 }
 
 type FileProduct = NonNullable<Parameters<typeof orderUnitVnd>[0]> & {
-  id?:number; artCount?:number; price: string | number; isActive?: boolean; categorySlug?: string | null;
+  id?:number; sku?:string|null; artCount?:number; price: string | number; isActive?: boolean; categorySlug?: string | null;
 };
 type Line = {product?: FileProduct | null; quantity:number; variantId?:number|null};
 export function digitalBase(lines: Line[]) {
@@ -36,7 +36,7 @@ export function digitalBase(lines: Line[]) {
         product.isActive === false || !Number.isInteger(quantity) || quantity < 1 || quantity > 99) return 0;
     const unit = orderUnitVnd(product, Number(product.price), true);
     if (!Number.isFinite(unit) || unit <= 0 || !(Number(product.price)>0)) return 0;
-    amounts.push({productId:product.id, variantId, artCount:product.artCount, amount:unit * quantity, quantity, digital:true});
+    amounts.push({sku:product.artCount?product.sku:undefined,productId:product.id, variantId, artCount:product.artCount, amount:unit * quantity, quantity, digital:true});
   }
   return amounts.reduce((sum,line)=>sum+line.amount,0) - orderSavings(amounts).amount;
 }

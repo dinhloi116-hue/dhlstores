@@ -1,3 +1,4 @@
+import {articleParts} from "../../shared/guide-display";
 import { policies } from "../../shared/policies";
 import { mu0708Listing, mu0708Slug } from "../../shared/mu-0708-ucl-home-listing";
 import { manCityCupListing, manCityCupSlug } from "../../shared/man-city-2627-cup-listing";
@@ -30,7 +31,7 @@ export function buildSitemapXml(products: readonly {slug: string}[]) {
     entries + '\n</urlset>\n';
 }
 
-export function withProductSearchMetadata(html: string, product: {slug: string; title: string; description: string; image?: string | null; gallery?:string[]; share?:unknown; price?:string; english?:boolean; explicitEnglish?:boolean}) {
+export function withProductSearchMetadata(html: string, product: {slug: string; title: string; description: string; image?: string | null; gallery?:string[]; share?:unknown; price?:string; english?:boolean; explicitEnglish?:boolean; body?:string; orderOnly?:boolean}) {
   const lang=product.english?"en":"vi";
   const listing = product.slug === epl1723Slug ? epl1723Listing[lang]
     : product.slug === franceSlug ? franceListing[lang]
@@ -43,6 +44,23 @@ export function withProductSearchMetadata(html: string, product: {slug: string; 
   const shared = product.share === cover.rev;
   let page = withPageMetadata(html, {title,description,canonical:cover.canonical}, "product",
     (shared ? cover.url : cover.canonical) + (product.explicitEnglish ? (shared ? "&lang=en" : "?lang=en") : ""));
+  page=page.replace(/<html lang="(?:en|vi)"/, '<html lang="'+lang+'"');
+  if(product.body){
+    const blocks=articleParts(product.body).map(({body,heading})=>{
+      const tag=heading?"h2":"p";
+      return "<"+tag+' style="margin:1em 0;white-space:pre-line">'+markupEscape(body)+"</"+tag+">";
+    }).join("");
+    const summary='<main style="max-width:760px;margin:auto;padding:32px 18px;font:16px/1.7 system-ui;color:#142c45"><h1 style="font-size:26px;font-weight:bold">'+markupEscape(product.title)+'</h1>'+blocks+"</main>";
+    page=page.replace(/(<div id="root">)\s*<main\b[^>]*>[^]*?<\/main>/,(_s,root)=>root+summary);
+  }
+  const schema={
+    "@context":"https://schema.org","@type":"Product",name:product.title,description,
+    inLanguage:lang,url:cover.canonical,image:cover.original?[cover.image]:undefined,
+    brand:{"@type":"Brand",name:"DHL SPORTS"},
+    offers:Number(product.price)>0?{"@type":"Offer",url:cover.canonical,priceCurrency:product.english?"USD":"VND",price:product.price,
+      availability:product.orderOnly?"https://schema.org/PreOrder":"https://schema.org/InStock"}:undefined
+  };
+  page=page.replace("</head>",()=>`<script id="dhl-product-jsonld" type="application/ld+json">${JSON.stringify(schema).replaceAll("<", "\\u003c")}</script></head>`);
   if (!cover.original) return page;
   // Discard all template image tags, including reordered attributes, before inserting one complete set.
   const image = markupEscape(cover.image);
@@ -65,15 +83,6 @@ export function withProductSearchMetadata(html: string, product: {slug: string; 
   if(!product.english) page=page.replace('<html lang="en"', '<html lang="vi"')
     .replace('property="og:locale" content="en_US"', 'property="og:locale" content="vi_VN"')
     .replace('property="og:locale:alternate" content="vi_VN"', 'property="og:locale:alternate" content="en_US"');
-  if (german && product.price && !product.english) {
-    const schema = {
-      "@context":"https://schema.org", "@type":"Product",
-      name:"Bộ tên số Đức Huyền thoại 2026–2027 – 8 mẫu SVG, PDF, EPS, PNG",
-      description,url:cover.canonical,image:[cover.image],brand:{"@type":"Brand",name:"DHL SPORTS"},
-      offers:{"@type":"Offer",url:cover.canonical,priceCurrency:"VND",price:product.price,availability:"https://schema.org/InStock"},
-    };
-    page=page.replace("</head>",()=>`<script id="dhl-product-jsonld" type="application/ld+json">${JSON.stringify(schema).replaceAll("<", "\\u003c")}</script></head>`);
-  }
   return page;
 }
 

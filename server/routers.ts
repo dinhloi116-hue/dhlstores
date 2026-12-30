@@ -1,3 +1,4 @@
+import { guideFor } from "./product-guide";
 import { customerAuth, publicUser } from "./customer-auth";
 import { havePayPalDownloads, settlePayPal, startPayPalRecovery } from "./paypal-reconciliation";
 import { loadPublicMerchant, registrationSchema } from "./store-policies";
@@ -333,7 +334,7 @@ export const appRouter = router({
           throw new TRPCError({ code: "NOT_FOUND", message: "Không tìm thấy tài nguyên" });
         }
         const downloadReady=product.type!=="digital" || await havePayPalDownloads([product.id]);
-        const storefrontProduct = { ...withoutDownloadUrl(product), stock: db.STOREFRONT_STOCK, downloadReady };
+        const storefrontProduct = { ...withoutDownloadUrl(product), ...guideFor(product), stock: db.STOREFRONT_STOCK, downloadReady };
         return ctx.user ? storefrontProduct : hideWholesalePrices(storefrontProduct);
       }),
 
