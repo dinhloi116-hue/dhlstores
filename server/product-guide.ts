@@ -1,10 +1,11 @@
 import { patchArticles } from "./patch-articles";
 import { fontArticles } from "./font-articles";
+import { publicRetailProductCopy } from "../shared/retail-copy";
 import { printArticle } from "./print-article";
 import { notes,halloween } from "./catalog-notes";
 import { germanyLegendsListing,germanyLegendsSlug } from "../shared/germany-legends-listing";
 
-type Source={name:string;nameEn?:string|null;slug:string;type?:string;description?:string|null;descriptionEn?:string|null;specs?:string|null;specsEn?:string|null};
+type Source={name:string;nameEn?:string|null;slug:string;type?:string;categorySlug?:string|null;orderOnly?:boolean;description?:string|null;descriptionEn?:string|null;specs?:string|null;specsEn?:string|null};
 const plain=(v?:string|null)=>(v||"").replace(/<br\s*\/?>/gi,"\n").replace(/<[^>]+>/g," ").replace(/\r/g,"").replace(/[ \t]+/g," ").trim();
 const size=(s:string)=>Array.from(s.replace(/\s+/g," ").trim()).length;
 function article(p:Source,en:boolean) {
@@ -76,7 +77,9 @@ function article(p:Source,en:boolean) {
   return text;
 }
 export function guideFor(p:Source) {
-  return {description:article(p,false),descriptionEn:article(p,true)};
+  const clean=publicRetailProductCopy(p);
+  const copy=publicRetailProductCopy({...clean,description:article(clean,false),descriptionEn:article(clean,true)});
+  return {description:copy.description,descriptionEn:copy.descriptionEn};
 }
 type Pair=[[string,string],[string,string]];
 const studio:Pair[]=[
