@@ -1,3 +1,5 @@
+import {ProductArticle} from "@/components/ProductArticle";
+import {productSummary} from "@shared/guide-display";
 import ArtPicker from "@/components/ArtPicker";
 import { PhotoChoiceGrid, showProductPhoto } from "@/components/PhotoChoiceGrid";
 import { CatalogImage } from "@/components/CatalogImage";
@@ -28,7 +30,7 @@ import { romaListing, romaSlug } from "@shared/roma-2627-home-listing";
 import { chivasListing, chivasSlug } from "@shared/chivas-2627-ddm-listing";
 import { epl1723Listing, epl1723Slug } from "@shared/epl-1723-full5-listing";
 import { franceListing, franceSlug } from "@shared/france-wc26-listing";
-import { germanyLegendsListing, germanyLegendsPlayers, germanyLegendsSlug, germanyLegendsUrl } from "@shared/germany-legends-listing";
+import { germanyLegendsListing, germanyLegendsSlug, germanyLegendsUrl } from "@shared/germany-legends-listing";
 import { useEffect, useLayoutEffect, useMemo, useState, useRef } from "react";
 import vietnamAdminData from "@/data/vietnam-admin-2025.json";
 import StoreLayout from "@/components/StoreLayout";
@@ -176,9 +178,7 @@ export default function ProductDetail() {
   const fontPage = product?.slug === epl1723Slug ? epl1723Listing[lang]
     : product?.slug === franceSlug ? franceListing[lang] : product?.slug === romaSlug ? romaListing[lang] : product?.slug === manCityCupSlug ? manCityCupListing[lang] : product?.slug === mu0708Slug ? mu0708Listing[lang] : chivasPage;
   const germanyListing = product?.slug === germanyLegendsSlug ? germanyLegendsListing[lang] : undefined;
-  const productDescription = product?.artCount && product.artCount>1 ? (lang==="vi"
-    ? "Bộ sưu tập có "+product.artCount+" hình bán lẻ. Chọn hình theo số hoặc mua trọn bộ. "+(product.sku?.includes("PATCH")?"Mỗi hình có liên kết tải SVG, PDF và EPS riêng.":"Chỉ nhận file của các hình đã chọn.")+" Sản phẩm số, không giao hàng vật lý."
-    : "Choose from "+product.artCount+" individual designs or buy the full set. "+(product.sku?.includes("PATCH")?"Each design includes individual SVG, PDF and EPS downloads.":"Only selected files are included.")+" Digital download only.") : product ? catalogDescription(product, lang).replace("qua Zalo.", "qua Zalo hoặc WhatsApp.").replace("via Zalo.", "via Zalo or WhatsApp.") : "";
+  const productDescription = product ? catalogDescription(product,lang) : "";
   const productSpecs = product?.artCount && product.sku?.includes("PATCH") ?
     (lang==="vi"?"SVG · PDF · EPS mỗi hình. Không bán lại hoặc chia sẻ file gốc.":"SVG · PDF · EPS per design. Do not redistribute or resell the original files.") : product ? (lang === "en" ? englishPrices(product.specsEn || product.specs || "") : product.specs) : "";
   const youtubeVideo = parseYouTubeUrl(product?.videoUrl);
@@ -188,7 +188,7 @@ export default function ProductDetail() {
     const canonicalUrl = germanyListing ? germanyLegendsUrl : `${window.location.origin}/product/${product.slug}`;
     const share = sharePreview(product.slug, product.image, product.gallery);
     const imageUrl = share.original ? share.image : "";
-    const description = fontPage?.meta ?? germanyListing?.meta ?? (productDescription.slice(0, 160).trim() || `${productName} — DHL Stores`);
+    const description = fontPage?.meta ?? germanyListing?.meta ?? (productSummary(productDescription) || `${productName} — DHL Stores`);
     document.title = fontPage?.title ?? germanyListing?.title ?? `${productName} | DHL Stores`;
     const setMeta = (name: string, content: string, property = false) => {
       const selector = property ? `meta[property="${name}"]` : `meta[name="${name}"]`;
@@ -251,7 +251,7 @@ export default function ProductDetail() {
   const [adding, setAdding] = useState<boolean>(false);
   const [buyNowLoading, setBuyNowLoading] = useState(false);
   const [addingRecommended, setAddingRecommended] = useState<number | null>(null);
-  const [descriptionExpanded, setDescriptionExpanded] = useState(false);
+
   const isPreorder = product?.type === "physical" && Boolean(product.orderOnly);
   const fulfillmentMode = isPreorder ? "preorder" as const : "in_stock" as const;
   const availabilityLabel = isPreorder
@@ -976,7 +976,11 @@ export default function ProductDetail() {
               <p className="mb-2 text-sm font-semibold text-emerald-800">{lang==="vi"
                 ? "Thêm cả hai mẫu Pháp EURO 2024 sân nhà và sân khách vào giỏ để mua theo cặp với VietQR. Giá 159.000 ₫/cặp hoặc thấp hơn nếu đủ mức giảm số lượng."
                 : "Add France EURO 2024 Home and Away to your cart. Pay 159,000 VND per pair with VietQR, or less if your volume discount is better."}</p>}
-            {!isOrderOnly && product.type==="digital" && !!product.artCount && <ArtPicker key={product.id}
+            {product.type==="digital" && <p className="mb-3 px-3 text-sm leading-6 text-slate-600 sm:px-0">
+              {lang==="vi"?"File tải về · Nhận trong đơn sau khi xác nhận thanh toán.":"Digital download · Available in your order after payment confirmation."}{" "}
+              <a href="#digital-description" className="font-semibold text-blue-800 underline">{lang==="vi"?"Xem mô tả":"View details"}</a>
+            </p>}
+            {!isOrderOnly && product.type==="digital" && !!product.artCount && <ArtPicker key={product.id} sku={product.sku}
               variants={variants} count={product.artCount} vi={lang==="vi"} busy={addManyToCartMutation.isPending || !hasSellablePrice}
               onPhoto={src=>{setRetailPreview(src);setPrimaryImageFailed(false);}}
               onAdd={(ids,buy)=>addManyToCartMutation.mutate({productId:product.id,items:ids.map(variantId=>({variantId,quantity:1}))},
@@ -1024,41 +1028,9 @@ export default function ProductDetail() {
           </div>
         </div>
         {!useRetailPicker && skuBatchSelector && <div className="mt-6 hidden lg:block">{skuBatchSelector}</div>}
-        {!isHdFootballProduct && <section id="digital-description" className={`mt-6 grid gap-4 ${product.type === 'digital' ? 'bg-white p-5 shadow-sm sm:p-8' : ''}`}>
-{germanyListing && <div className="mx-auto w-full max-w-4xl space-y-7 text-sm leading-7 text-slate-700 sm:text-base">
-              <p>{germanyListing.overview}</p>
-              <section>
-                <h2 className="mb-3 text-xl font-bold text-slate-950">{germanyListing.playersHeading}</h2>
-                <ul className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                  {germanyLegendsPlayers.map(([name, number]) => <li key={name} className="rounded-lg border border-slate-200 px-3 py-2">{name} <strong>{number}</strong></li>)}
-                </ul>
-                <p className="mt-3">{germanyListing.playersNote}</p>
-              </section>
-              <section>
-                <h2 className="mb-2 text-xl font-bold text-slate-950">{germanyListing.formatsHeading}</h2>
-                <dl className="divide-y divide-slate-200">
-                  {germanyListing.formats.map(([format, text]) => <div key={format} className="grid grid-cols-[3rem_1fr] gap-2 py-2"><dt className="font-bold text-slate-950">{format}</dt><dd>{text}</dd></div>)}
-                </dl>
-              </section>
-              <section>
-                <h2 className="mb-2 text-xl font-bold text-slate-950">{germanyListing.instructionsHeading}</h2>
-                <ol className="list-decimal space-y-2 pl-5">{germanyListing.steps.map(step => <li key={step}>{step}</li>)}</ol>
-              </section>
-              <section>
-                <h2 className="mb-2 text-xl font-bold text-slate-950">{germanyListing.faqHeading}</h2>
-                <dl className="space-y-3">
-                  {germanyListing.faq.map(([question, answer]) => <div key={question} className="rounded-lg border border-slate-200 p-3"><dt className="font-semibold text-slate-950">{question}</dt><dd className="mt-1">{answer}</dd></div>)}
-                </dl>
-              </section>
-            </div>}
-            {!germanyListing && productDescription && <div className="order-3 lg:order-none">
-              {product.type === 'physical' && <details className="mt-3 border-y border-slate-200 bg-white px-4 py-3 sm:hidden"><summary className="cursor-pointer list-none text-base font-bold text-slate-800">{lang === 'vi' ? 'Thông số & Mô tả' : 'Details & description'} <span className="float-right text-slate-400">⌄</span></summary><p className="mt-3 text-sm leading-relaxed text-slate-600">{productDescription}</p></details>}
-              <section className={`${product.type === 'physical' ? 'hidden sm:block' : ''} mt-4 rounded-xl border border-slate-200 bg-slate-50/70 p-4 ${product.type === 'digital' ? 'border-0 bg-white p-0' : ''}`}><div className="flex items-center justify-between gap-3"><h2 className="text-xs font-black uppercase tracking-wide text-slate-800">{lang === 'vi' ? 'Mô tả sản phẩm' : 'Product description'}</h2>{!chivasPage && productDescription.length > 260 && <button type="button" onClick={() => setDescriptionExpanded(current => !current)} className="shrink-0 text-xs font-black text-sky-700 hover:text-sky-900">{descriptionExpanded ? (lang === 'vi' ? 'Thu gọn' : 'Show less') : (lang === 'vi' ? 'Xem thêm' : 'Read more')}</button>}</div>
-              {chivasPage ? (
-                <div className="mt-3 space-y-3 text-sm leading-relaxed text-slate-700">
-                  {productDescription.split(/\n{2,}/).map((line, i) => line.length < 80
-                    ? <h3 key={i} className="pt-2 text-base font-bold text-slate-900">{line}</h3>
-                    : <p key={i}>{line}</p>)}
+        <section id="digital-description" className={`mt-6 grid gap-4 ${product.type === 'digital' ? 'bg-white p-5 shadow-sm sm:p-8' : 'bg-white p-4 sm:p-6'}`}>
+          {productDescription && <ProductArticle key={product.slug+lang} vi={lang==="vi"} text={productDescription}/>}
+          {chivasPage && <div className="mx-auto w-full max-w-3xl text-sm leading-7">
                   <h3 className="pt-3 text-base font-bold text-slate-900">{lang === "vi" ? "Câu hỏi thường gặp" : "Frequently asked questions"}</h3>
                   {chivasPage.faq.map(([question, answer]) => (
                     <details key={question} className="border-t border-slate-200 pt-3">
@@ -1066,12 +1038,9 @@ export default function ProductDetail() {
                       <p className="mt-2">{answer}</p>
                     </details>
                   ))}
-                </div>
-              ) : <p className={`mt-2 text-xs leading-relaxed text-slate-600 sm:text-sm ${descriptionExpanded || product.type === 'digital' ? '' : 'line-clamp-5'}`}>{productDescription}</p>}
-              </section>
-            </div>}
-            {!germanyListing && productSpecs && <section id="product-specs" className="hidden mt-4 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:block" aria-labelledby="product-specs-title"><div className="flex items-center justify-between gap-3"><h2 id="product-specs-title" className="text-xs font-black uppercase tracking-wide text-slate-800">{lang === "vi" ? "Thông số sản phẩm" : "Product specifications"}</h2><span className="rounded-full bg-sky-50 px-2 py-1 text-[10px] font-black text-sky-700">{lang === "vi" ? "VI" : "EN"}</span></div><p className="mt-2 whitespace-pre-line text-xs leading-relaxed text-slate-600 sm:text-sm">{productSpecs}</p></section>}
-        </section>}
+          </div>}
+                      {!isHdFootballProduct && product.type==="physical" && productSpecs && <section id="product-specs" className="hidden mt-4 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:block" aria-labelledby="product-specs-title"><div className="flex items-center justify-between gap-3"><h2 id="product-specs-title" className="text-xs font-black uppercase tracking-wide text-slate-800">{lang === "vi" ? "Thông số sản phẩm" : "Product specifications"}</h2><span className="rounded-full bg-sky-50 px-2 py-1 text-[10px] font-black text-sky-700">{lang === "vi" ? "VI" : "EN"}</span></div><p className="mt-2 whitespace-pre-line text-xs leading-relaxed text-slate-600 sm:text-sm">{productSpecs}</p></section>}
+        </section>
         {youtubeVideo && isHdFootballProduct && <section className="mt-3 rounded-xl border border-sky-200 bg-sky-50/60 p-3" aria-label={lang === "vi" ? "Video Shorts sản phẩm" : "Product Shorts video"}>
           <a href={youtubeVideo.watchUrl} target="_blank" rel="noreferrer" className="mb-2 inline-flex min-h-9 w-full items-center justify-center rounded-lg border border-sky-200 bg-white px-3 py-2 text-[11px] font-black text-sky-800 transition hover:bg-sky-100">{lang === "vi" ? "Mở video giới thiệu áo" : "Open jersey video"}</a>
           <div className="mx-auto aspect-[9/16] w-full max-w-[220px] max-h-[360px] overflow-hidden rounded-xl bg-slate-950 shadow-sm"><iframe src={youtubeVideo.embedUrl} title={`${productName} — ${lang === "vi" ? "video Shorts giới thiệu" : "product Shorts video"}`} className="h-full w-full" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowFullScreen /></div>

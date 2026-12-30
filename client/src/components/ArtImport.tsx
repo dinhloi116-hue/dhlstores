@@ -6,6 +6,8 @@ export default function ArtImport({products,refresh}:{products:Product[];refresh
   const [id,pick]=useState(0), [num,count]=useState(0), [source,setSource]=useState("");
   const [busy,lock]=useState(false),[report,log]=useState<string[]>([]);
   const utils=trpc.useUtils();
+  const [files,setFiles]=useState("");
+  const publish=trpc.catalogAdmin.publishPrintSet.useMutation({retry:false,gcTime:0});
   const delivery=trpc.catalogAdmin.designDelivery.useMutation({retry:false,gcTime:0});
   const save=trpc.catalogAdmin.importDesigns.useMutation({retry:false});
   const eligible=products.filter(p=>p.type==="digital" && p.isActive && p.sku && !p.artCount &&
@@ -45,6 +47,15 @@ export default function ArtImport({products,refresh}:{products:Product[];refresh
   return <details className="my-3 rounded-xl border border-slate-200 bg-white p-4 text-sm">
     <summary className="cursor-pointer font-bold">Tách SKU hình digital · {products.filter(p=>p.artCount).length} sản phẩm đang bán lẻ</summary>
     <p className="my-3">25.000 ₫ / $1.50 mỗi hình. Chọn từ 2 hình trong cùng sản phẩm giảm 10%. Trọn bộ từ 2 hình giảm 30%. Mỗi định dạng của cùng hình vào chung một SKU.</p>
+    {!products.some(p=>p.sku==="LG-VOL01") && <fieldset disabled={busy || publish.isPending} className="mb-4 grid gap-2">
+      <legend className="font-semibold">Los Gardelitos Vol. 01 · 6 hình · cả bộ 69.000 ₫ / $3.99</legend>
+      <textarea aria-label="Tệp riêng LG-VOL01" spellCheck={false} rows={3} className="max-w-full rounded border p-2"
+        placeholder="Link bộ gốc, tiếp theo là 6 link PNG từ 01 đến 06, mỗi dòng một link. Kiểm tra thứ tự trước khi đăng."
+        value={files} onChange={e=>setFiles(e.target.value)} />
+      <button type="button" className="w-fit rounded-lg bg-blue-800 px-4 py-2 text-white disabled:opacity-50" disabled={files.trim().split(/\r?\n/).length!==7}
+        onClick={()=>publish.mutate({links:files.trim().split(/\r?\n/)},{onSuccess:r=>{setFiles("");log(["Đã đăng "+r.slug+" · "+r.count+" SKU"]);refresh();},
+          onError:e=>log([e.message])})}>Kiểm tra và đăng LG-VOL01</button>
+    </fieldset>}
     <fieldset disabled={busy} className="grid gap-3 disabled:opacity-60">
       <textarea className="max-w-full rounded border p-2" aria-label="Bảng đối chiếu ZIP" rows={2}
         placeholder="Dán bảng đối chiếu để tách nhiều bộ. Mỗi dòng gồm SKU, số hình, SHA-256 và link Drive tùy chọn, phân cách bằng Tab."

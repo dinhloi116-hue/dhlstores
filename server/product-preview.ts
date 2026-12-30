@@ -7,6 +7,7 @@ import { readCatalogPhoto } from "./storage";
 
 export type PublicListing = {
   slug:string; name:string; price:string; description:string;
+  type?:string; specs?:string|null; specsEn?:string|null; orderOnly?:boolean; priceUsd?:string|null; categorySlug?:string|null;
   nameEn?:string|null; descriptionEn?:string|null;
   image:string; gallery:string[];
 };

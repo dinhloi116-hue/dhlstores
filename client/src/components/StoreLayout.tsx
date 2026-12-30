@@ -190,7 +190,7 @@ export default function StoreLayout({ children, hideCart = false, catalogSearch 
   const cartSavings = orderSavings(cartItems.map(({product, variant, quantity})=>{
     const base=Number(product?.price || 0)+Number(variant?.priceAdjustment || 0);
     const digital=product?.type==="digital";
-    return {digital,quantity,sku:lang==="vi"?product?.sku:undefined,amount:quantity*(lang==="vi"?base:localizedPriceUsd(base,"en",digital?product?.priceUsd:undefined))};
+    return {digital,quantity,productId:product?.id,variantId:variant?.id,artCount:product?.artCount,sku:lang==="vi"||product?.artCount?product?.sku:undefined,amount:quantity*(lang==="vi"?base:localizedPriceUsd(base,"en",digital?product?.priceUsd:undefined))};
   }));
   const formatCurrency = (val: number) => {
     return formatLocalizedPrice(val, lang);
@@ -282,7 +282,7 @@ export default function StoreLayout({ children, hideCart = false, catalogSearch 
                           <CatalogImage size={160} src={item.variant?.image || p.image} alt={p.name} className="w-14 h-14 object-cover rounded-lg border border-slate-200" />
                           <div className="flex-1 min-w-0">
                             <h4 className="text-sm font-semibold line-clamp-2 break-words text-slate-900">{p.name}</h4>
-                            {(item.attributes || item.variant) && <p className="text-xs text-sky-600 font-semibold">{item.attributes || [item.variant?.size && `Size: ${item.variant.size}`, item.variant?.color && `Màu: ${item.variant.color}`, ...(item.variant?.attributes || "").split(/\n|;/).map(value => value.trim()).filter(Boolean)].filter(Boolean).join(" · ")}</p>}
+                            {(item.attributes || item.variant) && <p className="text-xs text-sky-600 font-semibold">{item.attributes || [p.artCount && item.variant?.sku,item.variant?.size && `Size: ${item.variant.size}`, item.variant?.color && `Màu: ${item.variant.color}`, ...(item.variant?.attributes || "").split(/\n|;/).map(value => value.trim()).filter(Boolean)].filter(Boolean).join(" · ")}</p>}
                             <p className="text-xs text-slate-500 mt-1">{formatLocalizedPrice(parseFloat(p.price) + Number(item.variant?.priceAdjustment || 0), lang, p.type === "digital" ? p.priceUsd : undefined)} x {item.quantity}</p>
                           </div>
                           <div className="flex flex-col items-end gap-2">
@@ -294,7 +294,7 @@ export default function StoreLayout({ children, hideCart = false, catalogSearch 
                             >
                               {lang === 'vi' ? 'Xóa' : 'Remove'}
                             </button>
-                            <div aria-busy={updateCartMutation.isPending} className={`flex items-center gap-1 rounded border border-slate-200 bg-white px-1.5 py-0.5 shadow-xs transition-opacity ${updateCartMutation.isPending ? 'animate-pulse opacity-70' : 'opacity-100'}`}>
+                            {!p.artCount && <div aria-busy={updateCartMutation.isPending} className={`flex items-center gap-1 rounded border border-slate-200 bg-white px-1.5 py-0.5 shadow-xs transition-opacity ${updateCartMutation.isPending ? 'animate-pulse opacity-70' : 'opacity-100'}`}>
                               <button
                                 type="button"
                                 aria-label={`Giảm số lượng ${p.name}`}
@@ -316,7 +316,7 @@ export default function StoreLayout({ children, hideCart = false, catalogSearch 
                                 }}
                                 className="text-slate-600 hover:text-black px-1 text-xs font-bold disabled:cursor-not-allowed disabled:opacity-40"
                               >+</button>
-                            </div>
+                            </div>}
                           </div>
                         </div>
                       );
@@ -330,8 +330,9 @@ export default function StoreLayout({ children, hideCart = false, catalogSearch 
                       <span className="text-slate-500">{t.subtotal}:</span>
                       <span className="text-lg font-black text-sky-600">{formatLocalizedPrice(cartSubtotal, lang, cartUsd)}</span>
                     </div>
-                    {cartSavings.digitalCount>0 && <div className="space-y-1 text-xs font-semibold text-emerald-800">
-                      <div>{digitalOffer(lang==="vi")}</div>
+                    {(cartSavings.digitalCount>0 || cartSavings.designGroups.length>0) && <div className="space-y-1 text-xs font-semibold text-emerald-800">
+                      {cartSavings.digitalCount>0 && <div>{digitalOffer(lang==="vi")}</div>}
+                      {cartSavings.designGroups.map(g=><div key={g.productId}>{g.selected}/{g.count} {lang==="vi"?"hình":"designs"} {g.special?(lang==="vi"?" · Giá trọn bộ":" · Full set price"):g.percent?" · −"+g.percent+"%":""}</div>)}
                       {cartSavings.pairSaving>0 && <div>Đã áp dụng combo Pháp EURO 2024 · 159.000 ₫/cặp</div>}
                       {cartSavings.amount>0 && <>
                         <div className="flex justify-between"><span>{lang==="vi"?"Giảm tự động":"Automatic discount"}</span><span>−{formatLocalizedPrice(cartSavings.amount,lang,cartSavings.amount)}</span></div>

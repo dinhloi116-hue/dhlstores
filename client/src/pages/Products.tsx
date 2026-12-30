@@ -1,3 +1,4 @@
+import DigitalShelf from "@/components/DigitalShelf";
 import { CatalogImage } from "@/components/CatalogImage";
 import { ProductCard, productCardGallery, catalogPriceLabel } from "@/components/ProductCard";
 import { ProductSku } from "@/components/ProductSku";
@@ -105,9 +106,10 @@ export default function Products({ wholesaleOnly = false }: any) {
 
   const categoryId = apparelSlug ? departmentId : departmentId ?? selectedCategory;
   const facetsQuery = trpc.store.productVariantFacets.useQuery(isPhysicalCatalog ? { categoryId } : undefined, { enabled: isPhysicalCatalog });
+  const shelf=isDigitalCatalog && !isPhysicalCatalog;
   const productsQuery = trpc.store.products.useQuery({
-    categoryId,
-    search: debouncedSearchQuery || undefined,
+    categoryId:shelf ? undefined : categoryId,
+    search:shelf ? undefined : debouncedSearchQuery || undefined,
     type: isTypeScoped ? (isPhysicalCatalog ? "physical" : "digital") : undefined,
     minPrice: lang === "vi" && minPrice ? Number(minPrice) : undefined,
     maxPrice: lang === "vi" && maxPrice ? Number(maxPrice) : undefined,
@@ -151,6 +153,7 @@ export default function Products({ wholesaleOnly = false }: any) {
   const quickViewCover = quickViewProduct ? productCardGallery(quickViewProduct)[0] || quickViewPlaceholder : quickViewPlaceholder;
   const displayPrice = (p: (typeof products)[number]) => localizedPriceUsd(previewPrice(p), lang, p.type === "digital" ? p.priceUsd : undefined);
   if (lang === "en") products = products.filter(p=>(!minPrice || displayPrice(p)>=Number(minPrice)) && (!maxPrice || displayPrice(p)<=Number(maxPrice)));
+  const shelfItems=(productsQuery.data||[]).filter(p=>p.type==="digital" && p.categorySlug!=="si" && p.categorySlug!=="do-thanh-ly").sort(newestFirst);
   const groups = useCatalogTabs(products, routeSearch, lang==="vi");
   products = groups.items;
   if (sortBy === "price-asc") {
@@ -162,6 +165,13 @@ export default function Products({ wholesaleOnly = false }: any) {
   }
 
   const vi=lang==="vi";
+  if (shelf) {
+    const active=department?.key==="fonts" || initialCategory===1?"font":initialCategory===2?"names":initialCategory===4?"print":initialCategory===5?"patch":initialCategory===3?"other":"all";
+    return <StoreLayout catalogSearch={{value:searchQuery,change:setSearchQuery}}>
+      <DigitalShelf key={routeSearch} vi={vi} first={active} items={shelfItems} loading={isCatalogLoading}
+        error={productsQuery.isError} retry={()=>productsQuery.refetch()} search={searchQuery} change={setSearchQuery}/>
+    </StoreLayout>
+  }
   const title = department ? (lang === "vi" ? department.vi : department.en) : wholesaleOnly ? (lang === "vi" ? "Sản phẩm sỉ" : "Wholesale products") : isPrintShop ? (lang === "vi" ? "Áo in hình" : "Printed T-shirts") : isPhysicalCatalog ? (lang === "vi" ? "Áo bóng đá & phụ kiện" : "Football kits & accessories") : isDigitalCatalog ? (lang === "vi" ? "File thiết kế" : "Design files") : (lang === "vi" ? "Tất cả sản phẩm" : "All products");
   const category = !apparelSlug && !departmentId && categories.find(c=>c.id===selectedCategory);
   const selected = [...groups.selected, category && catalogName(category,lang),

@@ -1,4 +1,5 @@
 import { designDeliveryUrl } from "../design-files";
+import { printInput,publishPrintSet } from "../publish-print-set";
 import { artInput, artKind, importDesigns } from "../art-import";
 import { artSets } from "../art-sets";
 import { catalogPhoto, preorderTable } from "../../shared/preorder-table";
@@ -315,6 +316,7 @@ export const catalogAdminRouter = router({
       sku:asset.sku,name:asset.name,url:designDeliveryUrl(input.productId,Number(variantId),asset)
     })).sort((a,b)=>a.sku.localeCompare(b.sku));
   }),
+  publishPrintSet: ownerProcedure.input(printInput).mutation(({input})=>publishPrintSet(input)),
   importDesigns: ownerProcedure.input(artInput).mutation(({input})=>importDesigns(input)),
   products: catalogProcedure.query(async () => {
     const products=await db.getAdminProducts();
