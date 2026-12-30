@@ -6,11 +6,12 @@ export function requiredFiles(parent:string,sku:string,base:string) {
   const vector=(name:string)=>[".svg",".pdf",".eps"].map(ext=>name+ext);
   if(colourFile(parent))return [...vector(sku),sku+"-EN.ttf",sku+"-VI.ttf"];
   if(parent==="GERMANY-2627-LEGENDS")return [...vector(sku),...vector(sku+"-NoLogo")];
-  if(parent==="DHL-P-870001" || parent==="DHL-U17-QAT-2026" || parent==="DHL-LIGUE1-MCD")
+  if(parent==="DHL-P-690001" || parent==="DHL-P-870001" || parent==="DHL-U17-QAT-2026" || parent==="DHL-LIGUE1-MCD")
     return [...vector(base),base+".png"];
   if(parent==="DHL-VL1-2627-THEPXANHNAMDINH")
     return [...vector(base),base===sku?sku+"-VI.ttf":"Thep-Xanh-Nam-Dinh-VLeague1-2026-27-VI_dhlstores.com.ttf"];
-  if(parent==="LG-VOL01" || parent==="DESTELLOS-VOL01")return [base+".png"];
+  if(parent==="DHL-DIGITAL-HW-CUTE-20" || parent==="LG-VOL01" || parent==="DESTELLOS-VOL01")return [base+".png"];
+  if(parent==="DHL-DIGI-COPA2024-CAMPEON-01")return [base+".svg",base+".png",base+".cdr"];
   return vector(base);
 }
 function header(name:string,data:Uint8Array) {
@@ -20,6 +21,7 @@ function header(name:string,data:Uint8Array) {
     case "svg":return /<svg[\s>]/i.test(head.toString("utf8"));
     case "pdf":return head.toString("ascii",0,5)==="%PDF-";
     case "eps":return head.includes("%!PS-Adobe");
+    case "cdr":return head.toString("ascii",0,4)==="RIFF" && head.toString("ascii",8,11)==="CDR";
     case "png":return head.toString("hex",0,8)==="89504e470d0a1a0a";
     default:return false;
   }

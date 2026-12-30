@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { printDigests } from "./sku-stems";
 import { unzipSync } from "fflate";
 import { fileDownloadUrl } from "../shared/digital-payment";
 
@@ -16,10 +17,10 @@ export function designPath(productId:number,variantId:number,asset:Asset) {
   return "/design-file/"+productId+"/"+variantId+"/"+key;
 }
 
-// Existing individual Los Gardelitos downloads contain a single approved PNG.
+// Existing individual print downloads contain a single approved PNG.
 // Their random Drive file ID stays private, and the ZIP route verifies the bytes.
 export function printPath(productId:number,variantId:number,asset:Asset) {
-  if(!/^LG-VOL01-0[1-6]$/.test(asset.sku) || !asset.url.startsWith("https://drive.google.com/"))return null;
+  if(!Object.hasOwn(printDigests,asset.sku) || !asset.url.startsWith("https://drive.google.com/"))return null;
   const key=createHash("sha256").update(JSON.stringify(["print",productId,variantId,asset.sku,asset.url])).digest("hex");
   return "/design-file/"+productId+"/"+variantId+"/"+key;
 }
