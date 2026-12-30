@@ -203,7 +203,9 @@ export function checkChart(chart:SizeChart, charts:SizeChart[], createBrand=fals
   const same=charts.find(c=>c.id===chart.id);
   if (createBrand && (same || chart.id!==newBrand(chart.label,[]).id || chart.rows.length))
     throw new Error("Hãng đã có trong kho. Hãy mở bảng size đã lưu.");
-  if (same && chart.label!==same.label) throw new Error("Giữ nguyên tên bảng đang sử dụng.");
+  if (same && chart.label!==same.label && (!isBrand(same) || !keywords(chart).includes(sizeWords(same.label))))
+    throw new Error("Giữ tên hãng cũ trong từ khóa để các áo cũ tiếp tục nhận đúng bảng.");
+  if(chart.aliases.length>20) throw new Error("Mỗi bảng có tối đa 20 từ khóa bổ sung.");
   const keys=keywords(chart);
   if (!sizeWords(chart.label) || keys.some(k=>["size","ao","ao bong da","bong da","shirt","jersey","phien ban","kich co"].includes(k)) ||
     chart.aliases.some(a=>!sizeWords(a)) || charts.some(c=>c.id!==chart.id && keywords(c).some(k=>keys.includes(k))))
@@ -216,4 +218,24 @@ export function checkChart(chart:SizeChart, charts:SizeChart[], createBrand=fals
       !chart.rows.length || chart.rows.some(row=>row.length!==chart.columns.length || row.some(cell=>!cell.trim()) || /[;\n]/.test(row[0])) ||
       new Set(chart.rows.map(r=>sizeKey(r[0]))).size!==chart.rows.length)
     throw new Error("Điền đủ số đo và kiểm tra các dòng size bị trùng.");
+}
+
+export function withBrandAlias(next:SizeChart, previous?:SizeChart):SizeChart {
+  if (!previous || previous.id!==next.id || !isBrand(previous) || keywords(next).includes(sizeWords(previous.label))) return next;
+  return {...next,aliases:[...next.aliases,previous.label]};
+}
+
+// Excel and Sheets copy a rectangular selection as tab-separated fields.
+export function pastedSizes(raw:string, horizontal:boolean) {
+  const data=raw.replace(/\r\n?/g,"\n").replace(/\n+$/,"").split("\n").map(line=>line.split("\t").map(v=>v.trim()));
+  if (data.length<2 || data.length>25 || data[0].length<2 || data[0].length>25 ||
+      data.some(r=>r.length!==data[0].length || r.slice(1).some(v=>!v)))
+    throw Error("Dán cả tiêu đề và các ô số đo, không để trống hoặc lệch cột.");
+  if (!["","size","kich co","co"].includes(sizeWords(data[0][0]))) throw Error("Ô đầu tiên cần ghi Size hoặc để trống.");
+  const [columns,...rows]=horizontal ? data[0].map((_,j)=>data.map(row=>row[j])) : data;
+  columns[0]="Size";
+  if (rows.length>24 || columns.length>10) throw Error("Tối đa 24 size và 10 cột. Kiểm tra chiều của bảng.");
+  if (columns.some(c=>!c || c.length>48) || rows.some(r=>r.some(v=>!v || v.length>40)) ||
+      new Set(rows.map(r=>sizeKey(r[0]))).size!==rows.length) throw Error("Kiểm tra size trùng, ô trống hoặc nội dung quá dài.");
+  return {columns,rows};
 }

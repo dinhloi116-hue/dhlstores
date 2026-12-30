@@ -4,7 +4,7 @@ import { fileDownloadUrl } from "../shared/digital-payment";
 
 export const fileTypes=["svg","pdf","eps","png","jpg","jpeg","webp"] as const;
 export type DesignType=typeof fileTypes[number];
-export type Asset={sku:string;name:string;url:string};
+export type Asset={sku:string;name:string;url:string;zipUrl?:string};
 export const internalAsset=/^\/storage\/digital-art\/[0-9a-f-]{36}\/[A-Z0-9-]+_[0-9a-f]{8}\.zip$/;
 
 // Each delivery key depends on the complete random private object path.
@@ -16,7 +16,21 @@ export function designPath(productId:number,variantId:number,asset:Asset) {
   return "/design-file/"+productId+"/"+variantId+"/"+key;
 }
 
+// Existing individual Los Gardelitos downloads contain a single approved PNG.
+// Their random Drive file ID stays private, and the ZIP route verifies the bytes.
+export function printPath(productId:number,variantId:number,asset:Asset) {
+  if(!/^LG-VOL01-0[1-6]$/.test(asset.sku) || !asset.url.startsWith("https://drive.google.com/"))return null;
+  const key=createHash("sha256").update(JSON.stringify(["print",productId,variantId,asset.sku,asset.url])).digest("hex");
+  return "/design-file/"+productId+"/"+variantId+"/"+key;
+}
+
 export function designDeliveryUrl(productId:number,variantId:number,asset:Asset) {
+  if(asset.zipUrl) {
+    const custom=designPath(productId,variantId,{...asset,url:asset.zipUrl});
+    return custom?"https://dhlstores.com"+custom+"/zip":null;
+  }
+  const print=printPath(productId,variantId,asset);
+  if(print)return "https://dhlstores.com"+print+"/zip";
   if(!asset.url.startsWith("/storage/digital-art/")) return fileDownloadUrl(asset.url);
   const path=designPath(productId,variantId,asset);
   return path?"https://dhlstores.com"+path:null;

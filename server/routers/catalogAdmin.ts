@@ -1,3 +1,4 @@
+import { changeDelivery, deliveryInput } from "../sku-delivery";
 import { designDeliveryUrl } from "../design-files";
 import { printInput,publishPrintSet } from "../publish-print-set";
 import { artInput, artKind, importDesigns } from "../art-import";
@@ -320,8 +321,12 @@ export const catalogAdminRouter = router({
     const pack=(await artSets(await db.getDb(),[input.productId])).get(input.productId);
     if(!pack) throw new Error("Chưa có hình bán lẻ.");
     return Object.entries(pack.files).map(([variantId,asset])=>({
-      sku:asset.sku,name:asset.name,url:designDeliveryUrl(input.productId,Number(variantId),asset)
+      sku:asset.sku,name:asset.name,custom:!!asset.zipUrl,url:designDeliveryUrl(input.productId,Number(variantId),asset)
     })).sort((a,b)=>a.sku.localeCompare(b.sku));
+  }),
+  changeDelivery: ownerProcedure.input(deliveryInput).mutation(({ctx,input})=>{
+    ctx.res.setHeader("Cache-Control","private, no-store");
+    return changeDelivery(input,ctx.user!.id);
   }),
   publishPrintSet: ownerProcedure.input(printInput).mutation(({input})=>publishPrintSet(input)),
   importDesigns: ownerProcedure.input(artInput).mutation(({input})=>importDesigns(input)),
