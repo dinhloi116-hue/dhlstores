@@ -2,7 +2,7 @@ import { edition } from "../shared/file-editions";
 import { createHash, randomUUID } from "node:crypto";
 import { eq, inArray, or } from "drizzle-orm";
 import { z } from "zod";
-import { products, productVariants, siteSettings } from "../drizzle/schema";
+import { products, productVariants, productDownloadLinks, siteSettings } from "../drizzle/schema";
 import { DESIGN_CENTS, DESIGN_VND } from "../shared/art-pricing";
 import { fileDownloadUrl } from "../shared/digital-payment";
 import { artKey, artSets, type ArtSet } from "./art-sets";
@@ -102,8 +102,11 @@ export async function importDesigns(input:z.infer<typeof artInput>) {
   if(assets.length!==expected) throw Error("Số hình và số link không khớp.");
   return withCatalogSkuRegistry(db,async(tx,registry)=>{
     const [row]=await tx.select().from(products).where(eq(products.id,productId)).for("update");
+    // Use the same effective URL as getAdminProducts, under the transaction lock.
+    const [override]=await tx.select({url:productDownloadLinks.driveUrl}).from(productDownloadLinks)
+      .where(eq(productDownloadLinks.productId,productId)).limit(1).for("update");
     if(!row?.isActive || row.type!=="digital" || (registry[String(productId)]??("DHL-P-"+productId))!==sku || row.slug!==p.slug ||
-       row.fileUrl!==p.fileUrl || Number(row.price)!==Number(p.price)) throw Error("Dữ liệu vừa đổi. Hãy tải lại.");
+       (override?.url??row.fileUrl)!==p.fileUrl || Number(row.price)!==Number(p.price)) throw Error("Dữ liệu vừa đổi. Hãy tải lại.");
     const codes=assets.map(a=>a.sku);
     const conflict=await tx.select({id:productVariants.id}).from(productVariants)
       .where(or(eq(productVariants.productId,productId),inArray(productVariants.sku,codes))).limit(1);
