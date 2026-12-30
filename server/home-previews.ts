@@ -1,3 +1,4 @@
+import { collectionFor } from "../shared/digital-collections";
 import { catalogPriceRange } from "../shared/catalog-sku";
 import { departments, jacketSlug, trainingSlug, type Department } from "../shared/departments";
 import { isKit } from "../shared/size-charts";
@@ -25,7 +26,12 @@ function departmentFor(p: Listing) {
   if (p.type === "physical" && p.categorySlug === trainingSlug) return "training";
   if (p.type === "physical" && p.categorySlug === jacketSlug) return "jackets";
   if (isKit(p)) return "football";
-  if (p.type === "digital") return p.categoryId === 1 ? "fonts" : "digital";
+  if (p.type === "digital") {
+    const collection = collectionFor(p);
+    if (collection === "fonts-patches") return "fonts";
+    if (collection === "shirt-art") return "digital";
+    return "unclassified";
+  }
   return departments.find(d => d.id === p.categoryId && d.key !== "fonts")?.key;
 }
 
@@ -53,7 +59,7 @@ export function buildPreviews(list: Listing[], options: Option[], scores: Score[
       const price = retailPriceRange?.min ?? Number(p.price);
       if (price > 0 && Number.isFinite(price)) clearance.min = Math.min(clearance.min ?? Infinity, price);
     }
-    const group = groups[key] ??= [];
+    const group = key==="unclassified" ? [] : groups[key] ??= [];
     if (group.length >= (key === "sale" ? 24 : 10)) continue;
     const valid = (src: string) => /^(?:https?:\/\/|\/(?!\/))/i.test(src);
     const photos = [...new Set([p.image, ...(p.gallery || [])].filter(valid))];

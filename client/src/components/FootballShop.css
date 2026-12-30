@@ -166,10 +166,12 @@
 }
 
 /* Single-subject covers. Clip only the curated square photos, never a live product preview. */
-.shop-tiles {display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:clamp(12px,1.45vw,20px)}
+.shop-tiles {display:grid;gap:clamp(12px,1.45vw,20px)}
+.physical-tiles {grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
+.physical-tiles .department-photo {aspect-ratio:1;height:100%;inset:0 auto 0 50%;transform:translateX(-50%)}
 .shop-tiles .shop-banner > a {border-radius:0;overflow:visible;touch-action:pan-y pinch-zoom}
 .shop-tiles .shop-photos {
-  aspect-ratio:1;height:auto;isolation:isolate;border-radius:12px;background:#f2f4f6;
+  aspect-ratio:1.24;height:auto;isolation:isolate;border-radius:12px;background:#f2f4f6;
   transition:background-color .18s,box-shadow .18s;
 }
 .shop-tiles .shop-banner:is(:hover,:focus-within) .shop-photos {background:#e8edf3;box-shadow:0 0 0 2px #263b56}
@@ -210,11 +212,6 @@
   --x:-65.5%;--y:-53%;--scale:1.31;
   clip-path:polygon(47.71% 28.96%,57.92% 23.96%,60.83% 26.04%,65.83% 27.08%,70.21% 27.08%,74.79% 24.38%,83.54% 29.58%,84.79% 32.08%,89.38% 50.62%,95.42% 73.96%,87.92% 76.46%,84.17% 64.58%,84.17% 80.21%,71.88% 81.88%,63.33% 82.29%,47.71% 80.00%,47.71% 65.83%,42.08% 74.79%,35.00% 72.71%,46.25% 44.17%);
 }
-.department-photo .portrait-digital {
-  --x:-50%;--y:-52%;--scale:.89;--tilt:4deg;
-  clip-path:inset(12.2% 9.5% 8% round 3%);
-  filter:brightness(1.045);
-}
 .shop-tiles .reel-toggle {opacity:0;pointer-events:none;top:6px;right:6px}
 .shop-tiles .shop-banner[data-playing=true] .reel-toggle,.shop-tiles .reel-toggle:focus-visible {
   opacity:1;pointer-events:auto;
@@ -237,27 +234,72 @@
 .shop-wholesale strong {font-size:17px;font-weight:800}
 .shop-wholesale b {margin-left:auto;background:var(--ink);color:#fff;padding:0 16px;min-height:41px;border-radius:7px}
 .shop-wholesale:hover b {background:#243e66}
+/* One row of real goods and two dedicated destinations for downloads. */
+.download-tiles {grid-template-columns:repeat(2,minmax(0,1fr))}
+.download-tiles .shop-banner > a {
+  display:flex;align-items:center;justify-content:space-between;border-radius:12px;
+  padding-left:clamp(18px,2.25vw,34px);background:#eaf1f8;overflow:hidden;
+}
+.download-tiles [data-tile="digital"] > a {background:#f6f1e9}
+.download-tiles .shop-banner > a:is(:hover,:focus-visible) {box-shadow:0 0 0 2px var(--ink)}
+.download-tiles .shop-banner:is(:hover,:focus-within) .shop-photos,
+.download-tiles .shop-photos {
+  width:49%;height:clamp(124px,12.5vw,156px);aspect-ratio:auto;border-radius:0;flex:none;
+  background:transparent;box-shadow:none;
+}
+.download-tiles .file-tile-copy {order:-1;min-width:0}
+.file-tile-copy strong {display:flex;gap:10px;align-items:center;font-weight:800;font-size:clamp(20px,1.85vw,25px);line-height:1.22;letter-spacing:-.025em}
+.file-tile-copy strong svg {flex:none}
+.file-tile-copy span {display:block;font-size:clamp(13px,1.14vw,15px);line-height:1.45;color:#475568;font-weight:600;margin-top:7px}
+.file-pair {position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
+.file-pair .department-photo {position:relative;inset:auto;width:57%;aspect-ratio:1;flex:none;max-width:156px}
+.file-pair .department-photo + .department-photo {margin-left:-14%}
+.file-pair > img {
+  width:44%;aspect-ratio:1;max-width:121px;border-radius:8px;object-fit:cover;
+  object-position:50% 10%;box-shadow:0 3px 10px #18243c28;transform:rotate(-6deg);
+}
+.file-pair > img + img {margin-left:-8%;transform:rotate(6deg)}
+.file-pair > img[src*="_vol01"] {clip-path:inset(0 0 0 0 round 8px);object-fit:cover;height:76%;width:auto;max-width:45%;aspect-ratio:.87}
+.download-tiles .shop-photos[data-previewing=true] .file-pair {visibility:hidden}
+.download-tiles .shop-reel {flex-direction:row;background:transparent;padding-right:10px;gap:4px}
+.download-tiles .shop-reel > img {width:46%;height:82%;flex:none;border-radius:8px}
+.download-tiles .reel-caption {width:auto;color:var(--ink);background:transparent;flex-wrap:wrap;padding:4px}
+.download-tiles .reel-caption strong,.download-tiles .reel-caption svg {color:var(--ink)}
 @media(max-width:1023px) {
-  .shop-tiles {grid-template-columns:repeat(8,minmax(0,1fr));gap:22px 18px}
-  .shop-tiles .shop-banner {grid-column:span 2}
-  .shop-tiles .shop-photos {aspect-ratio:1.28}
-  .shop-tiles .department-photo {aspect-ratio:1;height:100%;inset:0 auto 0 50%;transform:translateX(-50%)}
-  .shop-tiles .aisle-label {font-size:17px;padding:10px 0 0}
+  .shop-tiles {gap:12px}
+  .physical-tiles .shop-photos {aspect-ratio:1}
+  .shop-tiles .aisle-label {font-size:15px;padding:10px 0 0}
+  .file-tile-copy strong {font-size:18px;gap:6px}
+  .file-tile-copy span {font-size:13px}
+  .file-pair > img[src*="_vol01"] {height:auto;aspect-ratio:.88;width:44%}
+  .download-tiles .shop-reel {flex-direction:column;padding:0;gap:0}
+  .download-tiles .shop-reel > img {flex:1;width:100%;height:0;background:transparent}
+}
+@media(max-width:760px) {
+  .physical-tiles {
+    grid-auto-columns:clamp(98px,27vw,129px);overflow-x:auto;overscroll-behavior-x:contain;
+    scroll-snap-type:x proximity;padding:3px 3px 8px;margin:-3px -3px -8px;
+    scrollbar-width:thin;scrollbar-color:#c8d0dc transparent;
+  }
+  .physical-tiles .shop-banner {scroll-snap-align:start}
+  .physical-tiles .shop-banner > a {touch-action:pan-x pan-y pinch-zoom}
+  .physical-tiles .aisle-label {font-size:14px;padding-top:8px}
+  .download-tiles .shop-banner > a {flex-direction:column;padding:0;height:100%}
+  .download-tiles .shop-banner:is(:hover,:focus-within) .shop-photos,
+  .download-tiles .shop-photos {width:100%;height:clamp(100px,29vw,145px)}
+  .download-tiles .file-tile-copy {order:1;padding:3px 4px 13px}
+  .file-tile-copy strong {justify-content:center;font-size:clamp(14px,4.1vw,18px);gap:5px}
+  .file-tile-copy strong svg {width:15px}
+  .file-tile-copy span {display:none}
+  .file-pair > img[src*="_vol01"] {height:74%;width:auto;max-width:42%}
+  .file-pair .department-photo {max-width:150px}
 }
 @media(max-width:700px) {
-  .shop-tiles {gap:16px 12px}
-  .shop-tiles .aisle-label {font-size:15px;padding-top:8px}
-  .shop-tiles .shop-photos {aspect-ratio:1.15}
   .shop-wholesale {margin-top:20px;padding:10px 12px;gap:8px}
   .shop-wholesale > svg {width:19px}
   .shop-wholesale strong {font-size:14px}
   .shop-wholesale b {padding:0 10px;gap:4px;font-size:13px}
   .shop-wholesale b svg {width:16px}
-}
-@media(max-width:540px) {
-  .shop-tiles {grid-template-columns:repeat(2,minmax(0,1fr))}
-  .shop-tiles .shop-banner {grid-column:auto}
-  .shop-tiles .shop-photos {aspect-ratio:1.24}
 }
 @media(max-width:365px) {
   .shop-wholesale > svg {display:none}

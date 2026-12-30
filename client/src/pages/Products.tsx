@@ -1,3 +1,4 @@
+import { selectedCollection, collectionFor } from "@shared/digital-collections";
 import DigitalShelf from "@/components/DigitalShelf";
 import { CatalogImage } from "@/components/CatalogImage";
 import { ProductCard, productCardGallery, catalogPriceLabel } from "@/components/ProductCard";
@@ -153,7 +154,9 @@ export default function Products({ wholesaleOnly = false }: any) {
   const quickViewCover = quickViewProduct ? productCardGallery(quickViewProduct)[0] || quickViewPlaceholder : quickViewPlaceholder;
   const displayPrice = (p: (typeof products)[number]) => localizedPriceUsd(previewPrice(p), lang, p.type === "digital" ? p.priceUsd : undefined);
   if (lang === "en") products = products.filter(p=>(!minPrice || displayPrice(p)>=Number(minPrice)) && (!maxPrice || displayPrice(p)<=Number(maxPrice)));
-  const shelfItems=(productsQuery.data||[]).filter(p=>p.type==="digital" && p.categorySlug!=="si" && p.categorySlug!=="do-thanh-ly").sort(newestFirst);
+  const collection=selectedCollection(searchParams);
+  const shelfItems=shelf?(productsQuery.data||[]).filter(p=>p.type==="digital" && p.categorySlug!=="si" &&
+    p.categorySlug!=="do-thanh-ly" && (!collection || collectionFor(p)===collection)).sort(newestFirst):[];
   const groups = useCatalogTabs(products, routeSearch, lang==="vi");
   products = groups.items;
   if (sortBy === "price-asc") {
@@ -168,7 +171,7 @@ export default function Products({ wholesaleOnly = false }: any) {
   if (shelf) {
     const active=department?.key==="fonts" || initialCategory===1?"font":initialCategory===2?"names":initialCategory===4?"print":initialCategory===5?"patch":initialCategory===3?"other":"all";
     return <StoreLayout catalogSearch={{value:searchQuery,change:setSearchQuery}}>
-      <DigitalShelf key={routeSearch} vi={vi} first={active} items={shelfItems} loading={isCatalogLoading}
+      <DigitalShelf key={routeSearch} vi={vi} first={collection?"all":active} collection={collection} items={shelfItems} loading={isCatalogLoading}
         error={productsQuery.isError} retry={()=>productsQuery.refetch()} search={searchQuery} change={setSearchQuery}/>
     </StoreLayout>
   }

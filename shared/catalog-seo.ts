@@ -1,3 +1,4 @@
+import { collections, selectedCollection } from "./digital-collections";
 const sections = [
   ["", "Tất cả sản phẩm", "All products", "Khám phá áo bóng đá, tên số, patch tay và tài nguyên thiết kế thể thao.", "Explore jerseys, namesets, sleeve patches and sports design files."],
   ["type=physical", "Áo bóng đá và phụ kiện", "Football shirts and accessories", "Chọn áo đấu, bộ quần áo bóng đá và phụ kiện ép áo.", "Browse football kits, shirts and heat transfers."],
@@ -10,9 +11,24 @@ const sections = [
   ["department=patch", "Patch tay áo bóng đá", "Football sleeve patches", "Xem các mẫu huy hiệu và patch giải đấu dùng để ép tay áo bóng đá.", "Browse competition badges and sleeve patches for football shirts."],
   ["department=print", "Áo in hình thể thao", "Printed sports shirts", "Xem mẫu áo in hình thể thao, kích cỡ và giá bán.", "Browse printed sports shirts, sizes and prices."]
 ];
-export const catalogPaths = sections.map(([q]) => "/products/" + (q ? "?" + q : ""));
+export const catalogPaths = [
+  ...sections.map(([q]) => "/products/" + (q ? "?" + q : "")),
+  ...Object.values(collections).map(item=>item.href)
+];
 export function catalogSeo(search: string, english = false) {
   const params = new URLSearchParams(search);
+  const collection=selectedCollection(params);
+  if (collection) {
+    const entry=collections[collection];
+    const football=collection==="fonts-patches";
+    return {
+      title:(english?entry.en:entry.vi)+" | DHL Stores",
+      description:football
+        ? english?"Browse downloadable football fonts, player namesets and competition patches by team and season.":"Tìm font áo đấu, bộ tên số và file patch bóng đá theo đội, mùa và giải đấu. Xem từng mẫu trước khi tải về."
+        : english?"Preview transparent PNGs and halftone designs for T-shirt printing. Choose one design or a complete set.":"Xem các mẫu hình tram và PNG nền trong suốt để in áo. Chọn từng hình hoặc trọn bộ và tải file trong đơn hàng.",
+      canonical:"https://dhlstores.com"+entry.href,
+    };
+  }
   const index = Math.max(0, sections.findIndex(([q]) => q && (q.startsWith("department=")
     ? q === "department=" + params.get("department")
     : !params.has("department") && q === "type=" + params.get("type"))));
