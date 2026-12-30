@@ -70,7 +70,7 @@ export default function OrderHistory() {
     return [
       { label: lang === "vi" ? "Đã đặt" : "Placed", done: order.paymentStatus === "paid" },
       { label: lang === "vi" ? "Đã xác nhận" : "Confirmed", done: order.paymentStatus === "paid" && ["processing", "completed"].includes(order.status) },
-      { label: lang === "vi" ? (order.hasPreorderItems ? "Hàng đang về kho" : "Đang chuẩn bị gửi") : (order.hasPreorderItems ? "Inbound to warehouse" : "Preparing shipment"), done: Boolean(stage) || order.status === "completed" },
+      { label: lang === "vi" ? ("Đang xử lý giao hàng") : ("Preparing delivery"), done: Boolean(stage) || order.status === "completed" },
       { label: lang === "vi" ? "Đã giao" : "Delivered", done: order.status === "completed" },
     ];
   };

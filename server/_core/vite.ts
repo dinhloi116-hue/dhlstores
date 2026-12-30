@@ -1,3 +1,4 @@
+import { publicRetailProductCopy } from "../../shared/retail-copy";
 import {guideFor} from "../product-guide";
 import {productSummary} from "../../shared/guide-display";
 import {VND_PER_USD} from "../../shared/fontPrice";
@@ -88,8 +89,9 @@ export function serveStatic(app: Express) {
       const country=countryFromHeaders(req.headers);
       const english=req.query.lang==="en" || (req.query.lang!=="vi" &&
         (country && country!=="XX" ? country!=="VN" : /^[a-z]/i.test(req.headers["accept-language"] || "") && !/^vi(?:[-,;]|$)/i.test(req.headers["accept-language"] || "")));
-      const name=english && product.nameEn?.trim() || product.name;
-      const copy=guideFor(product);
+      const publicCopy=publicRetailProductCopy(product);
+      const name=english && publicCopy.nameEn?.trim() || publicCopy.name;
+      const copy=guideFor(publicCopy);
       const body=english?copy.descriptionEn:copy.description;
       const description=productSummary(body);
       const price=product.categorySlug==="si"?undefined:english?

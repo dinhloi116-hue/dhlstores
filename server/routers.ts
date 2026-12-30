@@ -1,4 +1,5 @@
 import { guideFor } from "./product-guide";
+import { publicRetailProductCopy, type PublicRetailText } from "../shared/retail-copy";
 import { customerAuth, publicUser } from "./customer-auth";
 import { havePayPalDownloads, settlePayPal, startPayPalRecovery } from "./paypal-reconciliation";
 import { loadPublicMerchant, registrationSchema } from "./store-policies";
@@ -45,8 +46,8 @@ async function storeSupportImage(visitorKey: string, image?: z.infer<typeof supp
 
 // Catalog and order summaries never carry paid-delivery URLs. Payment-authorized
 // download procedures still resolve the unchanged server-side links.
-function withoutDownloadUrl<T extends { fileUrl?: unknown }>(product: T): T {
-  return { ...product, fileUrl: undefined };
+function withoutDownloadUrl<T extends PublicRetailText & { fileUrl?: unknown }>(product: T): T {
+  return publicRetailProductCopy({ ...product, fileUrl: undefined });
 }
 function hideWholesalePrices<T extends db.ProductType>(product: T): T {
   return product.categorySlug === "si" ? { ...product, price: "0", priceUsd: undefined } : product;

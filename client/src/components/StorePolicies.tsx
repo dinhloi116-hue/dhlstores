@@ -150,7 +150,7 @@ export function DeliveryTerms({
         <p>
           {vi
             ? deliveryNotice
-            : "Domestic SPX delivery in 2–5 working days after confirmation for in-stock orders. Preorders take an estimated 7–10 days."}
+            : "Domestic delivery uses SPX. Delivery timing is confirmed for each order and updated through tracking. Contact the store before payment if you need a specific delivery date."}
         </p>
       )}
       <p>

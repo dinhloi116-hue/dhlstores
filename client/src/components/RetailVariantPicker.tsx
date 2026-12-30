@@ -1,4 +1,5 @@
 import { PhotoChoiceGrid } from "./PhotoChoiceGrid";
+import { retailChoiceLabel } from "@shared/retail-copy";
 import { CatalogImage } from "@/components/CatalogImage";
 import { SizeGuide } from "./SizeGuide";
 import { sizeWords, type SizeChart } from "../../../shared/size-charts";
@@ -38,7 +39,7 @@ export function RetailVariantPicker<T extends RetailVariant>({variants,selectedI
         const candidates=compatible.length ? compatible : matchingRetailRows(matrix,{[group.name]:value});
         const images=new Set(candidates.map(row=>row.variant.image).filter(Boolean));
         const image=group.values.length>1 && (!isSize || onlyChoice) && images.size===1 ? images.values().next().value : undefined;
-        return {value,label:value==='—'?(vi?'Không áp dụng':'Not applicable'):value,
+        return {value,label:value==='—'?(vi?'Không áp dụng':'Not applicable'):retailChoiceLabel(value,lang),
           incompatible:!compatible.length,image};
       });
       if(options.some(o=>o.image) && (!isSize || new Set(options.map(o=>o.image).filter(Boolean)).size>1)) {
@@ -55,7 +56,7 @@ export function RetailVariantPicker<T extends RetailVariant>({variants,selectedI
           const active=selection[group.name]===value;
           return <button type="button" key={value} aria-pressed={active} title={incompatible?(vi?'Đổi lựa chọn; thuộc tính không phù hợp sẽ bỏ chọn':'Change option; incompatible choices will be cleared'):undefined} onClick={()=>commit(chooseRetailOption(matrix,selection,group.name,value))} className={`relative flex min-h-11 min-w-12 max-w-full items-center gap-2 overflow-hidden rounded-sm border bg-white px-3 py-2 text-left text-sm font-medium shadow-none outline-offset-2 transition hover:border-[#0875e1] hover:text-[#0875e1] focus-visible:outline-2 focus-visible:outline-[#0875e1] ${active?'border-[#0875e1] text-[#0875e1] ring-1 ring-[#0875e1]':'border-slate-300 text-slate-800'} ${incompatible?'border-dashed':''}`}>
             {image&&<CatalogImage size={160} src={image} alt="" width={34} height={34} loading="lazy" className="h-8 w-8 shrink-0 rounded-sm object-contain" onError={event=>{const fallback=getStoragePreviewFallback(image)||getPublicImageUrl(coverImage);if(fallback&&event.currentTarget.getAttribute('src')!==fallback)event.currentTarget.src=fallback;else event.currentTarget.hidden=true;}}/>}
-            <span className="min-w-0 break-words pr-1">{value==='—'?(vi?'Không áp dụng':'Not applicable'):value}</span>
+            <span className="min-w-0 break-words pr-1">{value==='—'?(vi?'Không áp dụng':'Not applicable'):retailChoiceLabel(value,lang)}</span>
             {active&&<span className="absolute bottom-0 right-0 grid h-4 w-4 place-items-center rounded-tl-sm bg-[#0875e1] text-white" aria-hidden="true"><Check className="h-3 w-3"/></span>}
           </button>;
         })}
@@ -64,7 +65,7 @@ export function RetailVariantPicker<T extends RetailVariant>({variants,selectedI
     <div aria-live="polite" className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
       <div className="min-w-0 space-y-1 break-words text-sm">
         {chosen ? <>
-          <p>{vi ? 'Đã chọn' : 'Selected'} · {matrix.groups.map(g=>selection[g.name]).filter(v=>v!=='—').join(' / ')}</p>
+          <p>{vi ? 'Đã chọn' : 'Selected'} · {matrix.groups.map(g=>selection[g.name]).filter(v=>v!=='—').map(v=>retailChoiceLabel(v,lang)).join(' / ')}</p>
           <p className="break-all" data-variant-sku={chosen.sku?.trim() || undefined}>
             <span className="font-semibold">{vi ? 'SKU biến thể' : 'Variant SKU'}: </span>
             {chosen.sku?.trim() || (vi ? 'Đang cập nhật' : 'Being updated')}
@@ -123,6 +124,7 @@ export function ApparelPicker({ choice, state, onChange, vi, chart, onPhotoPick 
   choice: ApparelChoice; state: ReturnType<typeof resolveApparel>; onChange: (next: ApparelChoice) => void; vi: boolean;
 }) {
   const { models, finishes, offers, sizeOptions, variant, modelReady } = state;
+  const labelFor=(value:string)=>retailChoiceLabel(value,vi?"vi":"en");
   const [search, setSearch] = useState("");
   const photoGrid = !!onPhotoPick && models.length > 1 && models.some(m => m.image);
   const searchable = !photoGrid && models.length > 30;
@@ -139,19 +141,19 @@ export function ApparelPicker({ choice, state, onChange, vi, chart, onPhotoPick 
   const chooseSize = modelReady && (!state.allowPrint || (!!choice.print && (finishes.length < 2 || !!choice.finish)));
   const description = finishes.length === 1 && choice.print === "printed" ? finishes[0] : "";
   return <div className="space-y-4" data-apparel-options>
-    {photoGrid && <PhotoChoiceGrid label={modelLabel} vi={vi} options={models} selected={choice.model}
+    {photoGrid && <PhotoChoiceGrid label={modelLabel} vi={vi} options={models.map(m=>({...m,label:labelFor(m.value)}))} selected={choice.model}
       onPick={onPhotoPick} searchLabel={searchLabel} placeholder={vi ? "Tìm đội, màu, mã áo" : "Team, colour, code"}/>}
     {!photoGrid && models.length > 1 && <ChoiceRow label={modelLabel}>
       {searchable && <>
         {searchField}
         <span role="status" className="w-full text-xs text-slate-600">
           {visible.length}/{models.length} {vi ? "mẫu" : "designs"}
-          {choice.model && (vi ? " · Đã chọn " : " · Selected ") + choice.model}
+          {choice.model && (vi ? " · Đã chọn " : " · Selected ") + labelFor(choice.model)}
         </span>
       </>}
       <div className={searchable ? "grid max-h-72 w-full gap-2 overflow-y-auto p-1 [&>button]:justify-start" : "contents"}>
         {visible.map(({value, image}) => <ChoiceButton key={value} image={image} active={choice.model === value}
-          choose={() => onChange(choice.model === value ? {} : { model: value })}>{value}</ChoiceButton>)}
+          choose={() => onChange(choice.model === value ? {} : { model: value })}>{labelFor(value)}</ChoiceButton>)}
         {!visible.length && <span className="text-sm">{noMatch}</span>}
       </div>
     </ChoiceRow>}
@@ -159,19 +161,19 @@ export function ApparelPicker({ choice, state, onChange, vi, chart, onPhotoPick 
       onChange({model: choice.model, print: choice.print === print ? undefined : print})}/>}
     {finishes.length > 1 && <ChoiceRow label={vi ? "Bản in" : "Print details"}>
       {finishes.map(finish => <ChoiceButton key={finish} active={choice.finish === finish}
-        choose={() => onChange({model: choice.model, print: choice.print, finish})}>{finish}</ChoiceButton>)}
+        choose={() => onChange({model: choice.model, print: choice.print, finish})}>{labelFor(finish)}</ChoiceButton>)}
     </ChoiceRow>}
     {description && !/^có in$/i.test(description) && <p className="text-sm text-slate-600 sm:pl-[7rem]">
-      {description.replace(/\(\s+/g,"(")}
+      {labelFor(description.replace(/\(\s+/g,"("))}
     </p>}
     <ChoiceRow label="Size">
       {sizeOptions.map(size => <ChoiceButton key={size} active={choice.size === size}
-        disabled={!chooseSize} choose={() => onChange({...choice, size: choice.size === size ? undefined : size, offer: undefined})}>{size}</ChoiceButton>)}
+        disabled={!chooseSize} choose={() => onChange({...choice, size: choice.size === size ? undefined : size, offer: undefined})}>{labelFor(size)}</ChoiceButton>)}
     </ChoiceRow>
     {chart && <SizeGuide chart={chart} size={choice.size} vi={vi} />}
     {offers.length > 1 && <ChoiceRow label={vi ? "Hình thức mua" : "Fulfillment"}>
       {offers.map(offer => <ChoiceButton key={offer} active={choice.offer === offer}
-        choose={() => onChange({...choice, offer})}>{offer}</ChoiceButton>)}
+        choose={() => onChange({...choice, offer})}>{labelFor(offer)}</ChoiceButton>)}
     </ChoiceRow>}
     <div className="flex items-center justify-between gap-2 text-sm text-slate-600" aria-live="polite">
       <div className="min-w-0">

@@ -1,6 +1,8 @@
 export const trainingSlug = "bo-tap-dai-tay";
 export const jacketSlug = "ao-khoac-gio";
 export const volleyballSlug = "quan-ao-bong-chuyen";
+export const amacFootballSlug = "quan-ao-bong-da-amac";
+export const amacFootballHref = "/products?department=football&category=" + amacFootballSlug;
 export type Department = "football" | "volleyball" | "training" | "jackets" | "fonts" | "nameset" | "patch" | "print" | "digital" | "sale";
 export const departments: Array<{ key: Department; vi: string; en: string; href: string; id?: number }> = [
   { key: "football", vi: "Áo bóng đá", en: "Football kits", href: "/products?department=football" },

@@ -33,7 +33,7 @@ export function RetroLS({vi,price,totalPrice,product,variants}:{variants:RetailV
  const rows=models.flatMap(x=>chart.map(([z])=>({x,z,n:qty[x.id+"-"+z]||0}))).filter(r=>r.n);
  const count=rows.reduce((sum,r)=>sum+r.n,0);
  const message=printed && count
-   ? [vi?"Mình muốn đặt áo Retro dài tay có in":"Printed retro shirt preorder",
+   ? [vi?"Mình muốn đặt áo Retro dài tay có in":"Printed retro shirt order",
       ...rows.map(r=>(skuFor(r.x.id,r.z)||"#"+r.x.id+" · "+r.z)+" × "+r.n), totalPrice(count), location.href].join("\n")
    : [vi?"Mình muốn hỏi về áo Retro":"Retro shirt inquiry", "#"+m.id+" "+m.name,
       mode && printLabel(mode,vi), size && "Size "+size+" × "+requestQty, location.href].filter(Boolean).join("\n");
@@ -53,7 +53,7 @@ export function RetroLS({vi,price,totalPrice,product,variants}:{variants:RetailV
  ctx.font=(bold?"700 ":"400 ")+size+"px Arial, sans-serif";ctx.fillStyle=color;ctx.textAlign=right?"right":"left";ctx.fillText(str,x,y,max)};
  ctx.fillStyle="#fff";ctx.fillRect(0,0,1080,canvas.height);
  ctx.fillStyle="#122236";ctx.fillRect(0,0,1080,145);
- line("ĐHL SPORTS",40,57,38,420,"white");line(vi?"PHIẾU ĐẶT ÁO RETRO":"RETRO PREORDER",1040,57,34,580,"white",true,true);
+ line("ĐHL SPORTS",40,57,38,420,"white");line(vi?"PHIẾU ĐẶT ÁO RETRO":"RETRO ORDER",1040,57,34,580,"white",true,true);
  line(stamp+"  ·  GMT+7",40,111,25,540,"#dbeafe",false);
  line((vi?"Trang ":"Page ")+(files.length+1)+"/"+Math.ceil(rows.length/14),1040,111,25,320,"white",false,true);
  for(const [i,{x,z,n}] of group.entries()){
@@ -90,7 +90,7 @@ export function RetroLS({vi,price,totalPrice,product,variants}:{variants:RetailV
  <div className="retro-heading space-y-2"><h1 className="text-2xl font-black">{productName}</h1>
  {product && <ProductSku product={product} lang={vi?"vi":"en"} />}
  <strong className="block text-2xl text-red-700">{mode==="plain" ? (vi?"Liên hệ báo giá":"Request price") : price}</strong>
- <p className="text-sm">{vi?"Hàng đặt trước · In tên số theo ảnh. Nhắn shop xác nhận mẫu, size và thời gian giao.":"Pre-order · Printed as shown. Contact us to confirm size and delivery."}</p>
+ <p className="text-sm">{vi?"In tên số theo ảnh. Nhắn shop xác nhận mẫu, size và thời gian giao.":"Printed as shown. Contact us to confirm size and delivery."}</p>
  </div>
  <PhotoChoiceGrid vi={vi} label={vi?"Mẫu":"Design"} selected={m.id}
    searchLabel={vi?"Tìm trong 76 mẫu theo mã, đội, cầu thủ":"Search 76 designs by code, team or player"}
@@ -126,7 +126,7 @@ export function RetroLS({vi,price,totalPrice,product,variants}:{variants:RetailV
  <div>
  {error&&<p role="alert">{error}</p>}
  <dialog ref={dialog} onClose={()=>setPages([])} className="m-auto max-h-[90dvh] w-[94vw] max-w-xl overflow-auto rounded-xl bg-white px-3 pb-4 backdrop:bg-black/60">
- <div className="sticky top-0 flex items-center justify-between bg-white py-2"><b>{vi?"Ảnh bill đặt trước":"Preorder image"}</b><button className="rounded-lg bg-slate-100 px-4 py-2" onClick={()=>dialog.current?.close()}>{vi?"Đóng":"Close"}</button></div>
+ <div className="sticky top-0 flex items-center justify-between bg-white py-2"><b>{vi?"Ảnh bill đặt hàng":"Order image"}</b><button className="rounded-lg bg-slate-100 px-4 py-2" onClick={()=>dialog.current?.close()}>{vi?"Đóng":"Close"}</button></div>
  <p className="mb-3 text-sm">{vi?"Tải ảnh và gửi cho shop qua Zalo hoặc WhatsApp để xác nhận đơn.":"Send the saved image to the shop to confirm."}</p>
  {pages.length>0&&navigator.canShare?.({files:pages})&&<button className="mb-3 w-full rounded-lg bg-blue-700 py-3 font-bold text-white" onClick={()=>navigator.share({files:pages}).catch(()=>{})}>{vi?"Chia sẻ ảnh bill":"Share images"}</button>}
  {urls.map((u,i)=><div key={u}><img className="w-full border" src={u} alt={"Bill "+(i+1)}/><a className="my-3 block rounded-lg bg-slate-900 py-3 text-center font-bold text-white" href={u} download={pages[i]?.name}>{vi?"Tải ảnh bill":"Download PNG"} {urls.length>1?i+1:""}</a></div>)}

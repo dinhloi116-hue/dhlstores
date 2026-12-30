@@ -2943,7 +2943,7 @@ export async function createOrder(userId: number, data: {
     if (product.type === "physical" && variants.length > 0 && !variant) throw new Error("Hãy chọn biến thể hợp lệ cho hàng vật lý");
     const fulfillmentMode = listingMode(product);
     if (!data.inventoryPerformedByUserId && item.fulfillmentMode && item.fulfillmentMode !== fulfillmentMode) {
-      throw new Error("Trạng thái đặt trước đã thay đổi. Hãy tải lại và kiểm tra đơn hàng.");
+      throw new Error("Thông tin phương thức giao hàng đã thay đổi. Hãy tải lại và kiểm tra đơn hàng.");
     }
     assertMinimumOrderQuantity(product, quantityByProduct.get(product.id) ?? item.quantity);
     const wholesaleTier = product.type === "physical" ? selectWholesaleTier(await getProductWholesaleTiers(product.id), quantityByProduct.get(product.id) ?? item.quantity) : undefined;

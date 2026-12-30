@@ -1,3 +1,4 @@
+import { publicRetailProductCopy } from "../shared/retail-copy";
 import { collectionFor } from "../shared/digital-collections";
 import { catalogPriceRange } from "../shared/catalog-sku";
 import { departments, jacketSlug, trainingSlug, volleyballSlug, type Department } from "../shared/departments";
@@ -66,8 +67,9 @@ export function buildPreviews(list: Listing[], options: Option[], scores: Score[
     const photos = [...new Set([p.image, ...(p.gallery || [])].filter(valid))];
     if (!photos.length || group.some(item => item.image === photos[0])) continue;
     const review = ratings.get(p.id);
+    const display=publicRetailProductCopy(p);
     const preview: Preview = {
-      name: p.name, nameEn: p.nameEn, type: p.type, price: p.price, priceUsd: p.priceUsd,
+      name: display.name, nameEn: display.nameEn, type: p.type, price: p.price, priceUsd: p.priceUsd,
       image: photos[0], gallery: photos.slice(1,4), retailPriceRange,
       reviews: review?.count ? {rating: Number(review.rating), count: Number(review.count)} : undefined,
     };

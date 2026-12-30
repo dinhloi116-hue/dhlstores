@@ -1,4 +1,4 @@
-export { departments, jacketSlug, trainingSlug, volleyballSlug } from "../../../shared/departments";
+export { departments, jacketSlug, trainingSlug, volleyballSlug, amacFootballSlug, amacFootballHref } from "../../../shared/departments";
 export { isApparel, isKit, kitCategories } from "../../../shared/size-charts";
 import type { Item } from "../../../shared/size-charts";
 
