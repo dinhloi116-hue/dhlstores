@@ -2,7 +2,7 @@ import React, {useState} from "react";
 import { X } from "lucide-react";
 import { toast } from "sonner";
 import { trpc } from "@/lib/trpc";
-import { chartForSave, checkChart, resolveChart, sizeWords, kitVariantCount, type KitPlan, type ShirtTitle, type SizeChart } from "../../../shared/size-charts";
+import { isBrand, pastedSizes, withBrandAlias, chartForSave, checkChart, resolveChart, sizeWords, kitVariantCount, type KitPlan, type ShirtTitle, type SizeChart } from "../../../shared/size-charts";
 import { SizeTable } from "./SizeGuide";
 
 const field="mt-1 block w-full rounded-md border border-slate-300 bg-white px-2 py-2 text-sm font-normal text-slate-900";
@@ -16,23 +16,34 @@ export function ChartAdmin({charts,back}:{charts:SizeChart[];back:()=>void}) {
   const [draft,set]=useState(()=>edit(charts[0]));
   const [aliases,setAliases]=useState(draft.aliases.join(", "));
   const [dirty,mark]=useState(false);
+  const [table,setTable]=useState("");
+  const [horizontal,setHorizontal]=useState(false);
+  const previous=charts.find(c=>c.id===draft.id);
+  function swap<T,>(items:T[],i:number,j:number) {
+    const copy=[...items];
+    [copy[i],copy[j]]=[copy[j],copy[i]];
+    return copy;
+  }
+  function moveColumn(i:number,j:number) {
+    change({columns:swap(draft.columns,i,j),rows:draft.rows.map(r=>swap(r,i,j))});
+  }
   const select=(chart:SizeChart)=>{
     if(dirty && !window.confirm("Bỏ các thay đổi chưa lưu trong bảng này?")) return;
-    set(edit(chart));setAliases(chart.aliases.join(", "));mark(false);
+    setTable("");set(edit(chart));setAliases(chart.aliases.join(", "));mark(false);
   };
   const change=(part:Partial<SizeChart>)=>{set(prev=>({...prev,...part}));mark(true)};
   const save=trpc.catalogAdmin.saveSizeChart.useMutation({
     onSuccess: async chart=>{
       await Promise.all([utils.catalogAdmin.sizeCharts.invalidate(),utils.store.productBySlug.invalidate(),utils.store.products.invalidate()]);
-      set(chart);mark(false);toast.success("Đã lưu bảng "+chart.label+" cho các áo dùng bảng này.");
+      set(chart);setAliases(chart.aliases.join(", "));setTable("");mark(false);toast.success("Đã lưu bảng "+chart.label+" cho các áo dùng bảng này.");
     },
     onError:e=>toast.error(e.message),
   });
   function submit(e:React.FormEvent) {
     e.preventDefault();
-    const next={...draft,label:draft.label.trim(),id:draft.id||"brand-"+sizeWords(draft.label).replace(/ /g,"-"),
+    const next=withBrandAlias({...draft,label:draft.label.trim(),id:draft.id||"brand-"+sizeWords(draft.label).replace(/ /g,"-"),
       aliases:aliases.split(/[,;\n]/).map(a=>a.trim()).filter(Boolean),
-      columns:draft.columns.map(c=>c.trim()), rows:draft.rows.map(row=>row.map((x,i)=>i===0?x.trim().toUpperCase():x.trim()))};
+      columns:draft.columns.map(c=>c.trim()), rows:draft.rows.map(row=>row.map((x,i)=>i===0?x.trim().toUpperCase():x.trim()))},previous);
     if(!draft.id&&charts.some(c=>c.id===next.id))return toast.error("Tên này đã có trong kho bảng size.");
     try{checkChart(next,charts)}catch(e){return toast.error((e as Error).message)}
     save.mutate(next);
@@ -64,14 +75,50 @@ export function ChartAdmin({charts,back}:{charts:SizeChart[];back:()=>void}) {
     <form onSubmit={submit}>
       <fieldset disabled={save.isPending} className="min-w-0 space-y-4 text-sm">
         <div className="grid gap-3 sm:grid-cols-[1fr_2fr]">
-          <label>Tên phiên bản hoặc hãng<input className={field} required maxLength={48} disabled={!!draft.id} value={draft.label} onChange={e=>change({label:e.target.value})}/></label>
+          <label>Tên phiên bản hoặc hãng<input className={field} required maxLength={48} disabled={!!draft.id&&!isBrand(draft)} value={draft.label} onChange={e=>change({label:e.target.value})}/></label>
           <label>Từ khóa nhận diện thêm, cách nhau bằng dấu phẩy
             <input className={field} value={aliases} onChange={e=>{setAliases(e.target.value);mark(true)}} placeholder="Tên khác của hãng hoặc phiên bản"/></label>
         </div>
-        <p className="text-xs text-slate-600">Tên bảng là từ khóa chính. Ghi đơn vị ở đầu cột. Có thể dán nhiều ô từ Excel vào ô đầu tiên.</p>
+        {previous && previous.label!==draft.label.trim() && <p className="rounded bg-amber-50 p-2">Tên cũ “{previous.label}” sẽ được giữ làm từ khóa. Các áo đang dùng bảng này vẫn dùng cùng bảng sau khi lưu.</p>}
+        <div className="flex flex-wrap gap-2">
+          <button type="button" className={action} disabled={!draft.id} onClick={()=>{
+            set({...draft,id:"",label:"",aliases:[],note:""});setAliases("");setTable("");mark(true);
+          }}>Nhân bản số đo cho hãng mới</button>
+          <select aria-label="Sao chép số đo từ bảng khác" value="" className={action+" max-w-full"} onChange={e=>{
+            const other=charts.find(c=>c.id===e.target.value);
+            if(other && window.confirm("Thay số đo đang soạn bằng bảng "+other.label+"? Tên hãng và ghi chú vẫn giữ nguyên."))
+              change({columns:other.columns,rows:other.rows});
+          }}>
+            <option value="">Lấy số đo từ bảng khác…</option>
+            {charts.filter(c=>c.id!==draft.id && c.rows.length).map(c=><option key={c.id} value={c.id}>{c.label}</option>)}
+          </select>
+          <button type="button" className={action} disabled={!dirty} onClick={()=>select(previous??blank())}>Bỏ chỉnh sửa</button>
+        </div>
+        <details className="space-y-2 rounded-lg border p-3">
+          <summary className="cursor-pointer font-semibold">Nhập hoặc sao chép cả bảng Excel</summary>
+          <p>Chọn cả tiêu đề và số đo rồi dán vào đây. Ô đầu ghi Size. Mỗi bảng tối đa 24 size và 10 cột.</p>
+          <label className="flex gap-2"><input type="checkbox" checked={horizontal} onChange={e=>setHorizontal(e.target.checked)}/>Size nằm ngang ở hàng đầu như bảng AMAC</label>
+          <textarea rows={4} aria-label="Dữ liệu Excel" className={field+" whitespace-pre font-mono"} value={table} onChange={e=>setTable(e.target.value)} />
+          <div className="flex flex-wrap gap-2">
+            <button type="button" className={action} disabled={!table.trim()} onClick={()=>{
+              try {change(pastedSizes(table,horizontal));setTable("");toast.success("Đã nhập vào bản nháp. Kiểm tra trước khi lưu.");}
+              catch(err){toast.error((err as Error).message)}
+            }}>Đưa vào bản nháp</button>
+            <button type="button" className={action} onClick={async()=>{
+              const value=[draft.columns,...draft.rows].map(row=>row.join("\t")).join("\n");
+              try {await navigator.clipboard.writeText(value);toast.success("Đã sao chép để dán vào Excel.");}
+              catch {setHorizontal(false);setTable(value);toast.info("Chọn và sao chép nội dung trong ô trên.");}
+            }}>Sao chép sang Excel</button>
+          </div>
+        </details>
+        <p className="text-xs text-slate-600">Ghi đơn vị ở đầu cột. Có thể dán nhiều ô từ Excel vào ô đầu tiên.</p>
         <div className="overflow-x-auto">
           <table className="w-full border-collapse text-sm">
             <thead><tr>{draft.columns.map((name,j)=><th className="min-w-[110px] bg-slate-100 p-1" key={j}>
+              {j>0 && draft.columns.length>2 && <div className="flex justify-between">
+                <button type="button" className="px-3 py-1 disabled:opacity-25" disabled={j===1} aria-label={"Chuyển "+name+" sang trái"} onClick={()=>moveColumn(j,j-1)}>←</button>
+                <button type="button" className="px-3 py-1 disabled:opacity-25" disabled={j===draft.columns.length-1} aria-label={"Chuyển "+name+" sang phải"} onClick={()=>moveColumn(j,j+1)}>→</button>
+              </div>}
               {j===0?"Size":<div className="flex items-center"><input required className={field} maxLength={48} value={name} aria-label={"Tên cột "+(j+1)}
                 onChange={e=>change({columns:draft.columns.map((v,k)=>k===j?e.target.value:v)})}/>
                 <button type="button" className="p-2" aria-label={"Bỏ cột "+name} disabled={draft.columns.length<=2}
@@ -81,7 +128,10 @@ export function ChartAdmin({charts,back}:{charts:SizeChart[];back:()=>void}) {
               <input required maxLength={40} className={field} value={cell} onPaste={e=>pasteTable(e,i,j)}
                 aria-label={"Dòng "+(i+1)+" · "+draft.columns[j]}
                 onChange={e=>change({rows:draft.rows.map((r,n)=>i===n?r.map((v,k)=>k===j?e.target.value:v):r)})}/>
-            </td>)}<td><button type="button" className="p-2" aria-label={"Bỏ dòng "+(i+1)} disabled={draft.rows.length===1}
+            </td>)}<td className="whitespace-nowrap">
+              <button type="button" className="p-2 disabled:opacity-25" disabled={!i} aria-label={"Chuyển size "+row[0]+" lên"} onClick={()=>change({rows:swap(draft.rows,i,i-1)})}>↑</button>
+              <button type="button" className="p-2 disabled:opacity-25" disabled={i===draft.rows.length-1} aria-label={"Chuyển size "+row[0]+" xuống"} onClick={()=>change({rows:swap(draft.rows,i,i+1)})}>↓</button>
+              <button type="button" className="p-2" aria-label={"Bỏ dòng "+(i+1)} disabled={draft.rows.length===1}
               onClick={()=>change({rows:draft.rows.filter((_,n)=>i!==n)})}><X size={16}/></button></td></tr>)}</tbody>
           </table>
         </div>

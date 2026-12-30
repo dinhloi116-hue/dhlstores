@@ -8,7 +8,7 @@ import { DESIGN_CENTS, DESIGN_VND } from "../shared/art-pricing";
 export type ArtSet = {
   sku:string;
   count:number;
-  files:Record<string,{sku:string; name:string; url:string}>;
+  files:Record<string,{sku:string; name:string; url:string; zipUrl?:string}>;
 };
 export const artKey = (id:number) => "private-art:"+id;
 

@@ -2,7 +2,11 @@ import type { Express } from "express";
 import { getDb } from "./db";
 import { artSets } from "./art-sets";
 import { readDesignObject } from "./storage";
-import { designPath, designFiles, fileTypes } from "./design-files";
+import { createHash } from "node:crypto";
+import { zipSync } from "fflate";
+import { driveItemId, readPublic } from "./drive-listing";
+import { stems, printDigests } from "./sku-stems";
+import { designPath, printPath, designFiles, fileTypes } from "./design-files";
 
 const safe=(text:string)=>text.replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;");
 export function registerDesignFiles(app:Express) {
@@ -15,16 +19,37 @@ export function registerDesignFiles(app:Express) {
     if(!/^[1-9]\d{0,9}$/.test(product)||!/^[1-9]\d{0,9}$/.test(variant)||!/^[a-f0-9]{64}$/.test(key)) return reject();
     try {
       const asset=(await artSets(await getDb(),[id])).get(id)?.files[variant];
-      const path=asset && designPath(id,selected,asset);
-      if(!asset||!path||path!=="/design-file/"+product+"/"+variant+"/"+key) return reject();
+      if(!asset)return reject();
+      const requested="/design-file/"+product+"/"+variant+"/"+key;
+      function download(bytes:Uint8Array,sku:string) {
+        res.set({"Content-Type":"application/zip","Content-Disposition":'attachment; filename="'+sku+'.zip"'});
+        res.send(Buffer.from(bytes));
+      }
+      if(asset.zipUrl && designPath(id,selected,{...asset,url:asset.zipUrl})===requested) {
+        if(format!=="zip")return reject();
+        return download(await readDesignObject(asset.zipUrl.slice("/storage/".length)),asset.sku);
+      }
+      if(printPath(id,selected,asset)===requested) {
+        if(format!=="zip")return reject();
+        const drive=driveItemId(asset.url,"file");
+        if(!drive)return reject();
+        let data:Buffer;
+        try {
+          data=(await readPublic("https://drive.usercontent.google.com/download?export=download&confirm=t&id="+drive,
+            18_000_000,/^(?:image\/png|application\/octet-stream)$/)).data;
+        } catch {
+          // If Drive rate limits the server, preserve the original paid single-file access.
+          return res.redirect(302,"https://drive.google.com/file/d/"+drive+"/view");
+        }
+        if(createHash("sha256").update(data).digest("hex")!==printDigests[asset.sku])return reject();
+        return download(zipSync({[stems[asset.sku]+".png"]:data},{level:0}),asset.sku);
+      }
+      const path=designPath(id,selected,asset);
+      if(!path||path!==requested) return reject();
       const bundle=await readDesignObject(asset.url.slice("/storage/".length));
       // Validate the single design before offering the original per-SKU archive.
       const files=designFiles(bundle);
-      if(format==="zip"){
-        res.set({"Content-Type":"application/zip","Content-Disposition":'attachment; filename="'+asset.sku+'.zip"'});
-        res.send(Buffer.from(bundle));
-        return;
-      }
+      if(format==="zip")return download(bundle,asset.sku);
       if(format){
         const bytes=files.get(format);
         if(!bytes)return reject();

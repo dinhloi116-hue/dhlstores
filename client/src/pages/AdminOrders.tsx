@@ -30,7 +30,7 @@ import { ProductSku } from "@/components/ProductSku";
 import { catalogPriceRange, hasVariantSkuConflict, normalizeCatalogGallery, normalizeProductSku, validProductSku } from "../../../shared/catalog-sku";
 import { buildProductImageUrls, selectRepresentativeImage } from "@/lib/product-image-selection";
 
-type CategoryDraft = { name: string; nameEn: string; slug: string; description: string; iconKey: string; type: "physical" | "digital" | "all"; isActive: boolean };
+type CategoryDraft = { name: string; nameEn: string; slug: string; description: string; descriptionEn: string; iconKey: string; type: "physical" | "digital" | "all"; isActive: boolean };
 type ProductDraft = ShirtDraft & {
   preorderRows?:string;
   fromDrive?:boolean;
@@ -66,7 +66,7 @@ type ExcelPreview = { checkedCategoryId: number | null; skipDuplicates: boolean;
   variantRows: Array<{ row: number; sku: string; price: number; options: string }>;
   name: string; slug: string; price: number; image: string; imageCount: number; hasImage: boolean; tags: string; stock: number; variants: number; options: Array<{ name: string; values: string[] }> }> };
 
-const emptyCategory: CategoryDraft = { name: "", nameEn: "", slug: "", description: "", iconKey: "Package", type: "all", isActive: true };
+const emptyCategory: CategoryDraft = { name: "", nameEn: "", slug: "", description: "", descriptionEn: "", iconKey: "Package", type: "all", isActive: true };
 
 async function downloadSkuTemplate() {
   try {
@@ -151,6 +151,8 @@ export default function AdminOrders() {
   const utils = trpc.useUtils();
   const uploadRef = useRef<HTMLInputElement>(null);
   const excelInputRef = useRef<HTMLInputElement>(null);
+  const [categoryText,setCategoryText]=useState("");
+  const [categoryType,setCategoryType]=useState("any");
   const [categoryDraft, setCategoryDraft] = useState<CategoryDraft>(emptyCategory);
   const [productDraft, setProductDraft] = useState<ProductDraft>(emptyProduct);
   const [editingCategoryId, setEditingCategoryId] = useState<number | null>(null);
@@ -785,6 +787,19 @@ export default function AdminOrders() {
     reader.readAsDataURL(file);
   };
 
+  const categoryCount=new Map<number,number>();
+  for(const p of products) if(p.categoryId) categoryCount.set(p.categoryId,(categoryCount.get(p.categoryId)??0)+1);
+  const categoryRows=categories.filter(c=>(categoryType==="any" || c.type===categoryType || (categoryType==="hidden" && c.isActive===false)) &&
+    slugify([c.name,c.nameEn,c.slug].join(" ")).includes(slugify(categoryText)));
+  function openCategory(c:typeof categories[number],copy=false) {
+    setEditingCategoryId(copy?null:c.id);
+    setApparelCategory(copy && c.type==="physical" && isApparel({type:"physical",categorySlug:c.slug,slug:""}));
+    setReturnToProduct(false);
+    setCategoryDraft({name:copy?"":c.name,nameEn:copy?"":c.nameEn||"",slug:copy?"":c.slug,
+      description:c.description||"",descriptionEn:c.descriptionEn||"",iconKey:c.iconKey||"Package",
+      type:c.type,isActive:copy?false:c.isActive!==false});
+    requestAnimationFrame(()=>document.getElementById("new-category")?.scrollIntoView({block:"start"}));
+  }
   const handleCategorySubmit = (event: FormEvent) => {
     event.preventDefault();
     const data = { ...categoryDraft, slug: categoryDraft.slug || slugify(categoryDraft.name) };
@@ -792,6 +807,9 @@ export default function AdminOrders() {
     if(!editingCategoryId && data.type==="physical" && apparelCategory && !data.slug.startsWith("trang-phuc-")
       && !isApparel({type:"physical",categorySlug:data.slug,slug:""})) data.slug="trang-phuc-"+data.slug;
     if(data.slug.length>128) return toast.error("Đường dẫn danh mục quá dài.");
+    const old=categories.find(c=>c.id===editingCategoryId);
+    if(categories.some(c=>c.id!==editingCategoryId && c.slug===data.slug)) return toast.error("Đường dẫn đã được sử dụng.");
+    if(old && data.slug!==old.slug && !window.confirm("Đổi đường dẫn danh mục có thể làm mất hiệu lực liên kết cũ và thay đổi cách tự nhận bảng size. Vẫn lưu thay đổi?")) return;
     if (editingCategoryId) updateCategory.mutate({ categoryId: editingCategoryId, data });
     else saveCategory.mutate(data);
   };
@@ -1163,8 +1181,41 @@ export default function AdminOrders() {
           </TabsContent>
 
           <TabsContent value="categories" className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_25rem]">
-            <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"><div className="border-b border-slate-100 p-5"><h2 className="font-display text-2xl font-black uppercase text-slate-900">Danh mục hiện có</h2><p className="mt-1 text-xs text-slate-500">Mỗi danh mục có tên Việt/Anh, icon riêng và dùng đồng bộ ở cửa hàng.</p></div><div className="divide-y divide-slate-100">{categories.map(category => { const Icon = getCategoryIcon(category.iconKey); return <div key={category.id} className="flex items-center justify-between gap-4 p-4"><div className="flex min-w-0 items-center gap-3"><div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-sky-50 text-sky-700"><Icon className="h-5 w-5" /></div><div className="min-w-0"><p className="text-sm font-bold text-slate-900">{category.name}</p>{category.nameEn && <p className="mt-0.5 truncate text-xs font-semibold text-sky-700">{category.nameEn}</p>}<p className="mt-1 truncate text-xs text-slate-500">{category.description || "Chưa có mô tả"}</p></div></div><div className="flex items-center gap-2"><Badge className={category.isActive === false ? "bg-slate-100 text-slate-600" : "bg-emerald-100 text-emerald-700"}>{category.isActive === false ? "Ẩn" : "Hiện"}</Badge><Button size="sm" variant="outline" onClick={() => { setEditingCategoryId(category.id); setCategoryDraft({ name: category.name, nameEn: category.nameEn || "", slug: category.slug, description: category.description || "", iconKey: category.iconKey || "Package", type: category.type, isActive: category.isActive !== false }); }}><Pencil className="h-3.5 w-3.5" /></Button></div></div>; })}</div></div>
-            <form id="new-category" onSubmit={handleCategorySubmit} className="order-first scroll-mt-24 space-y-4 xl:order-last rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"><div className="flex items-center justify-between"><h2 className="font-display text-2xl font-black uppercase text-slate-900">{editingCategoryId ? "Sửa danh mục" : "Tạo danh mục mới"}</h2>{editingCategoryId && <Button type="button" size="sm" variant="ghost" onClick={() => { setEditingCategoryId(null); setCategoryDraft(emptyCategory); }}>Tạo mới</Button>}</div><div className="grid gap-3 sm:grid-cols-2"><label className="text-xs font-black uppercase tracking-wide text-slate-700">Tên VIE<Input value={categoryDraft.name} onChange={event => setCategoryDraft(prev => ({ ...prev, name: event.target.value, slug: !editingCategoryId && (!prev.slug || prev.slug===slugify(prev.name)) ? slugify(event.target.value) : prev.slug }))} placeholder="Ví dụ: Áo bóng đá trẻ em" required className="mt-1 normal-case tracking-normal" /></label><label className="text-xs font-black uppercase tracking-wide text-slate-700">Tên EN<Input value={categoryDraft.nameEn} onChange={event => setCategoryDraft(prev => ({ ...prev, nameEn: event.target.value }))} placeholder="Example: Kids football kits" className="mt-1 normal-case tracking-normal" /></label></div><Input value={categoryDraft.slug} onChange={event => setCategoryDraft(prev => ({ ...prev, slug: slugify(event.target.value) }))} placeholder="slug-danh-muc" required /><Textarea value={categoryDraft.description} onChange={event => setCategoryDraft(prev => ({ ...prev, description: event.target.value }))} placeholder="Mô tả ngắn" /><select value={categoryDraft.type} onChange={event => setCategoryDraft(prev => ({ ...prev, type: event.target.value as CategoryDraft["type"] }))} className="h-10 w-full rounded-md border border-slate-200 bg-white px-3 text-sm"><option value="all">Dùng cho mọi loại</option><option value="physical">Hàng vật lý</option><option value="digital">Tài nguyên số</option></select>
+            <section className="min-w-0 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+              <div className="space-y-3 border-b border-slate-100 p-5">
+                <h2 className="font-display text-2xl font-black uppercase text-slate-900">Danh mục hiện có · {categoryRows.length}/{categories.length}</h2>
+                <div className="flex flex-wrap gap-2">
+                  <Input type="search" aria-label="Tìm danh mục" value={categoryText} className="min-w-32 flex-1" onChange={e=>setCategoryText(e.target.value)} placeholder="Tìm theo tên hoặc đường dẫn"/>
+                  <select className="rounded-md border bg-white px-2 py-2 text-sm" aria-label="Lọc danh mục" value={categoryType} onChange={e=>setCategoryType(e.target.value)}>
+                    <option value="any">Tất cả danh mục</option><option value="physical">Vật lý</option><option value="digital">Digital</option><option value="all">Dùng chung</option><option value="hidden">Đang ẩn</option>
+                  </select>
+                </div>
+              </div>
+              {!categoryRows.length && <p className="p-5 text-sm">Không tìm thấy danh mục phù hợp.</p>}
+              <div className="divide-y divide-slate-100">{categoryRows.map(c=>{
+                const Icon=getCategoryIcon(c.iconKey);
+                return <div key={c.id} className={"flex flex-wrap items-center justify-between gap-3 p-4 "+(c.id===editingCategoryId?"bg-sky-50":"")}>
+                  <div className="flex min-w-0 flex-1 basis-48 items-center gap-3">
+                    <Icon className="h-5 w-5 shrink-0 text-sky-700"/>
+                    <div className="min-w-0">
+                      <p className="text-sm font-bold text-slate-900">{c.name}</p>
+                      {c.nameEn && <p className="text-xs text-sky-700">{c.nameEn}</p>}
+                      <p className="mt-1 text-xs text-slate-600">{c.type==="physical"?"Vật lý":c.type==="digital"?"Digital":"Dùng chung"} · {productsQuery.isSuccess?(categoryCount.get(c.id)??0)+" sản phẩm":"…"} · {c.isActive===false?"Đang ẩn":"Đang hiện"}</p>
+                      <p className="truncate text-xs text-slate-500">{c.slug}</p>
+                    </div>
+                  </div>
+                  <div className="flex gap-2">
+                    <Button type="button" size="sm" variant="outline" onClick={()=>openCategory(c,true)}>Nhân bản</Button>
+                    <Button type="button" size="sm" variant="outline" onClick={()=>openCategory(c)}><Pencil className="h-3.5 w-3.5"/> Sửa</Button>
+                  </div>
+                </div>;
+              })}</div>
+            </section>
+            <form id="new-category" onSubmit={handleCategorySubmit} className="order-first scroll-mt-24 space-y-4 xl:order-last rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"><div className="flex items-center justify-between"><h2 className="font-display text-2xl font-black uppercase text-slate-900">{editingCategoryId ? "Sửa danh mục" : "Tạo danh mục mới"}</h2>{editingCategoryId && <Button type="button" size="sm" variant="ghost" onClick={() => { setEditingCategoryId(null); setCategoryDraft(emptyCategory); }}>Tạo mới</Button>}</div><div className="grid gap-3 sm:grid-cols-2"><label className="text-xs font-black uppercase tracking-wide text-slate-700">Tên VIE<Input value={categoryDraft.name} onChange={event => setCategoryDraft(prev => ({ ...prev, name: event.target.value, slug: !editingCategoryId && (!prev.slug || prev.slug===slugify(prev.name)) ? slugify(event.target.value) : prev.slug }))} placeholder="Ví dụ: Áo bóng đá trẻ em" required className="mt-1 normal-case tracking-normal" /></label><label className="text-xs font-black uppercase tracking-wide text-slate-700">Tên EN<Input value={categoryDraft.nameEn} onChange={event => setCategoryDraft(prev => ({ ...prev, nameEn: event.target.value }))} placeholder="Example: Kids football kits" className="mt-1 normal-case tracking-normal" /></label></div><label className="block text-sm font-semibold">Đường dẫn danh mục<Input value={categoryDraft.slug} onChange={event => setCategoryDraft(prev => ({ ...prev, slug: slugify(event.target.value) }))} placeholder="slug-danh-muc" maxLength={128} required /></label>
+              {editingCategoryId && <p className="text-xs text-slate-600">Giữ đường dẫn hiện tại nếu chỉ đổi tên hiển thị. Danh mục đang dùng có thể được liên kết từ trang chủ.</p>}
+              <label className="block text-sm font-semibold">Mô tả tiếng Việt<Textarea maxLength={2000} value={categoryDraft.description} onChange={event => setCategoryDraft(prev => ({ ...prev, description: event.target.value }))} placeholder="Mô tả ngắn" /></label>
+              <label className="block text-sm font-semibold">Mô tả tiếng Anh<Textarea maxLength={2000} value={categoryDraft.descriptionEn} onChange={event=>setCategoryDraft(prev=>({...prev,descriptionEn:event.target.value}))} /></label>
+              <select aria-label="Loại danh mục" value={categoryDraft.type} onChange={event => setCategoryDraft(prev => ({ ...prev, type: event.target.value as CategoryDraft["type"] }))} className="h-10 w-full rounded-md border border-slate-200 bg-white px-3 text-sm"><option value="all">Dùng cho mọi loại</option><option value="physical">Hàng vật lý</option><option value="digital">Tài nguyên số</option></select>
               {!editingCategoryId && categoryDraft.type==="physical" && <label className="block rounded-xl bg-sky-50 p-3 text-sm">
                 <input type="checkbox" className="mr-2" checked={apparelCategory} onChange={e=>setApparelCategory(e.target.checked)}/>
                 Quần áo dùng bảng size theo hãng
