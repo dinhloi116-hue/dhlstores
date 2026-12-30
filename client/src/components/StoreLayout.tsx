@@ -1,4 +1,5 @@
 import { CatalogImage } from "@/components/CatalogImage";
+import { stripRetailOrderCopy } from "@shared/retail-copy";
 import { StorePolicies } from "./StorePolicies";
 import { designOffer } from "@shared/art-pricing";
 import { digitalOffer, orderSavings } from "../../../shared/store-promotions";
@@ -283,7 +284,7 @@ export default function StoreLayout({ children, hideCart = false, catalogSearch 
                           <CatalogImage size={160} src={item.variant?.image || p.image} alt={p.name} className="w-14 h-14 object-cover rounded-lg border border-slate-200" />
                           <div className="flex-1 min-w-0">
                             <h4 className="text-sm font-semibold line-clamp-2 break-words text-slate-900">{p.name}</h4>
-                            {(item.attributes || item.variant) && <p className="text-xs text-sky-600 font-semibold">{item.attributes || [p.artCount && item.variant?.sku,item.variant?.size && `Size: ${item.variant.size}`, item.variant?.color && `Màu: ${item.variant.color}`, ...(item.variant?.attributes || "").split(/\n|;/).map(value => value.trim()).filter(Boolean)].filter(Boolean).join(" · ")}</p>}
+                            {(item.attributes || item.variant) && <p className="text-xs text-sky-600 font-semibold">{(() => {const details=item.attributes || [p.artCount && item.variant?.sku,item.variant?.size && `Size: ${item.variant.size}`, item.variant?.color && `Màu: ${item.variant.color}`, ...(item.variant?.attributes || "").split(/\n|;/).map(value => value.trim()).filter(Boolean)].filter(Boolean).join(" · "); return p.type==="physical" && p.categorySlug!=="si" ? stripRetailOrderCopy(details) : details;})()}</p>}
                             <p className="text-xs text-slate-500 mt-1">{formatLocalizedPrice(parseFloat(p.price) + Number(item.variant?.priceAdjustment || 0), lang, p.type === "digital" ? p.priceUsd : undefined)} x {item.quantity}</p>
                           </div>
                           <div className="flex flex-col items-end gap-2">
