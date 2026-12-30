@@ -4,11 +4,13 @@ import { sizeKey, type SizeChart } from "../../../shared/size-charts";
 
 const english:Record<string,string>={
   "Dài áo":"Length","Dài quần":"Pants length","Vòng ngực":"Chest","Ngang ngực":"Chest width","Rộng vai":"Shoulder width","Ngực":"Chest",
-  "Vai":"Shoulders","Eo":"Waist","Chiều cao":"Height","Cân nặng":"Weight",
+  "Tay áo":"Sleeve length","Vai":"Shoulders","Eo":"Waist","Chiều cao":"Height","Cân nặng":"Weight",
   "Chiều cao mẫu":"Height","Cân nặng mẫu":"Weight",
 };
 const columnName=(name:string,vi:boolean)=>vi ? name : name.replace(/^[^(]+/,part=>
   english[part.trim()] ? english[part.trim()]+" " : part);
+const ageCell=(v:string)=>/^<\s*15\s*tuổi$/i.test(v);
+const cell=(v:string,vi:boolean)=>!vi && ageCell(v)?"Under 15":v;
 const currentRow=(chart:SizeChart,size?:string)=>chart.rows.find(row=>sizeKey(row[0])===sizeKey(size||""));
 
 export function SizeTable({chart, size, vi=true}:{chart:SizeChart;size?:string;vi?:boolean}) {
@@ -46,6 +48,8 @@ export function SizeTable({chart, size, vi=true}:{chart:SizeChart;size?:string;v
     {chart.note && <p className="text-xs leading-relaxed text-slate-600">{vi ? chart.note :
       chart.id==="player" ? "Slim fit. Size up if between sizes or for a looser fit. Allow 1–2 cm for manual measurements." :
       fan ? "Allow 1–2 cm for manual measurements. Ask us if you need help choosing a size." :
+      chart.id==="brand-amac" && chart.note.startsWith("Size XS dành cho người dưới 15 tuổi theo bảng AMAC.") ?
+        "AMAC lists XS for ages under 15. Chest width is measured with the shirt laid flat." :
       chart.id==="hd" ? "International sizes based on HD model height and weight." : chart.note}</p>}
   </div>;
 }
@@ -53,7 +57,7 @@ export function SizeTable({chart, size, vi=true}:{chart:SizeChart;size?:string;v
 export function SizeGuide({chart,size,vi}:{chart:SizeChart;size?:string;vi:boolean}) {
   const row=currentRow(chart,size);
   const measurements=row && chart.columns.flatMap((name,i)=>/chiều cao|cân nặng|height|weight/i.test(name) ?
-    [row[i]+" "+(name.match(/\(([^)]+)\)/)?.[1]||"")] : []);
+    [ageCell(row[i]) ? cell(row[i],vi) : row[i]+" "+(name.match(/\(([^)]+)\)/)?.[1]||"")] : []);
   return <details className="group min-w-0 rounded border border-slate-200 bg-white px-3 open:pb-3">
     <summary className="flex min-h-11 cursor-pointer list-none flex-wrap items-center gap-x-2 gap-y-1 py-2 text-sm [&::-webkit-details-marker]:hidden">
       <Ruler size={17} aria-hidden="true" className="text-slate-600"/>

@@ -1,3 +1,4 @@
+import { markedArt, markedPhoto } from "../shared/marked-art";
 import { expect, it } from "vitest";
 import { strToU8, zipSync, unzipSync } from "fflate";
 import { orderSavings } from "../shared/store-promotions";
@@ -65,4 +66,12 @@ it("renders a crisp marked preview without changing the download",async()=>{
   const middle=await sharp(image).extract({left:600,top:600,width:240,height:240}).raw().toBuffer();
   expect(middle.some(c=>c>0)).toBe(true);
   expect(bytes.toString()).toBe(svg);
+});
+
+it("maps only the old public preview for the exact catalog SKU",()=>{
+  expect(Object.values(markedArt).reduce((a,b)=>a+b,0)).toBe(152);
+  const url="/storage/catalog/art-previews/DHL-WC06-GER-PATCH-01_1abcdef2.webp";
+  expect(markedPhoto(url)).toBe("/previews/art-v2/DHL-WC06-GER-PATCH-01.webp");
+  for(const path of [url.replace("01_","05_"),url.replace("art-previews","art-hd"),url.replace("catalog/art-previews","digital-art")])
+    expect(markedPhoto(path)).toBe(path);
 });

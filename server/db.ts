@@ -1,3 +1,4 @@
+import { markedPhoto } from "../shared/marked-art";
 import { designDeliveryUrl } from "./design-files";
 import { artSets, validateDesign, artKey } from "./art-sets";
 import { fileDownloadUrl, centVnd, invoiceUrl, maxPayPalCents, methodFor, paypalUsd, type PaymentChannel } from "../shared/digital-payment";
@@ -641,7 +642,7 @@ function toProductVariantType(variant: typeof productVariants.$inferSelect): Pro
     color: variant.color ?? undefined,
     attributes: variant.attributes ?? undefined,
     sku: variant.sku ?? undefined,
-    image: variant.image ?? undefined,
+    image: variant.image ? markedPhoto(variant.image) : undefined,
     priceAdjustment: String(variant.priceAdjustment),
     costPrice: String(variant.costPrice ?? "0"),
     stock: variant.stock,
@@ -1634,12 +1635,12 @@ export async function shirtSettings(ids:number[] = []) {
     .from(siteSettings).where(inArray(siteSettings.settingKey,keys))).map(x=>[x.k,x.v])) : memorySiteSettings;
   return { charts:readCharts(settings.get(chartKey)), assigned:(id:number)=>settings.get(bindingKey(id)) };
 }
-export async function saveSizeChart(chart:SizeChart, userId:number) {
+export async function saveSizeChart(chart:SizeChart, userId:number, createBrand=false) {
   const connection=await getDb();
   if (!connection && process.env.DATABASE_URL) throw new Error("Chưa kết nối được kho bảng size. Hãy thử lại.");
   function merge(value?:string) {
     const saved:SizeChart[]=value ? JSON.parse(value) : [];
-    checkChart(chart,chartLibrary(saved));
+    checkChart(chart,chartLibrary(saved),createBrand);
     const next=JSON.stringify([...saved.filter(c=>c.id!==chart.id),chart]);
     if(Buffer.byteLength(next,"utf8")>64000) throw new Error("Kho bảng size đã đầy.");
     return next;

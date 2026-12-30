@@ -1,3 +1,4 @@
+import { markedPhoto } from "./marked-art";
 const shopImages:Record<string,string> = {
   "https://lh3.googleusercontent.com/d/1M1NmTrz5pw2JtsmzGC8XNY6uxMQJ_DIa=w1600": "/store/17.webp",
   "https://bizweb.dktcdn.net/100/549/005/products/sg-11134201-825al-mukt19zi6admda.jpg?v=1792596243220": "/store/18.webp",
@@ -13,5 +14,5 @@ const shopImages:Record<string,string> = {
 export function getPublicImageUrl(value?: string | null) {
   const url = String(value || '').trim();
   if (!url) return '';
-  return shopImages[url] || url;
+  return shopImages[url] || markedPhoto(url);
 }

@@ -16,7 +16,7 @@ export function isTrainingWear(item: {categorySlug?:string|null; slug?:string; n
 }
 export function isApparel(product: Item) {
   return product.type === "physical" && product.categorySlug !== "si" &&
-    (isKit(product) || isTrainingWear(product) || product.categoryId === 11070079 ||
+    (isKit(product) || isTrainingWear(product) || product.categorySlug?.startsWith("trang-phuc-") === true || product.categoryId === 11070079 ||
       ["shop-ao-in", "do-thanh-ly"].includes(product.categorySlug || ""));
 }
 
@@ -82,10 +82,29 @@ export function chartMatches(value:string, charts:SizeChart[]) {
 }
 
 export type ShirtTitle = {name:string;nameEn?:string|null;categorySlug?:string|null};
-const isBrand=(c:SizeChart)=>c.id!=="fan" && c.id!=="player";
+export const isBrand=(c:SizeChart)=>c.id!=="fan" && c.id!=="player";
+// Match complete words in each language separately. "HD Pro" supersedes
+// "HD" inside that phrase, but two different brands still need review.
+export function titleMatches(item:ShirtTitle,charts:SizeChart[]) {
+  const matches=new Set<SizeChart>();
+  for(const name of [item.name,item.nameEn]) {
+    if(!name) continue;
+    const normalized=" "+sizeWords(name)+" ";
+    const spans:{start:number;end:number;chart:SizeChart}[]=[];
+    for(const chart of charts) for(const key of keywords(chart)) {
+      const phrase=" "+key+" ";
+      for(let start=normalized.indexOf(phrase);start!==-1;start=normalized.indexOf(phrase,start+1))
+        spans.push({start,end:start+phrase.length,chart});
+    }
+    for(const hit of spans) if(!spans.some(other=>other!==hit && isBrand(other.chart) &&
+      other.start<=hit.start && other.end>=hit.end && (other.start<hit.start || other.end>hit.end)))
+      matches.add(hit.chart);
+  }
+  return Array.from(matches);
+}
 export function resolveChart(item: ShirtTitle, charts: SizeChart[], selected?:string) {
   if (selected && selected !== "auto") return charts.find(c=>c.id===selected);
-  const found=chartMatches([item.name,item.nameEn].filter(Boolean).join(" "),charts);
+  const found=titleMatches(item,charts);
   const brands=found.filter(isBrand);
   // A named manufacturer's chart takes priority over a generic fit.
   if (brands.length) return brands.length === 1 ? brands[0] : undefined;
@@ -103,7 +122,7 @@ export function titleWithChart(value:string, chart:SizeChart, en=false) {
 export function chartForSave(item:ShirtTitle, charts:SizeChart[], selected?:string) {
   const chart=resolveChart(item,charts,selected);
   if (!chart) throw new Error("Chưa rõ phiên bản hoặc hãng. Chọn bảng size cho áo trước khi lưu.");
-  const found=chartMatches([item.name,item.nameEn].filter(Boolean).join(" "),charts);
+  const found=titleMatches(item,charts);
   if (found.some(c=>c.id!==chart.id && (isBrand(c)||!isBrand(chart)))) {
     throw new Error("Tên áo và bảng size khác phiên bản hoặc hãng. Sửa tên hoặc chọn lại bảng size.");
   }
@@ -135,25 +154,57 @@ export function kitVariants(plan:KitPlan, chart:SizeChart, base:number, allowPri
 }
 
 export const pendingCG: SizeChart = { id:"cg",label:"CG",aliases:[],columns:["Size","Chiều cao (cm)","Cân nặng (kg)"],rows:[],note:"" };
+// AMAC uses an age, not a height, for XS. Preserve its original size
+// boundaries and allow owner edits to override the supplied measurements.
+export const amacChart: SizeChart = {
+  id:"brand-amac", label:"AMAC", aliases:[],
+  columns:["Size","Chiều cao (cm)","Cân nặng (kg)","Ngang ngực (cm)","Dài áo (cm)","Tay áo (cm)"],
+  rows:[
+    ["XS","<15 tuổi","36–40","45","67","32"],
+    ["S","155–160","40–50","47","68","33"],
+    ["M","161–167","50–60","49","70","34"],
+    ["L","168–170","60–68","51","72","35"],
+    ["XL","171–175","68–75","53","74","36"],
+    ["2XL",">175","75–80","55","75","37"],
+    ["3XL",">175","80–85","57","76.5","38"],
+    ["4XL",">175","85–90","59","78","39"],
+    ["5XL",">175","90–95","61","78.5","40"],
+    ["6XL",">175","96–100","63","79.5","41"],
+  ],
+  note:"Size XS dành cho người dưới 15 tuổi theo bảng AMAC. Ngang ngực là chiều rộng áo khi trải phẳng.",
+};
 export function chartLibrary(saved:SizeChart[] = []) {
   const charts=new Map([...defaultCharts,pendingCG].map(c=>[c.id,c]));
+  if(!saved.some(c=>keywords(c).includes("amac"))) charts.set(amacChart.id,amacChart);
   for (const chart of saved) charts.set(chart.id,chart);
   return Array.from(charts.values());
 }
 export function legacyChart(item:ShirtTitle & {specs?:string|null;slug?:string;description?:string},charts:SizeChart[]) {
   const title=resolveChart(item, charts);
   if (title) return title;
-  if (chartMatches([item.name,item.nameEn].join(" "),charts).length) return undefined;
+  if (titleMatches(item,charts).length) return undefined;
   const details=resolveChart({name:[item.slug,item.specs,item.description?.slice(0,130)].filter(Boolean).join(" ")},charts);
   return details ?? charts.find(c=>c.id==="fan");
 }
-export function checkChart(chart:SizeChart, charts:SizeChart[]) {
+export function newBrand(label:string, aliases:string[]):SizeChart {
+  const key=sizeWords(label).replaceAll(" ","-");
+  if(key.length<2 || key.length>48) throw Error("Tên hãng cần ít nhất 2 chữ hoặc số.");
+  return {id:"brand-"+key,label:label.trim(),aliases:aliases.map(a=>a.trim()).filter(Boolean),
+    columns:["Size","Chiều cao (cm)","Cân nặng (kg)"],rows:[],note:""};
+}
+export function checkChart(chart:SizeChart, charts:SizeChart[], createBrand=false) {
   const same=charts.find(c=>c.id===chart.id);
+  if (createBrand && (same || chart.id!==newBrand(chart.label,[]).id || chart.rows.length))
+    throw new Error("Hãng đã có trong kho. Hãy mở bảng size đã lưu.");
   if (same && chart.label!==same.label) throw new Error("Giữ nguyên tên bảng đang sử dụng.");
   const keys=keywords(chart);
   if (!sizeWords(chart.label) || keys.some(k=>["size","ao","ao bong da","bong da","shirt","jersey","phien ban","kich co"].includes(k)) ||
     chart.aliases.some(a=>!sizeWords(a)) || charts.some(c=>c.id!==chart.id && keywords(c).some(k=>keys.includes(k))))
     throw new Error("Tên bảng hoặc từ khóa trùng, trống hoặc quá chung.");
+  if(isBrand(chart) && chart.id.startsWith("brand-") && keys.some(k=>k.length<2 ||
+      ["ao dau","clb","doi tuyen","football","sports","sport","club","kit","version","home","away","retro"].includes(k)))
+    throw new Error("Dùng tên hãng hoặc tên viết tắt riêng, ít nhất hai ký tự.");
+  if(createBrand) return;
   if (chart.columns[0]!=="Size" || chart.columns.length<2 || chart.columns.some(c=>!c.trim()) ||
       !chart.rows.length || chart.rows.some(row=>row.length!==chart.columns.length || row.some(cell=>!cell.trim()) || /[;\n]/.test(row[0])) ||
       new Set(chart.rows.map(r=>sizeKey(r[0]))).size!==chart.rows.length)
