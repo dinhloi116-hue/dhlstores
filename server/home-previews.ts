@@ -1,7 +1,7 @@
 import { publicRetailProductCopy } from "../shared/retail-copy";
 import { collectionFor } from "../shared/digital-collections";
 import { catalogPriceRange } from "../shared/catalog-sku";
-import { departments, jacketSlug, trainingSlug, volleyballSlug, type Department } from "../shared/departments";
+import { departments, jacketSlug, trainingSlug, volleyballSlug, isDesignApparel, type Department } from "../shared/departments";
 import { isKit } from "../shared/size-charts";
 import type { ProductType } from "./db";
 
@@ -27,6 +27,7 @@ function departmentFor(p: Listing) {
   if (p.type === "physical" && p.categorySlug === trainingSlug) return "training";
   if (p.type === "physical" && p.categorySlug === jacketSlug) return "jackets";
   if (p.type === "physical" && p.categorySlug === volleyballSlug) return "volleyball";
+  if (isDesignApparel(p)) return "design";
   if (isKit(p)) return "football";
   if (p.type === "digital") {
     const collection = collectionFor(p);
@@ -74,6 +75,11 @@ export function buildPreviews(list: Listing[], options: Option[], scores: Score[
       reviews: review?.count ? {rating: Number(review.rating), count: Number(review.count)} : undefined,
     };
     group.push(preview);
+    // Legacy volleyball route remains usable; the storefront parent groups all three sports.
+    if (key==="volleyball") {
+      const design=groups.design ??= [];
+      if(design.length<10 && !design.some(item=>item.image===preview.image)) design.push(preview);
+    }
     // Rows are already ordered newest first. Only project public product fields.
     if (key !== "sale" && latest.length < 4 && p.slug && Number(p.price)>0)
       latest.push({...preview, id:p.id, slug:p.slug, sku:p.sku});

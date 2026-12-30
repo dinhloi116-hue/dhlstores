@@ -9,9 +9,9 @@ import { isInternational, cardName, type FileMethod } from "@/components/Payment
 import { FilePaymentMethods, FileReview, FileTransfer, paypalReady, PaidFiles, vnd } from "@/components/FilePaymentMethods";
 import { DigitalPayPal, useDigitalPayment } from "@/components/DigitalPayPal";
 import { digitalBase, centVnd } from "@shared/digital-payment";
-import { isTrainingWear, isVolleyballApparel } from "@shared/size-charts";
+import { isTrainingWear, isVolleyballApparel, isBasketballApparel } from "@shared/size-charts";
 import { SizeGuide } from "@/components/SizeGuide";
-import { isApparel, soldPrinted, jacketSlug, trainingSlug, amacFootballSlug, amacFootballHref } from "@/lib/departments";
+import { isApparel, soldPrinted, jacketSlug, trainingSlug, designCategoryHref, isDesignApparel } from "@/lib/departments";
 import { apparelRows, resolveApparel, type ApparelChoice } from "@/lib/retail-variant-selection";
 import { ApparelPicker, printLabel, RetailVariantPicker, RetailQuantity } from "@/components/RetailVariantPicker";
 import { catalogPriceRange } from "../../../shared/catalog-sku";
@@ -311,7 +311,7 @@ export default function ProductDetail() {
   const submitReviewMutation = trpc.store.submitProductReview.useMutation({ onSuccess: () => { setReviewBody(""); setReviewRating(5); setReviewImage(null); toast.success("Đã gửi đánh giá thành công."); void utils.store.productReviews.invalidate(); }, onError: error => toast.error(error.message) });
   const toggleFavoriteMutation = trpc.store.toggleFavorite.useMutation({ onSuccess: result => { void utils.store.favorites.invalidate(); toast.success(result.isFavorite ? "Đã lưu vào Yêu thích" : "Đã bỏ khỏi Yêu thích"); }, onError: error => toast.error(error.message) });
   const [choice, setChoice] = useState<ApparelChoice>({});
-  const clothing = !!product && isApparel(product) && !isVolleyballApparel(product);
+  const clothing = !!product && isApparel(product) && !isVolleyballApparel(product) && !isBasketballApparel(product);
   const allowPrint = !product || !isTrainingWear(product);
   const printed = allowPrint && !!product && soldPrinted(product);
   const clearance = product?.categorySlug === "do-thanh-ly";
@@ -860,7 +860,7 @@ export default function ProductDetail() {
     <StoreLayout hideCart={isFanRetroProduct}>
       <div className="product-page" data-kind={product.type}>
         <div className="product-path">
-        <Link href={product.categorySlug==='font-chu-the-thao'?'/products?department=fonts':product.categorySlug==='nameset-chong-nhiem'?'/products?department=nameset':product.categorySlug==='patch-tay'?'/products?department=patch':product.categorySlug==='do-thanh-ly'?'/product/thanh-ly':product.categorySlug==='shop-ao-in'?'/products?department=print':product.categorySlug===jacketSlug?'/products?department=jackets':product.categorySlug===trainingSlug?'/products?department=training':isVolleyballApparel(product)?'/products?department=volleyball':product.categorySlug===amacFootballSlug?amacFootballHref:product.type==='physical'?'/products?department=football':'/products?type=digital'} className="inline-flex min-h-10 items-center gap-1.5 text-xs font-bold text-slate-500 transition-colors hover:text-sky-600">
+        <Link href={product.categorySlug==='font-chu-the-thao'?'/products?department=fonts':product.categorySlug==='nameset-chong-nhiem'?'/products?department=nameset':product.categorySlug==='patch-tay'?'/products?department=patch':product.categorySlug==='do-thanh-ly'?'/product/thanh-ly':product.categorySlug==='shop-ao-in'?'/products?department=print':product.categorySlug===jacketSlug?'/products?department=jackets':product.categorySlug===trainingSlug?'/products?department=training':isDesignApparel(product)?designCategoryHref(product.categorySlug):isVolleyballApparel(product)?'/products?department=volleyball':product.type==='physical'?'/products?department=football':'/products?type=digital'} className="inline-flex min-h-10 items-center gap-1.5 text-xs font-bold text-slate-500 transition-colors hover:text-sky-600">
           <ArrowLeft className="w-4 h-4" /> {lang === 'vi' ? 'Về danh mục' : 'Back to catalog'}
         </Link>
         <div className="photo-tools">

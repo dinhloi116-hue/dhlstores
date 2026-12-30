@@ -1,6 +1,6 @@
 import React from "react";
 import { Link } from "wouter";
-import { departments } from "@/lib/departments";
+import { navigationDepartments } from "@/lib/departments";
 
 export default function ShopRail({ vi, active }: { vi: boolean; active: string | null }) {
   const rail = React.useRef<HTMLDivElement>(null);
@@ -16,7 +16,7 @@ export default function ShopRail({ vi, active }: { vi: boolean; active: string |
     <nav className="shop-departments" aria-label={vi ? "Các gian hàng" : "Shop departments"}>
       <div ref={rail}>
         <Link href="/products" aria-current={active === "all" ? "page" : undefined}>{vi ? "Tất cả" : "Shop all"}</Link>
-        {departments.map(d => (
+        {navigationDepartments.map(d => (
           <Link key={d.key} href={d.href} data-department={d.key} aria-current={active === d.key ? "page" : undefined}>
             {vi ? d.vi : d.en}
           </Link>
