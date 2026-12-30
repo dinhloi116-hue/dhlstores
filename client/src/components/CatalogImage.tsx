@@ -7,6 +7,7 @@ type Props = Omit<React.ImgHTMLAttributes<HTMLImageElement>, "src" | "srcSet"> &
   size: ImageWidth;
   keepWhileLoading?: boolean;
   instantPreview?: boolean;
+  fullResolution?: boolean;
 };
 
 // The picker already displays the 160px resource. Use that same URL on the
@@ -39,10 +40,10 @@ function VariantPhoto({ small, large, original, onError, ...props }: Omit<Props,
 }
 
 // Only downsize display pictures. Zoom, sample downloads and social sharing still use the source.
-export function CatalogImage({ src, size, onError, keepWhileLoading, instantPreview, ...props }: Props) {
+export function CatalogImage({ src, size, onError, keepWhileLoading, instantPreview, fullResolution, ...props }: Props) {
   const original = getPublicImageUrl(src);
-  const preview = previewPath(original, size);
-  if (instantPreview && size !== 160) {
+  const preview = fullResolution ? original : previewPath(original, size);
+  if (!fullResolution && instantPreview && size !== 160) {
     const small = previewPath(original, 160);
     if (small !== preview) return <VariantPhoto key={original} {...props}
       small={small} large={preview} original={original} onError={onError} />;

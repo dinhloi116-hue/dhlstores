@@ -8,7 +8,7 @@ export function imageSource(path: string) {
   if (path.length > 512 || !/^\/(?:[\w-]+\/)+[\w-][\w.-]*\.(?:png|jpe?g|webp)$/i.test(path)) return;
   if (path.startsWith("/teams/") && path !== "/teams/ac-milan.png") return;
   if (staticCollections.includes(path.split("/")[1])) return "static";
-  if (/^\/(?:storage\/catalog\/(?:drive\/|excel-drive\/)?|manus-storage\/(?:public\/|Scotland_Retro_))[^/]+_[a-f0-9]{8}\.(?:png|jpe?g|webp)$/i.test(path)) return "stored";
+  if (/^\/(?:storage\/catalog\/(?:drive\/|excel-drive\/|art-hd\/)?|manus-storage\/(?:public\/|Scotland_Retro_))[^/]+_[a-f0-9]{8}\.(?:png|jpe?g|webp)$/i.test(path)) return "stored";
 }
 
 export function previewPath(src: string, width: ImageWidth) {

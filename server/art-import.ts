@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
-import { eq, inArray, or } from "drizzle-orm";
+import { and, eq, inArray, or } from "drizzle-orm";
 import { z } from "zod";
 import { products, productVariants, siteSettings } from "../drizzle/schema";
 import { DESIGN_CENTS, DESIGN_VND } from "../shared/art-pricing";
@@ -8,7 +8,8 @@ import { artKey, artSets, type ArtSet } from "./art-sets";
 import { designThumbnail, splitArtwork } from "./art-pack";
 import { getDb, getAdminProducts, withCatalogSkuRegistry } from "./db";
 import { driveItemId, readPublic } from "./drive-listing";
-import { storagePut } from "./storage";
+import { designFiles, designPath } from "./design-files";
+import { readDesignObject, storagePut } from "./storage";
 
 const halloween="DHL-DIGITAL-HW-CUTE-20", copa="DHL-DIGI-COPA2024-CAMPEON-01";
 export const artInput=z.object({
@@ -75,12 +76,12 @@ export async function importDesigns(input:z.infer<typeof artInput>) {
       throw Error("Cần đúng "+expected+" hình đánh số từ 01.");
     const folder=randomUUID();
     let next=0;
-    await Promise.all(Array.from({length:Math.min(4,expected)},async()=>{
+    await Promise.all(Array.from({length:Math.min(2,expected)},async()=>{
       while(next<expected) {
         const i=next++, g=designs[i], child=code(g.index);
         const thumb=await designThumbnail(g.image);
         const [preview,download]=await Promise.all([
-          storagePut("catalog/art-previews/"+child+".webp",thumb,"image/webp"),
+          storagePut("catalog/art-hd/"+child+".webp",thumb,"image/webp"),
           storagePut("digital-art/"+folder+"/"+child+".zip",Buffer.from(g.zip),"application/zip"),
         ]);
         assets[i]={sku:child,name:g.name,image:preview.url,url:download.url};
@@ -110,4 +111,38 @@ export async function importDesigns(input:z.infer<typeof artInput>) {
     await tx.update(products).set({price:String(DESIGN_VND),priceUsd:(DESIGN_CENTS/100).toFixed(2)}).where(eq(products.id,productId));
     return {sku,count:expected};
   });
+}
+
+// Owner-only, resumable migration. Read solely from the private mapping and
+// swap only the public picture of the exact variant seen at the start.
+export const refreshInput=artInput.pick({productId:true,sku:true});
+export async function refreshArtPreviews({productId,sku}:z.infer<typeof refreshInput>) {
+  const db=await getDb();
+  if(!db) throw Error("Chưa kết nối kho dữ liệu.");
+  const set=(await artSets(db,[productId])).get(productId);
+  if(!set || set.sku!==sku) throw Error("Bộ hình đã thay đổi.");
+  const load=()=>db.select({id:productVariants.id,image:productVariants.image,sku:productVariants.sku})
+    .from(productVariants).where(and(eq(productVariants.productId,productId),eq(productVariants.isActive,true)));
+  const old=(image:string|null)=>image?.startsWith("/storage/catalog/art-previews/");
+  const rows=await load();
+  if(rows.length!==set.count) throw Error("Thiếu SKU đang bán.");
+  const batch=rows.filter(v=>old(v.image)).slice(0,6);
+  for(let i=0;i<batch.length;i+=2) {
+    await Promise.all(batch.slice(i,i+2).map(async v=>{
+      const asset=set.files[String(v.id)];
+      if(!v.image || !asset || asset.sku!==v.sku || !designPath(productId,v.id,asset))
+        throw Error("Tệp gốc không khớp SKU.");
+      const files=designFiles(await readDesignObject(asset.url.slice("/storage/".length)));
+      const source=files.get("png")??files.get("webp")??files.get("jpg")??files.get("jpeg")??files.get("svg");
+      if(!source) throw Error("Thiếu ảnh gốc "+asset.sku);
+      const thumb=await designThumbnail(source);
+      const preview=await storagePut("catalog/art-hd/"+asset.sku+".webp",thumb,"image/webp");
+      await db.update(productVariants).set({image:preview.url}).where(and(eq(productVariants.id,v.id),
+        eq(productVariants.productId,productId),eq(productVariants.sku,asset.sku),eq(productVariants.image,v.image)));
+    }));
+  }
+  const after=batch.length?await load():rows;
+  const remaining=after.filter(v=>old(v.image)).length;
+  if(batch.length && remaining>=rows.filter(v=>old(v.image)).length) throw Error("Ảnh đã thay đổi. Vui lòng tải lại.");
+  return {remaining,hd:after.filter(v=>v.image?.startsWith("/storage/catalog/art-hd/")).length};
 }

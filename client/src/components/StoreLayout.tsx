@@ -1,5 +1,6 @@
 import { CatalogImage } from "@/components/CatalogImage";
 import { StorePolicies } from "./StorePolicies";
+import { designOffer } from "@shared/art-pricing";
 import { digitalOffer, orderSavings } from "../../../shared/store-promotions";
 import { shopStorage } from "@/lib/shopStorage";
 import { ShopContacts } from "@/components/ShopContacts";
@@ -206,7 +207,7 @@ export default function StoreLayout({ children, hideCart = false, catalogSearch 
       <aside data-digital-deal aria-label={lang === "vi" ? "Ưu đãi file số" : "Digital deals"} className="club-info">
         <div>
           <a href="https://zalo.me/0963898871" target="_blank" rel="noopener noreferrer">Zalo 0963 898 871</a>
-          <Link href="/products?type=digital">{digitalOffer(lang === "vi")}</Link>
+          <Link href="/products?type=digital">{designOffer(lang === "vi")}</Link>
           <nav>
             <a href={wholesaleUrl} target="_blank" rel="noopener noreferrer">{lang === "vi" ? "Mua sỉ ↗" : "Wholesale ↗"}</a>
             <Link href="/orders">{lang === "vi" ? "Tra đơn hàng" : "Track order"}</Link>
@@ -332,7 +333,7 @@ export default function StoreLayout({ children, hideCart = false, catalogSearch 
                     </div>
                     {(cartSavings.digitalCount>0 || cartSavings.designGroups.length>0) && <div className="space-y-1 text-xs font-semibold text-emerald-800">
                       {cartSavings.digitalCount>0 && <div>{digitalOffer(lang==="vi")}</div>}
-                      {cartSavings.designGroups.map(g=><div key={g.productId}>{g.selected}/{g.count} {lang==="vi"?"hình":"designs"} {g.special?(lang==="vi"?" · Giá trọn bộ":" · Full set price"):g.percent?" · −"+g.percent+"%":""}</div>)}
+                      {cartSavings.designGroups.map(g=><div key={g.productId}>{g.selected}/{g.count} {lang==="vi"?"hình":"designs"} {g.percent?" · −"+g.percent+"%":""}</div>)}
                       {cartSavings.pairSaving>0 && <div>Đã áp dụng combo Pháp EURO 2024 · 159.000 ₫/cặp</div>}
                       {cartSavings.amount>0 && <>
                         <div className="flex justify-between"><span>{lang==="vi"?"Giảm tự động":"Automatic discount"}</span><span>−{formatLocalizedPrice(cartSavings.amount,lang,cartSavings.amount)}</span></div>

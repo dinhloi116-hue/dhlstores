@@ -284,7 +284,7 @@ export default function Checkout() {
               const p=cartItems.find(i=>i.productId===group.productId)?.product;
               if(!p)return null;
               return <div key={p.id} className="rounded-lg bg-emerald-50 px-3 py-2 text-sm font-bold text-emerald-900">
-                {catalogName(p,lang)} · {group.selected}/{group.count} {lang==="vi"?"hình":"designs"}{group.special?(lang==="vi"?" · Giá trọn bộ":" · Full set price"):group.percent>0?" · −"+group.percent+"%":""}
+                {catalogName(p,lang)} · {group.selected}/{group.count} {lang==="vi"?"hình":"designs"}{group.percent>0?" · −"+group.percent+"%":""}
                 {cartItems.some(i=>i.productId===p.id && !i.variantId) && <a className="ml-2 text-red-700 underline" href={"/product/"+p.slug}>{lang==="vi"?"Xóa dòng cũ và chọn lại hình":"Remove the old item and choose your designs"}</a>}
               </div>
             })}

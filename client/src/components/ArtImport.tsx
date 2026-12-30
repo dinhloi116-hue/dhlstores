@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { DESIGN_CENTS, DESIGN_VND, designTotal } from "@shared/art-pricing";
 import { trpc } from "@/lib/trpc";
 
 type Product={id:number;sku?:string;name:string;type:string;isActive?:boolean;artCount?:number;artKind:{mode:string;count:number}};
@@ -9,6 +10,7 @@ export default function ArtImport({products,refresh}:{products:Product[];refresh
   const [files,setFiles]=useState("");
   const publish=trpc.catalogAdmin.publishPrintSet.useMutation({retry:false,gcTime:0});
   const delivery=trpc.catalogAdmin.designDelivery.useMutation({retry:false,gcTime:0});
+  const upgrade=trpc.catalogAdmin.refreshArtPreviews.useMutation({retry:false});
   const save=trpc.catalogAdmin.importDesigns.useMutation({retry:false});
   const eligible=products.filter(p=>p.type==="digital" && p.isActive && p.sku && !p.artCount &&
     (p.artKind.count || !/font|nameset|ttf|otf/i.test(p.name))).sort((a,b)=>b.artKind.count-a.artKind.count);
@@ -44,11 +46,43 @@ export default function ArtImport({products,refresh}:{products:Product[];refresh
       refresh();
     } finally {lock(false);}
   }
+  async function refreshPhotos() {
+    if(busy) return;
+    lock(true);
+    const results:string[]=[];
+    let total=0, errors=0;
+    try {
+      for(const p of products.filter(p=>p.isActive && p.artCount && p.sku && p.artKind.mode==="zip")) {
+        try {
+          let done=0;
+          for(;;) {
+            log([...results,"Đang cập nhật "+p.sku+" · "+done+"/"+p.artCount]);
+            const r=await upgrade.mutateAsync({productId:p.id,sku:p.sku!});
+            done=r.hd;
+            if(!r.remaining) break;
+          }
+          if(done) results.push("✓ "+p.sku+" · "+done+" ảnh HD");
+          total+=done;
+        } catch(e) {
+          errors++;
+          results.push("× "+p.sku+" · "+(e instanceof Error?e.message:"Vui lòng thử lại"));
+        }
+      }
+      log([...results,"Tổng cộng "+total+" ảnh HD · "+errors+" bộ cần kiểm tra lại."]);
+      utils.store.productVariants.invalidate();
+      refresh();
+    } finally {lock(false)}
+  }
   return <details className="my-3 rounded-xl border border-slate-200 bg-white p-4 text-sm">
     <summary className="cursor-pointer font-bold">Tách SKU hình digital · {products.filter(p=>p.artCount).length} sản phẩm đang bán lẻ</summary>
     <p className="my-3">25.000 ₫ / $1.50 mỗi hình. Chọn từ 2 hình trong cùng sản phẩm giảm 10%. Trọn bộ từ 2 hình giảm 30%. Mỗi định dạng của cùng hình vào chung một SKU.</p>
+    <button type="button" disabled={busy || publish.isPending} onClick={refreshPhotos}
+      className="mb-2 rounded-lg border border-blue-800 px-3 py-2 font-semibold text-blue-900 disabled:opacity-50">
+      Cập nhật ảnh nét cho tất cả SKU
+    </button>
+    <p className="mb-4 text-xs text-slate-600">Dựng lại ảnh thu nhỏ cũ từ file gốc, có watermark. Giữ nguyên tệp giao khách và các ảnh đã nâng cấp.</p>
     {!products.some(p=>p.sku==="LG-VOL01") && <fieldset disabled={busy || publish.isPending} className="mb-4 grid gap-2">
-      <legend className="font-semibold">Los Gardelitos Vol. 01 · 6 hình · cả bộ 69.000 ₫ / $3.99</legend>
+      <legend className="font-semibold">Los Gardelitos Vol. 01 · 6 hình · cả bộ {designTotal(DESIGN_VND,6,6).toLocaleString("vi-VN")} ₫ / ${(designTotal(DESIGN_CENTS,6,6)/100).toFixed(2)}</legend>
       <textarea aria-label="Tệp riêng LG-VOL01" spellCheck={false} rows={3} className="max-w-full rounded border p-2"
         placeholder="Link bộ gốc, tiếp theo là 6 link PNG từ 01 đến 06, mỗi dòng một link. Kiểm tra thứ tự trước khi đăng."
         value={files} onChange={e=>setFiles(e.target.value)} />
