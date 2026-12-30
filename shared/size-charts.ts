@@ -14,9 +14,16 @@ export function isTrainingWear(item: {categorySlug?:string|null; slug?:string; n
   return [item.categorySlug, item.slug, item.name, item.nameEn].some(value =>
     !!value && /^(?:ao khoac|bo ao khoac|bo tap|bo do tap|do tap|ao tap|quan ao tap|bo quan ao tap|training (?:sets?|kits?|wear|suits?|tops?)|tracksuits?|jackets?|windbreakers?)(?: |$)/.test(sizeWords(value)));
 }
+// Volleyball kits have the same manufacturer size guides but retain their
+// existing color-and-size retail selector rather than football print options.
+export function isVolleyballApparel(product: Item) {
+  return product.type === "physical" && product.categorySlug !== "si" &&
+    (["quan-ao-bong-chuyen", "ao-bong-chuyen"].includes(product.categorySlug || "") ||
+      /(?:^|-)bo-bong-chuyen(?:-|$)/.test(product.slug));
+}
 export function isApparel(product: Item) {
   return product.type === "physical" && product.categorySlug !== "si" &&
-    (isKit(product) || isTrainingWear(product) || product.categorySlug?.startsWith("trang-phuc-") === true || product.categoryId === 11070079 ||
+    (isKit(product) || isVolleyballApparel(product) || isTrainingWear(product) || product.categorySlug?.startsWith("trang-phuc-") === true || product.categoryId === 11070079 ||
       ["shop-ao-in", "do-thanh-ly"].includes(product.categorySlug || ""));
 }
 
