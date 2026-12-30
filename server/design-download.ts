@@ -17,7 +17,14 @@ export function registerDesignFiles(app:Express) {
       const asset=(await artSets(await getDb(),[id])).get(id)?.files[variant];
       const path=asset && designPath(id,selected,asset);
       if(!asset||!path||path!=="/design-file/"+product+"/"+variant+"/"+key) return reject();
-      const files=designFiles(await readDesignObject(asset.url.slice("/storage/".length)));
+      const bundle=await readDesignObject(asset.url.slice("/storage/".length));
+      // Validate the single design before offering the original per-SKU archive.
+      const files=designFiles(bundle);
+      if(format==="zip"){
+        res.set({"Content-Type":"application/zip","Content-Disposition":'attachment; filename="'+asset.sku+'.zip"'});
+        res.send(Buffer.from(bundle));
+        return;
+      }
       if(format){
         const bytes=files.get(format);
         if(!bytes)return reject();
@@ -29,8 +36,8 @@ export function registerDesignFiles(app:Express) {
         '<a download href="'+path+'/'+ext+'"><b>'+ext.toUpperCase()+'</b><span>Download &nbsp; ↓</span></a>').join("");
       res.type("html").send(`<!doctype html><html lang="en"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>${safe(asset.name)} · DHL Stores</title>
-<style>*{box-sizing:border-box}body{margin:0;font:16px/1.5 system-ui;color:#132d43;background:#f1f5f7}main{padding:28px;max-width:540px;margin:7vh auto}small{color:#196655;font-weight:750;letter-spacing:2px}h1{font-size:26px;line-height:1.25;margin:22px 0 4px;overflow-wrap:anywhere}p{color:#445e70}a{display:flex;justify-content:space-between;text-decoration:none;color:#12456b;background:white;border:1px solid #c7d7e1;margin:12px 0;padding:18px;border-radius:12px}a:hover{border-color:#176898}code{font-size:13px;overflow-wrap:anywhere}footer{margin-top:22px;font-size:13px;color:#556c7c}</style>
-<main><small>DHL STORES</small><h1>${safe(asset.name)}</h1><code>${safe(asset.sku)}</code><p>Choose a file format · Chọn định dạng tải</p>${links}<footer>Keep this link private. Vui lòng giữ riêng liên kết tải.</footer></main></html>`);
+<style>*{box-sizing:border-box}body{margin:0;font:16px/1.5 system-ui;color:#132d43;background:#f1f5f7}main{padding:28px;max-width:540px;margin:7vh auto}small{color:#196655;font-weight:750;letter-spacing:2px}h1{font-size:26px;line-height:1.25;margin:22px 0 4px;overflow-wrap:anywhere}p{color:#445e70}a{display:flex;justify-content:space-between;text-decoration:none;color:#12456b;background:white;border:1px solid #c7d7e1;margin:12px 0;padding:18px;border-radius:12px}a:hover{border-color:#176898}a.bundle{background:#12564a;color:#fff;border-color:#12564a;align-items:center;gap:12px;flex-wrap:wrap}a.bundle:hover{background:#0d4037}a.bundle span{font-size:14px}code{overflow-wrap:anywhere}code{font-size:13px;overflow-wrap:anywhere}footer{margin-top:22px;font-size:13px;color:#556c7c}</style>
+<main><small>DHL STORES</small><h1>${safe(asset.name)}</h1><code>${safe(asset.sku)}</code><a class="bundle" download href="${path}/zip"><b>Download ZIP · Tải ZIP ↓</b><span>${fileTypes.filter(ext=>files.has(ext)).map(ext=>ext.toUpperCase()).join(" + ")}</span></a><p>Individual files · Tải từng tệp</p>${links}<footer>Keep this link private. Vui lòng giữ riêng liên kết tải.</footer></main></html>`);
     } catch {res.status(503).send("Please try again later. Vui lòng thử lại sau.");}
   });
 }
