@@ -1,11 +1,11 @@
 import { designDeliveryUrl } from "../design-files";
 import { printInput,publishPrintSet } from "../publish-print-set";
-import { artInput, artKind, importDesigns, refreshArtPreviews, refreshInput } from "../art-import";
+import { artInput, artKind, importDesigns } from "../art-import";
 import { artSets } from "../art-sets";
 import { catalogPhoto, preorderTable } from "../../shared/preorder-table";
 import { copyDriveGallery, driveInput, driveItemId, drivePreview } from "../drive-listing";
 import { fileDownloadUrl } from "../../shared/digital-payment";
-import { chartForSave, isApparel, isTrainingWear, kitVariants, legacyChart, sizeWords, keywords } from "../../shared/size-charts";
+import { newBrand, chartForSave, isApparel, isTrainingWear, kitVariants, legacyChart, sizeWords, keywords } from "../../shared/size-charts";
 import { catalogPriceRange, normalizeProductSku, validProductSku, hasVariantSkuConflict, type VariantSkuIdentity } from "../../shared/catalog-sku";
 import { nanoid } from "nanoid";
 import { z } from "zod";
@@ -283,7 +283,12 @@ async function prepareExcelImport(input: z.infer<typeof excelImportInput> & { ca
 
 export const catalogAdminRouter = router({
   categories: catalogProcedure.query(() => db.getAdminCategories()),
-  createCategory: ownerProcedure.input(categoryInput).mutation(({ input }) => db.createCategory(input)),
+  createCategory: ownerProcedure.input(categoryInput).mutation(async ({ input }) => {
+    const all=await db.getAdminCategories();
+    if(all.some(c=>c.slug===input.slug || (c.type===input.type && sizeWords(c.name)===sizeWords(input.name))))
+      throw new Error("Tên hoặc đường dẫn đã tồn tại. Chọn danh mục có sẵn hoặc đổi tên.");
+    return db.createCategory(input);
+  }),
   updateCategory: ownerProcedure.input(z.object({ categoryId: z.number().int().positive(), data: categoryInput })).mutation(({ input }) =>
     db.updateCategory(input.categoryId, input.data),
   ),
@@ -303,6 +308,8 @@ export const catalogAdminRouter = router({
   }),
 
   sizeCharts: catalogProcedure.query(async ()=>(await db.shirtSettings()).charts),
+  createBrand: ownerProcedure.input(chartInput.pick({label:true,aliases:true})).mutation(({input,ctx})=>
+    db.saveSizeChart(newBrand(input.label,input.aliases),ctx.user!.id,true)),
   saveSizeChart: adminProcedure.input(chartInput).mutation(({input,ctx})=>{
     if (input.id==="auto") throw new Error("Mã bảng không hợp lệ.");
     return db.saveSizeChart(input,ctx.user!.id);
@@ -317,7 +324,6 @@ export const catalogAdminRouter = router({
     })).sort((a,b)=>a.sku.localeCompare(b.sku));
   }),
   publishPrintSet: ownerProcedure.input(printInput).mutation(({input})=>publishPrintSet(input)),
-  refreshArtPreviews: ownerProcedure.input(refreshInput).mutation(({input})=>refreshArtPreviews(input)),
   importDesigns: ownerProcedure.input(artInput).mutation(({input})=>importDesigns(input)),
   products: catalogProcedure.query(async () => {
     const products=await db.getAdminProducts();

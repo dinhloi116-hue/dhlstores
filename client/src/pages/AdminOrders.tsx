@@ -1,3 +1,4 @@
+import BrandLibrary from "@/components/BrandLibrary";
 import ArtImport from "@/components/ArtImport";
 import { preorderTable } from "../../../shared/preorder-table";
 import DriveListingImport from "@/components/DriveListingImport";
@@ -173,8 +174,20 @@ export default function AdminOrders() {
   const [uploadTarget, setUploadTarget] = useState<"image" | "file" | null>(null);
   const [activeTab, setActiveTab] = useState(()=>{
     const tab=new URLSearchParams(window.location.search).get("tab");
-    return tab==="orders" ? "orders" : tab==="sizes" ? "sizes" : "products";
+    return tab && ["orders","brands","sizes","categories"].includes(tab) ? tab : "products";
   });
+  const [focusChart,focusOnChart]=useState("");
+  const [returnToProduct,setReturnToProduct]=useState(false);
+  const [apparelCategory,setApparelCategory]=useState(false);
+  const editChart=(id:string)=>{focusOnChart(id);setActiveTab("sizes")};
+  const addCategory=(fromProduct:boolean)=>{
+    setReturnToProduct(fromProduct);
+    setApparelCategory(false);
+    setEditingCategoryId(null);
+    setCategoryDraft({...emptyCategory,type:"physical"});
+    setActiveTab("categories");
+    requestAnimationFrame(()=>document.getElementById("new-category")?.scrollIntoView({block:"start"}));
+  };
   const [inventorySearch, setInventorySearch] = useState("");
   const [catalogSearch, setCatalogSearch] = useState("");
   const [catalogCategoryFilter, setCatalogCategoryFilter] = useState(0);
@@ -451,8 +464,15 @@ export default function AdminOrders() {
   };
 
   const saveCategory = trpc.catalogAdmin.createCategory.useMutation({
-    onSuccess: () => {
+    onSuccess: created => {
       toast.success("Đã tạo danh mục");
+      if(returnToProduct && created) {
+        setProductDraft(prev=>({...prev,categoryId:created.id,sizeChartId:undefined,sizes:undefined,preorderRows:undefined}));
+        setActiveTab("products");
+        requestAnimationFrame(()=>document.getElementById("catalog-product-form")?.scrollIntoView({block:"start"}));
+      }
+      setReturnToProduct(false);
+      setApparelCategory(false);
       setCategoryDraft(emptyCategory);
       setEditingCategoryId(null);
       refreshCatalog();
@@ -769,6 +789,9 @@ export default function AdminOrders() {
     event.preventDefault();
     const data = { ...categoryDraft, slug: categoryDraft.slug || slugify(categoryDraft.name) };
     if (!data.slug) return toast.error("Hãy nhập tên danh mục hợp lệ");
+    if(!editingCategoryId && data.type==="physical" && apparelCategory && !data.slug.startsWith("trang-phuc-")
+      && !isApparel({type:"physical",categorySlug:data.slug,slug:""})) data.slug="trang-phuc-"+data.slug;
+    if(data.slug.length>128) return toast.error("Đường dẫn danh mục quá dài.");
     if (editingCategoryId) updateCategory.mutate({ categoryId: editingCategoryId, data });
     else saveCategory.mutate(data);
   };
@@ -952,9 +975,15 @@ export default function AdminOrders() {
           {[{ label: "Sản phẩm", value: products.length, icon: Package, tone: "text-blue-600 bg-blue-100" }, { label: "Danh mục", value: categories.length, icon: Archive, tone: "text-blue-600 bg-blue-100" }, { label: "Tệp đã tải", value: media.length, icon: FileArchive, tone: "text-sky-600 bg-sky-100" }].map(card => <div key={card.label} className="dhl-hover-card flex items-center gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"><div className={`flex h-11 w-11 items-center justify-center rounded-xl ${card.tone}`}><card.icon className="h-5 w-5" /></div><div><p className="text-[11px] font-bold uppercase tracking-wide text-slate-500">{card.label}</p><p className="mt-1 text-xl font-black text-slate-900">{card.value}</p></div></div>)}
         </section>
 
-        <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
+        <div className="flex flex-wrap items-center gap-2">
+          <Button type="button" variant="outline" onClick={()=>setActiveTab("brands")}><Plus className="mr-1 h-4 w-4"/>Thêm hãng</Button>
+          <Button type="button" variant="outline" onClick={()=>addCategory(false)}><Plus className="mr-1 h-4 w-4"/>Thêm danh mục</Button>
+          <Button type="button" variant="outline" onClick={()=>editChart("")}>Bảng size theo hãng</Button>
+        </div>
+        <Tabs value={activeTab} onValueChange={tab=>{setReturnToProduct(false);setActiveTab(tab)}} className="space-y-6">
           <TabsList className="h-auto w-full justify-start gap-1 overflow-x-auto rounded-xl border border-slate-200 bg-white p-1 shadow-sm">
             <TabsTrigger value="products" className="shrink-0 data-[state=active]:bg-sky-500 data-[state=active]:text-slate-950">Catalog · Sản phẩm</TabsTrigger>
+            <TabsTrigger value="brands" className="shrink-0 data-[state=active]:bg-sky-500 data-[state=active]:text-slate-950">Hãng</TabsTrigger>
             <TabsTrigger value="sizes" className="shrink-0 data-[state=active]:bg-sky-500 data-[state=active]:text-slate-950">Bảng size</TabsTrigger>
             <TabsTrigger value="variants" className="shrink-0 data-[state=active]:bg-sky-500 data-[state=active]:text-slate-950">Catalog · Biến thể</TabsTrigger>
             <TabsTrigger value="categories" className="shrink-0 data-[state=active]:bg-sky-500 data-[state=active]:text-slate-950">Catalog · Danh mục</TabsTrigger>
@@ -964,8 +993,12 @@ export default function AdminOrders() {
             <a href="/admin/wholesale" className="ml-auto shrink-0 rounded-md px-3 py-2 text-xs font-black text-amber-700 transition hover:bg-amber-50">Giá sỉ riêng →</a>
           </TabsList>
 
+          <TabsContent value="brands">
+            {chartQuery.isSuccess ? <BrandLibrary charts={charts} edit={editChart} back={()=>setActiveTab("products")}/> :
+              <button type="button" onClick={()=>void chartQuery.refetch()}>{chartQuery.isError?"Tải lại danh sách hãng":"Đang tải danh sách hãng…"}</button>}
+          </TabsContent>
           <TabsContent value="sizes">
-            {chartQuery.isSuccess ? <ChartAdmin charts={charts} back={()=>setActiveTab("products")}/> :
+            {chartQuery.isSuccess ? <ChartAdmin key={focusChart} charts={focusChart?[...charts].sort((a,b)=>Number(b.id===focusChart)-Number(a.id===focusChart)):charts} back={()=>setActiveTab("products")}/> :
               <button onClick={()=>void chartQuery.refetch()}>{chartQuery.isError?"Tải lại bảng size":"Đang tải bảng size…"}</button>}
           </TabsContent>
           <TabsContent value="products" className="catalog-products space-y-6">
@@ -1045,9 +1078,16 @@ export default function AdminOrders() {
                     <p className="font-bold text-blue-700">{catalogPriceLabel(draftPreview, "vi")}</p>
                   </div>
                 </section>
-                <div className="flex flex-col gap-2 sm:flex-row"><select className="flex h-10 min-w-0 flex-1 rounded-md border border-slate-200 bg-white px-3 text-sm" value={productDraft.categoryId} onChange={event => setProductDraft(prev => ({ ...prev, categoryId: Number(event.target.value),sizeChartId:undefined,sizes:undefined,preorderRows:undefined }))} required><option value={0}>Chọn danh mục</option>{categories.map(category => <option key={category.id} value={category.id}>{category.name}{category.nameEn ? ` · ${category.nameEn}` : ""}</option>)}</select><Button type="button" variant="outline" className="shrink-0 border-sky-300 bg-sky-50 text-sky-800 hover:bg-sky-100" onClick={() => { setEditingCategoryId(null); setCategoryDraft(emptyCategory); setActiveTab("categories"); }}><Plus className="mr-1.5 h-4 w-4" />Tạo danh mục mới</Button></div>
+                <div className="flex flex-col gap-2 sm:flex-row"><select className="flex h-10 min-w-0 flex-1 rounded-md border border-slate-200 bg-white px-3 text-sm" value={productDraft.categoryId} onChange={event => setProductDraft(prev => ({ ...prev, categoryId: Number(event.target.value),sizeChartId:undefined,sizes:undefined,preorderRows:undefined }))} required><option value={0}>Chọn danh mục</option>{categories.map(category => <option key={category.id} value={category.id}>{category.name}{category.nameEn ? ` · ${category.nameEn}` : ""}</option>)}</select><Button type="button" variant="outline" className="shrink-0 border-sky-300 bg-sky-50 text-sky-800 hover:bg-sky-100" onClick={()=>addCategory(true)}><Plus className="mr-1.5 h-4 w-4" />Tạo danh mục mới</Button></div>
+                {shirtForm && <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-sky-50 p-3 text-sm text-sky-950">
+                  <span role="status">{draftChart
+                    ? ((productDraft.sizeChartId && productDraft.sizeChartId!=="auto")?"Đang dùng bảng ":"Tự nhận diện ")+draftChart.label+
+                      (draftChart.rows.length?" · "+draftChart.rows.length+" size":" · Chờ nhập số đo")
+                    : "Nhập tên hãng trong tên áo hoặc chọn bảng size bên dưới."}</span>
+                  <button type="button" className="font-semibold underline" onClick={()=>setActiveTab("brands")}>Thêm hãng</button>
+                </div>}
                 {shirtForm && <ShirtSetup allowPrint={allowPrint} draft={draftTitle} charts={charts} editing={!!editingProductId}
-                  manage={()=>setActiveTab("sizes")} change={part=>setProductDraft(prev=>({...prev,...part,preorderRows:part.manual===false?undefined:prev.preorderRows}))}/>}
+                  manage={()=>editChart(draftChart?.id||"")} change={part=>setProductDraft(prev=>({...prev,...part,preorderRows:part.manual===false?undefined:prev.preorderRows}))}/>}
                 {shirtForm && !editingProductId && productDraft.manual && draftChart &&
                   <div className="space-y-2 rounded-xl border border-sky-200 bg-sky-50 p-3 text-sm">
                     <label className="block font-semibold">Dán bảng SKU đặt trước
@@ -1124,7 +1164,14 @@ export default function AdminOrders() {
 
           <TabsContent value="categories" className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_25rem]">
             <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"><div className="border-b border-slate-100 p-5"><h2 className="font-display text-2xl font-black uppercase text-slate-900">Danh mục hiện có</h2><p className="mt-1 text-xs text-slate-500">Mỗi danh mục có tên Việt/Anh, icon riêng và dùng đồng bộ ở cửa hàng.</p></div><div className="divide-y divide-slate-100">{categories.map(category => { const Icon = getCategoryIcon(category.iconKey); return <div key={category.id} className="flex items-center justify-between gap-4 p-4"><div className="flex min-w-0 items-center gap-3"><div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-sky-50 text-sky-700"><Icon className="h-5 w-5" /></div><div className="min-w-0"><p className="text-sm font-bold text-slate-900">{category.name}</p>{category.nameEn && <p className="mt-0.5 truncate text-xs font-semibold text-sky-700">{category.nameEn}</p>}<p className="mt-1 truncate text-xs text-slate-500">{category.description || "Chưa có mô tả"}</p></div></div><div className="flex items-center gap-2"><Badge className={category.isActive === false ? "bg-slate-100 text-slate-600" : "bg-emerald-100 text-emerald-700"}>{category.isActive === false ? "Ẩn" : "Hiện"}</Badge><Button size="sm" variant="outline" onClick={() => { setEditingCategoryId(category.id); setCategoryDraft({ name: category.name, nameEn: category.nameEn || "", slug: category.slug, description: category.description || "", iconKey: category.iconKey || "Package", type: category.type, isActive: category.isActive !== false }); }}><Pencil className="h-3.5 w-3.5" /></Button></div></div>; })}</div></div>
-            <form onSubmit={handleCategorySubmit} className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"><div className="flex items-center justify-between"><h2 className="font-display text-2xl font-black uppercase text-slate-900">{editingCategoryId ? "Sửa danh mục" : "Tạo danh mục mới"}</h2>{editingCategoryId && <Button type="button" size="sm" variant="ghost" onClick={() => { setEditingCategoryId(null); setCategoryDraft(emptyCategory); }}>Tạo mới</Button>}</div><div className="grid gap-3 sm:grid-cols-2"><label className="text-xs font-black uppercase tracking-wide text-slate-700">Tên VIE<Input value={categoryDraft.name} onChange={event => setCategoryDraft(prev => ({ ...prev, name: event.target.value, slug: prev.slug || slugify(event.target.value) }))} placeholder="Ví dụ: Áo bóng đá trẻ em" required className="mt-1 normal-case tracking-normal" /></label><label className="text-xs font-black uppercase tracking-wide text-slate-700">Tên EN<Input value={categoryDraft.nameEn} onChange={event => setCategoryDraft(prev => ({ ...prev, nameEn: event.target.value }))} placeholder="Example: Kids football kits" className="mt-1 normal-case tracking-normal" /></label></div><Input value={categoryDraft.slug} onChange={event => setCategoryDraft(prev => ({ ...prev, slug: slugify(event.target.value) }))} placeholder="slug-danh-muc" required /><Textarea value={categoryDraft.description} onChange={event => setCategoryDraft(prev => ({ ...prev, description: event.target.value }))} placeholder="Mô tả ngắn" /><select value={categoryDraft.type} onChange={event => setCategoryDraft(prev => ({ ...prev, type: event.target.value as CategoryDraft["type"] }))} className="h-10 w-full rounded-md border border-slate-200 bg-white px-3 text-sm"><option value="all">Dùng cho mọi loại</option><option value="physical">Hàng vật lý</option><option value="digital">Tài nguyên số</option></select><div><p className="mb-2 text-xs font-black uppercase tracking-wide text-slate-700">Chọn icon danh mục</p><div className="grid max-h-60 grid-cols-5 gap-1 overflow-y-auto rounded-xl border border-slate-200 bg-slate-50 p-2">{CATEGORY_ICON_OPTIONS.map(option => <button type="button" key={option.key} onClick={() => setCategoryDraft(prev => ({ ...prev, iconKey: option.key }))} title={option.label} className={`grid aspect-square place-items-center rounded-lg border transition ${categoryDraft.iconKey === option.key ? "border-sky-500 bg-sky-400 text-slate-950 shadow-sm" : "border-transparent bg-white text-slate-600 hover:border-sky-200 hover:text-sky-700"}`}><option.Icon className="h-4 w-4" /><span className="sr-only">{option.label}</span></button>)}</div><p className="mt-2 text-[11px] text-slate-500">Đã chọn: <strong>{CATEGORY_ICON_OPTIONS.find(option => option.key === categoryDraft.iconKey)?.label || "Gói hàng"}</strong> · có 51 icon để dùng cho danh mục hiện tại hoặc danh mục mới.</p></div><label className="flex items-center gap-2 rounded-xl bg-slate-50 p-3 text-xs text-slate-700"><input type="checkbox" checked={categoryDraft.isActive} onChange={event => setCategoryDraft(prev => ({ ...prev, isActive: event.target.checked }))} />Hiển thị danh mục công khai</label><Button type="submit" className="w-full bg-sky-500 font-black text-slate-950 hover:bg-sky-400">{editingCategoryId ? "Lưu danh mục" : "Tạo danh mục"}</Button></form>
+            <form id="new-category" onSubmit={handleCategorySubmit} className="order-first scroll-mt-24 space-y-4 xl:order-last rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"><div className="flex items-center justify-between"><h2 className="font-display text-2xl font-black uppercase text-slate-900">{editingCategoryId ? "Sửa danh mục" : "Tạo danh mục mới"}</h2>{editingCategoryId && <Button type="button" size="sm" variant="ghost" onClick={() => { setEditingCategoryId(null); setCategoryDraft(emptyCategory); }}>Tạo mới</Button>}</div><div className="grid gap-3 sm:grid-cols-2"><label className="text-xs font-black uppercase tracking-wide text-slate-700">Tên VIE<Input value={categoryDraft.name} onChange={event => setCategoryDraft(prev => ({ ...prev, name: event.target.value, slug: !editingCategoryId && (!prev.slug || prev.slug===slugify(prev.name)) ? slugify(event.target.value) : prev.slug }))} placeholder="Ví dụ: Áo bóng đá trẻ em" required className="mt-1 normal-case tracking-normal" /></label><label className="text-xs font-black uppercase tracking-wide text-slate-700">Tên EN<Input value={categoryDraft.nameEn} onChange={event => setCategoryDraft(prev => ({ ...prev, nameEn: event.target.value }))} placeholder="Example: Kids football kits" className="mt-1 normal-case tracking-normal" /></label></div><Input value={categoryDraft.slug} onChange={event => setCategoryDraft(prev => ({ ...prev, slug: slugify(event.target.value) }))} placeholder="slug-danh-muc" required /><Textarea value={categoryDraft.description} onChange={event => setCategoryDraft(prev => ({ ...prev, description: event.target.value }))} placeholder="Mô tả ngắn" /><select value={categoryDraft.type} onChange={event => setCategoryDraft(prev => ({ ...prev, type: event.target.value as CategoryDraft["type"] }))} className="h-10 w-full rounded-md border border-slate-200 bg-white px-3 text-sm"><option value="all">Dùng cho mọi loại</option><option value="physical">Hàng vật lý</option><option value="digital">Tài nguyên số</option></select>
+              {!editingCategoryId && categoryDraft.type==="physical" && <label className="block rounded-xl bg-sky-50 p-3 text-sm">
+                <input type="checkbox" className="mr-2" checked={apparelCategory} onChange={e=>setApparelCategory(e.target.checked)}/>
+                Quần áo dùng bảng size theo hãng
+                <small className="mt-1 block text-slate-600">Tự nhận diện hãng từ tên sản phẩm khi nhập áo hoặc nhập Excel.</small>
+              </label>}
+              <div><p className="mb-2 text-xs font-black uppercase tracking-wide text-slate-700">Chọn icon danh mục</p><div className="grid max-h-60 grid-cols-5 gap-1 overflow-y-auto rounded-xl border border-slate-200 bg-slate-50 p-2">{CATEGORY_ICON_OPTIONS.map(option => <button type="button" key={option.key} onClick={() => setCategoryDraft(prev => ({ ...prev, iconKey: option.key }))} title={option.label} className={`grid aspect-square place-items-center rounded-lg border transition ${categoryDraft.iconKey === option.key ? "border-sky-500 bg-sky-400 text-slate-950 shadow-sm" : "border-transparent bg-white text-slate-600 hover:border-sky-200 hover:text-sky-700"}`}><option.Icon className="h-4 w-4" /><span className="sr-only">{option.label}</span></button>)}</div><p className="mt-2 text-[11px] text-slate-500">Đã chọn: <strong>{CATEGORY_ICON_OPTIONS.find(option => option.key === categoryDraft.iconKey)?.label || "Gói hàng"}</strong> · có 51 icon để dùng cho danh mục hiện tại hoặc danh mục mới.</p></div><label className="flex items-center gap-2 rounded-xl bg-slate-50 p-3 text-xs text-slate-700"><input type="checkbox" checked={categoryDraft.isActive} onChange={event => setCategoryDraft(prev => ({ ...prev, isActive: event.target.checked }))} />Hiển thị danh mục công khai</label><Button type="submit" className="w-full bg-sky-500 font-black text-slate-950 hover:bg-sky-400" disabled={saveCategory.isPending||updateCategory.isPending}>
+                {editingCategoryId ? "Lưu danh mục" : returnToProduct?"Tạo và chọn cho sản phẩm":"Tạo danh mục"}</Button></form>
           </TabsContent>
 
           <TabsContent value="media" className="space-y-5"><div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"><div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center"><div><h2 className="font-display text-2xl font-black uppercase text-slate-900">Thư viện tệp</h2><p className="mt-1 text-xs text-slate-500">Ảnh, video, PDF và ZIP đã tải vào kho S3 của website. Mỗi tệp tối đa 20 MB.</p></div><Button onClick={() => selectFile("file")} className="bg-blue-600 font-bold text-white hover:bg-blue-500"><Plus className="mr-2 h-4 w-4" />Tải tệp mới</Button></div></div><div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{media.map(asset => <div key={asset.id} className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm"><div className="flex items-start justify-between gap-3"><div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-blue-100 text-blue-700"><FileArchive className="h-5 w-5" /></div><Badge variant="outline" className="max-w-[11rem] truncate text-[10px]">{asset.mimeType}</Badge></div><p className="mt-4 truncate text-sm font-bold text-slate-900">{asset.fileName}</p><p className="mt-1 text-xs text-slate-500">{formatBytes(asset.sizeBytes)}</p><div className="mt-4 flex gap-2"><a href={asset.url} target="_blank" rel="noreferrer" className="inline-flex items-center text-xs font-bold text-blue-700 hover:text-blue-900"><Link2 className="mr-1 h-3.5 w-3.5" />Mở tệp</a><button type="button" onClick={() => setProductDraft(prev => ({ ...prev, fileUrl: asset.url, fileSize: formatBytes(asset.sizeBytes) }))} className="text-xs font-bold text-sky-700 hover:text-sky-900">Dùng làm file tải</button></div></div>)}{media.length === 0 && <div className="col-span-full rounded-2xl border border-dashed border-slate-300 bg-white p-12 text-center text-sm text-slate-500">Chưa có tệp. Hãy tải ảnh hoặc tài nguyên đầu tiên.</div>}</div></TabsContent>

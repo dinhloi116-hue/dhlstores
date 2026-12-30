@@ -1,3 +1,4 @@
+import { artPhotoDir } from "./marked-art";
 // Only public catalog pictures get derivatives. Downloads, signed URLs and QR codes keep their original URL.
 export const imageWidths = [160, 480, 960] as const;
 export type ImageWidth = typeof imageWidths[number];
@@ -13,6 +14,7 @@ export function imageSource(path: string) {
 
 export function previewPath(src: string, width: ImageWidth) {
   const local = src.replace(/^https:\/\/(?:www\.)?dhlstores\.com\//i, "/");
+  if (width===960 && local.startsWith(artPhotoDir)) return src;
   if (imageSource(local) && (!local.startsWith("/teams/") || width === 160)) return imageRoot + "/" + width + local + ".webp";
   if (/^https:\/\/lh3\.googleusercontent\.com\/d\/[\w-]+=w\d+$/.test(src))
     return src.replace(/=w(\d+)$/, (_, px) => "=w" + Math.min(width, Number(px)));
