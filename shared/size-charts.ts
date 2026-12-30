@@ -1,6 +1,6 @@
-import { trainingSlug, volleyballSlug } from "./departments";
+import { trainingSlug, volleyballSlug, amacFootballSlug } from "./departments";
 
-export const kitCategories = new Set(["quan-ao-bong-da", "quan-ao-bong-da-hd", "ao-player-clb", "ao-player-doi-tuyen-quoc-gia", "player-dai-tay-retro"]);
+export const kitCategories = new Set(["quan-ao-bong-da", "quan-ao-bong-da-hd", "ao-player-clb", "ao-player-doi-tuyen-quoc-gia", "player-dai-tay-retro", amacFootballSlug]);
 export function isKit(p: { type: string; categorySlug?: string | null; slug: string }) {
   // Legacy clipart listing was assigned to the club jersey category.
   return p.type === "physical" && (kitCategories.has(p.categorySlug ?? "") || /^(?:quan-)?ao-bong-da(?:-|$)/.test(p.categorySlug||"")) && p.slug !== "kho-clipart-cau-thu-bong-da-huy-hieu-2d";
