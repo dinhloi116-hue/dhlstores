@@ -1,6 +1,6 @@
 import { collectionFor } from "../shared/digital-collections";
 import { catalogPriceRange } from "../shared/catalog-sku";
-import { departments, jacketSlug, trainingSlug, type Department } from "../shared/departments";
+import { departments, jacketSlug, trainingSlug, volleyballSlug, type Department } from "../shared/departments";
 import { isKit } from "../shared/size-charts";
 import type { ProductType } from "./db";
 
@@ -25,6 +25,7 @@ function departmentFor(p: Listing) {
   if (p.categorySlug === "do-thanh-ly") return "sale";
   if (p.type === "physical" && p.categorySlug === trainingSlug) return "training";
   if (p.type === "physical" && p.categorySlug === jacketSlug) return "jackets";
+  if (p.type === "physical" && p.categorySlug === volleyballSlug) return "volleyball";
   if (isKit(p)) return "football";
   if (p.type === "digital") {
     const collection = collectionFor(p);

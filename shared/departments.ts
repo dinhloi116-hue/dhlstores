@@ -1,8 +1,10 @@
 export const trainingSlug = "bo-tap-dai-tay";
 export const jacketSlug = "ao-khoac-gio";
-export type Department = "football" | "training" | "jackets" | "fonts" | "nameset" | "patch" | "print" | "digital" | "sale";
+export const volleyballSlug = "quan-ao-bong-chuyen";
+export type Department = "football" | "volleyball" | "training" | "jackets" | "fonts" | "nameset" | "patch" | "print" | "digital" | "sale";
 export const departments: Array<{ key: Department; vi: string; en: string; href: string; id?: number }> = [
   { key: "football", vi: "Áo bóng đá", en: "Football kits", href: "/products?department=football" },
+  { key: "volleyball", vi: "Áo bóng chuyền", en: "Volleyball Apparel", href: "/products?department=volleyball" },
   { key: "training", vi: "Bộ tập dài tay", en: "Training sets", href: "/products?department=training" },
   { key: "jackets", vi: "Áo khoác gió", en: "Windbreakers", href: "/products?department=jackets" },
   { key: "fonts", vi: "Font số bóng đá", en: "Football fonts", href: "/products?department=fonts", id: 1 },
