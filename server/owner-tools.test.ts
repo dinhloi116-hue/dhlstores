@@ -43,3 +43,14 @@ it("binds a replacement to its SKU and variant, leaving the original intact",()=
   expect(designDeliveryUrl(1,3,{...asset,sku:"TEST-02"})).toBe(null);
   expect(designDeliveryUrl(1,3,original)).toBe(original.url);
 });
+
+it("delivers one PNG per Halloween ZIP and keeps the four-format Vietnam patch edition distinct",()=>{
+  const sku="DHL-DIGITAL-HW-CUTE-20-01";
+  const png=Buffer.concat([Buffer.from("89504e470d0a1a0a","hex"),Buffer.alloc(32)]);
+  const payload=zipSync({[sku+".png"]:png});
+  expect(checkedArchive(payload,"DHL-DIGITAL-HW-CUTE-20",sku).names).toHaveLength(1);
+  expect(()=>checkedArchive(payload,"DHL-DIGITAL-HW-CUTE-20","DHL-DIGITAL-HW-CUTE-20-02")).toThrow();
+  expect(()=>checkedArchive(payload,"DHL-P-690001","DHL-P-690001-01")).toThrow();
+  const asset={name:"Sample",sku,url:"https://drive.google.com/file/d/example/view"};
+  expect(designDeliveryUrl(4,2,asset)?.endsWith("/zip")).toBe(true);
+});
