@@ -7,7 +7,7 @@ import { localizedPriceUsd } from "@/lib/pricing";
 import { catalogName } from "@/lib/catalogLocale";
 import { catalogPriceLabel, productCardGallery } from "./ProductCard";
 import { CatalogImage } from "./CatalogImage";
-import { fullPrintSet, printPrices, designPercent } from "@shared/art-pricing";
+import { designTotal } from "@shared/art-pricing";
 import { getProductImagePlaceholder } from "@/lib/image";
 import "./digital-shelf.css";
 
@@ -72,8 +72,7 @@ export default function DigitalShelf({items,vi,first,collection,search,change,lo
     {error?<button onClick={retry}>{vi?"Tải lại danh sách":"Retry"}</button>:!loading && !products.length?<div className="py-12 text-center">{vi?"Chưa tìm thấy mẫu phù hợp.":"No matches."} <button className="underline" onClick={()=>reset("all")}>{vi?"Xem tất cả":"Show all"}</button></div>:
     <div className="file-grid">{products.map((p,i)=>{
       const n=p.artCount||0, name=catalogName(p,lang), group=groups.find(g=>g[0]===kind(p))!;
-      const pack=fullPrintSet(p.sku,n,n);
-      const total=pack?(vi?printPrices.vnd:printPrices.usd):price(p)*n*(1-designPercent(n,n)/100);
+      const total=designTotal(price(p),n,n);
       const amount=vi?Math.round(total).toLocaleString("vi-VN")+" ₫":"$"+total.toFixed(2);
       const alt=getProductImagePlaceholder(name);
       return <Link key={p.id} href={"/product/"+p.slug} className="file-card">

@@ -902,7 +902,7 @@ export default function ProductDetail() {
                 onPointerCancel={() => setZoomPoint(null)}
                 onClick={() => { if (primaryImageUrl && !primaryImageFailed) { setZoomPoint(null); setMobileZoomOpen(true); } }}
               >
-                {primaryImageUrl && !primaryImageFailed ? <CatalogImage size={960} instantPreview={galleryPicked || (!!previewImage && primaryImageUrl === getPublicImageUrl(previewImage))} keepWhileLoading={product.type === "digital"} fetchPriority="high" data-product-primary-image src={primaryImageUrl} alt={fontPage?.alts[galleryIndex] ?? (selectedVariant ? `${productName} · ${formatVariantOptions(selectedVariant)}` : productName)} loading="eager" decoding="async" onError={event => { const fallback = getStoragePreviewFallback(primaryImageUrl); if (fallback && event.currentTarget.src !== fallback) event.currentTarget.src = fallback; else { setPrimaryImageFailed(true); setZoomPoint(null); } }} className="h-full w-full object-contain" /> : <AssetVisual categoryId={product.categoryId} title={productName} fileSize={product.fileSize} />}
+                {primaryImageUrl && !primaryImageFailed ? <CatalogImage size={960} fullResolution={product.type==="digital"} instantPreview={galleryPicked || (!!previewImage && primaryImageUrl === getPublicImageUrl(previewImage))} keepWhileLoading={product.type === "digital"} fetchPriority="high" data-product-primary-image src={primaryImageUrl} alt={fontPage?.alts[galleryIndex] ?? (selectedVariant ? `${productName} · ${formatVariantOptions(selectedVariant)}` : productName)} loading="eager" decoding="async" onError={event => { const fallback = getStoragePreviewFallback(primaryImageUrl); if (fallback && event.currentTarget.src !== fallback) event.currentTarget.src = fallback; else { setPrimaryImageFailed(true); setZoomPoint(null); } }} className="h-full w-full object-contain" /> : <AssetVisual categoryId={product.categoryId} title={productName} fileSize={product.fileSize} />}
                 {zoomPoint && <span aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden bg-white">
                   <img alt="" src={getPublicImageUrl(primaryImageUrl)} className="h-full w-full object-contain"
                     style={{ transform: "scale(4)", transformOrigin: zoomPoint.x + "% " + zoomPoint.y + "%" }}
@@ -980,7 +980,7 @@ export default function ProductDetail() {
               {lang==="vi"?"File tải về · Nhận trong đơn sau khi xác nhận thanh toán.":"Digital download · Available in your order after payment confirmation."}{" "}
               <a href="#digital-description" className="font-semibold text-blue-800 underline">{lang==="vi"?"Xem mô tả":"View details"}</a>
             </p>}
-            {!isOrderOnly && product.type==="digital" && !!product.artCount && <ArtPicker key={product.id} sku={product.sku}
+            {!isOrderOnly && product.type==="digital" && !!product.artCount && <ArtPicker key={product.id}
               variants={variants} count={product.artCount} vi={lang==="vi"} busy={addManyToCartMutation.isPending || !hasSellablePrice}
               onPhoto={src=>{setRetailPreview(src);setPrimaryImageFailed(false);}}
               onAdd={(ids,buy)=>addManyToCartMutation.mutate({productId:product.id,items:ids.map(variantId=>({variantId,quantity:1}))},

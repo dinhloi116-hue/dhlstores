@@ -5,7 +5,7 @@ import { getDb, withCatalogSkuRegistry } from "./db";
 import { driveItemId } from "./drive-listing";
 import { fileDownloadUrl } from "../shared/digital-payment";
 import { artKey, type ArtSet } from "./art-sets";
-import { DESIGN_VND, DESIGN_CENTS, printSet } from "../shared/art-pricing";
+import { DESIGN_VND, DESIGN_CENTS } from "../shared/art-pricing";
 import { guideFor } from "./product-guide";
 
 export const printInput = z.object({links:z.array(z.string().trim().max(300)).length(7)});
@@ -23,7 +23,7 @@ export async function publishPrintSet({links}:z.infer<typeof printInput>) {
     throw Error("Kiểm tra tệp gốc và sáu liên kết tải riêng.");
   const db=await getDb();
   if(!db) throw Error("Chưa kết nối dữ liệu.");
-  const sku=printSet;
+  const sku="LG-VOL01";
   const codes=designs.map((_,i)=>sku+"-0"+(i+1));
   const copy=guideFor({slug,name,nameEn,type:"digital",description:""});
   if(Math.min(copy.description.length,copy.descriptionEn.length)<3000) throw Error("Thiếu mô tả chi tiết.");

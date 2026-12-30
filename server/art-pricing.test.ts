@@ -3,7 +3,8 @@ import { strToU8, zipSync, unzipSync } from "fflate";
 import { orderSavings } from "../shared/store-promotions";
 import { digitalBase, centVnd } from "../shared/digital-payment";
 import { validateDesign } from "./art-sets";
-import { splitArtwork } from "./art-pack";
+import sharp from "sharp";
+import { designThumbnail, previewSize, splitArtwork } from "./art-pack";
 
 function design(variantId:number,artCount=3,productId=10) {
   return {variantId,artCount,productId,quantity:1,digital:true,amount:25000,
@@ -45,4 +46,23 @@ it("allows one design per matching folder and rejects ambiguous layouts",()=>{
   expect(Object.keys(unzipSync(parts[1].zip))).toEqual(["02_Club.svg","02_Club.pdf"]);
   expect(()=>splitArtwork(zipSync({"A/B.svg":a}))).toThrow();
   expect(()=>splitArtwork(zipSync({"A/A.svg":a,"01_C.svg":a}))).toThrow();
+});
+
+it("applies the same complete-set rate to print art, even with the catalog SKU present",()=>{
+  const lines=Array.from({length:6},(_,i)=>{
+    const row=design(i+1,6);
+    return {...row,sku:"LG-VOL01",product:{...row.product,sku:"LG-VOL01"}};
+  });
+  expect(150000-orderSavings(lines).amount).toBe(105000);
+  expect(digitalBase(lines)/centVnd).toBe(630);
+  expect(orderSavings(lines.slice(0,5)).amount).toBe(12500);
+});
+it("renders a crisp marked preview without changing the download",async()=>{
+  const svg='<svg xmlns="http://www.w3.org/2000/svg" width="70mm" height="100mm" viewBox="0 0 70 100"><path d="M0 0H70V100H0Z"/></svg>';
+  const bytes=Buffer.from(svg);
+  const image=await designThumbnail(bytes);
+  expect(await sharp(image).metadata()).toMatchObject({width:previewSize,height:previewSize,format:"webp"});
+  const middle=await sharp(image).extract({left:600,top:600,width:240,height:240}).raw().toBuffer();
+  expect(middle.some(c=>c>0)).toBe(true);
+  expect(bytes.toString()).toBe(svg);
 });
