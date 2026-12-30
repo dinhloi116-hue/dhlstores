@@ -119,11 +119,12 @@ export async function importDesigns(input:z.infer<typeof artInput>) {
       set.files[String(variant.id)]={sku,name,url};
     }
     await tx.insert(siteSettings).values({settingKey:artKey(productId),settingValue:JSON.stringify(set)});
+    const withPng=sku==="DHL-P-870001";
     const copy=def ? {
-      name:def.font?"Font áo đấu "+def.name+" – Chọn từng màu":"Tên số Đức Legends 2026–27 – Chọn từng cầu thủ",
+      name:def.font?"Font áo đấu "+def.name+" – Chọn từng màu":withPng?"Tên số Đức Huyền thoại 2026–27 SVG + PNG – Chọn từng cầu thủ":"Tên số Đức Legends 2026–27 – Chọn từng cầu thủ",
       nameEn:def.name+(def.font?" jersey font – Choose a colour":" nameset – Choose a player"),
-      specs:def.font?"Mỗi màu có SVG, PDF, EPS và hai TTF tiếng Anh, tiếng Việt.":"Mỗi cầu thủ có SVG, PDF và EPS, gồm bản có và không có huy hiệu.",
-      specsEn:def.font?"One colour per ZIP with SVG, PDF, EPS and EN and VI TrueType fonts.":"One player per ZIP with SVG, PDF and EPS, with and without the crest.",
+      specs:def.font?"Mỗi màu có SVG, PDF, EPS và hai TTF tiếng Anh, tiếng Việt.":withPng?"Mỗi cầu thủ có SVG, PDF, EPS và PNG nền trong suốt.":"Mỗi cầu thủ có SVG, PDF và EPS, gồm bản có và không có huy hiệu.",
+      specsEn:def.font?"One colour per ZIP with SVG, PDF, EPS and EN and VI TrueType fonts.":withPng?"One player per ZIP with SVG, PDF, EPS and transparent PNG.":"One player per ZIP with SVG, PDF and EPS, with and without the crest.",
       description:("Chọn từng "+(def.font?"màu":"cầu thủ")+" cho "+def.name+". Mỗi mã có một ZIP riêng. ")+def.variants.map(v=>v.name).join(", ")+".",
       descriptionEn:"Choose your "+(def.font?"colour":"player")+" for "+def.name+". Each option has its own download. "+def.variants.map(v=>v.name).join(", ")+"."
     } : {};
