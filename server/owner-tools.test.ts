@@ -54,3 +54,20 @@ it("delivers one PNG per Halloween ZIP and keeps the four-format Vietnam patch e
   const asset={name:"Sample",sku,url:"https://drive.google.com/file/d/example/view"};
   expect(designDeliveryUrl(4,2,asset)?.endsWith("/zip")).toBe(true);
 });
+
+it("uses one Drive PNG per approved print, and rejects parent folders",()=>{
+  for (const prefix of ["LG","DESTELLOS"]) {
+    const asset={sku:prefix+"-VOL01-02",name:"Test",url:"https://drive.google.com/file/d/fixture-file-02/view"};
+    expect(designDeliveryUrl(7,8,asset)).toBe(asset.url);
+    expect(designDeliveryUrl(7,8,{...asset,url:"https://drive.google.com/drive/folders/fixture-file-02"})).toBeNull();
+    const zipUrl="/storage/digital-art/11111111-1111-1111-1111-111111111111/"+asset.sku+"_abcd1234.zip";
+    expect(designDeliveryUrl(7,8,{...asset,zipUrl})).toMatch(/\/png$/);
+    expect(designDeliveryUrl(7,8,{...asset,zipUrl,sku:prefix+"-VOL01-03"})).toBeNull();
+  }
+});
+it("links a numbered patch to its own ZIP and never to the parent or a sibling",()=>{
+  const sku="DHL-WC26-PATCH-01";
+  const asset={sku,name:"Patch",url:"/storage/digital-art/11111111-1111-1111-1111-111111111111/"+sku+"_abcd1234.zip"};
+  expect(designDeliveryUrl(7,8,asset)).toMatch(/^https:\/\/dhlstores.com\/design-file\/7\/8\/[a-f0-9]{64}\/zip$/);
+  expect(designDeliveryUrl(7,8,{...asset,sku:"DHL-WC26-PATCH-02"})).toBeNull();
+});
