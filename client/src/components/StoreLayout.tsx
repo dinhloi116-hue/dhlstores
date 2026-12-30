@@ -5,7 +5,9 @@ import { designOffer } from "@shared/art-pricing";
 import { digitalOffer, orderSavings } from "../../../shared/store-promotions";
 import { shopStorage } from "@/lib/shopStorage";
 import { ShopContacts } from "@/components/ShopContacts";
-import { navigationDepartments, amacFootballSlug } from "@/lib/departments";
+import { publicDepartments } from "@shared/shop-categories";
+import { ShopCategories } from "./ShopCategories";
+import { amacFootballSlug } from "@/lib/departments";
 import ShopRail from "./ShopRail";
 import { ShopSign, wholesaleUrl } from "./FootballShop";
 import React, { useState, useEffect } from "react";
@@ -37,6 +39,10 @@ export default function StoreLayout({ children, hideCart = false, catalogSearch 
   const active = location === "/products" ? (routeDepartment==="volleyball" || routeDepartment==="football"&&params.get("category")===amacFootballSlug ? "design" : routeDepartment) || params.get("type") || "all" : location === "/product/thanh-ly" ? "sale" : null;
   const { user, isAuthenticated, logout } = useAuth();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const publicCategories=trpc.store.categories.useQuery(undefined,{
+    enabled:mobileMenuOpen || location==="/" || location.startsWith("/product"),
+    staleTime:60_000,
+  }).data;
   const [finding, setFinding] = useState(false);
   const searchInput = React.useRef<HTMLInputElement>(null);
   useEffect(()=>{ if (finding) searchInput.current?.focus(); },[finding]);
@@ -402,8 +408,10 @@ export default function StoreLayout({ children, hideCart = false, catalogSearch 
             <nav className="store-menu-links" onClick={()=>setMobileMenuOpen(false)}>
               <Link href="/"><House size={18}/>{navHome}</Link>
               <Link href="/products">{lang==="vi"?"Tất cả sản phẩm":"Shop all"} <ChevronRight size={16}/></Link>
-              {navigationDepartments.map(d=><Link key={d.key} href={d.href} data-department={d.key}>
+              {publicDepartments(publicCategories).map(d=><Link key={d.key} href={d.href} data-department={d.key}>
                 {lang==="vi"?d.vi:d.en}<ChevronRight size={16}/></Link>)}
+              <ShopCategories section="physical" categories={publicCategories} vi={lang==="vi"} skipTiles/>
+              <ShopCategories section="digital" categories={publicCategories} vi={lang==="vi"}/>
               <a href={wholesaleUrl} target="_blank" rel="noopener noreferrer">{lang==="vi"?"Shop sỉ":"Wholesale"} ↗</a>
               <Link href="/orders">{lang==="vi"?"Tra đơn hàng":"Track order"}</Link>
               <Link href="/tools">{lang==="vi"?"Công cụ":"Tools"}</Link>
@@ -438,7 +446,7 @@ export default function StoreLayout({ children, hideCart = false, catalogSearch 
 
       {/* Main Content */}
       {(location === "/" || location.startsWith("/product")) &&
-        <ShopRail active={active} vi={lang==="vi"} />}
+        <ShopRail active={active} vi={lang==="vi"} categories={publicCategories} />}
       <main key={location} className="dhl-page-enter flex-1">
         {children}
       </main>

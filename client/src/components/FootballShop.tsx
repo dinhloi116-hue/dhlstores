@@ -1,8 +1,10 @@
 import { collections } from "@shared/digital-collections";
 import { CatalogImage } from "@/components/CatalogImage";
 import React, { useEffect, useState } from "react";
-import { ArrowRight, ArrowUpRight, Pause, Play, Star, Store } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Pause, Play, Shirt, Star, Store } from "lucide-react";
 import { Link } from "wouter";
+import { publicDepartments, tileCategory, type ShopCategory } from "@shared/shop-categories";
+import { ShopCategories } from "./ShopCategories";
 import { departments } from "@/lib/departments";
 import { catalogName } from "@/lib/catalogLocale";
 import { previewPath } from "@shared/catalog-images";
@@ -55,9 +57,9 @@ function DepartmentPhoto({section,slides}: {section:Exclude<Department,"sale" | 
   const cover = section === "jackets" || section === "volleyball" || section === "design" ? slides[0]?.src : portraits[section];
   const alternate = [...slides.map(s=>s.src), ...covers[section]].find(src=>src!==cover);
   return <div className="department-photo" aria-hidden="true">
-    <CatalogImage size={480} src={missing ? alternate : cover} alt="" loading="lazy"
+    {(missing ? alternate : cover) ? <CatalogImage size={480} src={missing ? alternate : cover} alt="" loading="lazy"
       className={missing ? "department-backup" : "portrait-"+section}
-      onError={() => setMissing(true)} />
+      onError={() => setMissing(true)} /> : <Shirt className="cover-icon"/>}
   </div>;
 }
 
@@ -180,11 +182,11 @@ export function PreviewCaption({item, vi}: {item: Preview; vi: boolean}) {
   </div>;
 }
 
-function Banner({section, vi, data}: {section: Department; vi: boolean; data?: HomePreviews}) {
+function Banner({section, vi, data, category}: {category?:ShopCategory; section: Department; vi: boolean; data?: HomePreviews}) {
   const hero = section === "sale";
   const files = section==="fonts"?collections["fonts-patches"]:section==="digital"?collections["shirt-art"]:undefined;
   const d = files || departments.find(d => d.key === section)!;
-  const label = vi ? d.vi : d.en;
+  const label = category && !hero && section!=="football" ? catalogName(category,vi?"vi":"en") : vi ? d.vi : d.en;
   const slides = slidesFor(section, data?.groups[section] || []);
   const photos = hero ? montage(section, slides, !!data) : [];
   const [mode, setMode] = useState<"off" | "play" | "pause">("off");
@@ -209,9 +211,7 @@ function Banner({section, vi, data}: {section: Department; vi: boolean; data?: H
     onPointerLeave={e => { if (e.pointerType === "mouse") stop(); }}
     onTouchStart={e => {
       const finger = e.touches[0];
-      const row=e.currentTarget.parentElement;
-      const scrollable=row && row.scrollWidth>row.clientWidth+1;
-      touch.current = !hero && !scrollable && e.touches.length===1 ? {x:finger.clientX,y:finger.clientY} : null;
+      touch.current = !hero && e.touches.length===1 ? {x:finger.clientX,y:finger.clientY} : null;
     }}
     onTouchCancel={()=>{ touch.current=null; }}
     onTouchEnd={e => {
@@ -227,7 +227,7 @@ function Banner({section, vi, data}: {section: Department; vi: boolean; data?: H
     }}
     onKeyDown={e => { if (e.key === "Escape") stop(); }}
     onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) stop(); }}>
-    <Link href={d.href} aria-label={files?label:undefined} onFocus={e => { if (e.target.matches(":focus-visible")) start(); }}>
+    <Link data-category={category?.slug} href={d.href} aria-label={files?label:undefined} onFocus={e => { if (e.target.matches(":focus-visible")) start(); }}>
       {hero && <Pitch/>}
       {hero && <div className="sale-copy">
         <span className="sale-stock">{stock}</span>
@@ -263,17 +263,20 @@ function Banner({section, vi, data}: {section: Department; vi: boolean; data?: H
 }
 
 function Wholesale({vi}: {vi: boolean}) {
-  return <a className="shop-wholesale" href={wholesaleUrl} target="_blank" rel="noopener noreferrer">
+  return <a className="shop-wholesale" data-category="si" href={wholesaleUrl} target="_blank" rel="noopener noreferrer">
     <Store size={24} aria-hidden="true" />
     <strong>{vi ? "Giá sỉ theo số lượng" : "Volume pricing"}</strong>
     <b>{vi ? "Sang shop sỉ" : "Wholesale shop"} <ArrowUpRight size={18} aria-hidden="true"/></b>
   </a>;
 }
 
-export function ShopTiles({vi, previews}: {vi: boolean; previews?: HomePreviews}) {
+export function ShopTiles({vi, previews, categories}: {vi: boolean; previews?: HomePreviews; categories?:ShopCategory[]}) {
+  const visible=new Set(publicDepartments(categories).map(d=>d.key));
+  const physicalTiles=physical.filter(key=>visible.has(key));
+  const showPhysical=physicalTiles.length>0 || categories?.some(c=>c.isActive!==false && c.type!=="digital" && c.slug!=="si" && c.slug!=="do-thanh-ly");
   return <div className="store-floor"><nav aria-label={vi ? "Danh mục sản phẩm" : "Shop by category"}>
-    <Banner section="sale" vi={vi} data={previews}/>
-    <section aria-labelledby="physical-heading">
+    {visible.has("sale") && <Banner section="sale" category={tileCategory(categories,"sale")} vi={vi} data={previews}/>}
+    {showPhysical && <section aria-labelledby="physical-heading">
       <div className="aisle-title">
         <h2 id="physical-heading">{vi ? "Sản phẩm vật lý" : "Physical products"}</h2>
         <Link href="/products?type=physical" aria-label={vi?"Xem tất cả sản phẩm vật lý":"All physical products"}>
@@ -281,11 +284,12 @@ export function ShopTiles({vi, previews}: {vi: boolean; previews?: HomePreviews}
         </Link>
       </div>
       <div className="shop-tiles physical-tiles">
-        {physical.filter(key => (key !== "jackets" && key !== "design") || previews?.groups[key]?.length).map(key =>
-          <Banner key={key} section={key} vi={vi} data={previews}/>)}
+        {physicalTiles.map(key =>
+          <Banner key={key} section={key} category={tileCategory(categories,key)} vi={vi} data={previews}/>)}
       </div>
-    </section>
-    <section aria-labelledby="digital-heading">
+      <ShopCategories vi={vi} categories={categories} section="physical" skipTiles/>
+    </section>}
+    {visible.has("digital") && <section aria-labelledby="digital-heading">
       <div className="aisle-title">
         <h2 id="digital-heading">{vi ? "Sản phẩm digital" : "Digital products"}</h2>
         <Link href="/products?type=digital" aria-label={vi?"Xem tất cả sản phẩm digital":"All digital products"}>
@@ -296,7 +300,8 @@ export function ShopTiles({vi, previews}: {vi: boolean; previews?: HomePreviews}
         <Banner section="fonts" vi={vi} data={previews}/>
         <Banner section="digital" vi={vi} data={previews}/>
       </div>
-    </section>
+      <ShopCategories vi={vi} categories={categories} section="digital"/>
+    </section>}
     <Wholesale vi={vi}/>
   </nav>
   {!!previews?.latest?.length && <section className="new-arrivals" aria-labelledby="arrival-heading">
