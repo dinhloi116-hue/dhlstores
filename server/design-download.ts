@@ -3,10 +3,10 @@ import { getDb } from "./db";
 import { artSets } from "./art-sets";
 import { readDesignObject } from "./storage";
 import { createHash } from "node:crypto";
-import { zipSync } from "fflate";
+import { unzipSync, zipSync } from "fflate";
 import { driveItemId, readPublic } from "./drive-listing";
 import { stems, printDigests } from "./sku-stems";
-import { designPath, printPath, designFiles, fileTypes } from "./design-files";
+import { designPath, printPath, designFiles, fileTypes, singlePrint } from "./design-files";
 
 const safe=(text:string)=>text.replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;");
 export function registerDesignFiles(app:Express) {
@@ -26,6 +26,15 @@ export function registerDesignFiles(app:Express) {
         res.send(Buffer.from(bytes));
       }
       if(asset.zipUrl && designPath(id,selected,{...asset,url:asset.zipUrl})===requested) {
+        if(format==="png" && singlePrint(asset.sku)) {
+          // Owner replacements are already validated and repacked on upload.
+          const only=Object.entries(unzipSync(await readDesignObject(asset.zipUrl.slice("/storage/".length))));
+          if(only.length!==1 || ![asset.sku,stems[asset.sku]].some(s=>s && only[0][0]===s+".png"))return reject();
+          const png=Buffer.from(only[0][1]);
+          if(png.toString("hex",0,8)!=="89504e470d0a1a0a")return reject();
+          res.set({"Content-Type":"image/png","Content-Disposition":'attachment; filename="'+asset.sku+'.png"'});
+          return res.send(png);
+        }
         if(format!=="zip")return reject();
         return download(await readDesignObject(asset.zipUrl.slice("/storage/".length)),asset.sku);
       }

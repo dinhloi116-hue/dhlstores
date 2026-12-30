@@ -1,5 +1,6 @@
+import { driveItemId } from "./drive-listing";
 import { createHash } from "node:crypto";
-import { printDigests } from "./sku-stems";
+import { stems, printDigests } from "./sku-stems";
 import { unzipSync } from "fflate";
 import { fileDownloadUrl } from "../shared/digital-payment";
 
@@ -25,16 +26,26 @@ export function printPath(productId:number,variantId:number,asset:Asset) {
   return "/design-file/"+productId+"/"+variantId+"/"+key;
 }
 
+// Only the two approved single-print collections. Preserve previously sent ZIP links.
+export const singlePrint=(sku:string)=>/^(?:LG|DESTELLOS)-VOL01-0[1-6]$/.test(sku);
+
 export function designDeliveryUrl(productId:number,variantId:number,asset:Asset) {
   if(asset.zipUrl) {
     const custom=designPath(productId,variantId,{...asset,url:asset.zipUrl});
-    return custom?"https://dhlstores.com"+custom+"/zip":null;
+    return custom?"https://dhlstores.com"+custom+(singlePrint(asset.sku)?"/png":"/zip"):null;
+  }
+  if(singlePrint(asset.sku)) {
+    // These links already point at the approved, separate PNGs. Never accept a folder.
+    const id=driveItemId(asset.url,"file");
+    return id?"https://drive.google.com/file/d/"+id+"/view":null;
   }
   const print=printPath(productId,variantId,asset);
   if(print)return "https://dhlstores.com"+print+"/zip";
   if(!asset.url.startsWith("/storage/digital-art/")) return fileDownloadUrl(asset.url);
   const path=designPath(productId,variantId,asset);
-  return path?"https://dhlstores.com"+path:null;
+  // For known numbered patch packs the private object already is the SKU ZIP.
+  const patch=Object.hasOwn(stems,asset.sku) && !asset.sku.startsWith("DHL-P-690001-") && !Object.hasOwn(printDigests,asset.sku);
+  return path?"https://dhlstores.com"+path+(patch?"/zip":""):null;
 }
 
 export function designFiles(bytes:Uint8Array) {
