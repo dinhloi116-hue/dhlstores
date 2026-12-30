@@ -29,6 +29,7 @@ const covers: Record<Department, string[]> = {
   sale: ["19","13","01"].map(clearance),
   training: [trainingCover],
   jackets: [],
+  volleyball: [],
   football: ["/store/27.webp","/store/17.webp","/store/24.webp"],
   print: ["/retro-ls/77.jpg","/storage/catalog/1798008888747-NoqmssWq-IMG_20261223_133850_24018a89.jpg","/retro-ls/76.jpg"],
   nameset: ["/previews/psg-a2/0.webp", "/previews/bvb-away/4.webp"],
@@ -36,10 +37,10 @@ const covers: Record<Department, string[]> = {
   fonts: ["/previews/epl-1723-full5/1.jpg", "/previews/man-city-2627-cup/1.webp"],
   digital: ["/previews/lg_04_vol01.webp", "/previews/lg_06_vol01.webp"],
 };
-const physical = ["football", "training", "jackets", "nameset", "patch", "print"] as const;
+const physical = ["football", "volleyball", "training", "jackets", "nameset", "patch", "print"] as const;
 // Each display window in FootballShop.css is specific to its corresponding studio photo.
 // Unavailable covers fall back to a full product image, without the display window.
-const portraits: Record<Exclude<Department,"sale" | "jackets" | "digital">,string> = {
+const portraits: Record<Exclude<Department,"sale" | "jackets" | "volleyball" | "digital">,string> = {
   football: "/store/27.webp",
   training: trainingCover,
   fonts: "/previews/man-city-2627-cup/1.webp",
@@ -50,7 +51,7 @@ const portraits: Record<Exclude<Department,"sale" | "jackets" | "digital">,strin
 
 function DepartmentPhoto({section,slides}: {section:Exclude<Department,"sale" | "digital">; slides:Slide[]}) {
   const [missing, setMissing] = useState(false);
-  const cover = section === "jackets" ? slides[0]?.src : portraits[section];
+  const cover = section === "jackets" || section === "volleyball" ? slides[0]?.src : portraits[section];
   const alternate = [...slides.map(s=>s.src), ...covers[section]].find(src=>src!==cover);
   return <div className="department-photo" aria-hidden="true">
     <CatalogImage size={480} src={missing ? alternate : cover} alt="" loading="lazy"
@@ -279,7 +280,7 @@ export function ShopTiles({vi, previews}: {vi: boolean; previews?: HomePreviews}
         </Link>
       </div>
       <div className="shop-tiles physical-tiles">
-        {physical.filter(key => key !== "jackets" || previews?.groups.jackets?.length).map(key =>
+        {physical.filter(key => (key !== "jackets" && key !== "volleyball") || previews?.groups[key]?.length).map(key =>
           <Banner key={key} section={key} vi={vi} data={previews}/>)}
       </div>
     </section>
