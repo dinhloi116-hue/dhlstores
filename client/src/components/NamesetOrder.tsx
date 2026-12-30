@@ -27,7 +27,7 @@ export async function billImage(rows: Row[], vi: boolean, bvb = false) {
   ctx.fillStyle = "#0f172a";
   ctx.fillRect(0, 0, 1080, 150);
   label("ĐHL SPORTS", 46, 65, 44, "#7dd3fc");
-  label(vi ? "PHIẾU ĐẶT TRƯỚC" : "PREORDER", 1034, 62, 31, "white", "right");
+  label(vi ? "PHIẾU ĐẶT HÀNG" : "ORDER", 1034, 62, 31, "white", "right");
   label("dhlstores.com   ·   Zalo / WhatsApp +84 963 898 871", 46, 115, 26, "white");
   label(bvb ? (vi ? "Nameset BVB 2026/27 sân khách vàng" : "BVB 2026/27 Away Yellow Nameset") : vi ? "Nameset PSG 2026/27 C1 sân khách 2" : "PSG 2026/27 UCL Away 2 namesets", 46, 205, 37);
   label(new Date().toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" }) + "  ·  GMT+7", 46, 247, 24, "#475569");
@@ -80,7 +80,7 @@ export default function NamesetOrder({ variants, base, vi, onPreview }: {
   const showingSelected = onlySelected && selected.length>0;
   const shown = showingSelected ? selected : useGrid ? (focusRow ? [focusRow] : []) : rows;
   const count = selected.reduce((n,r)=>n+r.quantity,0);
-  const message = [bvb ? (vi?"Đặt nameset BVB 2026/27 sân khách vàng":"BVB 2026/27 Away Yellow nameset order") : vi ? "Đặt trước nameset PSG 2026/27 C1" : "PSG 2026/27 UCL nameset preorder", ...selected.map(r=>r.name+" × "+r.quantity),(vi ? "Tạm tính " : "Subtotal ")+money(total(selected)),location.origin+location.pathname].join("\n");
+  const message = [bvb ? (vi?"Đặt nameset BVB 2026/27 sân khách vàng":"BVB 2026/27 Away Yellow nameset order") : vi ? "Đặt nameset PSG 2026/27 C1" : "PSG 2026/27 UCL nameset order", ...selected.map(r=>r.name+" × "+r.quantity),(vi ? "Tạm tính " : "Subtotal ")+money(total(selected)),location.origin+location.pathname].join("\n");
   async function preview() {
     setBusy(true);
     setNote("");
@@ -105,7 +105,7 @@ export default function NamesetOrder({ variants, base, vi, onPreview }: {
   }
   return <section className="rounded-xl border border-slate-200 bg-white text-slate-950">
     <h2 className="px-3 pt-3 text-base font-bold">{vi?"Chọn mẫu và số lượng":"Designs and quantities"}</h2>
-    <p className="px-3 pb-2 text-xs text-slate-500">{vi?"Hàng đặt trước · Chạm vào ảnh để xem lớn":"Preorder · Tap an image to enlarge"}</p>
+    <p className="px-3 pb-2 text-xs text-slate-500">{vi?"Chạm vào ảnh để xem lớn":"Tap an image to enlarge"}</p>
     {useGrid && <div className="px-3 pb-2"><PhotoChoiceGrid label={vi?"Mẫu":"Design"} vi={vi}
       options={rows.map(r=>({value:String(r.id),label:r.name,keywords:r.sku,image:r.image,quantity:r.quantity}))}
       selected={focusId===undefined?undefined:String(focusId)}
@@ -147,7 +147,7 @@ export default function NamesetOrder({ variants, base, vi, onPreview }: {
     </div>
     <Dialog open={!!photo} onOpenChange={o=>{if(!o)setPhoto(undefined)}}><DialogContent><DialogTitle>{photo?.name}</DialogTitle><CatalogImage size={960} instantPreview loading="eager" className="max-h-[75vh] w-full object-contain" src={photo?.image} alt={photo?.name}/></DialogContent></Dialog>
     <Dialog open={!!bill} onOpenChange={o=>{if(!o){setBill(undefined);setNote("")}}}><DialogContent className="max-h-[95dvh] overflow-y-auto bg-white p-4 text-slate-950">
-      <DialogTitle>{vi?"Ảnh bill đặt trước":"Preorder bill"}</DialogTitle>
+      <DialogTitle>{vi?"Ảnh bill đặt hàng":"Order bill"}</DialogTitle>
       {bill && <>
         <div className="max-h-[52dvh] overflow-y-auto"><img src={bill.url} className="w-full" alt="Bill PNG"/></div>
         <p className="text-sm">{note || (vi ? shareable?"Chọn Chia sẻ ảnh rồi chọn Zalo hoặc WhatsApp.":"Sao chép hoặc tải ảnh rồi gửi qua Zalo hoặc WhatsApp.": shareable?"Choose Share image, then Zalo or WhatsApp.":"Copy or save the image, then attach it in Zalo or WhatsApp.")}</p>
