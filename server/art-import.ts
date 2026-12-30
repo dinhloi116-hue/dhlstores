@@ -1,3 +1,4 @@
+import { edition } from "../shared/file-editions";
 import { createHash, randomUUID } from "node:crypto";
 import { eq, inArray, or } from "drizzle-orm";
 import { z } from "zod";
@@ -19,6 +20,8 @@ export const artInput=z.object({
 });
 type Asset={sku:string; name:string; image:string; url:string};
 export function artKind(sku:string) {
+  const def=edition(sku);
+  if(def) return {mode:"edition",count:def.variants.length};
   if(sku===halloween) return {mode:"links",count:20};
   if(sku===copa) return {mode:"single",count:1};
 
@@ -30,8 +33,9 @@ export async function importDesigns(input:z.infer<typeof artInput>) {
   const db=await getDb();
   if(!db) throw Error("Chưa kết nối kho dữ liệu.");
   const p=(await getAdminProducts()).find(p=>p.id===productId && p.sku===sku);
+  const def=edition(sku);
   if(!p || !p.isActive || p.type!=="digital" || p.orderOnly || !p.fileUrl || !fileDownloadUrl(p.fileUrl) ||
-    /(?:^|[- ])(?:font|nameset|ttf|otf)(?:[- ]|$)/i.test(p.slug+" "+p.name))
+    (def ? def.slug!==p.slug : /(?:^|[- ])(?:font|nameset|ttf|otf)(?:[- ]|$)/i.test(p.slug+" "+p.name)))
     throw Error("Kiểm tra SKU, loại sản phẩm và file tải gốc.");
   const kind=artKind(sku);
   if(kind.count && expected!==kind.count) throw Error("Số hình khác với danh mục đã kiểm tra.");
@@ -44,7 +48,17 @@ export async function importDesigns(input:z.infer<typeof artInput>) {
     throw Error("Sản phẩm đã có biến thể. Giữ nguyên để tránh ghi đè.");
   const code=(n:number)=>sku+"-"+String(n).padStart(2,"0");
   let assets:Asset[]=[];
-  if(kind.mode==="single") {
+  if(def) {
+    const lines=(source||"").trim().split(/\r?\n/);
+    if(lines.length!==def.variants.length) throw Error("Cần đủ link riêng cho từng mã.");
+    assets=def.variants.map((v,i)=>{
+      const [code,link,extra]=lines[i].split("\t");
+      const id=link&&driveItemId(link,"file");
+      if(!id || code!==v.sku || extra!==undefined || createHash("sha256").update(id).digest("hex")!==v.fingerprint)
+        throw Error("Kiểm tra liên kết của "+v.sku);
+      return {sku:v.sku,name:v.name,image:"",url:"https://drive.google.com/file/d/"+id+"/view"};
+    });
+  } else if(kind.mode==="single") {
     assets=[{sku:sku+"-01", name:"Campeón 2024 · SVG, PNG, CDR", image:p.image, url:p.fileUrl}];
   } else if(kind.mode==="links") {
     const ids=new Set<string>();
@@ -88,8 +102,8 @@ export async function importDesigns(input:z.infer<typeof artInput>) {
   if(assets.length!==expected) throw Error("Số hình và số link không khớp.");
   return withCatalogSkuRegistry(db,async(tx,registry)=>{
     const [row]=await tx.select().from(products).where(eq(products.id,productId)).for("update");
-    if(!row?.isActive || row.type!=="digital" || registry[String(productId)]!==sku || row.slug!==p.slug ||
-       Number(row.price)!==Number(p.price)) throw Error("Dữ liệu vừa đổi. Hãy tải lại.");
+    if(!row?.isActive || row.type!=="digital" || (registry[String(productId)]??("DHL-P-"+productId))!==sku || row.slug!==p.slug ||
+       row.fileUrl!==p.fileUrl || Number(row.price)!==Number(p.price)) throw Error("Dữ liệu vừa đổi. Hãy tải lại.");
     const codes=assets.map(a=>a.sku);
     const conflict=await tx.select({id:productVariants.id}).from(productVariants)
       .where(or(eq(productVariants.productId,productId),inArray(productVariants.sku,codes))).limit(1);
@@ -105,7 +119,15 @@ export async function importDesigns(input:z.infer<typeof artInput>) {
       set.files[String(variant.id)]={sku,name,url};
     }
     await tx.insert(siteSettings).values({settingKey:artKey(productId),settingValue:JSON.stringify(set)});
-    await tx.update(products).set({price:String(DESIGN_VND),priceUsd:(DESIGN_CENTS/100).toFixed(2)}).where(eq(products.id,productId));
+    const copy=def ? {
+      name:def.font?"Font áo đấu "+def.name+" – Chọn từng màu":"Tên số Đức Legends 2026–27 – Chọn từng cầu thủ",
+      nameEn:def.name+(def.font?" jersey font – Choose a colour":" nameset – Choose a player"),
+      specs:def.font?"Mỗi màu có SVG, PDF, EPS và hai TTF tiếng Anh, tiếng Việt.":"Mỗi cầu thủ có SVG, PDF và EPS, gồm bản có và không có huy hiệu.",
+      specsEn:def.font?"One colour per ZIP with SVG, PDF, EPS and EN and VI TrueType fonts.":"One player per ZIP with SVG, PDF and EPS, with and without the crest.",
+      description:("Chọn từng "+(def.font?"màu":"cầu thủ")+" cho "+def.name+". Mỗi mã có một ZIP riêng. ")+def.variants.map(v=>v.name).join(", ")+".",
+      descriptionEn:"Choose your "+(def.font?"colour":"player")+" for "+def.name+". Each option has its own download. "+def.variants.map(v=>v.name).join(", ")+"."
+    } : {};
+    await tx.update(products).set({...copy,price:def?.font?"65000":String(DESIGN_VND),priceUsd:def?.font?"3.99":(DESIGN_CENTS/100).toFixed(2)}).where(eq(products.id,productId));
     return {sku,count:expected};
   });
 }

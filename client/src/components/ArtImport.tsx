@@ -10,7 +10,7 @@ export default function ArtImport({products,refresh}:{products:Product[];refresh
   const [files,setFiles]=useState("");
   const publish=trpc.catalogAdmin.publishPrintSet.useMutation({retry:false,gcTime:0});
   const delivery=trpc.catalogAdmin.designDelivery.useMutation({retry:false,gcTime:0});
-  const save=trpc.catalogAdmin.importDesigns.useMutation({retry:false});
+  const save=trpc.catalogAdmin.importDesigns.useMutation({retry:false,gcTime:0});
   const eligible=products.filter(p=>p.type==="digital" && p.isActive && p.sku && !p.artCount &&
     (p.artKind.count || !/font|nameset|ttf|otf/i.test(p.name))).sort((a,b)=>b.artKind.count-a.artKind.count);
   const [manifest,setManifest]=useState("");
@@ -21,7 +21,8 @@ export default function ArtImport({products,refresh}:{products:Product[];refresh
   }
   const batch=eligible.filter(p=>p.artKind.mode==="zip" && p.sku && list.has(p.sku));
   const current=eligible.find(p=>p.id===id);
-  const links=current?.artKind.mode==="links";
+  const editions=current?.artKind.mode==="edition";
+  const links=editions || current?.artKind.mode==="links";
   const size=current?.artKind.count || list.get(current?.sku||"")?.count || num;
   async function run(selected:Product[],multi=false) {
     if(busy) return;
@@ -67,6 +68,7 @@ export default function ArtImport({products,refresh}:{products:Product[];refresh
         {eligible.map(p=><option key={p.id} value={p.id}>{p.sku} · {p.name}</option>)}
       </select>
       {current && <div key={current.id} className="grid gap-2">
+        {editions && <p>Nhập đủ từng SKU đã kiểm tra. Font 65.000 ₫ / $3.99 mỗi màu. Tên số 25.000 ₫ / $1.50 mỗi cầu thủ. Mỗi mã dùng một file riêng.</p>}
         {!current.artKind.count && !list.has(current.sku||"") && <label>Số hình trong ZIP <input aria-label="Số hình" type="number" min={1} max={50} className="w-24 rounded border p-1" onChange={e=>count(+e.target.value)}/></label>}
         {current.artKind.mode!=="single" && <>
           {!links && <label>ZIP chứa file đánh số 01, 02… hoặc một thư mục cùng tên cho mỗi hình. Bỏ trống để đọc từ Drive. <input type="file" accept=".zip" onChange={async e=>{
@@ -78,7 +80,7 @@ export default function ArtImport({products,refresh}:{products:Product[];refresh
             reader.readAsDataURL(f);
           }}/></label>}
           <textarea aria-label="Nguồn tách hình" className="max-w-full rounded border p-2" rows={links?6:2} spellCheck={false}
-            placeholder={links?"M01 - Tên hình, phím Tab, link Drive riêng của hình. Mỗi hình một dòng.":"Link Drive của ZIP hoặc nội dung ZIP dạng Base64"}
+            placeholder={editions?"Một dòng cho mỗi mã, gồm SKU, phím Tab và link Drive riêng":links?"M01 - Tên hình, phím Tab, link Drive riêng của hình. Mỗi hình một dòng.":"Link Drive của ZIP hoặc nội dung ZIP dạng Base64"}
             value={source} onChange={e=>setSource(e.target.value)} />
         </>}
         <button type="button" disabled={!size || (links && !source)} className="w-fit rounded bg-blue-700 px-3 py-2 font-bold text-white" onClick={()=>run([current])}>Tạo {size} SKU và áp giá lẻ</button>

@@ -1,3 +1,4 @@
+import { colourFile } from "@shared/file-editions";
 import { digitalKind as kind, collections, type Collection } from "@shared/digital-collections";
 import { useState } from "react";
 import { Link } from "wouter";
@@ -71,6 +72,7 @@ export default function DigitalShelf({items,vi,first,collection,search,change,lo
     </div>
     {error?<button onClick={retry}>{vi?"Tải lại danh sách":"Retry"}</button>:!loading && !products.length?<div className="py-12 text-center">{vi?"Chưa tìm thấy mẫu phù hợp.":"No matches."} <button className="underline" onClick={()=>reset("all")}>{vi?"Xem tất cả":"Show all"}</button></div>:
     <div className="file-grid">{products.map((p,i)=>{
+      const colour=colourFile(p.sku);
       const n=p.artCount||0, name=catalogName(p,lang), group=groups.find(g=>g[0]===kind(p))!;
       const total=designTotal(price(p),n,n);
       const amount=vi?Math.round(total).toLocaleString("vi-VN")+" ₫":"$"+total.toFixed(2);
@@ -78,11 +80,11 @@ export default function DigitalShelf({items,vi,first,collection,search,change,lo
       return <Link key={p.id} href={"/product/"+p.slug} className="file-card">
         <div className="file-photo"><CatalogImage size={480} src={productCardGallery(p)[0]||alt} alt={name} loading={i<5?"eager":"lazy"} onError={e=>{if(e.currentTarget.getAttribute("src")!==alt)e.currentTarget.src=alt}}/></div>
         <div className="file-copy">
-          <div><b>{group[vi?1:2]}</b>{n>0 && <span>{n} {vi?"hình":n===1?"design":"designs"}</span>}</div>
+          <div><b>{group[vi?1:2]}</b>{n>0 && <span>{n} {colour?(vi?"màu":"colours"):vi?"hình":n===1?"design":"designs"}</span>}</div>
           <h2>{name}</h2><small>{formats(p)|| (vi?"Tải về":"Download")}</small>
-          <strong>{catalogPriceLabel(p,lang)}{n>0 && <span>{vi?" / hình":" / design"}</span>}</strong>
-          {n>1 && <em>{vi?"Cả bộ ":"Full set "}{amount}</em>}
-          <footer>{n>1?(vi?"Chọn hình":"Choose designs"):(vi?"Xem chi tiết":"View details")}<ArrowUpRight size={16}/></footer>
+          <strong>{catalogPriceLabel(p,lang)}{n>0 && <span>{colour?(vi?" / màu":" / colour"):vi?" / hình":" / design"}</span>}</strong>
+          {n>1 && !colour && <em>{vi?"Cả bộ ":"Full set "}{amount}</em>}
+          <footer>{colour&&n?(vi?"Chọn màu":"Choose colour"):n>1?(vi?"Chọn hình":"Choose designs"):(vi?"Xem chi tiết":"View details")}<ArrowUpRight size={16}/></footer>
         </div>
       </Link>
     })}</div>}

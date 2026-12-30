@@ -12,9 +12,10 @@ function article(p:Source,en:boolean) {
   const name=plain(en?p.nameEn:p.name)||plain(p.name);
   const digital=p.type==="digital";
   const file=digital&&p.slug==="los-gardelitos-vol-01-6-hinh-tram-png-ao-toi-mau";
-  const font=digital && Object.hasOwn(fontArticles,p.slug)?fontArticles[p.slug][i]:"";
+  const separate=digital && /Chọn từng|Choose a (colour|player)/i.test(name);
+  const font=digital && !separate && Object.hasOwn(fontArticles,p.slug)?fontArticles[p.slug][i]:"";
   const patch=digital && Object.hasOwn(patchArticles,p.slug)?patchArticles[p.slug][i]:"";
-  const note=Object.hasOwn(notes,p.slug)?notes[p.slug][i]:"";
+  const note=!separate && Object.hasOwn(notes,p.slug)?notes[p.slug][i]:"";
   const png=digital && p.slug==="halloween-cute-png-bundle-20-mau";
   const badge=/^patch-|^nameset-|^loai-b-bo-ten/.test(p.slug);
   const art=png||/^bo-file-patch-|^file-huy-hieu/.test(p.slug);
@@ -26,9 +27,14 @@ function article(p:Source,en:boolean) {
     art?note:source);
   const append=(v:string)=>{if(v && !text.includes(v))text+=(text?"\n\n":"")+v;};
   if(!text) append(name);
+  if(separate){
+    append(en?"Your purchase contains only the selected option. Check the season and option label against the shirt before placing your order. The gallery compares the available choices. After payment, look for a separate download link for each item you selected. Extract that ZIP to a new folder so that files for different shirts do not get mixed up.":"Bạn chọn mã nào thì nhận tệp của đúng mã đó. Ảnh trong thư viện giúp so sánh các lựa chọn. Hãy kiểm tra mùa giải và tên trên nút chọn trước khi đặt hàng. Khi thanh toán thành công, mở từng liên kết tải và giải nén vào một thư mục riêng để tránh dùng nhầm file của áo khác.");
+    if(p.slug.includes("font")) append(en?"The colour belongs to the vector artwork. The two installable TTF files provide lettering for English and Vietnamese. Set the fill and outline for typed text in your design application. Open the SVG to match the reference colour and use the PDF for a layout check. Convert custom lettering to outlines on a copy before sending it to another computer.":"Màu được thể hiện trong bản vector. Hai tệp TTF dùng để gõ tên bằng tiếng Anh và tiếng Việt. Khi gõ tên mới, bạn chọn màu tô và viền trong phần mềm thiết kế. Mở SVG để đối chiếu màu và dùng PDF để xem bố cục. Chuyển chữ thành đường nét trên bản sao trước khi chuyển sang máy khác.");
+    else append(en?"Each player has two matching versions. Choose the version with the crest or the one without it before resizing. The player lettering is outlined artwork. This nameset does not include a typing font.":"Mỗi cầu thủ có hai bản tương ứng. Chọn bản có huy hiệu hoặc bản không huy hiệu trước khi chỉnh kích thước. Tên cầu thủ đã ở dạng vector, không đi kèm font cài đặt để gõ tên mới.");
+  }
   if(size(text)>=3000)return text;
   if(note && !text.includes(note))append(note);
-  if(digital && p.slug===germanyLegendsSlug){
+  if(digital && !separate && p.slug===germanyLegendsSlug){
     const g=germanyLegendsListing[en?"en":"vi"];
     for (const paragraph of [g.overview,g.formatsHeading,...g.formats.map(([a,b])=>a+" · "+b),g.instructionsHeading,...g.steps,...g.faq.flat()])append(paragraph);
   }

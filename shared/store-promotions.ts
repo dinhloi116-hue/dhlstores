@@ -1,3 +1,4 @@
+import { colourFile } from "./file-editions";
 import { designSavings, type PriceLine } from "./art-pricing";
 export const STORE_SHIPPING_FEE = 25_000;
 export const STORE_ORDER_DISCOUNT_RATE = 0.1;
@@ -36,11 +37,11 @@ export function digitalOffer(vi: boolean) {
 export const euroPair = ["FRANCE-EURO24-HOME-WHITE", "FRANCE-EURO24-AWAY-BLUE"];
 export function orderSavings(lines: PriceLine[], decimals = 2) {
   let count = 0, digitalCount = 0, digital = 0, physical = 0;
-  const designGroups = designSavings(lines);
+  const designGroups = designSavings(lines.filter(l=>!colourFile(l.sku)));
   const designs = designGroups.reduce((sum,g)=>sum+g.saving,0);
   const units = [0,0];
   for (const line of lines) {
-    if (line.digital && line.artCount) continue;
+    if (line.digital && line.artCount && !colourFile(line.sku)) continue;
     count += line.quantity;
     if (line.digital) {
       digitalCount += line.quantity;
