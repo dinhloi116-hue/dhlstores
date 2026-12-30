@@ -14,7 +14,7 @@ export const policies = [
 export const priceNotice =
   "Giá niêm yết đã bao gồm các loại thuế, phí áp dụng cho sản phẩm. Phí vận chuyển tính riêng và hiển thị trước khi đặt hàng.";
 export const deliveryNotice =
-  "SPX nội địa dự kiến 2–5 ngày làm việc sau khi xác nhận đơn có sẵn. Hàng đặt trước dự kiến 7–10 ngày.";
+  "Đơn hàng giao nội địa qua SPX; thời gian giao được xác nhận theo từng đơn và cập nhật theo vận đơn. Liên hệ cửa hàng nếu cần xác nhận ngày nhận trước khi thanh toán.";
 export const downloadNotice =
   "Nhận liên kết tải sau khi xác nhận thanh toán. Quyền tải trong tài khoản có hiệu lực 7 ngày kể từ lúc thanh toán được xác nhận.";
 export const supportNumber = "0963898871";
