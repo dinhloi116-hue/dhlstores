@@ -1,3 +1,4 @@
+import { digitalKind as kind, collections, type Collection } from "@shared/digital-collections";
 import { useState } from "react";
 import { Link } from "wouter";
 import { ArrowUpRight, Search, X } from "lucide-react";
@@ -15,13 +16,6 @@ const groups=[
   ["all","Tất cả","All files"],["print","Hình in áo","T-shirt art"],["patch","Patch & huy hiệu","Patches & badges"],
   ["font","Font áo đấu","Jersey fonts"],["names","Tên & số","Namesets"],["other","Vector khác","Other vectors"]
 ];
-function kind(p:Item) {
-  if (/^nameset-|^(ten-so-|germany-legends)/.test(p.slug)) return "names";
-  if (/patch|huy-hieu/.test(p.slug)) return "patch";
-  if (p.categoryId===1 || /font/.test(p.slug)) return "font";
-  if (p.artCount || p.categorySlug==="file-in-ao-dtf") return "print";
-  return "other";
-}
 function formats(p:Item) {
   if(p.artCount && p.sku?.includes("PATCH")) return "SVG · PDF · EPS";
   if(p.sku==="DHL-P-690001") return "SVG · PDF · EPS · PNG";
@@ -31,10 +25,11 @@ function formats(p:Item) {
 }
 const fold=(value:string)=>value.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/đ/g,"d").replace(/[^a-z0-9]+/g," ").trim();
 
-export default function DigitalShelf({items,vi,first,search,change,loading,retry,error}:{
-  items:Item[]; vi:boolean; first:string; search:string; change:(s:string)=>void; loading:boolean; retry:()=>void;error:boolean;
+export default function DigitalShelf({items,vi,first,collection,search,change,loading,retry,error}:{
+  items:Item[]; collection?:Collection; vi:boolean; first:string; search:string; change:(s:string)=>void; loading:boolean; retry:()=>void;error:boolean;
 }) {
   const [group,choose]=useState(first),[team,pickTeam]=useState(""),[year,pickYear]=useState(""),[sort,sortBy]=useState("");
+  const section=collection && collections[collection];
   const lang=vi?"vi":"en";
   const [low,setLow]=useState(""),[high,setHigh]=useState("");
   const price=(p:Item)=>localizedPriceUsd(Number(p.price),lang,p.priceUsd);
@@ -52,14 +47,16 @@ export default function DigitalShelf({items,vi,first,search,change,loading,retry
   if(sort==="name")products.sort((a,b)=>catalogName(a,lang).localeCompare(catalogName(b,lang),lang));
   const labels=vi?["Tất cả đội","Mọi mùa","Mới nhất","Giá tăng dần","Giá giảm dần","Tên A–Z"]:["All teams","All seasons","Newest","Price low to high","Price high to low","Name A–Z"];
   return <div className="file-shelf">
-    <header><div><h1>{vi?"Kho file thiết kế":"Design downloads"}</h1>
+    <header><div>
+      {section && <Link href="/products?type=digital" className="mb-1 inline-block text-sm font-semibold text-blue-800 hover:underline">{vi?"← Tất cả file thiết kế":"← All downloads"}</Link>}
+      <h1>{section?section[lang]:vi?"Kho file thiết kế":"Design downloads"}</h1>
       <p>{vi?"Chọn mẫu, thanh toán và tải file trong đơn hàng. Không giao hàng vật lý.":"Choose a design, pay and download from your order. No physical delivery."}</p></div>
       <label><Search size={18}/><input type="search" aria-label={vi?"Tìm trong kho file":"Search downloads"} value={search} onChange={e=>change(e.target.value)}
         placeholder={vi?"Tìm đội, mùa giải, định dạng hoặc SKU":"Team, season, format or SKU"}/></label>
     </header>
-    <div className="file-groups">{groups.map(([key,v,e],i)=>!!(counts[i]||key===group||!i) && <button key={key} type="button" aria-pressed={key===group} onClick={()=>reset(key)}>
-      {vi?v:e}<span>{counts[i]}</span></button>)}</div>
-    <div className="file-tools">
+    {collection!=="shirt-art" && <div className="file-groups">{groups.map(([key,v,e],i)=>!!(counts[i]||key===group||!i) && <button key={key} type="button" aria-pressed={key===group} onClick={()=>reset(key)}>
+      {vi?v:e}<span>{counts[i]}</span></button>)}</div>}
+    <div className="file-tools mt-4">
       {data.options.length>0 && <select value={data.active} aria-label={labels[0]} onChange={e=>{pickTeam(e.target.value);pickYear("")}}><option value="">{labels[0]}</option>
         {data.options.map(([id,v,e])=><option key={id} value={id}>{vi?v:e}</option>)}</select>}
       {data.seasons.length>0 && <select aria-label={labels[1]} value={data.year} onChange={e=>pickYear(e.target.value)}><option value="">{labels[1]}</option>
