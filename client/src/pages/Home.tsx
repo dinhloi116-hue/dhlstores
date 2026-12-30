@@ -6,6 +6,7 @@ import { getClientLanguage } from "@/lib/i18n";
 
 export default function Home() {
   const [lang, setLang] = useState(getClientLanguage);
+  const categories=trpc.store.categories.useQuery(undefined,{staleTime:60_000});
   const previews = trpc.store.homePreviews.useQuery(undefined, { staleTime: 60_000, retry: 1 });
   const vi = lang === "vi";
   useEffect(() => {
@@ -14,5 +15,5 @@ export default function Home() {
     return () => window.removeEventListener("dhlstores-language-detected", syncLanguage);
   }, []);
 
-  return <StoreLayout><ShopTiles vi={vi} previews={previews.data} /></StoreLayout>;
+  return <StoreLayout><ShopTiles vi={vi} previews={previews.data} categories={categories.data} /></StoreLayout>;
 }

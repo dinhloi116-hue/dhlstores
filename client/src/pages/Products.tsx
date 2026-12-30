@@ -1,4 +1,5 @@
 import { selectedCollection, collectionFor } from "@shared/digital-collections";
+import { ShopCategories } from "@/components/ShopCategories";
 import DigitalShelf from "@/components/DigitalShelf";
 import { CatalogImage } from "@/components/CatalogImage";
 import { ProductCard, productCardGallery, catalogPriceLabel } from "@/components/ProductCard";
@@ -124,16 +125,14 @@ export default function Products({ wholesaleOnly = false }: any) {
 
   const categories = (categoriesQuery.data || []).filter(category => {
     if (wholesaleOnly) return category.slug === "si";
-    if (isDigitalCatalog && !department && category.id === 1 && initialCategory !== 1) return false;
     if (apparelSlug) return category.slug === apparelSlug;
     if (design) return isDesignCategory(category.slug);
     if (football) return kitCategories.has(category.slug) && !isDesignCategory(category.slug);
     if (category.slug === "si") return false;
-    return !isTypeScoped || category.type === (isPhysicalCatalog ? "physical" : "digital");
+    return !isTypeScoped || category.type==="all" || category.type === (isPhysicalCatalog ? "physical" : "digital");
   });
   let products = (productsQuery.data || []).filter(product => {
     if (wholesaleOnly) return product.categorySlug === "si";
-    if (isDigitalCatalog && !department && product.categoryId === 1 && initialCategory !== 1) return false;
     if (apparelSlug) return product.type === "physical" && product.categorySlug === apparelSlug;
     if (design) return isDesignApparel(product);
     if (football) return isKit(product) && !isDesignApparel(product);
@@ -162,8 +161,10 @@ export default function Products({ wholesaleOnly = false }: any) {
   const displayPrice = (p: (typeof products)[number]) => localizedPriceUsd(previewPrice(p), lang, p.type === "digital" ? p.priceUsd : undefined);
   if (lang === "en") products = products.filter(p=>(!minPrice || displayPrice(p)>=Number(minPrice)) && (!maxPrice || displayPrice(p)<=Number(maxPrice)));
   const collection=selectedCollection(searchParams);
+  const exactDigital = shelf && !collection && !department && initialCategory ? initialCategory : undefined;
+  const digitalCategory = exactDigital ? categoriesQuery.data?.find(c=>c.id===exactDigital) : undefined;
   const shelfItems=shelf?(productsQuery.data||[]).filter(p=>p.type==="digital" && p.categorySlug!=="si" &&
-    p.categorySlug!=="do-thanh-ly" && (!collection || collectionFor(p)===collection)).sort(newestFirst):[];
+    p.categorySlug!=="do-thanh-ly" && (!exactDigital || p.categoryId===exactDigital) && (!collection || collectionFor(p)===collection)).sort(newestFirst):[];
   const groups = useCatalogTabs(products, routeSearch, lang==="vi");
   products = groups.items;
   if (sortBy === "price-asc") {
@@ -176,9 +177,11 @@ export default function Products({ wholesaleOnly = false }: any) {
 
   const vi=lang==="vi";
   if (shelf) {
-    const active=department?.key==="fonts" || initialCategory===1?"font":initialCategory===2?"names":initialCategory===4?"print":initialCategory===5?"patch":initialCategory===3?"other":"all";
+    const active=department?.key==="fonts"?"font":"all";
     return <StoreLayout catalogSearch={{value:searchQuery,change:setSearchQuery}}>
-      <DigitalShelf key={routeSearch} vi={vi} first={collection?"all":active} collection={collection} items={shelfItems} loading={isCatalogLoading}
+      <DigitalShelf categoryTitle={digitalCategory?catalogName(digitalCategory,lang):undefined}
+        categories={!collection && !department && !exactDigital?categoriesQuery.data:undefined}
+        key={routeSearch} vi={vi} first={collection?"all":active} collection={collection} items={shelfItems} loading={isCatalogLoading}
         error={productsQuery.isError} retry={()=>productsQuery.refetch()} search={searchQuery} change={setSearchQuery}/>
     </StoreLayout>
   }
@@ -192,9 +195,14 @@ export default function Products({ wholesaleOnly = false }: any) {
   return (
     <StoreLayout catalogSearch={{value:searchQuery,change:setSearchQuery}}>
       <div className="catalog-page">
+        {!wholesaleOnly && !department && !initialCategory && !searchQuery.trim() && <div className="catalog-directory">
+          <ShopCategories categories={categoriesQuery.data} vi={vi} section="physical" skipTiles heading/>
+          {!isTypeScoped && <ShopCategories categories={categoriesQuery.data} vi={vi} section="digital" heading/>}
+        </div>}
+        {football && !amacFootball && <ShopCategories categories={categories} vi={vi} section="physical" selected={selectedCategory}/>}
         {(design || amacFootball || department?.key==="volleyball") && <nav aria-label={vi?"Danh mục quần áo thiết kế":"Custom teamwear categories"} className="mb-3 flex flex-wrap gap-2">
           <Link href={designCategoryHref()} aria-current={design&&!selectedDesign?"page":undefined} className={`rounded-md border px-3 py-2 text-sm font-semibold ${design&&!selectedDesign?"border-sky-700 bg-sky-50 text-sky-800":"border-slate-200 text-slate-700"}`}>{vi?"Tất cả quần áo thiết kế":"All custom teamwear"}</Link>
-          {designCategories.map(c=><Link key={c.slug} href={designCategoryHref(c.slug)} aria-current={apparelSlug===c.slug?"page":undefined} className={`rounded-md border px-3 py-2 text-sm font-semibold ${apparelSlug===c.slug?"border-sky-700 bg-sky-50 text-sky-800":"border-slate-200 text-slate-700"}`}>{vi?c.vi:c.en}</Link>)}
+          {designCategories.filter(c=>!categoriesQuery.data || categoriesQuery.data.some(row=>row.slug===c.slug)).map(c=><Link key={c.slug} href={designCategoryHref(c.slug)} aria-current={apparelSlug===c.slug?"page":undefined} className={`rounded-md border px-3 py-2 text-sm font-semibold ${apparelSlug===c.slug?"border-sky-700 bg-sky-50 text-sky-800":"border-slate-200 text-slate-700"}`}>{vi?c.vi:c.en}</Link>)}
         </nav>}
         <CatalogToolbar vi={vi} busy={isCatalogLoading} count={products.length} title={title}
           sort={{value:sortBy,change:setSortBy}} reset={clearCatalogFilters} quickTeams={groups.quickTeams} selected={selected}>
@@ -206,7 +214,7 @@ export default function Products({ wholesaleOnly = false }: any) {
           {!apparelSlug && !departmentId && <label>{vi?"Danh mục":"Category"}
             <select value={selectedCategory??""} onChange={event=>{setSelectedCategory(event.target.value?Number(event.target.value):undefined);groups.reset()}}>
               <option value="">{vi?"Tất cả danh mục":"All categories"}</option>
-              {categories.filter(c=>catalogQuickFilter==="all" || c.type===catalogQuickFilter).map(c=>
+              {categories.filter(c=>catalogQuickFilter==="all" || c.type==="all" || c.type===catalogQuickFilter).map(c=>
                 <option key={c.id} value={c.id}>{catalogName(c,lang)}</option>)}
             </select>
           </label>}
