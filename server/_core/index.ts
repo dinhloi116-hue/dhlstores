@@ -1,4 +1,3 @@
-import { checkSkuDeliveries } from "../migrations/check-sku-deliveries";
 import { registerDesignFiles } from "../design-download";
 import { updateDigitalRetailPrices } from "../migrations/digital-retail-20261227";
 import { registerCatalogImages } from "../catalog-images";
@@ -239,8 +238,6 @@ async function startServer() {
 
   server.listen(port, () => {
     console.log(`Server running on http://localhost:${port}/`);
-    if(process.env.NODE_ENV==="production" && process.env.RENDER && process.env.DATABASE_URL)
-      void checkSkuDeliveries().catch(()=>console.error("SKU-QA31 incomplete"));
   });
 }
 
