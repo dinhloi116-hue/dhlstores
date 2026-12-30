@@ -5,7 +5,7 @@ import { designOffer } from "@shared/art-pricing";
 import { digitalOffer, orderSavings } from "../../../shared/store-promotions";
 import { shopStorage } from "@/lib/shopStorage";
 import { ShopContacts } from "@/components/ShopContacts";
-import { departments } from "@/lib/departments";
+import { navigationDepartments, amacFootballSlug } from "@/lib/departments";
 import ShopRail from "./ShopRail";
 import { ShopSign, wholesaleUrl } from "./FootballShop";
 import React, { useState, useEffect } from "react";
@@ -33,7 +33,8 @@ export default function StoreLayout({ children, hideCart = false, catalogSearch 
 }) {
   const [location] = useLocation();
   const params = new URLSearchParams(useSearch());
-  const active = location === "/products" ? params.get("department") || params.get("type") || "all" : location === "/product/thanh-ly" ? "sale" : null;
+  const routeDepartment=params.get("department");
+  const active = location === "/products" ? (routeDepartment==="volleyball" || routeDepartment==="football"&&params.get("category")===amacFootballSlug ? "design" : routeDepartment) || params.get("type") || "all" : location === "/product/thanh-ly" ? "sale" : null;
   const { user, isAuthenticated, logout } = useAuth();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [finding, setFinding] = useState(false);
@@ -401,7 +402,7 @@ export default function StoreLayout({ children, hideCart = false, catalogSearch 
             <nav className="store-menu-links" onClick={()=>setMobileMenuOpen(false)}>
               <Link href="/"><House size={18}/>{navHome}</Link>
               <Link href="/products">{lang==="vi"?"Tất cả sản phẩm":"Shop all"} <ChevronRight size={16}/></Link>
-              {departments.map(d=><Link key={d.key} href={d.href} data-department={d.key}>
+              {navigationDepartments.map(d=><Link key={d.key} href={d.href} data-department={d.key}>
                 {lang==="vi"?d.vi:d.en}<ChevronRight size={16}/></Link>)}
               <a href={wholesaleUrl} target="_blank" rel="noopener noreferrer">{lang==="vi"?"Shop sỉ":"Wholesale"} ↗</a>
               <Link href="/orders">{lang==="vi"?"Tra đơn hàng":"Track order"}</Link>

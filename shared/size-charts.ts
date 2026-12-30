@@ -1,4 +1,4 @@
-import { trainingSlug, volleyballSlug, amacFootballSlug } from "./departments";
+import { trainingSlug, volleyballSlug, basketballSlug, amacFootballSlug } from "./departments";
 
 export const kitCategories = new Set(["quan-ao-bong-da", "quan-ao-bong-da-hd", "ao-player-clb", "ao-player-doi-tuyen-quoc-gia", "player-dai-tay-retro", amacFootballSlug]);
 export function isKit(p: { type: string; categorySlug?: string | null; slug: string }) {
@@ -21,9 +21,12 @@ export function isVolleyballApparel(product: Item) {
     ([volleyballSlug, "ao-bong-chuyen"].includes(product.categorySlug || "") ||
       /(?:^|-)bo-bong-chuyen(?:-|$)/.test(product.slug));
 }
+export function isBasketballApparel(product: Item) {
+  return product.type==="physical" && product.categorySlug===basketballSlug;
+}
 export function isApparel(product: Item) {
   return product.type === "physical" && product.categorySlug !== "si" &&
-    (isKit(product) || isVolleyballApparel(product) || isTrainingWear(product) || product.categorySlug?.startsWith("trang-phuc-") === true || product.categoryId === 11070079 ||
+    (isKit(product) || isVolleyballApparel(product) || isBasketballApparel(product) || isTrainingWear(product) || product.categorySlug?.startsWith("trang-phuc-") === true || product.categoryId === 11070079 ||
       ["shop-ao-in", "do-thanh-ly"].includes(product.categorySlug || ""));
 }
 
