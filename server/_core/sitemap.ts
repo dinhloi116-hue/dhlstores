@@ -37,7 +37,7 @@ export function withProductSearchMetadata(html: string, product: {slug: string; 
     : product.slug === franceSlug ? franceListing[lang]
     : product.slug === chivasSlug ? chivasListing[lang] : product.slug === romaSlug ? romaListing[lang] : product.slug === manCityCupSlug ? manCityCupListing[lang] : product.slug === mu0708Slug ? mu0708Listing[lang] : undefined;
   const german = product.slug===germanyLegendsSlug ? germanyLegendsListing[lang] : undefined;
-  const curated = listing ?? german;
+  const curated = /Chọn từng|Choose a (colour|player)/i.test(product.title) ? undefined : listing ?? german;
   const title = curated?.title ?? product.title;
   const description = curated?.meta || product.description || title + " | DHL Stores";
   const cover = sharePreview(product.slug,product.image,product.gallery);

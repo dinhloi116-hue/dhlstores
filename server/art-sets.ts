@@ -1,3 +1,4 @@
+import { colourFile } from "../shared/file-editions";
 import { inArray } from "drizzle-orm";
 import { siteSettings } from "../drizzle/schema";
 import type { getDb } from "./db";
@@ -30,7 +31,7 @@ export function validateDesign(set:ArtSet|undefined, product:{sku?:string; price
     if(item.variantId) throw new Error("Hình đã chọn không thuộc sản phẩm này.");
     return;
   }
-  if (set.sku!==product.sku || Number(product.price)!==DESIGN_VND || Number(product.priceUsd)!==DESIGN_CENTS/100)
+  if (set.sku!==product.sku || Number(product.price)!==(colourFile(set.sku)?65000:DESIGN_VND) || Number(product.priceUsd)!==(colourFile(set.sku)?3.99:DESIGN_CENTS/100))
     throw new Error("Giá hoặc SKU vừa thay đổi. Hãy tải lại sản phẩm.");
   if (item.attributes || item.quantity!==1) throw new Error("Mỗi hình chỉ cần chọn một lần.");
   const variant=variants.find(v=>v.id===item.variantId);

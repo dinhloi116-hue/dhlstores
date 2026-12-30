@@ -175,9 +175,9 @@ export default function ProductDetail() {
   const product = productQuery.data;
   const productName = product ? catalogName(product, lang) : "";
   const chivasPage = product?.slug === chivasSlug ? chivasListing[lang] : undefined;
-  const fontPage = product?.slug === epl1723Slug ? epl1723Listing[lang]
+  const fontPage = product?.artCount ? undefined : product?.slug === epl1723Slug ? epl1723Listing[lang]
     : product?.slug === franceSlug ? franceListing[lang] : product?.slug === romaSlug ? romaListing[lang] : product?.slug === manCityCupSlug ? manCityCupListing[lang] : product?.slug === mu0708Slug ? mu0708Listing[lang] : chivasPage;
-  const germanyListing = product?.slug === germanyLegendsSlug ? germanyLegendsListing[lang] : undefined;
+  const germanyListing = product?.artCount ? undefined : product?.slug === germanyLegendsSlug ? germanyLegendsListing[lang] : undefined;
   const productDescription = product ? catalogDescription(product,lang) : "";
   const productSpecs = product?.artCount && product.sku?.includes("PATCH") ?
     (lang==="vi"?"SVG · PDF · EPS mỗi hình. Không bán lại hoặc chia sẻ file gốc.":"SVG · PDF · EPS per design. Do not redistribute or resell the original files.") : product ? (lang === "en" ? englishPrices(product.specsEn || product.specs || "") : product.specs) : "";
@@ -980,7 +980,7 @@ export default function ProductDetail() {
               {lang==="vi"?"File tải về · Nhận trong đơn sau khi xác nhận thanh toán.":"Digital download · Available in your order after payment confirmation."}{" "}
               <a href="#digital-description" className="font-semibold text-blue-800 underline">{lang==="vi"?"Xem mô tả":"View details"}</a>
             </p>}
-            {!isOrderOnly && product.type==="digital" && !!product.artCount && <ArtPicker key={product.id}
+            {!isOrderOnly && product.type==="digital" && !!product.artCount && <ArtPicker key={product.id} parent={product.sku}
               variants={variants} count={product.artCount} vi={lang==="vi"} busy={addManyToCartMutation.isPending || !hasSellablePrice}
               onPhoto={src=>{setRetailPreview(src);setPrimaryImageFailed(false);}}
               onAdd={(ids,buy)=>addManyToCartMutation.mutate({productId:product.id,items:ids.map(variantId=>({variantId,quantity:1}))},
