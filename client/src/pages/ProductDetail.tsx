@@ -8,7 +8,8 @@ import { isInternational, cardName, type FileMethod } from "@/components/Payment
 import { FilePaymentMethods, FileReview, FileTransfer, paypalReady, PaidFiles, vnd } from "@/components/FilePaymentMethods";
 import { DigitalPayPal, useDigitalPayment } from "@/components/DigitalPayPal";
 import { digitalBase, centVnd } from "@shared/digital-payment";
-import { isTrainingWear } from "@shared/size-charts";
+import { isTrainingWear, isVolleyballApparel } from "@shared/size-charts";
+import { SizeGuide } from "@/components/SizeGuide";
 import { isApparel, soldPrinted, jacketSlug, trainingSlug } from "@/lib/departments";
 import { apparelRows, resolveApparel, type ApparelChoice } from "@/lib/retail-variant-selection";
 import { ApparelPicker, printLabel, RetailVariantPicker, RetailQuantity } from "@/components/RetailVariantPicker";
@@ -309,7 +310,7 @@ export default function ProductDetail() {
   const submitReviewMutation = trpc.store.submitProductReview.useMutation({ onSuccess: () => { setReviewBody(""); setReviewRating(5); setReviewImage(null); toast.success("Đã gửi đánh giá thành công."); void utils.store.productReviews.invalidate(); }, onError: error => toast.error(error.message) });
   const toggleFavoriteMutation = trpc.store.toggleFavorite.useMutation({ onSuccess: result => { void utils.store.favorites.invalidate(); toast.success(result.isFavorite ? "Đã lưu vào Yêu thích" : "Đã bỏ khỏi Yêu thích"); }, onError: error => toast.error(error.message) });
   const [choice, setChoice] = useState<ApparelChoice>({});
-  const clothing = !!product && isApparel(product);
+  const clothing = !!product && isApparel(product) && !isVolleyballApparel(product);
   const allowPrint = !product || !isTrainingWear(product);
   const printed = allowPrint && !!product && soldPrinted(product);
   const clearance = product?.categorySlug === "do-thanh-ly";
@@ -942,6 +943,7 @@ export default function ProductDetail() {
             {!isOrderOnly && !variantLookupPending && ((useRetailPicker && variants.length > 0) || apparel) && <section id="retail-variant-options" className="space-y-4 border-y border-slate-100 bg-white px-3 py-4 sm:px-0" aria-label={lang === "vi" ? "Chọn phân loại và số lượng" : "Choose variant and quantity"}>
               {apparel ? <ApparelPicker key={product.id} onPhotoPick={selectModel} chart={product.sizeChart} vi={lang === "vi"} choice={choice} state={apparel} onChange={selectShirt}/> :
                 <RetailVariantPicker key={`${product.id}-${variants.length}`} variants={sortedVariants} selectedId={selectedVariantId} onSelect={pickRetailVariant} coverImage={product.image} lang={lang}/>}
+              {!apparel && product.sizeChart && <SizeGuide chart={product.sizeChart} size={selectedVariant?.size || undefined} vi={lang === "vi"} />}
               <RetailQuantity quantity={quantity} onChange={setRetailQuantity} disabled={apparel ? !apparel.complete : !selectedVariantId} max={remaining} lang={lang}/>
               {remaining != null && <p className="text-xs text-slate-600">{lang==="vi" ? "Còn " + remaining + " áo size " + choice.size : remaining + " left in size " + choice.size}</p>}
               {selectedVariant && <div className="grid gap-2 rounded-sm bg-slate-50 p-3 text-sm sm:grid-cols-[6.5rem_1fr]"><span className="font-semibold text-slate-600">{lang === "vi" ? "Tạm tính" : "Subtotal"}</span><span className="font-bold text-[#0875e1]">{formatCurrency(Math.max(0,directSubtotal-directDiscount),Math.max(0,directSubtotal-directDiscount)/VND_PER_USD)}{directDiscount > 0 && <span className="ml-2 text-xs text-emerald-700">{lang === "vi" ? "Đã giảm giá" : "Discount applied"}</span>}</span></div>}
