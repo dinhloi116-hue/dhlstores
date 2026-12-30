@@ -1,4 +1,4 @@
-import { trainingSlug } from "./departments";
+import { trainingSlug, volleyballSlug } from "./departments";
 
 export const kitCategories = new Set(["quan-ao-bong-da", "quan-ao-bong-da-hd", "ao-player-clb", "ao-player-doi-tuyen-quoc-gia", "player-dai-tay-retro"]);
 export function isKit(p: { type: string; categorySlug?: string | null; slug: string }) {
@@ -18,7 +18,7 @@ export function isTrainingWear(item: {categorySlug?:string|null; slug?:string; n
 // existing color-and-size retail selector rather than football print options.
 export function isVolleyballApparel(product: Item) {
   return product.type === "physical" && product.categorySlug !== "si" &&
-    (["quan-ao-bong-chuyen", "ao-bong-chuyen"].includes(product.categorySlug || "") ||
+    ([volleyballSlug, "ao-bong-chuyen"].includes(product.categorySlug || "") ||
       /(?:^|-)bo-bong-chuyen(?:-|$)/.test(product.slug));
 }
 export function isApparel(product: Item) {
