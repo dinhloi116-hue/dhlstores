@@ -150,6 +150,53 @@ const editions:Record<string,Edition>={
         "fingerprint": "5f12b3a432ce85a29efb5ae86d386253554236dfef90e6f706904bebda7f55d7"
       }
     ]
+  },
+  "DHL-P-870001": {
+    "slug": "ten-so-tuyen-duc-huyen-thoai-2026-2027-svg",
+    "name": "Germany Legends 2026–27 · PNG",
+    "font": false,
+    "variants": [
+      {
+        "name": "Neuer",
+        "sku": "DHL-P-870001-NEUER",
+        "fingerprint": "e53c30ab15c1fd017b22e24b1c25bdc0753c6a0acdf237588a2aee1a6ee6c109"
+      },
+      {
+        "name": "Beckenbauer",
+        "sku": "DHL-P-870001-BECKENBAUER",
+        "fingerprint": "6bd4f4849eadab8fda4564c23ba263a4c332f3bc432bb3eb48a2c9a0a0df954f"
+      },
+      {
+        "name": "Lingor",
+        "sku": "DHL-P-870001-LINGOR",
+        "fingerprint": "94dd7f974539c5bca5ca5cc3bfe41063232720eece53f7761ce5665c6db2b57b"
+      },
+      {
+        "name": "Matthäus",
+        "sku": "DHL-P-870001-MATTHAUS",
+        "fingerprint": "6fe6b5abe188d2b6b6393066f6a06145babd0e211101fc587a303aeba3444355"
+      },
+      {
+        "name": "Müller",
+        "sku": "DHL-P-870001-MULLER",
+        "fingerprint": "232845ad3c4874a5538f9ebcca155eba513dae480fd7f6dc655898bf63d1c8e3"
+      },
+      {
+        "name": "Lahm",
+        "sku": "DHL-P-870001-LAHM",
+        "fingerprint": "bcc8befa0c0c3f98e7fcade0642660682da9b49222eca5257bfeeef1c64c8d9a"
+      },
+      {
+        "name": "Klinsmann",
+        "sku": "DHL-P-870001-KLINSMANN",
+        "fingerprint": "d364cfdbab55923e5d8e742500beb655ce4562e129ae467508f1d5b0d3c74765"
+      },
+      {
+        "name": "Kroos",
+        "sku": "DHL-P-870001-KROOS",
+        "fingerprint": "c67e846673c4da71dc67a7d79b6e945ffed1b057b9c46c2644c6189bac74fe06"
+      }
+    ]
   }
 };
 export function edition(sku?:string|null): Edition | undefined {
