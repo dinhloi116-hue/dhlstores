@@ -6,7 +6,7 @@ import { ProductSku } from "@/components/ProductSku";
 import { catalogSeo } from "../../../shared/catalog-seo";
 import { digitalOffer } from "../../../shared/store-promotions";
 import { useCatalogTabs, CatalogToolbar } from "@/components/CatalogTabs";
-import { departments, jacketSlug, trainingSlug, kitCategories, isKit, isApparel } from "@/lib/departments";
+import { departments, jacketSlug, trainingSlug, volleyballSlug, kitCategories, isKit, isApparel } from "@/lib/departments";
 import { useState, useEffect, useMemo } from "react";
 import { toast } from "sonner";
 import StoreLayout from "@/components/StoreLayout";
@@ -54,10 +54,11 @@ export default function Products({ wholesaleOnly = false }: any) {
     }
   },[routeSearch,lang,wholesaleOnly]);
   const searchParams = new URLSearchParams(routeSearch);
-  const department = wholesaleOnly ? undefined : departments.find(d => (d.id || d.key === "football" || d.key === "training" || d.key === "jackets") && d.key === searchParams.get("department"));
+  const department = wholesaleOnly ? undefined : departments.find(d => (d.id || d.key === "football" || d.key === "training" || d.key === "jackets" || d.key === "volleyball") && d.key === searchParams.get("department"));
   const football = department?.key === "football";
   const apparelSlug = department?.key === "training" ? trainingSlug
-    : department?.key === "jackets" ? jacketSlug : undefined;
+    : department?.key === "jackets" ? jacketSlug
+    : department?.key === "volleyball" ? volleyballSlug : undefined;
   const categoriesQuery = trpc.store.categories.useQuery();
   // Resolve the managed category by slug so its database ID can vary between stores.
   const departmentId = apparelSlug
