@@ -2,12 +2,12 @@
 export const collections = {
   "fonts-patches": {
     href: "/products?type=digital&collection=fonts-patches",
-    vi: "Font & Patch", en: "Fonts & patches",
+    vi: "Font chữ + Patch", en: "Fonts & patches",
     detailVi: "Font áo đấu, tên số và huy hiệu", detailEn: "Jersey fonts, namesets and badges",
   },
   "shirt-art": {
     href: "/products?type=digital&collection=shirt-art",
-    vi: "File in áo", en: "T-shirt print files",
+    vi: "Hình in áo thun", en: "T-shirt print files",
     detailVi: "Hình tram và PNG nền trong suốt", detailEn: "Halftones and transparent PNGs",
   },
 } as const;
@@ -34,4 +34,18 @@ export function collectionFor(p:Entry):Collection|undefined {
   const kind=digitalKind(p);
   if (kind==="print") return "shirt-art";
   if (kind==="font" || kind==="patch" || kind==="names") return "fonts-patches";
+}
+
+/** Three customer-facing groups; original categories and URLs remain intact. */
+export const digitalBrowseGroups = [
+  { key: "font", vi: "Font chữ", en: "Fonts", href: "/products?type=digital&group=font" },
+  { key: "patch", vi: "Patch", en: "Patches", href: "/products?type=digital&group=patch" },
+  { key: "print", vi: "Hình in áo thun", en: "T-shirt artwork", href: "/products?type=digital&group=print" },
+] as const;
+export function digitalBrowseGroup(p:Entry) {
+  const kind=digitalKind(p);
+  return kind==="names" ? "font" : kind;
+}
+export function selectedBrowseGroup(params:URLSearchParams) {
+  return digitalBrowseGroups.find(group=>group.key===params.get("group"))?.key ?? "all";
 }

@@ -300,7 +300,6 @@ export function ShopTiles({vi, previews, categories}: {vi: boolean; previews?: H
         <Banner section="fonts" vi={vi} data={previews}/>
         <Banner section="digital" vi={vi} data={previews}/>
       </div>
-      <ShopCategories vi={vi} categories={categories} section="digital"/>
     </section>}
     <Wholesale vi={vi}/>
   </nav>
