@@ -1,7 +1,5 @@
-import type { ShopCategory } from "@shared/shop-categories";
-import { ShopCategories } from "./ShopCategories";
 import { colourFile } from "@shared/file-editions";
-import { digitalKind as kind, collections, type Collection } from "@shared/digital-collections";
+import { digitalBrowseGroup as kind, digitalBrowseGroups, collections, type Collection } from "@shared/digital-collections";
 import { useState } from "react";
 import { Link } from "wouter";
 import { ArrowUpRight, Search, X } from "lucide-react";
@@ -15,10 +13,8 @@ import { getProductImagePlaceholder } from "@/lib/image";
 import "./digital-shelf.css";
 
 type Item=Parameters<typeof productCardGallery>[0] & {artCount?:number;categoryId:number;categorySlug?:string|null;specs?:string|null;specsEn?:string|null};
-const groups=[
-  ["all","Tất cả","All files"],["print","Hình in áo","T-shirt art"],["patch","Patch & huy hiệu","Patches & badges"],
-  ["font","Font áo đấu","Jersey fonts"],["names","Tên & số","Namesets"],["other","Vector khác","Other vectors"]
-];
+const groups=[["all","Tất cả","All files"], ...digitalBrowseGroups.map(g=>[g.key,g.vi,g.en])];
+const otherLabel=["other","File thiết kế","Design files"];
 function formats(p:Item) {
   if(p.artCount && p.sku?.includes("PATCH")) return "SVG · PDF · EPS";
   if(p.sku==="DHL-P-690001") return "SVG · PDF · EPS · PNG";
@@ -28,8 +24,8 @@ function formats(p:Item) {
 }
 const fold=(value:string)=>value.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/đ/g,"d").replace(/[^a-z0-9]+/g," ").trim();
 
-export default function DigitalShelf({items,vi,first,collection,categoryTitle,categories,search,change,loading,retry,error}:{
-  categoryTitle?:string; categories?:ShopCategory[];
+export default function DigitalShelf({items,vi,first,collection,categoryTitle,search,change,loading,retry,error}:{
+  categoryTitle?:string;
   items:Item[]; collection?:Collection; vi:boolean; first:string; search:string; change:(s:string)=>void; loading:boolean; retry:()=>void;error:boolean;
 }) {
   const [group,choose]=useState(first),[team,pickTeam]=useState(""),[year,pickYear]=useState(""),[sort,sortBy]=useState("");
@@ -42,7 +38,7 @@ export default function DigitalShelf({items,vi,first,collection,categoryTitle,ca
   const terms=fold(search).split(" ");
   const list=items.filter(p=>{
     if(group!=="all" && kind(p)!==group) return false;
-    const hay=fold([p.slug,p.name,p.nameEn,p.sku,formats(p),...groups.find(g=>g[0]===kind(p))!].join(" "));
+    const hay=fold([p.slug,p.name,p.nameEn,p.sku,formats(p),...(groups.find(g=>g[0]===kind(p)) || otherLabel)].join(" "));
     return terms.every(t=>hay.includes(t)) && (!low || price(p)>=+low) && (!high || price(p)<=+high);
   });
   const data=filterTeams(list,team,year);
@@ -58,8 +54,7 @@ export default function DigitalShelf({items,vi,first,collection,categoryTitle,ca
       <label><Search size={18}/><input type="search" aria-label={vi?"Tìm trong kho file":"Search downloads"} value={search} onChange={e=>change(e.target.value)}
         placeholder={vi?"Tìm đội, mùa giải, định dạng hoặc SKU":"Team, season, format or SKU"}/></label>
     </header>
-    <ShopCategories categories={categories} section="digital" vi={vi}/>
-    {!categoryTitle && collection!=="shirt-art" && <div className="file-groups">{groups.map(([key,v,e],i)=>!!(counts[i]||key===group||!i) && <button key={key} type="button" aria-pressed={key===group} onClick={()=>reset(key)}>
+    {!categoryTitle && collection!=="shirt-art" && <div className="file-groups">{groups.map(([key,v,e],i)=>(collection!=="fonts-patches" || key!=="print") && <button key={key} type="button" aria-pressed={key===group} onClick={()=>reset(key)}>
       {vi?v:e}<span>{counts[i]}</span></button>)}</div>}
     <div className="file-tools mt-4">
       {data.options.length>0 && <select value={data.active} aria-label={labels[0]} onChange={e=>{pickTeam(e.target.value);pickYear("")}}><option value="">{labels[0]}</option>
@@ -77,7 +72,7 @@ export default function DigitalShelf({items,vi,first,collection,categoryTitle,ca
     {error?<button onClick={retry}>{vi?"Tải lại danh sách":"Retry"}</button>:!loading && !products.length?<div className="py-12 text-center">{vi?"Chưa tìm thấy mẫu phù hợp.":"No matches."} {categoryTitle?<Link href="/products?type=digital" className="underline">{vi?"Xem tất cả":"Show all"}</Link>:<button className="underline" onClick={()=>reset("all")}>{vi?"Xem tất cả":"Show all"}</button>}</div>:
     <div className="file-grid">{products.map((p,i)=>{
       const colour=colourFile(p.sku);
-      const n=p.artCount||0, name=catalogName(p,lang), group=groups.find(g=>g[0]===kind(p))!;
+      const n=p.artCount||0, name=catalogName(p,lang), group=groups.find(g=>g[0]===kind(p)) || otherLabel;
       const total=designTotal(price(p),n,n);
       const amount=vi?Math.round(total).toLocaleString("vi-VN")+" ₫":"$"+total.toFixed(2);
       const alt=getProductImagePlaceholder(name);

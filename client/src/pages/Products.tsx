@@ -1,4 +1,4 @@
-import { selectedCollection, collectionFor } from "@shared/digital-collections";
+import { selectedCollection, collectionFor, selectedBrowseGroup } from "@shared/digital-collections";
 import { ShopCategories } from "@/components/ShopCategories";
 import DigitalShelf from "@/components/DigitalShelf";
 import { CatalogImage } from "@/components/CatalogImage";
@@ -177,10 +177,9 @@ export default function Products({ wholesaleOnly = false }: any) {
 
   const vi=lang==="vi";
   if (shelf) {
-    const active=department?.key==="fonts"?"font":"all";
+    const active=department?.key==="fonts"?"font":selectedBrowseGroup(searchParams);
     return <StoreLayout catalogSearch={{value:searchQuery,change:setSearchQuery}}>
       <DigitalShelf categoryTitle={digitalCategory?catalogName(digitalCategory,lang):undefined}
-        categories={!collection && !department && !exactDigital?categoriesQuery.data:undefined}
         key={routeSearch} vi={vi} first={collection?"all":active} collection={collection} items={shelfItems} loading={isCatalogLoading}
         error={productsQuery.isError} retry={()=>productsQuery.refetch()} search={searchQuery} change={setSearchQuery}/>
     </StoreLayout>
